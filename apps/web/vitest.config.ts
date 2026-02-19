@@ -14,6 +14,7 @@ export default defineConfig({
             '**/*.spec.ts', // Exclude Playwright test files
         ],
         coverage: {
+            provider: 'v8',
             reporter: ['text', 'lcov', 'json'],
             reportsDirectory: './coverage',
         },

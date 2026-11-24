@@ -9,10 +9,12 @@ import { BACKGROUND_ID_RE } from './background-prompts';
 const HEADER_RE = /^\*\*(.+?)\*\*(?:\s*\[([^\]]+)\])?[：:]\s*([\s\S]*)$/;
 // ```bg\n<background id>\n```: the prompt lives in docs/backgrounds/*.yaml
 const BG_BLOCK_RE = /^```bg(?:[ \t]+(\S+))?[ \t]*\n([\s\S]*?)\n```$/;
-// ```unlock\n<character_id>.<met|name|fact_id>\n``` — [^\S\n] accepts any
-// whitespace except line breaks (e.g. U+3000), matching the folded-fence
-// detector below so detection and the valid path agree.
-const UNLOCK_BLOCK_RE = /^```unlock[^\S\n]*\n([\s\S]*?)\n```$/;
+// ```unlock\n<character_id>.<met|name|fact_id>\n``` — the padding class
+// matches any whitespace except line terminators (LF, CR, U+2028, U+2029),
+// so a fence padded with e.g. U+3000 is still recognized while a line break
+// can never be consumed as padding. It matches the folded-fence detector
+// below so detection and the valid path agree.
+const UNLOCK_BLOCK_RE = /^```unlock[^\S\r\n\u2028\u2029]*\n([\s\S]*?)\n```$/;
 
 const UNLOCK_TARGET_RE = /^([A-Za-z0-9_]+)\.([a-z0-9_]+)$/;
 // ```unlock\nmystery.<mystery_id>.<open|answer|clue_id>\n```
@@ -137,7 +139,7 @@ export function parseScene(
         // be folded into that text, or swallowed whole by the title branch.
         // Detect and reject before either path can hide the marker, reporting
         // the fence's own line rather than the paragraph's first.
-        const fenceMatch = /^[^\S\n]*```unlock/m.exec(block);
+        const fenceMatch = /^[^\S\r\n\u2028\u2029]*```unlock/m.exec(block);
         if (fenceMatch && !UNLOCK_BLOCK_RE.test(block)) {
             throw new Error(
                 `[story-compiler] ${sourcePath}:${lineAtIndex(raw, blockLine, fenceMatch.index)}: malformed unlock block; expected one <character_id>.<met|name|fact_id> or mystery.<mystery_id>.<open|answer|clue_id> target on its own line inside a blank-line-separated \`\`\`unlock block:\n${block}`

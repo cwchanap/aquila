@@ -13,6 +13,7 @@ import { loadStoryNotes } from '@aquila/stories/async';
 import type { StoryProgress } from '../story-progress-store';
 import type { CharacterNotesLivePosition } from '../character-notes';
 import { selectMysteryNotes } from '../mystery-notes';
+import { createNoteNotificationStore, revealKeys } from '../note-notifications';
 
 const t = {
     reader: {
@@ -62,6 +63,9 @@ const text = (zh: string, en: string, ja: string): StoryNoteText => ({
     en,
     ja,
 });
+
+/** As the compiler emits untranslated entries: en and ja mirror the zh text. */
+const fallbackText = (zh: string): StoryNoteText => ({ zh, en: zh, ja: zh });
 
 function mystery(overrides: Partial<StoryMystery> = {}): StoryMystery {
     return {
@@ -191,24 +195,92 @@ describe('selectMysteryNotes', () => {
         });
     });
 
-    it('stays undiscovered for events in a visited-but-unfinished non-active scene', () => {
-        const story = notes(
-            [mystery()],
-            [event('mirror', 'b1_act3', 0, 'open')]
+    // A real branch scene (the choice node really contains it) with later
+    // clue and answer markers, so every lock/relock transition is provable.
+    const branchStory = (): StoryNotes =>
+        notes(
+            [mystery({ answer: text('是他', 'It was him', 'あいつだ') })],
+            [
+                event('mirror', 'act2', 0, 'open'),
+                event('mirror', 'b1_actFinal', 1, 'clue', 'shard'),
+                event('mirror', 'b1_actFinal', 5, 'answer'),
+            ]
         );
+    const noCharacters = { characters: [], metCount: 0 };
 
-        const hidden = select(
-            story,
+    it('hides branch markers when the live position trails the saved one', () => {
+        const trailing = select(
+            branchStory(),
+            progress({ sceneId: 'b1_actFinal', dialogueIndex: 5 }),
+            'en',
+            { sceneId: 'b1_actFinal', dialogueIndex: 1 }
+        );
+        expect(view(trailing, 'mirror')).toMatchObject({
+            state: 'open',
+            clues: [{ id: 'shard', text: 'Shard', act: 'Final' }],
+        });
+        expect('answer' in view(trailing, 'mirror')).toBe(false);
+    });
+
+    it('relocks the unfinished branch markers after jumping to a sibling route', () => {
+        const away = select(
+            branchStory(),
             progress({
-                sceneId: 'act1',
+                sceneId: 'b2_act3',
                 dialogueIndex: 0,
-                visited: ['act1', 'act2', 'b1_act3'],
+                visited: ['act1', 'act2', 'b1_actFinal', 'b2_act3'],
             })
         );
-        expect(view(hidden, 'mirror')).toEqual({
-            id: 'mirror',
-            state: 'undiscovered',
+        expect(view(away, 'mirror')).toMatchObject({
+            // The act2 open marker keeps the mystery discovered…
+            state: 'open',
+            // …but the branch clue and answer hide again.
+            clues: [],
         });
+        expect('answer' in view(away, 'mirror')).toBe(false);
+    });
+
+    it('reveals the branch again on return without replaying announced keys', () => {
+        const seen = select(
+            branchStory(),
+            progress({ sceneId: 'b1_actFinal', dialogueIndex: 5 })
+        );
+        const seenKeys = revealKeys('fixture', noCharacters, seen);
+        expect(seenKeys).toEqual(
+            new Set([
+                'fixture/m/mirror/open',
+                'fixture/m/mirror/clue/shard',
+                'fixture/m/mirror/answer',
+            ])
+        );
+
+        const away = select(
+            branchStory(),
+            progress({
+                sceneId: 'b2_act3',
+                dialogueIndex: 0,
+                visited: ['act1', 'act2', 'b1_actFinal', 'b2_act3'],
+            })
+        );
+        const awayKeys = revealKeys('fixture', noCharacters, away);
+        expect(awayKeys).toEqual(new Set(['fixture/m/mirror/open']));
+
+        const store = createNoteNotificationStore(null);
+        store.seed(seenKeys); // announced live when first seen
+        expect(store.diff(awayKeys)).toEqual(new Set());
+
+        const returned = select(
+            branchStory(),
+            progress({ sceneId: 'b1_actFinal', dialogueIndex: 5 })
+        );
+        expect(view(returned, 'mirror')).toMatchObject({
+            state: 'solved',
+            answer: 'It was him',
+            answerAct: 'Final',
+        });
+        expect(
+            store.diff(revealKeys('fixture', noCharacters, returned))
+        ).toEqual(new Set());
     });
 
     it('unlocks every event in a passed scene regardless of entry index', () => {
@@ -407,6 +479,56 @@ describe('selectMysteryNotes', () => {
         });
     });
 
+    it('falls back to the Chinese text per locale where translations mirror it', () => {
+        // Untranslated entries mirror zh (as the compiler emits); shard has a
+        // real translation, proving lookup stays per locale.
+        const story = notes(
+            [
+                mystery({
+                    title: fallbackText('鏡之謎'),
+                    question: fallbackText('誰打破了鏡子？'),
+                    clues: [
+                        { id: 'shard', text: text('碎片', 'Shard', '破片') },
+                        { id: 'fingerprint', text: fallbackText('指紋') },
+                    ],
+                }),
+            ],
+            [
+                event('mirror', 'act2', 0, 'open'),
+                event('mirror', 'act2', 1, 'clue', 'shard'),
+                event('mirror', 'act2', 2, 'clue', 'fingerprint'),
+            ]
+        );
+
+        const english = select(
+            story,
+            progress({ sceneId: 'act2', dialogueIndex: 2 }),
+            'en'
+        );
+        expect(view(english, 'mirror')).toMatchObject({
+            title: '鏡之謎',
+            question: '誰打破了鏡子？',
+            clues: [
+                { id: 'shard', text: 'Shard' },
+                { id: 'fingerprint', text: '指紋' },
+            ],
+        });
+
+        const japanese = select(
+            story,
+            progress({ sceneId: 'act2', dialogueIndex: 2 }),
+            'ja'
+        );
+        expect(view(japanese, 'mirror')).toMatchObject({
+            title: '鏡之謎',
+            question: '誰打破了鏡子？',
+            clues: [
+                { id: 'shard', text: '破片' },
+                { id: 'fingerprint', text: '指紋' },
+            ],
+        });
+    });
+
     it('attributes repeated clues by shallowest flow depth first', () => {
         const story = notes(
             [mystery()],
@@ -499,6 +621,28 @@ describe('selectMysteryNotes', () => {
         );
         expect(view(opened, 'mirror')).toMatchObject({
             clues: [{ id: 'shard', text: 'Shard', act: 'Final' }],
+        });
+    });
+
+    it('attributes repeated answers by the shared byDepth comparator', () => {
+        // Authored order deliberately disagrees with byDepth: a naive
+        // first-match would attribute Act 3, the comparator attributes Final.
+        const story = notes(
+            [mystery({ answer: text('是他', 'It was him', 'あいつだ') })],
+            [
+                event('mirror', 'b2_act3', 0, 'answer'),
+                event('mirror', 'b1_actFinal', 0, 'answer'),
+            ]
+        );
+
+        const solved = select(
+            story,
+            progress({ endings: ['b1_actFinal', 'b2_actFinal'] })
+        );
+        expect(view(solved, 'mirror')).toMatchObject({
+            state: 'solved',
+            answer: 'It was him',
+            answerAct: 'Final',
         });
     });
 

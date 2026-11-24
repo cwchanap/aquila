@@ -157,11 +157,28 @@ function readRecord(storage: Storage | null): NoteNotificationRecord {
 export function createNoteNotificationStore(
     storage: Storage | null = getBrowserStorage()
 ): NoteNotificationStore {
-    const saved = readRecord(storage);
-    const announced = new Set(saved.announced);
-    const opened = new Set(saved.opened);
+    const announced = new Set<string>();
+    const opened = new Set<string>();
+
+    // Opened is announced too; a legacy record may predate that invariant.
+    const absorb = (saved: NoteNotificationRecord): void => {
+        for (const key of saved.announced) announced.add(key);
+        for (const key of saved.opened) {
+            opened.add(key);
+            announced.add(key);
+        }
+    };
+    absorb(readRecord(storage));
+
+    /** Re-read the persisted record before comparing or writing, so a
+     *  concurrent tab's newer sets are unioned in (never removed): a stale
+     *  snapshot can neither erase another tab's keys nor replay them. */
+    const reconcile = (): void => {
+        absorb(readRecord(storage));
+    };
 
     const persist = (): void => {
+        reconcile();
         if (!storage) return;
         try {
             const record: NoteNotificationRecord = {
@@ -184,9 +201,9 @@ export function createNoteNotificationStore(
             if (announced.size !== before) persist();
         },
         diff(reached) {
-            const before = announced.size;
+            reconcile();
             const fresh = diff(reached, announced);
-            if (announced.size !== before) persist();
+            if (fresh.size > 0) persist();
             return fresh;
         },
         markOpened(itemReached) {

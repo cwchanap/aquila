@@ -113,6 +113,46 @@ describe('MyProgress', () => {
             rowLink('the_seventh_mirror').closest('li')?.querySelectorAll('a')
         ).toHaveLength(1);
     });
+
+    it('offers a sibling Mysteries chip with the discovered count', async () => {
+        saveProgress({
+            ...LOCAL_PROGRESS,
+            train_adventure: {
+                ...LOCAL_PROGRESS.train_adventure,
+                dialogueIndex: 24,
+                visited: ['act1', 'act2'],
+            },
+        });
+        renderProgress();
+        await vi.advanceTimersByTimeAsync(0);
+        await tick();
+        const chip = screen.getByRole('link', {
+            name: 'Mysteries 1',
+        });
+        expect(chip).toHaveAttribute(
+            'href',
+            '/en/notes?story=train_adventure&tab=mysteries'
+        );
+        // Sibling of the Characters chip, below the full-row link, not nested.
+        const item = rowLink('train_adventure').closest('li')!;
+        const characters = screen.getByRole('link', {
+            name: /Characters \d/,
+        });
+        expect(characters.parentElement).toBe(chip.parentElement);
+        expect(item.contains(chip)).toBe(true);
+    });
+
+    it('keeps the Mysteries chip visible with a zero count before the boundary', async () => {
+        saveProgress(LOCAL_PROGRESS);
+        renderProgress();
+        await vi.advanceTimersByTimeAsync(0);
+        await tick();
+        const chip = screen.getByRole('link', { name: 'Mysteries 0' });
+        expect(chip).toHaveAttribute(
+            'href',
+            '/en/notes?story=train_adventure&tab=mysteries'
+        );
+    });
     beforeEach(() => {
         localStorage.clear();
         vi.mocked(authClient.getSession).mockReset();

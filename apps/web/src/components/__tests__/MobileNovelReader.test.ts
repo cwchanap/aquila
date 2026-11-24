@@ -70,7 +70,7 @@ const { mockGetTranslations } = vi.hoisted(() => ({
             revealText: 'Reveal text',
             storyMap: { open: 'Open story map' },
         },
-        notes: { title: 'Characters' },
+        notes: { title: 'Notes' },
         characterNames: { narrator: 'Narrator' },
         common: {
             backToHome: '← Back to Home',
@@ -899,15 +899,15 @@ describe('MobileNovelReader', () => {
             renderReader({ notesAvailable: true, onOpenNotes });
             await vi.runAllTimersAsync();
             await fireEvent.click(screen.getByLabelText('Open menu'));
-            const notes = screen.getByLabelText('Characters');
+            const notes = screen.getByLabelText('Notes');
             await fireEvent.pointerDown(notes);
             await vi.advanceTimersByTimeAsync(450);
-            expect(screen.getByText('Characters')).toBeInTheDocument();
+            expect(screen.getByText('Notes')).toBeInTheDocument();
             expect(onOpenNotes).not.toHaveBeenCalled();
             await fireEvent.pointerUp(notes);
             await fireEvent.click(notes);
             expect(onOpenNotes).not.toHaveBeenCalled();
-            expect(screen.queryByText('Characters')).not.toBeInTheDocument();
+            expect(screen.queryByText('Notes')).not.toBeInTheDocument();
         });
 
         it('anchors the tooltip next to the pressed control, not at a fixed screen position', async () => {

@@ -22,6 +22,7 @@
   import { buildHistoryLines, updateReaderHistory, type ReaderHistory } from '@/lib/reader-history';
   import { focusTrap } from '@/lib/focus-trap';
   import { selectCharacterNotes } from '@/lib/character-notes';
+  import { selectMysteryNotes } from '@/lib/mystery-notes';
   import {
     readReaderMode,
     writeReaderMode,
@@ -87,7 +88,7 @@
   import ReaderSettingsMenu from '@/components/ReaderSettingsMenu.svelte';
   import StoryMapSheet from '@/components/StoryMapSheet.svelte';
   import VisualNovelReader from '@/components/VisualNovelReader.svelte';
-  import Characters from '@/components/Characters.svelte';
+  import NotesContent from '@/components/NotesContent.svelte';
   import Button from '@/components/ui/Button.svelte';
   import { X, Users } from 'lucide-svelte';
   import { isEndingPosition } from '@/lib/reader-interaction';
@@ -742,6 +743,16 @@
         })
       : null
   );
+  let mysteryModel = $derived(
+    notesPayload?.storyId === storyId
+      ? selectMysteryNotes({
+          ...notesPayload.data, progress: notesProgress,
+          live: { sceneId: currentSceneId, dialogueIndex }, locale, t,
+        })
+      : null
+  );
+  // One-shot selection request for a toast View; Task 4 produces it.
+  let notesTarget = $state<{ kind: 'characters' | 'mysteries'; id: string } | null>(null);
   let notesPortraitUrl = $derived.by(() => {
     const runtime = readerMode === 'visual' && visualRuntimeStoryId === storyId ? visualRuntime : null;
     void visualIdentity;
@@ -1400,8 +1411,8 @@
         </button>
       </div>
       <div class="min-h-0 flex-1 overflow-auto">
-        {#if notesModel}
-          <Characters model={notesModel} {locale} portraitUrl={notesPortraitUrl} onMobileDetailChange={(open) => mobileDetailOpen = open} />
+        {#if notesModel && mysteryModel}
+          <NotesContent {locale} characterModel={notesModel} {mysteryModel} target={notesTarget} portraitUrl={notesPortraitUrl} onMobileDetailChange={(open) => mobileDetailOpen = open} />
         {:else if notesFailed}
           <p role="alert">{t.notes.error}</p>
         {:else}

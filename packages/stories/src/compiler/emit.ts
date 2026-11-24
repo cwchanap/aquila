@@ -257,6 +257,8 @@ function emitNotes(story: StoryIR): string {
         storyId: story.storyId,
         characters: [],
         events: [],
+        mysteries: [],
+        mysteryEvents: [],
     };
     const characters = notes.characters
         .map(c => {
@@ -294,6 +296,40 @@ function emitNotes(story: StoryIR): string {
             return `        { ${parts.join(', ')} },`;
         })
         .join('\n');
+    const mysteries = (notes.mysteries ?? [])
+        .map(m => {
+            const clues = m.clues
+                .map(
+                    c =>
+                        `                { id: ${q(c.id)}, text: ${noteText(c.text)} },`
+                )
+                .join('\n');
+            return [
+                '        {',
+                `            id: ${q(m.id)},`,
+                `            icon: ${q(m.icon)},`,
+                `            title: ${noteText(m.title)},`,
+                `            question: ${noteText(m.question)},`,
+                ...(m.answer !== undefined
+                    ? [`            answer: ${noteText(m.answer)},`]
+                    : []),
+                `            clues: [${clues ? `\n${clues}\n            ` : ''}],`,
+                '        },',
+            ].join('\n');
+        })
+        .join('\n');
+    const mysteryEvents = (notes.mysteryEvents ?? [])
+        .map(e => {
+            const parts = [
+                `sceneId: ${q(e.sceneId)}`,
+                `entryIndex: ${e.entryIndex}`,
+                `mysteryId: ${q(e.mysteryId)}`,
+                `kind: ${q(e.kind)}`,
+                ...(e.clueId !== undefined ? [`clueId: ${q(e.clueId)}`] : []),
+            ];
+            return `        { ${parts.join(', ')} },`;
+        })
+        .join('\n');
     return (
         HEADER +
         `import type { StoryNotes } from '../../notes-types';\n\n` +
@@ -301,6 +337,8 @@ function emitNotes(story: StoryIR): string {
         `    storyId: ${q(notes.storyId)},\n` +
         `    characters: [${characters ? `\n${characters}\n    ` : ''}],\n` +
         `    events: [${events ? `\n${events}\n    ` : ''}],\n` +
+        `    mysteries: [${mysteries ? `\n${mysteries}\n    ` : ''}],\n` +
+        `    mysteryEvents: [${mysteryEvents ? `\n${mysteryEvents}\n    ` : ''}],\n` +
         `};\n`
     );
 }

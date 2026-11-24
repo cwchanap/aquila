@@ -1,22 +1,29 @@
 <script lang="ts">
   /* global HTMLButtonElement, HTMLDialogElement */
+  import { untrack } from 'svelte';
   import type { Locale } from '@aquila/stories';
   import { getTranslations } from '@aquila/stories/translations';
   import type { CharacterNotesCharacterView, CharacterNotesView } from '@/lib/character-notes';
-  import { focusTrap } from '@/lib/focus-trap';
+  import { NOTES_TAB_IDS, notesRestoreTarget, phoneDetailDialog } from '@/lib/phone-detail-dialog';
   import { fill } from '@/lib/story-select';
 
-  let { model, locale, portraitUrl, onMobileDetailChange }: {
+  let { model, locale, portraitUrl, onMobileDetailChange, heading, onOpened, target = null, isNew }: {
     model: CharacterNotesView;
     locale: Locale;
     portraitUrl?: (characterId: string) => string | null;
     onMobileDetailChange?: (open: boolean) => void;
+    heading?: string;
+    onOpened?: (id: string) => void;
+    target?: { id: string } | null;
+    isNew?: (id: string) => boolean;
   } = $props();
   let selectedId = $state<string | null>(null);
   let mobileDetail = $state(false);
   let selectedButton: HTMLButtonElement | null = null;
   let detailAnnounced = false;
+  let phone = $state(false);
   let t = $derived(getTranslations(locale).notes);
+  let headingText = $derived(heading ?? t.charactersTab);
   let characters = $derived([
     ...model.characters.filter(character => character.met),
     ...model.characters.filter(character => !character.met),
@@ -25,6 +32,39 @@
     characters.find(character => character.id === selectedId) ??
     characters.find(character => character.met) ?? null
   );
+
+  $effect(() => {
+    const mq = window.matchMedia?.('(max-width: 640px)');
+    if (!mq) return;
+    const apply = () => { phone = mq.matches; };
+    apply();
+    mq.addEventListener?.('change', apply);
+    return () => mq.removeEventListener?.('change', apply);
+  });
+
+  // One-shot target: applies once per prop identity, then never pins.
+  $effect(() => {
+    const request = target;
+    if (!request) return;
+    untrack(() => {
+      const character = model.characters.find(c => c.id === request.id && c.met);
+      if (!character) return;
+      selectedId = character.id;
+      if (window.matchMedia?.('(max-width: 640px)').matches) {
+        selectedButton = null;
+        mobileDetail = true;
+        notifyDetail(true);
+      }
+    });
+  });
+
+  // Only a rendered, visible detail counts as opened: the desktop detail at
+  // any width, the full-screen dialog on the phone — never the grid.
+  $effect(() => {
+    if (!selected) return;
+    if (phone && !mobileDetail) return;
+    onOpened?.(selected.id);
+  });
 
   function label(character: CharacterNotesCharacterView): string {
     return character.met && character.label ? character.label : t.unknown;
@@ -71,23 +111,15 @@
   }
 
   function phoneDialog(dialog: HTMLDialogElement) {
-    const trap = focusTrap(dialog, { enabled: true, restoreFocus: selectedButton });
-    dialog.showModal();
-    dialog.querySelector<HTMLButtonElement>('button')?.focus();
-    const stopSheetKeys = (event: KeyboardEvent) => {
-      if (event.key === 'Tab' || event.key === 'Escape') event.stopPropagation();
-    };
-    const media = window.matchMedia('(max-width: 640px)');
-    const onResize = () => { if (!media.matches) back(); };
-    dialog.addEventListener('keydown', stopSheetKeys);
-    media.addEventListener?.('change', onResize);
-    return () => {
-      media.removeEventListener?.('change', onResize);
-      dialog.removeEventListener('keydown', stopSheetKeys);
-      dialog.close();
-      trap.destroy();
-      notifyDetail(false);
-    };
+    return phoneDetailDialog(dialog, {
+      restoreFocus: notesRestoreTarget(
+        dialog.parentElement ?? dialog,
+        selectedButton,
+        selected?.met && selected.nameKnown ? selected.id : undefined,
+        NOTES_TAB_IDS.characters,
+      ),
+      onClose: back,
+    });
   }
 
   function cancelDetail(event: Event) {
@@ -131,19 +163,20 @@
   {/if}
 {/snippet}
 
-<section class="characters" aria-label={t.title}>
+<section class="characters" aria-label={headingText}>
   <div class="cast">
-    <div class="cast-heading"><h2>{t.title}</h2><span>{fill(t.met, { count: model.metCount })}</span></div>
+    <div class="cast-heading"><h2>{headingText}</h2><span>{fill(t.met, { count: model.metCount })}</span></div>
     <ul>
       {#each characters as character (character.id)}
         <li>
-          <button type="button" aria-label={!character.met ? t.unknown : undefined} aria-pressed={selected?.id === character.id} class={{ chosen: selected?.id === character.id }} onclick={event => select(character, event.currentTarget)}>
+          <button type="button" data-id={character.met && character.nameKnown ? character.id : undefined} aria-label={!character.met ? t.unknown : undefined} aria-pressed={selected?.id === character.id} class={{ chosen: selected?.id === character.id }} onclick={event => select(character, event.currentTarget)}>
             {@render avatar(character)}
             <span class="row-text">
               <strong>{character.met ? label(character) : t.unmetLabel}</strong>
               {#if character.met && !character.nameKnown}<small class="unknown-name">{t.nameUnknown}</small>{/if}
               {#if character.met}<small>{character.facts.length} {t.facts}</small>{/if}
             </span>
+            {#if isNew?.(character.id)}<span class="new">{t.new}</span>{/if}
           </button>
         </li>
       {/each}
@@ -172,6 +205,7 @@
   button:focus-visible { outline: 2px solid #a5f3fc; outline-offset: 2px; }
   .row-text { display: flex; flex: 1; flex-direction: column; min-width: 0; overflow-wrap: anywhere; }
   .row-text strong { font: 700 .94rem Georgia, serif; }
+  .new { flex: none; padding: .1rem .45rem; border: 1px solid #67e8f980; border-radius: 999px; background: #67e8f920; color: #a5f3fc; font-size: .7rem; font-weight: 700; }
   .avatar { display: flex; flex: none; align-items: center; justify-content: center; width: 2.8rem; height: 2.8rem; overflow: hidden; border-radius: 50%; background: #61728b; color: white; font-weight: 600; }
   .avatar img { width: 100%; height: 100%; object-fit: cover; }
   .detail { display: flex; min-width: 0; }

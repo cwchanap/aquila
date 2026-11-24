@@ -24,6 +24,7 @@
   } from '@/lib/story-presentation';
   import { buildCards, fill } from '@/lib/story-select';
   import { selectCharacterNotes } from '@/lib/character-notes';
+  import { selectMysteryNotes } from '@/lib/mystery-notes';
   import {
     lastReadLabel,
     startedStoryCards,
@@ -85,6 +86,21 @@
           locale,
           t: translations,
         }).metCount;
+      }
+    }
+    return counts;
+  });
+  let mysteryCounts = $derived.by(() => {
+    const counts: Record<string, number> = {};
+    for (const card of rows) {
+      const payload = notesPayloads[card.entry.id];
+      if (payload && payload.notes.mysteries.length > 0) {
+        counts[card.entry.id] = selectMysteryNotes({
+          ...payload,
+          progress: card.progress,
+          locale,
+          t: translations,
+        }).mysteries.filter(mystery => mystery.state !== 'undiscovered').length;
       }
     }
     return counts;
@@ -248,15 +264,26 @@
               <span id="progress-{card.entry.id}-action" class="shrink-0 rounded-full px-3 py-1.5 text-sm font-semibold sm:px-4 sm:py-2 {card.action === 'continue' ? 'bg-white text-blue-900' : 'bg-white/15 text-white'}">{card.actionLabel}</span>
             </a>
             {#if hasStoryNotes(card.entry.id)}
-              <a
-                href={`/${locale}/notes?story=${encodeURIComponent(card.entry.id)}`}
-                class="mt-2 inline-flex min-h-11 items-center rounded-full border border-white/25 bg-white/10 px-4 text-sm font-semibold text-white hover:bg-white/20"
-              >
-                {translations.notes.title}
-                {#if card.entry.id in metCounts}
-                  <span class="ml-2">{metCounts[card.entry.id]}</span>
+              <div class="mt-2 flex flex-wrap gap-2">
+                <a
+                  href={`/${locale}/notes?story=${encodeURIComponent(card.entry.id)}`}
+                  class="inline-flex min-h-11 items-center rounded-full border border-white/25 bg-white/10 px-4 text-sm font-semibold text-white hover:bg-white/20"
+                >
+                  {translations.notes.charactersTab}
+                  {#if card.entry.id in metCounts}
+                    <span class="ml-2">{metCounts[card.entry.id]}</span>
+                  {/if}
+                </a>
+                {#if card.entry.id in mysteryCounts}
+                  <a
+                    href={`/${locale}/notes?story=${encodeURIComponent(card.entry.id)}&tab=mysteries`}
+                    class="inline-flex min-h-11 items-center rounded-full border border-white/25 bg-white/10 px-4 text-sm font-semibold text-white hover:bg-white/20"
+                  >
+                    {translations.notes.mysteriesTab}
+                    <span class="ml-2">{mysteryCounts[card.entry.id]}</span>
+                  </a>
                 {/if}
-              </a>
+              </div>
             {/if}
           </li>
         {/each}

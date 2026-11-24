@@ -6,10 +6,12 @@
   import type { AuthState } from '@/lib/auth-utils';
   import { StoryProgressView } from '@/lib/story-progress-view.svelte';
   import { selectCharacterNotes } from '@/lib/character-notes';
-  import Characters from './Characters.svelte';
+  import { selectMysteryNotes } from '@/lib/mystery-notes';
+  import NotesContent from './NotesContent.svelte';
 
-  let { storyId, locale, authState, userId }: {
+  let { storyId, locale, authState, userId, tab }: {
     storyId: string; locale: Locale; authState: AuthState; userId: string | null;
+    tab?: 'characters' | 'mysteries';
   } = $props();
   const progress = new StoryProgressView(untrack(() => ({ locale, authState, userId })));
   let supported = $derived(isRegisteredStoryId(storyId) && hasStoryNotes(storyId));
@@ -30,6 +32,9 @@
   let model = $derived(payload ? selectCharacterNotes({
     ...payload, progress: progress.progress[storyId], locale, t,
   }) : null);
+  let mysteryModel = $derived(payload ? selectMysteryNotes({
+    ...payload, progress: progress.progress[storyId], locale, t,
+  }) : null);
 </script>
 
 {#if !supported}
@@ -39,8 +44,8 @@
   </div>
 {:else if failed}
   <p role="alert" class="text-white">{t.notes.error}</p>
-{:else if model}
-  <Characters {model} {locale} />
+{:else if model && mysteryModel}
+  <NotesContent {locale} characterModel={model} {mysteryModel} {tab} />
 {:else}
   <p role="status" class="text-white">{t.notes.loading}</p>
 {/if}

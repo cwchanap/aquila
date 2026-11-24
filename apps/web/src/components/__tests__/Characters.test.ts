@@ -8,6 +8,7 @@ import {
     within,
 } from '@testing-library/svelte';
 import '@testing-library/jest-dom';
+import { tick } from 'svelte';
 import { loadStoryNotes } from '@aquila/stories/async';
 import { getTranslations } from '@aquila/stories/translations';
 import { selectCharacterNotes } from '@/lib/character-notes';
@@ -361,5 +362,129 @@ describe('Characters', () => {
         );
         result.unmount();
         expect(onMobileDetailChange.mock.calls).toEqual([[true], [false]]);
+    });
+
+    it('heads the rail with the Characters tab label, not the general Notes title', () => {
+        render(Characters, { props: { model, locale: 'en' } });
+        expect(
+            screen.getByRole('heading', { name: 'Characters' })
+        ).toBeInTheDocument();
+    });
+
+    it('applies a reached target on desktop without a dialog', async () => {
+        vi.stubGlobal('matchMedia', () => ({ matches: false }));
+        const { notes, flow } = await loadStoryNotes('train_adventure');
+        const pilot = selectCharacterNotes({
+            notes,
+            flow,
+            progress: {
+                sceneId: 'act1',
+                dialogueIndex: 8,
+                visited: ['act1'],
+                endings: [],
+            },
+            locale: 'en',
+            t: getTranslations('en'),
+        });
+        render(Characters, {
+            props: {
+                model: pilot,
+                locale: 'en',
+                target: { id: 'tanaka_kenta' },
+            },
+        });
+        expect(
+            screen.getByRole('button', { name: /Loudmouth Student/i })
+        ).toHaveAttribute('aria-pressed', 'true');
+        expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    });
+
+    it('ignores targets for unreached characters', () => {
+        render(Characters, {
+            props: { model, locale: 'en', target: { id: 'unmet' } },
+        });
+        expect(
+            screen.getByRole('button', { name: /quiet girl/i })
+        ).toHaveAttribute('aria-pressed', 'true');
+    });
+
+    it('opens the phone detail for a target and restores focus to the named tile', async () => {
+        vi.stubGlobal('matchMedia', () => ({ matches: true }));
+        const { notes, flow } = await loadStoryNotes('train_adventure');
+        const pilot = selectCharacterNotes({
+            notes,
+            flow,
+            progress: {
+                sceneId: 'act1',
+                dialogueIndex: 8,
+                visited: ['act1'],
+                endings: [],
+            },
+            locale: 'en',
+            t: getTranslations('en'),
+        });
+        render(Characters, {
+            props: { model: pilot, locale: 'en', target: { id: 'li_jie' } },
+        });
+        const dialog = screen.getByRole('dialog', { name: 'Li Jie' });
+        await fireEvent.click(
+            within(dialog).getByRole('button', { name: 'Back' })
+        );
+        expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+        expect(screen.getByRole('button', { name: /Li Jie/ })).toHaveFocus();
+    });
+
+    it('reports auto-selected desktop details as opened and re-fires on change', async () => {
+        const onOpened = vi.fn();
+        const { notes, flow } = await loadStoryNotes('train_adventure');
+        const pilot = selectCharacterNotes({
+            notes,
+            flow,
+            progress: {
+                sceneId: 'act1',
+                dialogueIndex: 8,
+                visited: ['act1'],
+                endings: [],
+            },
+            locale: 'en',
+            t: getTranslations('en'),
+        });
+        render(Characters, { props: { model: pilot, locale: 'en', onOpened } });
+        await tick();
+        expect(onOpened).toHaveBeenCalledTimes(1);
+        expect(onOpened).toHaveBeenCalledWith('li_jie');
+        await fireEvent.click(
+            screen.getByRole('button', { name: /Loudmouth Student/i })
+        );
+        await tick();
+        expect(onOpened).toHaveBeenCalledTimes(2);
+        expect(onOpened).toHaveBeenCalledWith('tanaka_kenta');
+    });
+
+    it('reports only the visible phone dialog as opened, never the grid', async () => {
+        vi.stubGlobal('matchMedia', () => ({ matches: true }));
+        const onOpened = vi.fn();
+        render(Characters, { props: { model, locale: 'en', onOpened } });
+        await tick();
+        expect(onOpened).not.toHaveBeenCalled();
+        await fireEvent.click(
+            screen.getByRole('button', { name: /quiet girl/i })
+        );
+        await tick();
+        expect(onOpened).toHaveBeenCalledTimes(1);
+        expect(onOpened).toHaveBeenCalledWith('person');
+    });
+
+    it('marks reached rows as New from the isNew prop', () => {
+        render(Characters, {
+            props: {
+                model,
+                locale: 'en',
+                isNew: (id: string) => id === 'person',
+            },
+        });
+        expect(
+            screen.getByRole('button', { name: /quiet girl/i })
+        ).toHaveTextContent('New');
     });
 });

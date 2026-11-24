@@ -665,6 +665,60 @@ describe('parseScene unlock fences', () => {
         ]);
     });
 
+    it('rejects a folded fence indented with a Unicode line separator after a title', () => {
+        // U+2028/U+2029 are line terminators, never padding: /m's ^ still
+        // anchors right after them, so the fence is found on its own line.
+        for (const indent of ['\u2028', '\u2029']) {
+            const md = [
+                '# 第一幕',
+                indent + '```unlock',
+                'li_jie.name',
+                '```',
+                '',
+                '**旁白**：a',
+            ].join('\n');
+
+            expect(() => parseScene(md, resolve, 'act1.md')).toThrow(
+                /act1\.md:2: malformed unlock block; expected .*blank-line-separated/
+            );
+        }
+    });
+
+    it('rejects a fence whose opening line ends in a carriage return before the newline', () => {
+        // CRLF normalization only rewrites \r\n pairs, so an opening line
+        // ending "\r \n" keeps its CR — a line terminator, which must never
+        // count as padding (a trailing U+3000 still parses; see above).
+        const md = [
+            '```unlock\r ',
+            'li_jie.met',
+            '```',
+            '',
+            '**旁白**：a',
+        ].join('\n');
+
+        expect(() => parseScene(md, resolve, 'act1.md')).toThrow(
+            /act1\.md:1: malformed unlock block; expected .*blank-line-separated/
+        );
+    });
+
+    it('rejects a fence whose opening line ends in a bare Unicode line separator', () => {
+        // U+2028/U+2029 terminate the opening line; padding must stop there
+        // instead of consuming them and accepting the block.
+        for (const eol of ['\u2028', '\u2029']) {
+            const md = [
+                '```unlock' + eol,
+                'li_jie.met',
+                '```',
+                '',
+                '**旁白**：a',
+            ].join('\n');
+
+            expect(() => parseScene(md, resolve, 'act1.md')).toThrow(
+                /act1\.md:1: malformed unlock block; expected .*blank-line-separated/
+            );
+        }
+    });
+
     it('reports the true fence line past leading blanks and inside a folded paragraph', () => {
         // The block's raw text starts with a blank line that trim() strips:
         // the fence is on line 2, not the block's saved first line.

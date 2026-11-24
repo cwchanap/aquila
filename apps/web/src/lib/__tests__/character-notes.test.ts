@@ -104,7 +104,13 @@ function notes(
     characters: StoryNoteCharacter[],
     events: StoryNoteEvent[]
 ): StoryNotes {
-    return { storyId: 'fixture', characters, events };
+    return {
+        storyId: 'fixture',
+        characters,
+        events,
+        mysteries: [],
+        mysteryEvents: [],
+    };
 }
 
 function speech(

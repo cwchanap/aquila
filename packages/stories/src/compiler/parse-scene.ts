@@ -1,4 +1,8 @@
-import type { DialogueEntryIR, NoteUnlockTargetIR } from './ir';
+import {
+    unlockTargetLabel,
+    type DialogueEntryIR,
+    type NoteUnlockTargetIR,
+} from './ir';
 import type { ResolvedCharacter } from './config';
 import { BACKGROUND_ID_RE } from './background-prompts';
 
@@ -11,38 +15,33 @@ const UNLOCK_TARGET_RE = /^([A-Za-z0-9_]+)\.([a-z0-9_]+)$/;
 // ```unlock\nmystery.<mystery_id>.<open|answer|clue_id>\n```
 const MYSTERY_UNLOCK_TARGET_RE = /^mystery\.([a-z0-9_]+)\.([a-z0-9_]+)$/;
 
-function parseUnlockBody(body: string, sourcePath: string): NoteUnlockTargetIR {
+const countNewlines = (s: string): number => (s.match(/\n/g) ?? []).length;
+
+function parseUnlockBody(
+    body: string,
+    sourcePath: string,
+    line: number
+): NoteUnlockTargetIR {
     const trimmed = body.trim();
     const mystery = MYSTERY_UNLOCK_TARGET_RE.exec(trimmed);
     if (mystery) {
         const mysteryId = mystery[1];
         const terminal = mystery[2];
-        if (terminal === 'open') return { mysteryId, kind: 'open' };
-        if (terminal === 'answer') return { mysteryId, kind: 'answer' };
-        return { mysteryId, kind: 'clue', clueId: terminal };
+        if (terminal === 'open') return { mysteryId, kind: 'open', line };
+        if (terminal === 'answer') return { mysteryId, kind: 'answer', line };
+        return { mysteryId, kind: 'clue', clueId: terminal, line };
     }
     const match = UNLOCK_TARGET_RE.exec(trimmed);
     if (!match) {
         throw new Error(
-            `[story-compiler] ${sourcePath}: malformed unlock target "${trimmed}"; write <character_id>.<met|name|fact_id> or mystery.<mystery_id>.<open|answer|clue_id> inside the block`
+            `[story-compiler] ${sourcePath}:${line}: malformed unlock target "${trimmed}"; write <character_id>.<met|name|fact_id> or mystery.<mystery_id>.<open|answer|clue_id> inside the block`
         );
     }
     const characterId = match[1];
     const target = match[2];
-    if (target === 'met') return { characterId, kind: 'met' };
-    if (target === 'name') return { characterId, kind: 'name' };
-    return { characterId, kind: 'fact', factId: target };
-}
-
-function unlockTargetLabel(target: NoteUnlockTargetIR): string {
-    if ('characterId' in target) {
-        return target.kind === 'fact'
-            ? `${target.characterId}.${target.factId}`
-            : `${target.characterId}.${target.kind}`;
-    }
-    return target.kind === 'clue'
-        ? `mystery.${target.mysteryId}.${target.clueId}`
-        : `mystery.${target.mysteryId}.${target.kind}`;
+    if (target === 'met') return { characterId, kind: 'met', line };
+    if (target === 'name') return { characterId, kind: 'name', line };
+    return { characterId, kind: 'fact', factId: target, line };
 }
 
 function parseBgBlock(
@@ -97,10 +96,20 @@ export function parseScene(
     defaultSpeaker?: ResolvedCharacter
 ): ParseSceneResult {
     const text = markdown.replace(/\r\n/g, '\n');
-    const blocks = text
-        .split(/\n\s*\n/)
-        .map(b => b.trim())
-        .filter(Boolean);
+    // Blocks with their 1-based starting line, so unlock diagnostics can
+    // report path:line (the blank lines between blocks belong to the split
+    // separators, not to any block).
+    const blocks: { block: string; line: number }[] = [];
+    const parts = text.split(/(\n\s*\n)/);
+    let nextLine = 1;
+    for (let i = 0; i < parts.length; i += 2) {
+        const raw = parts[i]!;
+        const trimmed = raw.trim();
+        if (trimmed) {
+            blocks.push({ block: trimmed, line: nextLine });
+        }
+        nextLine += countNewlines(raw) + countNewlines(parts[i + 1] ?? '');
+    }
 
     let title: string | undefined;
     const entries: DialogueEntryIR[] = [];
@@ -109,14 +118,14 @@ export function parseScene(
     let pendingBgm: string | null | undefined;
     let pendingUnlocks: NoteUnlockTargetIR[] | undefined;
 
-    for (const block of blocks) {
+    for (const { block, line: blockLine } of blocks) {
         // A fence sharing a paragraph with dialogue or a heading would otherwise
         // be folded into that text, or swallowed whole by the title branch.
         // Detect and reject before either path can hide the marker.
         const containsUnlockFence = /^\s*```unlock/m.test(block);
         if (containsUnlockFence && !UNLOCK_BLOCK_RE.test(block)) {
             throw new Error(
-                `[story-compiler] ${sourcePath}: malformed unlock block; expected one <character_id>.<met|name|fact_id> or mystery.<mystery_id>.<open|answer|clue_id> target on its own line inside a blank-line-separated \`\`\`unlock block:\n${block}`
+                `[story-compiler] ${sourcePath}:${blockLine}: malformed unlock block; expected one <character_id>.<met|name|fact_id> or mystery.<mystery_id>.<open|answer|clue_id> target on its own line inside a blank-line-separated \`\`\`unlock block:\n${block}`
             );
         }
         if (block.startsWith('# ')) {
@@ -177,7 +186,11 @@ export function parseScene(
         }
         const unlockMatch = UNLOCK_BLOCK_RE.exec(block);
         if (unlockMatch) {
-            const target = parseUnlockBody(unlockMatch[1], sourcePath);
+            const target = parseUnlockBody(
+                unlockMatch[1],
+                sourcePath,
+                blockLine
+            );
             (pendingUnlocks ??= []).push(target);
             continue;
         }
@@ -258,7 +271,7 @@ export function parseScene(
     }
     if (pendingUnlocks !== undefined) {
         throw new Error(
-            `[story-compiler] ${sourcePath}: unconsumed unlock "${unlockTargetLabel(pendingUnlocks[0])}" at end of scene`
+            `[story-compiler] ${sourcePath}:${pendingUnlocks[0].line}: unconsumed unlock "${unlockTargetLabel(pendingUnlocks[0])}" at end of scene`
         );
     }
 

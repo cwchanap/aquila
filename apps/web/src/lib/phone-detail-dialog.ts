@@ -7,41 +7,25 @@ export const NOTES_TAB_IDS = {
 } as const;
 
 /**
- * Resolve the tile to restore focus to after a Notes phone detail closes:
- * the tapped button when a click opened the detail, otherwise the selected
- * item's tile found by stable `data-id` (a programmatic View target bypasses
- * the click handler), falling back to the active tab button when absent.
- */
-export function notesRestoreTarget(
-    scope: ParentNode,
-    clicked: HTMLElement | null,
-    id: string | null | undefined,
-    tabId: string
-): HTMLElement | null {
-    if (clicked) return clicked;
-    if (id) {
-        for (const button of scope.querySelectorAll<HTMLElement>(
-            'button[data-id]'
-        )) {
-            if (button.dataset.id === id) return button;
-        }
-    }
-    return document.getElementById(tabId);
-}
-
-/**
  * Shared behavior for the Notes views' full-screen phone detail: a native
  * modal with a focus trap, Tab/Escape containment (so the enclosing sheet
  * never sees them) and an automatic close when the viewport leaves the
- * phone breakpoint. Returns the action cleanup.
+ * phone breakpoint. On close, focus moves to the tile returned by
+ * `findRestoreTarget` — resolved at close time, after the dialog has left
+ * the DOM — regardless of which control happened to be focused when a
+ * programmatic target opened the detail; each view keys its own tile by a
+ * non-spoiling attribute. Returns the action cleanup.
  */
 export function phoneDetailDialog(
     dialog: HTMLDialogElement,
-    options: { restoreFocus?: HTMLElement | null; onClose: () => void }
+    options: {
+        findRestoreTarget?: () => HTMLElement | null;
+        onClose: () => void;
+    }
 ) {
     const trap = focusTrap(dialog, {
         enabled: true,
-        restoreFocus: options.restoreFocus ?? null,
+        restoreFocus: null,
     });
     dialog.showModal();
     dialog.querySelector<HTMLButtonElement>('button')?.focus();
@@ -60,6 +44,7 @@ export function phoneDetailDialog(
         dialog.removeEventListener('keydown', stopSheetKeys);
         dialog.close();
         trap.destroy();
+        options.findRestoreTarget?.()?.focus();
         options.onClose();
     };
 }

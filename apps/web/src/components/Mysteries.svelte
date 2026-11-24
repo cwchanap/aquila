@@ -4,9 +4,9 @@
   import type { Locale, MysteryIcon } from '@aquila/stories';
   import { getTranslations } from '@aquila/stories/translations';
   import { Check, Eclipse, Hourglass, MapPin, Moon, MoonStar, Orbit, Tornado } from 'lucide-svelte';
-  import type { MysteryNotesMysteryView, MysteryNotesView } from '@/lib/mystery-notes';
+  import type { MysteryNotesMysteryView, MysteryNotesView, OpenMysteryView, SolvedMysteryView } from '@/lib/mystery-notes';
   import { fill } from '@/lib/story-select';
-  import { NOTES_TAB_IDS, notesRestoreTarget, phoneDetailDialog } from '@/lib/phone-detail-dialog';
+  import { NOTES_TAB_IDS, phoneDetailDialog } from '@/lib/phone-detail-dialog';
 
   let { model, locale, onOpened, target = null, isNew, onMobileDetailChange }: {
     model: MysteryNotesView;
@@ -27,16 +27,18 @@
     'map-pin': MapPin,
   };
 
+  const isDiscovered = (mystery: MysteryNotesMysteryView): mystery is OpenMysteryView | SolvedMysteryView =>
+    mystery.state !== 'undiscovered';
+
   let selectedId = $state<string | null>(null);
   let mobileDetail = $state(false);
-  let selectedButton: HTMLButtonElement | null = null;
   let detailAnnounced = false;
   let phone = $state(false);
   let t = $derived(getTranslations(locale).notes);
-  let found = $derived(model.mysteries.filter(mystery => mystery.state !== 'undiscovered').length);
-  let selected = $derived(
-    model.mysteries.find(mystery => mystery.id === selectedId && mystery.state !== 'undiscovered') ??
-    model.mysteries.find(mystery => mystery.state !== 'undiscovered') ?? null
+  let discovered = $derived(model.mysteries.filter(isDiscovered));
+  let found = $derived(discovered.length);
+  let selected: OpenMysteryView | SolvedMysteryView | null = $derived(
+    discovered.find(mystery => mystery.id === selectedId) ?? discovered[0] ?? null
   );
 
   $effect(() => {
@@ -57,7 +59,6 @@
       if (!mystery) return;
       selectedId = mystery.id;
       if (window.matchMedia?.('(max-width: 640px)').matches) {
-        selectedButton = null;
         mobileDetail = true;
         notifyDetail(true);
       }
@@ -65,18 +66,22 @@
   });
 
   // Only a rendered, visible detail counts as opened: the desktop detail at
-  // any width, the full-screen dialog on the phone — never the grid.
+  // any width, the full-screen dialog on the phone — never the grid, and
+  // `selected` is always discovered. Deduplicated by the visible id, so a
+  // fresh model object with the same selection does not re-emit; the detail
+  // closing ends the episode and selecting it again re-fires.
+  let openedId: string | null = null;
   $effect(() => {
-    if (!selected) return;
-    if (phone && !mobileDetail) return;
-    onOpened?.(selected.id);
+    const id = selected && (!phone || mobileDetail) ? selected.id : null;
+    if (id === openedId) return;
+    openedId = id;
+    if (id) onOpened?.(id);
   });
 
   function select(mystery: MysteryNotesMysteryView, button: HTMLButtonElement) {
     if (mystery.state === 'undiscovered') return;
     selectedId = mystery.id;
     if (window.matchMedia?.('(max-width: 640px)').matches) {
-      selectedButton = button;
       button.focus();
       mobileDetail = true;
       notifyDetail(true);
@@ -96,13 +101,15 @@
   }
 
   function phoneDialog(dialog: HTMLDialogElement) {
+    // The rail keeps every tile mounted; capture its scope while the dialog
+    // is still attached (at cleanup the dialog is already detached).
+    const scope = dialog.parentElement ?? dialog;
     return phoneDetailDialog(dialog, {
-      restoreFocus: notesRestoreTarget(
-        dialog.parentElement ?? dialog,
-        selectedButton,
-        selected?.id,
-        NOTES_TAB_IDS.mysteries,
-      ),
+      // Resolved at close time: the selected tile via aria-pressed, which
+      // every selectable tile carries.
+      findRestoreTarget: () =>
+        scope.querySelector<HTMLButtonElement>('button[aria-pressed="true"]') ??
+        document.getElementById(NOTES_TAB_IDS.mysteries),
       onClose: back,
     });
   }
@@ -233,7 +240,7 @@
     .rail button { flex-direction: column; justify-content: flex-start; align-items: stretch; height: 100%; min-height: 9rem; padding: .5rem; background: rgba(2, 6, 23, .65); text-align: left; }
     .rail button:hover, .rail button.chosen { background: rgba(2, 6, 23, .65); }
     .rail .mystery-icon { width: 100%; height: auto; aspect-ratio: 3 / 4; border-radius: .6rem; }
-    .slot { min-height: 9rem; background: rgba(2, 6, 23, .65); }
+    .slot { width: 100%; min-height: 9rem; background: rgba(2, 6, 23, .65); }
     .desktop-detail { display: none; }
   }
 </style>

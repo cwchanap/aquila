@@ -54,7 +54,8 @@ const solvedModel: MysteryNotesView = {
             icon: 'moon',
             question: 'Who broke the mirror?',
             clues: [{ id: 'shard', text: 'A glass shard.', act: 'Act 1' }],
-            clueCount: 1,
+            // One authored clue stays unreached even in the solved state.
+            clueCount: 2,
             answer: 'The sister did it.',
             answerAct: 'Act 3',
         },
@@ -167,6 +168,12 @@ describe('Mysteries', () => {
         const { container } = renderMysteries(solvedModel);
         const row = screen.getByRole('button', { name: /Mirror Mystery/ });
         expect(row).toHaveTextContent('Solved');
+        // The authored-but-unreached clue stays a locked slot even when solved.
+        expect(container.querySelectorAll('.pip')).toHaveLength(2);
+        expect(container.querySelectorAll('.pip:not(.filled)')).toHaveLength(1);
+        expect(
+            screen.getByRole('listitem', { name: 'Locked note' })
+        ).toBeInTheDocument();
         expect(screen.getByText('The sister did it.')).toBeInTheDocument();
         expect(screen.getByText('Act 3')).toBeInTheDocument();
         expect(screen.queryByText('Not yet revealed')).not.toBeInTheDocument();
@@ -231,6 +238,68 @@ describe('Mysteries', () => {
         expect(
             screen.getByRole('button', { name: /The Endless Tunnel/ })
         ).toHaveFocus();
+    });
+
+    it('does not re-fire onOpened when a fresh model object carries the same visible id', async () => {
+        const onOpened = vi.fn();
+        const { rerender } = renderMysteries(solvedModel, { onOpened });
+        await tick();
+        expect(onOpened).toHaveBeenCalledTimes(1);
+        expect(onOpened).toHaveBeenCalledWith('mirror');
+        // Same visible id, brand-new object identity: no second emission.
+        const fresh = {
+            total: 1,
+            mysteries: [{ ...solvedModel.mysteries[0] }],
+        };
+        await rerender({ model: fresh, locale: 'en', onOpened });
+        await tick();
+        expect(onOpened).toHaveBeenCalledTimes(1);
+    });
+
+    it('re-fires onOpened when the phone detail is closed and reopened', async () => {
+        vi.stubGlobal('matchMedia', () => ({ matches: true }));
+        const onOpened = vi.fn();
+        renderMysteries(await pilotModel(24), { onOpened });
+        await tick();
+        const tile = screen.getByRole('button', {
+            name: /The Endless Tunnel/,
+        });
+        await fireEvent.click(tile);
+        await tick();
+        expect(onOpened).toHaveBeenCalledTimes(1);
+        await fireEvent.click(
+            within(screen.getByRole('dialog')).getByRole('button', {
+                name: 'Back',
+            })
+        );
+        await tick();
+        await fireEvent.click(tile);
+        await tick();
+        expect(onOpened).toHaveBeenCalledTimes(2);
+    });
+
+    it('restores focus to the selected tile after a programmatic open even when a tab-like control was focused', async () => {
+        vi.stubGlobal('matchMedia', () => ({ matches: true }));
+        const tabLike = document.createElement('button');
+        tabLike.id = 'notes-tab-mysteries';
+        document.body.append(tabLike);
+        tabLike.focus();
+        renderMysteries(await pilotModel(24), {
+            target: { id: 'long_tunnel' },
+        });
+        const dialog = screen.getByRole('dialog', {
+            name: 'The Endless Tunnel',
+        });
+        await fireEvent.click(
+            within(dialog).getByRole('button', { name: 'Back' })
+        );
+        expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+        // Back returns to the selected tile, not to whatever was focused
+        // before the programmatic open.
+        expect(document.activeElement).toBe(
+            screen.getByRole('button', { name: /The Endless Tunnel/ })
+        );
+        tabLike.remove();
     });
 
     it('selects a desktop target inline without a dialog', async () => {

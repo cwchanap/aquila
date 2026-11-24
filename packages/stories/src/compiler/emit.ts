@@ -296,7 +296,7 @@ function emitNotes(story: StoryIR): string {
             return `        { ${parts.join(', ')} },`;
         })
         .join('\n');
-    const mysteries = (notes.mysteries ?? [])
+    const mysteries = notes.mysteries
         .map(m => {
             const clues = m.clues
                 .map(
@@ -318,7 +318,7 @@ function emitNotes(story: StoryIR): string {
             ].join('\n');
         })
         .join('\n');
-    const mysteryEvents = (notes.mysteryEvents ?? [])
+    const mysteryEvents = notes.mysteryEvents
         .map(e => {
             const parts = [
                 `sceneId: ${q(e.sceneId)}`,

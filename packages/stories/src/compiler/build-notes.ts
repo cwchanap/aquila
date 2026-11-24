@@ -8,7 +8,8 @@ import type {
     StoryNotes,
     StoryNoteText,
 } from '../notes-types';
-import type { NoteUnlockTargetIR, SceneIR } from './ir';
+import type { SceneIR } from './ir';
+import { unlockTargetLabel } from './ir';
 import type { MirrorLocale } from './localize';
 import type { ParsedCharacterDirectory } from './parse-characters';
 import { parseNotesMarkdown, type ParsedNotes } from './parse-notes';
@@ -57,17 +58,6 @@ function labelOf(
     return translated?.entries[entryIndex]?.displayName ?? '';
 }
 
-function unlockLabel(target: NoteUnlockTargetIR): string {
-    if ('characterId' in target) {
-        return target.kind === 'fact'
-            ? `${target.characterId}.${target.factId}`
-            : `${target.characterId}.${target.kind}`;
-    }
-    return target.kind === 'clue'
-        ? `mystery.${target.mysteryId}.${target.clueId}`
-        : `mystery.${target.mysteryId}.${target.kind}`;
-}
-
 /**
  * Compiles `raw/<story>/notes/{zh,en,ja}.md` plus the Chinese dialogue unlock
  * fences into the compact runtime notes contract. zh defines every character,
@@ -92,7 +82,7 @@ export function compileStoryNotes(
                 const firstUnlock = entry.unlocks?.[0];
                 if (firstUnlock) {
                     throw new Error(
-                        `[story-compiler] unlock marker "${unlockLabel(firstUnlock)}" in ${scene.sourcePath} at entry ${entryIndex + 1} but the story has no notes/zh.md`
+                        `[story-compiler] unlock marker "${unlockTargetLabel(firstUnlock)}" in ${scene.sourcePath} at entry ${entryIndex + 1} but the story has no notes/zh.md`
                     );
                 }
             }
@@ -359,7 +349,7 @@ export function compileStoryNotes(
                     const mystery = mysteryById.get(target.mysteryId);
                     if (!mystery) {
                         throw new Error(
-                            `[story-compiler] ${scene.sourcePath}: unlock target "${unlockLabel(target)}" at entry ${entryIndex + 1} references unknown mystery "${target.mysteryId}"`
+                            `[story-compiler] ${scene.sourcePath}:${target.line}: unlock target "${unlockTargetLabel(target)}" at entry ${entryIndex + 1} references unknown mystery "${target.mysteryId}"`
                         );
                     }
                     if (
@@ -367,7 +357,7 @@ export function compileStoryNotes(
                         !mystery.clues.some(c => c.id === target.clueId)
                     ) {
                         throw new Error(
-                            `[story-compiler] ${scene.sourcePath}: unlock target "${unlockLabel(target)}" at entry ${entryIndex + 1} references clue "${target.clueId}" which is not defined for mystery "${target.mysteryId}"`
+                            `[story-compiler] ${scene.sourcePath}:${target.line}: unlock target "${unlockTargetLabel(target)}" at entry ${entryIndex + 1} references clue "${target.clueId}" which is not defined for mystery "${target.mysteryId}"`
                         );
                     }
                     if (
@@ -375,7 +365,7 @@ export function compileStoryNotes(
                         mystery.answer === undefined
                     ) {
                         throw new Error(
-                            `[story-compiler] ${scene.sourcePath}: unlock target "${unlockLabel(target)}" at entry ${entryIndex + 1} references an answer which is not defined for mystery "${target.mysteryId}"`
+                            `[story-compiler] ${scene.sourcePath}:${target.line}: unlock target "${unlockTargetLabel(target)}" at entry ${entryIndex + 1} references an answer which is not defined for mystery "${target.mysteryId}"`
                         );
                     }
                     const mysteryKey = `${target.mysteryId}:${target.kind}:${target.clueId ?? ''}`;
@@ -396,8 +386,8 @@ export function compileStoryNotes(
                 if (!targetCharacter) {
                     throw new Error(
                         opts.charDir.getById(target.characterId)
-                            ? `[story-compiler] ${scene.sourcePath}: unlock target "${unlockLabel(target)}" at entry ${entryIndex + 1} references character "${target.characterId}" with no notes section`
-                            : `[story-compiler] ${scene.sourcePath}: unlock target "${unlockLabel(target)}" at entry ${entryIndex + 1} references unknown character "${target.characterId}"`
+                            ? `[story-compiler] ${scene.sourcePath}:${target.line}: unlock target "${unlockTargetLabel(target)}" at entry ${entryIndex + 1} references character "${target.characterId}" with no notes section`
+                            : `[story-compiler] ${scene.sourcePath}:${target.line}: unlock target "${unlockTargetLabel(target)}" at entry ${entryIndex + 1} references unknown character "${target.characterId}"`
                     );
                 }
                 if (
@@ -405,7 +395,7 @@ export function compileStoryNotes(
                     !targetCharacter.facts.some(f => f.id === target.factId)
                 ) {
                     throw new Error(
-                        `[story-compiler] ${scene.sourcePath}: unlock target "${unlockLabel(target)}" at entry ${entryIndex + 1} references fact "${target.factId}" which is not defined for character "${target.characterId}"`
+                        `[story-compiler] ${scene.sourcePath}:${target.line}: unlock target "${unlockTargetLabel(target)}" at entry ${entryIndex + 1} references fact "${target.factId}" which is not defined for character "${target.characterId}"`
                     );
                 }
                 const key = `${target.characterId}:${target.kind}:${target.factId ?? ''}`;

@@ -547,7 +547,7 @@ describe('trainAdventure pilot notes (Acts 1-3)', () => {
     });
 
     it('unlocks the long-tunnel clues at their reader-visible Act 2 lines', () => {
-        const mysteryEvents = notes.mysteryEvents ?? [];
+        const mysteryEvents = notes.mysteryEvents;
         const entriesByScene = new Map(
             story.scenes.map(scene => [scene.id, scene.entries])
         );

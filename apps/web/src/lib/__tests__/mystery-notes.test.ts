@@ -64,8 +64,17 @@ const text = (zh: string, en: string, ja: string): StoryNoteText => ({
     ja,
 });
 
-/** As the compiler emits untranslated entries: en and ja mirror the zh text. */
-const fallbackText = (zh: string): StoryNoteText => ({ zh, en: zh, ja: zh });
+/** As the compiler emits StoryNoteText: a locale without authored text falls
+ *  back to zh, so omitting en/ja here means they are genuinely ABSENT. */
+const authoredText = ({
+    zh,
+    en,
+    ja,
+}: {
+    zh: string;
+    en?: string;
+    ja?: string;
+}): StoryNoteText => ({ zh, en: en ?? zh, ja: ja ?? zh });
 
 function mystery(overrides: Partial<StoryMystery> = {}): StoryMystery {
     return {
@@ -208,16 +217,20 @@ describe('selectMysteryNotes', () => {
         );
     const noCharacters = { characters: [], metCount: 0 };
 
-    it('hides branch markers when the live position trails the saved one', () => {
+    it('hides markers ahead of the live position even when the saved one passed them', () => {
+        // The saved index sits at/after both branch markers while the live
+        // index is still BEFORE the clue: live must win for the clue too.
         const trailing = select(
             branchStory(),
             progress({ sceneId: 'b1_actFinal', dialogueIndex: 5 }),
             'en',
-            { sceneId: 'b1_actFinal', dialogueIndex: 1 }
+            { sceneId: 'b1_actFinal', dialogueIndex: 0 }
         );
         expect(view(trailing, 'mirror')).toMatchObject({
+            // The passed act2 open marker keeps the mystery discovered…
             state: 'open',
-            clues: [{ id: 'shard', text: 'Shard', act: 'Final' }],
+            // …but the branch clue and answer are not live-reached yet.
+            clues: [],
         });
         expect('answer' in view(trailing, 'mirror')).toBe(false);
     });
@@ -479,17 +492,20 @@ describe('selectMysteryNotes', () => {
         });
     });
 
-    it('falls back to the Chinese text per locale where translations mirror it', () => {
-        // Untranslated entries mirror zh (as the compiler emits); shard has a
-        // real translation, proving lookup stays per locale.
+    it('falls back to the Chinese text when a locale translation is absent', () => {
+        // en and ja are genuinely ABSENT (the compiler fills them with zh);
+        // shard has real translations, proving lookup stays per locale.
         const story = notes(
             [
                 mystery({
-                    title: fallbackText('鏡之謎'),
-                    question: fallbackText('誰打破了鏡子？'),
+                    title: authoredText({ zh: '鏡之謎' }),
+                    question: authoredText({ zh: '誰打破了鏡子？' }),
                     clues: [
                         { id: 'shard', text: text('碎片', 'Shard', '破片') },
-                        { id: 'fingerprint', text: fallbackText('指紋') },
+                        {
+                            id: 'fingerprint',
+                            text: authoredText({ zh: '指紋' }),
+                        },
                     ],
                 }),
             ],

@@ -4,7 +4,7 @@
   import type { Locale } from '@aquila/stories';
   import { getTranslations } from '@aquila/stories/translations';
   import type { CharacterNotesCharacterView, CharacterNotesView } from '@/lib/character-notes';
-  import { NOTES_TAB_IDS, notesRestoreTarget, phoneDetailDialog } from '@/lib/phone-detail-dialog';
+  import { NOTES_TAB_IDS, phoneDetailDialog } from '@/lib/phone-detail-dialog';
   import { fill } from '@/lib/story-select';
 
   let { model, locale, portraitUrl, onMobileDetailChange, heading, onOpened, target = null, isNew }: {
@@ -19,7 +19,6 @@
   } = $props();
   let selectedId = $state<string | null>(null);
   let mobileDetail = $state(false);
-  let selectedButton: HTMLButtonElement | null = null;
   let detailAnnounced = false;
   let phone = $state(false);
   let t = $derived(getTranslations(locale).notes);
@@ -51,19 +50,23 @@
       if (!character) return;
       selectedId = character.id;
       if (window.matchMedia?.('(max-width: 640px)').matches) {
-        selectedButton = null;
         mobileDetail = true;
         notifyDetail(true);
       }
     });
   });
 
-  // Only a rendered, visible detail counts as opened: the desktop detail at
-  // any width, the full-screen dialog on the phone — never the grid.
+  // Only a reached, rendered, visible detail counts as opened: the desktop
+  // detail at any width, the full-screen dialog on the phone — never the
+  // grid. Deduplicated by the visible id, so a fresh model object with the
+  // same selection does not re-emit; the detail closing ends the episode
+  // and selecting it again re-fires.
+  let openedId: string | null = null;
   $effect(() => {
-    if (!selected) return;
-    if (phone && !mobileDetail) return;
-    onOpened?.(selected.id);
+    const id = selected?.met && (!phone || mobileDetail) ? selected.id : null;
+    if (id === openedId) return;
+    openedId = id;
+    if (id) onOpened?.(id);
   });
 
   function label(character: CharacterNotesCharacterView): string {
@@ -91,7 +94,6 @@
   function select(character: CharacterNotesCharacterView, button: HTMLButtonElement) {
     selectedId = character.id;
     if (window.matchMedia?.('(max-width: 640px)').matches) {
-      selectedButton = button;
       button.focus();
       mobileDetail = true;
       notifyDetail(true);
@@ -111,13 +113,15 @@
   }
 
   function phoneDialog(dialog: HTMLDialogElement) {
+    // The rail keeps every tile mounted; capture its scope while the dialog
+    // is still attached (at cleanup the dialog is already detached).
+    const scope = dialog.parentElement ?? dialog;
     return phoneDetailDialog(dialog, {
-      restoreFocus: notesRestoreTarget(
-        dialog.parentElement ?? dialog,
-        selectedButton,
-        selected?.met && selected.nameKnown ? selected.id : undefined,
-        NOTES_TAB_IDS.characters,
-      ),
+      // Resolved at close time: the selected tile via aria-pressed, which
+      // every selectable row carries without exposing a spoiler id.
+      findRestoreTarget: () =>
+        scope.querySelector<HTMLButtonElement>('button[aria-pressed="true"]') ??
+        document.getElementById(NOTES_TAB_IDS.characters),
       onClose: back,
     });
   }

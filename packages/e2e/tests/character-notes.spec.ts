@@ -726,8 +726,9 @@ test.describe('signed-out progress character notes', () => {
             '/en/notes?story=train_adventure'
         );
 
-        // Two sibling destinations inside the row wrapper; neither nests in
-        // the other, so keyboard and screen-reader navigation stay separate.
+        // Three sibling destinations inside the row wrapper (row link,
+        // Characters chip, Mysteries chip); none nests in the other, so
+        // keyboard and screen-reader navigation stay separate.
         const siblings = await page.evaluate(() => {
             const rowLink = document.querySelector(
                 'a[data-story-id="train_adventure"]'
@@ -742,9 +743,12 @@ test.describe('signed-out progress character notes', () => {
                 names: links.map(link => link.textContent?.trim() ?? ''),
             };
         });
-        expect(siblings.count).toBe(2);
+        expect(siblings.count).toBe(3);
         expect(siblings.nested).toBe(false);
         expect(siblings.names[1]).toMatch(/Characters\s+8/);
+        // The authored tunnel mystery is still undiscovered at this seed, so
+        // its spoiler-filtered chip count stays zero.
+        expect(siblings.names[2]).toMatch(/Mysteries\s+0/);
 
         const mirrorItem = page
             .locator('a[data-story-id="the_seventh_mirror"]')

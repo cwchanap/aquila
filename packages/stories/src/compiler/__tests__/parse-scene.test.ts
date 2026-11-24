@@ -634,6 +634,37 @@ describe('parseScene unlock fences', () => {
         );
     });
 
+    it('rejects a folded fence indented with Unicode whitespace after a title', () => {
+        // U+3000 indentation: \s used to see it, [ \t] does not — a round-2
+        // regression that let the title branch swallow the whole block.
+        const md = [
+            '# 第一幕',
+            '　```unlock',
+            'li_jie.name',
+            '```',
+            '',
+            '**旁白**：a',
+        ].join('\n');
+
+        expect(() => parseScene(md, resolve, 'act1.md')).toThrow(
+            /act1\.md:2: malformed unlock block; expected .*blank-line-separated/
+        );
+    });
+
+    it('accepts a valid fence whose opening line ends in Unicode whitespace', () => {
+        const md = [
+            '```unlock　',
+            'mystery.long_tunnel.open',
+            '```',
+            '',
+            '**旁白**：a',
+        ].join('\n');
+        const result = parseScene(md, resolve, 'act1.md');
+        expect(result.entries[0].unlocks).toEqual([
+            { mysteryId: 'long_tunnel', kind: 'open', line: 1 },
+        ]);
+    });
+
     it('reports the true fence line past leading blanks and inside a folded paragraph', () => {
         // The block's raw text starts with a blank line that trim() strips:
         // the fence is on line 2, not the block's saved first line.

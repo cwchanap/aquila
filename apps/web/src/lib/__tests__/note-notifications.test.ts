@@ -231,31 +231,81 @@ describe('pure set operations', () => {
 });
 
 describe('createNoteNotificationStore', () => {
-    it('persists one versioned record and never replays after reload', () => {
+    it('persists immediately after each operation, recreatable from storage', () => {
         const storage = new FakeStorage();
-        const first = createNoteNotificationStore(storage);
 
-        first.seed(new Set(['s/c/a/met']));
-        const fresh = first.diff(new Set(['s/c/a/met', 's/m/x/open']));
+        createNoteNotificationStore(storage).seed(new Set(['s/c/a/met']));
+        const afterSeed = createNoteNotificationStore(storage);
+        expect(afterSeed.announced).toEqual(new Set(['s/c/a/met']));
+        expect(afterSeed.opened.size).toBe(0);
+
+        const differ = createNoteNotificationStore(storage);
+        const fresh = differ.diff(new Set(['s/c/a/met', 's/m/x/open']));
         expect([...fresh]).toEqual(['s/m/x/open']);
-        first.markOpened(new Set(['s/m/x/open']));
-
-        const saved = savedRecord(storage);
-        expect(saved.version).toBe(1);
-        expect(new Set(saved.announced)).toEqual(
+        const afterDiff = createNoteNotificationStore(storage);
+        expect(afterDiff.announced).toEqual(
             new Set(['s/c/a/met', 's/m/x/open'])
         );
-        expect(new Set(saved.opened)).toEqual(new Set(['s/m/x/open']));
-
-        const second = createNoteNotificationStore(storage);
-        expect(second.announced.size).toBe(2);
-        expect(second.diff(new Set(['s/c/a/met', 's/m/x/open']))).toEqual(
+        expect(afterDiff.diff(new Set(['s/c/a/met', 's/m/x/open']))).toEqual(
             new Set()
         );
-        // Announcing is not opening: the seeded key stays in the dot.
-        expect(second.unopened(new Set(['s/c/a/met', 's/m/x/open']))).toEqual(
+        // Announcing is not opening: diff alone leaves both keys in the dot.
+        expect(
+            afterDiff.unopened(new Set(['s/c/a/met', 's/m/x/open']))
+        ).toEqual(new Set(['s/c/a/met', 's/m/x/open']));
+
+        createNoteNotificationStore(storage).markOpened(
+            new Set(['s/m/x/open'])
+        );
+        const reloaded = createNoteNotificationStore(storage);
+        expect(reloaded.opened).toEqual(new Set(['s/m/x/open']));
+        expect(reloaded.announced).toEqual(
+            new Set(['s/c/a/met', 's/m/x/open'])
+        );
+        // Announcing is not opening: the seeded key is still in the dot.
+        expect(reloaded.unopened(new Set(['s/c/a/met', 's/m/x/open']))).toEqual(
             new Set(['s/c/a/met'])
         );
+        expect(savedRecord(storage).version).toBe(1);
+    });
+
+    it('reconciles a stale store with a concurrent store on the same storage', () => {
+        const storage = new FakeStorage();
+        const active = createNoteNotificationStore(storage);
+        const stale = createNoteNotificationStore(storage);
+
+        active.diff(new Set(['s/c/a/met']));
+
+        // The stale store's snapshot predates the active store's write.
+        const fresh = stale.diff(new Set(['s/m/x/open']));
+        expect([...fresh]).toEqual(['s/m/x/open']);
+
+        const record = savedRecord(storage);
+        expect(new Set(record.announced)).toEqual(
+            new Set(['s/c/a/met', 's/m/x/open'])
+        );
+        // Nor may the stale store re-announce the active store's key.
+        expect(stale.diff(new Set(['s/c/a/met', 's/m/x/open']))).toEqual(
+            new Set()
+        );
+    });
+
+    it('absorbs opened keys into announced when hydrating a legacy record', () => {
+        const storage = new FakeStorage();
+        storage.setItem(
+            NOTE_NOTIFICATIONS_KEY,
+            JSON.stringify({
+                version: 1,
+                announced: [],
+                opened: ['s/m/x/open'],
+            })
+        );
+
+        const store = createNoteNotificationStore(storage);
+        expect(store.opened).toEqual(new Set(['s/m/x/open']));
+        expect(store.announced).toEqual(new Set(['s/m/x/open']));
+        // Opened is announced, so the key cannot replay.
+        expect(store.diff(new Set(['s/m/x/open']))).toEqual(new Set());
     });
 
     it('starts from empty sets on a malformed record and rewrites it', () => {

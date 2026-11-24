@@ -49,6 +49,46 @@ export interface StoryNotes {
     storyId: string;
     characters: StoryNoteCharacter[];
     events: StoryNoteEvent[];
+    /** Optional only so hand-built fixtures stay valid; the compiler
+     *  always emits both arrays. */
+    mysteries?: StoryMystery[];
+    mysteryEvents?: StoryMysteryEvent[];
+}
+
+/** Icons a mystery card may use; web maps them exhaustively to components. */
+export const MYSTERY_ICONS = [
+    'orbit',
+    'tornado',
+    'moon',
+    'moon-star',
+    'eclipse',
+    'hourglass',
+    'map-pin',
+] as const;
+
+export type MysteryIcon = (typeof MYSTERY_ICONS)[number];
+
+export type StoryMysteryEventKind = 'open' | 'clue' | 'answer';
+
+/** A compact mystery unlock event; mystery events never carry a characterId. */
+export interface StoryMysteryEvent {
+    sceneId: string;
+    /** Zero-based index of the dialogue entry the marker applies to. */
+    entryIndex: number;
+    mysteryId: string;
+    kind: StoryMysteryEventKind;
+    /** `clue`: the unlocked clue id. */
+    clueId?: string;
+}
+
+export interface StoryMystery {
+    id: string;
+    icon: MysteryIcon;
+    title: StoryNoteText;
+    question: StoryNoteText;
+    /** Present only when the mystery has an authored answer. */
+    answer?: StoryNoteText;
+    clues: StoryNoteFact[];
 }
 
 /** What the lazy notes importer resolves: the small notes payload plus the

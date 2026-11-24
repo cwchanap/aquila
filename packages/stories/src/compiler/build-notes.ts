@@ -1,6 +1,8 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type {
+    StoryMystery,
+    StoryMysteryEvent,
     StoryNoteCharacter,
     StoryNoteEvent,
     StoryNotes,
@@ -56,9 +58,14 @@ function labelOf(
 }
 
 function unlockLabel(target: NoteUnlockTargetIR): string {
-    return target.kind === 'fact'
-        ? `${target.characterId}.${target.factId}`
-        : `${target.characterId}.${target.kind}`;
+    if ('characterId' in target) {
+        return target.kind === 'fact'
+            ? `${target.characterId}.${target.factId}`
+            : `${target.characterId}.${target.kind}`;
+    }
+    return target.kind === 'clue'
+        ? `mystery.${target.mysteryId}.${target.clueId}`
+        : `mystery.${target.mysteryId}.${target.kind}`;
 }
 
 /**
@@ -199,9 +206,102 @@ export function compileStoryNotes(
 
     const noteById = new Map(characters.map(c => [c.id, c]));
     const events: StoryNoteEvent[] = [];
+    const mysteryEvents: StoryMysteryEvent[] = [];
     const seenSpeech = new Set<string>();
     const seenName = new Set<string>();
     const explicitMet = new Set<string>();
+
+    for (const section of zh.mysteries) {
+        if (section.icon === undefined) {
+            throw new Error(
+                `[story-compiler] notes/zh.md:${section.line}: mystery "${section.id}" needs an "icon:" line`
+            );
+        }
+        if (section.title === undefined) {
+            throw new Error(
+                `[story-compiler] notes/zh.md:${section.line}: mystery "${section.id}" needs a "title:" line`
+            );
+        }
+        if (section.question === undefined) {
+            throw new Error(
+                `[story-compiler] notes/zh.md:${section.line}: mystery "${section.id}" needs a "question:" line`
+            );
+        }
+    }
+
+    const zhMysteryById = new Map(zh.mysteries.map(m => [m.id, m]));
+    const enMysteryById = new Map((en?.mysteries ?? []).map(m => [m.id, m]));
+    const jaMysteryById = new Map((ja?.mysteries ?? []).map(m => [m.id, m]));
+
+    for (const [locale, parsed] of [
+        ['en', en],
+        ['ja', ja],
+    ] as const) {
+        for (const section of parsed?.mysteries ?? []) {
+            const zhSection = zhMysteryById.get(section.id);
+            if (!zhSection) {
+                throw new Error(
+                    `[story-compiler] notes/${locale}.md:${section.line}: orphan mystery "${section.id}"; add it to notes/zh.md first`
+                );
+            }
+            if (
+                section.answer !== undefined &&
+                zhSection.answer === undefined
+            ) {
+                throw new Error(
+                    `[story-compiler] notes/${locale}.md:${section.answerLine}: answer can only be declared in zh.md`
+                );
+            }
+            for (const clue of section.clues) {
+                if (!zhSection.clues.some(c => c.id === clue.id)) {
+                    throw new Error(
+                        `[story-compiler] notes/${locale}.md:${clue.line}: orphan clue "${clue.id}" for mystery "${section.id}"`
+                    );
+                }
+            }
+        }
+    }
+
+    const mysteries: StoryMystery[] = zh.mysteries.map(section => {
+        const enSection = enMysteryById.get(section.id);
+        const jaSection = jaMysteryById.get(section.id);
+        return {
+            id: section.id,
+            icon: section.icon!,
+            title: textWithFallback(
+                section.title!,
+                enSection?.title,
+                jaSection?.title
+            ),
+            question: textWithFallback(
+                section.question!,
+                enSection?.question,
+                jaSection?.question
+            ),
+            ...(section.answer !== undefined
+                ? {
+                      answer: textWithFallback(
+                          section.answer,
+                          enSection?.answer,
+                          jaSection?.answer
+                      ),
+                  }
+                : {}),
+            clues: section.clues.map(clue => {
+                const enText = enSection?.clues.find(
+                    c => c.id === clue.id
+                )?.text;
+                const jaText = jaSection?.clues.find(
+                    c => c.id === clue.id
+                )?.text;
+                return {
+                    id: clue.id,
+                    text: textWithFallback(clue.text, enText, jaText),
+                };
+            }),
+        };
+    });
+    const mysteryById = new Map(mysteries.map(m => [m.id, m]));
 
     for (const scene of opts.scenes) {
         for (const [entryIndex, entry] of scene.entries.entries()) {
@@ -255,6 +355,43 @@ export function compileStoryNotes(
 
             const emittedAtEntry = new Set<string>();
             for (const target of entry.unlocks ?? []) {
+                if (!('characterId' in target)) {
+                    const mystery = mysteryById.get(target.mysteryId);
+                    if (!mystery) {
+                        throw new Error(
+                            `[story-compiler] ${scene.sourcePath}: unlock target "${unlockLabel(target)}" at entry ${entryIndex + 1} references unknown mystery "${target.mysteryId}"`
+                        );
+                    }
+                    if (
+                        target.kind === 'clue' &&
+                        !mystery.clues.some(c => c.id === target.clueId)
+                    ) {
+                        throw new Error(
+                            `[story-compiler] ${scene.sourcePath}: unlock target "${unlockLabel(target)}" at entry ${entryIndex + 1} references clue "${target.clueId}" which is not defined for mystery "${target.mysteryId}"`
+                        );
+                    }
+                    if (
+                        target.kind === 'answer' &&
+                        mystery.answer === undefined
+                    ) {
+                        throw new Error(
+                            `[story-compiler] ${scene.sourcePath}: unlock target "${unlockLabel(target)}" at entry ${entryIndex + 1} references an answer which is not defined for mystery "${target.mysteryId}"`
+                        );
+                    }
+                    const mysteryKey = `${target.mysteryId}:${target.kind}:${target.clueId ?? ''}`;
+                    if (emittedAtEntry.has(`mystery:${mysteryKey}`)) continue;
+                    emittedAtEntry.add(`mystery:${mysteryKey}`);
+                    mysteryEvents.push({
+                        sceneId: scene.id,
+                        entryIndex,
+                        mysteryId: target.mysteryId,
+                        kind: target.kind,
+                        ...(target.kind === 'clue'
+                            ? { clueId: target.clueId }
+                            : {}),
+                    });
+                    continue;
+                }
                 const targetCharacter = noteById.get(target.characterId);
                 if (!targetCharacter) {
                     throw new Error(
@@ -320,5 +457,46 @@ export function compileStoryNotes(
         }
     }
 
-    return { storyId: opts.storyId, characters, events };
+    for (const mystery of mysteries) {
+        const section = zhMysteryById.get(mystery.id)!;
+        if (!mysteryEvents.some(e => e.mysteryId === mystery.id)) {
+            throw new Error(
+                `[story-compiler] notes/zh.md:${section.line}: mystery "${mystery.id}" is never opened by any mystery marker`
+            );
+        }
+        for (const clue of mystery.clues) {
+            const unlocked = mysteryEvents.some(
+                e =>
+                    e.kind === 'clue' &&
+                    e.mysteryId === mystery.id &&
+                    e.clueId === clue.id
+            );
+            if (!unlocked) {
+                const clueLine = section.clues.find(
+                    c => c.id === clue.id
+                )!.line;
+                throw new Error(
+                    `[story-compiler] notes/zh.md:${clueLine}: clue "${clue.id}" is never unlocked by a mystery marker for mystery "${mystery.id}"`
+                );
+            }
+        }
+        if (
+            mystery.answer !== undefined &&
+            !mysteryEvents.some(
+                e => e.kind === 'answer' && e.mysteryId === mystery.id
+            )
+        ) {
+            throw new Error(
+                `[story-compiler] notes/zh.md:${section.answerLine}: answer of mystery "${mystery.id}" is never unlocked by a mystery.${mystery.id}.answer marker`
+            );
+        }
+    }
+
+    return {
+        storyId: opts.storyId,
+        characters,
+        events,
+        mysteries,
+        mysteryEvents,
+    };
 }

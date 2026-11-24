@@ -3,12 +3,23 @@ import type { StoryStats } from '../story-stats';
 import type { MirrorLocale } from './localize';
 import type { StoryNotes } from '../notes-types';
 
-/** A source-only unlock fence target; never emitted into a dialogue entry. */
-export interface NoteUnlockTargetIR {
+/** A character unlock fence target; never emitted into a dialogue entry. */
+interface CharacterUnlockTargetIR {
     characterId: string;
     kind: 'met' | 'name' | 'fact';
     factId?: string;
 }
+
+/** A mystery unlock fence target (`mystery.<id>.<open|answer|clue_id>`). */
+interface MysteryUnlockTargetIR {
+    mysteryId: string;
+    kind: 'open' | 'clue' | 'answer';
+    clueId?: string;
+}
+
+/** A source-only unlock fence target; never emitted into a dialogue entry. */
+export type NoteUnlockTargetIR =
+    CharacterUnlockTargetIR | MysteryUnlockTargetIR;
 
 export interface DialogueEntryIR {
     // Always concrete: the parser resolves every "**name**：" line to a character id

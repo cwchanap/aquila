@@ -91,3 +91,15 @@ name-aliases: 恵美
 known-as: 神秘黑衣男
 
 - watcher: 全身黑衣、帽子壓低，一動不動地靠在柱影裡，像在觀察什麼。
+
+## mystery:long_tunnel
+
+icon: hourglass
+
+title: 無盡隧道
+
+question: 為甚麼這段隧道沒有盡頭？
+
+- elapsed_time: 列車已在通常只需五分鐘的隧道內行駛了二十分鐘。
+
+- no_signal: 乘客的手機都無法傳送訊息。

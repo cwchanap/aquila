@@ -153,6 +153,29 @@ describe('MyProgress', () => {
             '/en/notes?story=train_adventure&tab=mysteries'
         );
     });
+
+    it('keeps Characters and hides Mysteries when a supported story authors no mysteries', async () => {
+        saveProgress(LOCAL_PROGRESS);
+        // Supported story (hasStoryNotes true) with an authored-but-empty
+        // mysteries array: the Characters chip stays, the Mysteries chip goes.
+        const actual = await vi.importActual<
+            typeof import('@aquila/stories/async')
+        >('@aquila/stories/async');
+        const payload = await actual.loadStoryNotes('train_adventure');
+        vi.mocked(loadStoryNotes).mockResolvedValue({
+            ...payload,
+            notes: { ...payload.notes, mysteries: [] },
+        });
+        renderProgress();
+        await vi.advanceTimersByTimeAsync(0);
+        await tick();
+        expect(
+            screen.getByRole('link', { name: /Characters/ })
+        ).toBeInTheDocument();
+        expect(
+            screen.queryByRole('link', { name: /Mysteries/ })
+        ).not.toBeInTheDocument();
+    });
     beforeEach(() => {
         localStorage.clear();
         vi.mocked(authClient.getSession).mockReset();

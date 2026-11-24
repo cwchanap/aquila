@@ -434,6 +434,93 @@ describe('Characters', () => {
         expect(screen.getByRole('button', { name: /Li Jie/ })).toHaveFocus();
     });
 
+    it('does not re-fire onOpened when a fresh model object carries the same visible id', async () => {
+        const onOpened = vi.fn();
+        const { rerender } = render(Characters, {
+            props: { model, locale: 'en', onOpened },
+        });
+        await tick();
+        expect(onOpened).toHaveBeenCalledTimes(1);
+        expect(onOpened).toHaveBeenCalledWith('person');
+        // Same visible id, brand-new object identity: no second emission.
+        const fresh = {
+            metCount: 1,
+            characters: [{ ...model.characters[0] }],
+        };
+        await rerender({ model: fresh, locale: 'en', onOpened });
+        await tick();
+        expect(onOpened).toHaveBeenCalledTimes(1);
+    });
+
+    it('re-fires onOpened when the phone detail is closed and opened again', async () => {
+        vi.stubGlobal('matchMedia', () => ({ matches: true }));
+        const onOpened = vi.fn();
+        render(Characters, { props: { model, locale: 'en', onOpened } });
+        await tick();
+        const card = screen.getByRole('button', { name: /quiet girl/i });
+        await fireEvent.click(card);
+        await tick();
+        expect(onOpened).toHaveBeenCalledTimes(1);
+        await fireEvent.click(
+            within(screen.getByRole('dialog')).getByRole('button', {
+                name: 'Back',
+            })
+        );
+        await tick();
+        await fireEvent.click(card);
+        await tick();
+        expect(onOpened).toHaveBeenCalledTimes(2);
+    });
+
+    it('does not report an unmet character as opened even when its phone dialog shows', async () => {
+        vi.stubGlobal('matchMedia', () => ({ matches: true }));
+        const onOpened = vi.fn();
+        const unmetModel = {
+            metCount: 0,
+            characters: [
+                {
+                    id: 'ghost',
+                    hidden: false,
+                    met: false,
+                    nameKnown: false,
+                    label: null,
+                    facts: [],
+                    factCount: 0,
+                },
+            ],
+        };
+        render(Characters, {
+            props: { model: unmetModel, locale: 'en', onOpened },
+        });
+        await fireEvent.click(
+            screen.getByRole('button', { name: 'Unknown character' })
+        );
+        await tick();
+        expect(screen.getByRole('dialog')).toBeInTheDocument();
+        expect(onOpened).not.toHaveBeenCalled();
+    });
+
+    it('restores focus to the selected tile after a programmatic open even when another control was focused', async () => {
+        vi.stubGlobal('matchMedia', () => ({ matches: true }));
+        const elsewhere = document.createElement('button');
+        document.body.append(elsewhere);
+        elsewhere.focus();
+        // 'person' is met but unnamed, so its tile has no data-id: only a
+        // non-spoiling lookup can find it.
+        render(Characters, {
+            props: { model, locale: 'en', target: { id: 'person' } },
+        });
+        const dialog = screen.getByRole('dialog', { name: 'Quiet Girl' });
+        await fireEvent.click(
+            within(dialog).getByRole('button', { name: 'Back' })
+        );
+        expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+        expect(document.activeElement).toBe(
+            screen.getByRole('button', { name: /quiet girl/i })
+        );
+        elsewhere.remove();
+    });
+
     it('reports auto-selected desktop details as opened and re-fires on change', async () => {
         const onOpened = vi.fn();
         const { notes, flow } = await loadStoryNotes('train_adventure');

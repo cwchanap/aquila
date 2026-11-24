@@ -241,17 +241,39 @@ describe('NotesContent', () => {
         ).toHaveAttribute('aria-pressed', 'false');
     });
 
-    it('opens the Mysteries tab for an undiscovered target without selecting it', () => {
+    it('rejects an undiscovered target outright: no tab switch, no selection', () => {
         renderContent({ target: { kind: 'mysteries', id: 'veiled' } });
+        // An unavailable target does nothing: the host stays on Characters
+        // instead of switching over and auto-opening another detail.
         expect(
-            screen.getByRole('tabpanel', { name: 'Mysteries' })
+            screen.getByRole('tabpanel', { name: 'Characters' })
         ).toBeInTheDocument();
-        // The undiscovered target is ignored; desktop still auto-selects the
-        // first discovered mystery, per the visible-detail rule.
         expect(
-            screen.getByRole('button', { name: /The Endless Tunnel/ })
-        ).toHaveAttribute('aria-pressed', 'true');
-        expect(screen.queryByText('Select a mystery')).not.toBeInTheDocument();
+            screen.queryByRole('tabpanel', { name: 'Mysteries' })
+        ).not.toBeInTheDocument();
+        expect(
+            screen.queryByRole('button', { name: /The Endless Tunnel/ })
+        ).not.toBeInTheDocument();
+        expect(screen.getByRole('button', { name: /Li Jie/ })).toHaveAttribute(
+            'aria-pressed',
+            'true'
+        );
+    });
+
+    it('consumes a target once: leaving and re-entering its tab does not replay it', async () => {
+        vi.stubGlobal('matchMedia', () => ({ matches: true }));
+        renderContent({ target: { kind: 'mysteries', id: 'tunnel' } });
+        await tick();
+        expect(
+            screen.getByRole('dialog', { name: /The Endless Tunnel/ })
+        ).toBeInTheDocument();
+        await fireEvent.click(screen.getByRole('tab', { name: 'Characters' }));
+        await tick();
+        expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+        await fireEvent.click(screen.getByRole('tab', { name: 'Mysteries' }));
+        await tick();
+        // The consumed request is not replayed on remount.
+        expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     });
 
     it('reports auto-selected desktop details as opened per tab', async () => {
@@ -307,6 +329,35 @@ describe('NotesContent', () => {
         });
         await tick();
         expect(onOpened).not.toHaveBeenCalled();
+    });
+
+    it('picks up isNew registered after mount and drops it when removed', async () => {
+        const { rerender } = renderContent();
+        expect(
+            screen.getByRole('button', { name: /Quiet Girl/ })
+        ).not.toHaveTextContent('New');
+        const isNew = vi.fn(
+            (kind: string, id: string) =>
+                kind === 'characters' && id === 'quiet_girl'
+        );
+        await rerender({
+            locale: 'en',
+            characterModel,
+            mysteryModel,
+            isNew,
+        });
+        expect(
+            screen.getByRole('button', { name: /Quiet Girl/ })
+        ).toHaveTextContent('New');
+        await rerender({
+            locale: 'en',
+            characterModel,
+            mysteryModel,
+            isNew: undefined,
+        });
+        expect(
+            screen.getByRole('button', { name: /Quiet Girl/ })
+        ).not.toHaveTextContent('New');
     });
 
     it('renders New tags from the isNew prop per row', async () => {

@@ -173,6 +173,7 @@ export function createNoteNotificationStore(
     /** Re-read the persisted record before comparing or writing, so a
      *  concurrent tab's newer sets are unioned in (never removed): a stale
      *  snapshot can neither erase another tab's keys nor replay them. */
+    // shortcut: simultaneous read–merge–write across two live tabs can drop one tab's keys, localStorage has no transaction primitive; upgrade to Web Locks only if multi-tab reading becomes a supported flow
     const reconcile = (): void => {
         absorb(readRecord(storage));
     };

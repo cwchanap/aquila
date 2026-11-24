@@ -505,4 +505,79 @@ describe('trainAdventure pilot notes (Acts 1-3)', () => {
             );
         }
     });
+
+    it('compiles the long-tunnel pilot mystery from the real Act 2 script', () => {
+        const mystery = (notes.mysteries ?? []).find(
+            m => m.id === 'long_tunnel'
+        );
+        expect(mystery).toEqual({
+            id: 'long_tunnel',
+            icon: 'hourglass',
+            title: {
+                zh: '無盡隧道',
+                en: 'The Endless Tunnel',
+                ja: '果てしないトンネル',
+            },
+            question: {
+                zh: '為甚麼這段隧道沒有盡頭？',
+                en: 'Why does this tunnel never end?',
+                ja: 'なぜこのトンネルには終わりがないのか？',
+            },
+            clues: [
+                {
+                    id: 'elapsed_time',
+                    text: {
+                        zh: '列車已在通常只需五分鐘的隧道內行駛了二十分鐘。',
+                        en: 'The train has been inside a tunnel that normally takes five minutes for twenty minutes.',
+                        ja: '通常5分で通過できるトンネルを、列車はすでに20分走り続けている。',
+                    },
+                },
+                {
+                    id: 'no_signal',
+                    text: {
+                        zh: '乘客的手機都無法傳送訊息。',
+                        en: 'None of the passengers can send messages from their phones.',
+                        ja: '乗客のスマホからは誰もメッセージを送れない。',
+                    },
+                },
+            ],
+        });
+        // The pilot question stays genuinely unresolved.
+        expect(mystery?.answer).toBeUndefined();
+    });
+
+    it('unlocks the long-tunnel clues at their reader-visible Act 2 lines', () => {
+        const mysteryEvents = notes.mysteryEvents ?? [];
+        const entriesByScene = new Map(
+            story.scenes.map(scene => [scene.id, scene.entries])
+        );
+
+        const clueBoundaries = [
+            ['long_tunnel', 'elapsed_time', 'act2', 20, '二十分鐘'],
+            ['long_tunnel', 'no_signal', 'act2', 24, '完全沒訊號'],
+        ] as const;
+
+        expect(mysteryEvents).toHaveLength(clueBoundaries.length);
+        for (const [
+            mysteryId,
+            clueId,
+            sceneId,
+            entryIndex,
+            support,
+        ] of clueBoundaries) {
+            const clues = mysteryEvents.filter(
+                e => e.mysteryId === mysteryId && e.clueId === clueId
+            );
+            expect(clues).toEqual([
+                { sceneId, entryIndex, mysteryId, kind: 'clue', clueId },
+            ]);
+
+            const entries = entriesByScene.get(sceneId)!;
+            expect(entries[entryIndex]?.dialogue).toContain(support);
+            expect(entries[entryIndex - 1]?.dialogue).not.toContain(support);
+        }
+
+        // Clue-first discovery: no explicit open or answer events for the pilot.
+        expect(mysteryEvents.every(e => e.kind === 'clue')).toBe(true);
+    });
 });

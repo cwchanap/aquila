@@ -49,10 +49,10 @@ export interface StoryNotes {
     storyId: string;
     characters: StoryNoteCharacter[];
     events: StoryNoteEvent[];
-    /** Optional only so hand-built fixtures stay valid; the compiler
-     *  always emits both arrays. */
-    mysteries?: StoryMystery[];
-    mysteryEvents?: StoryMysteryEvent[];
+    /** Compiled mystery cards; empty when the story defines none. */
+    mysteries: StoryMystery[];
+    /** Compiled mystery unlock events; empty when the story has none. */
+    mysteryEvents: StoryMysteryEvent[];
 }
 
 /** Icons a mystery card may use; web maps them exhaustively to components. */

@@ -502,7 +502,12 @@ describe('parseScene unlock fences', () => {
                 displayName: '李杰',
                 dialogue: 'b',
                 unlocks: [
-                    { characterId: 'li_jie', kind: 'fact', factId: 'age' },
+                    {
+                        characterId: 'li_jie',
+                        kind: 'fact',
+                        factId: 'age',
+                        line: 3,
+                    },
                 ],
             },
             { characterId: 'li_jie', displayName: '李杰', dialogue: 'c' },
@@ -533,9 +538,9 @@ describe('parseScene unlock fences', () => {
 
         expect(result.entries).toHaveLength(1);
         expect(result.entries[0].unlocks).toEqual([
-            { characterId: 'emi', kind: 'met' },
-            { characterId: 'emi', kind: 'name' },
-            { characterId: 'emi', kind: 'fact', factId: 'age' },
+            { characterId: 'emi', kind: 'met', line: 1 },
+            { characterId: 'emi', kind: 'name', line: 5 },
+            { characterId: 'emi', kind: 'fact', factId: 'age', line: 9 },
         ]);
     });
 
@@ -555,7 +560,7 @@ describe('parseScene unlock fences', () => {
 
         expect(result.title).toBe('第一幕');
         expect(result.entries[0].unlocks).toEqual([
-            { characterId: 'emi', kind: 'met' },
+            { characterId: 'emi', kind: 'met', line: 1 },
         ]);
     });
 
@@ -610,7 +615,7 @@ describe('parseScene unlock fences', () => {
         );
 
         expect(() => parseScene(md, resolve, 'act1.md')).toThrow(
-            /act1\.md: malformed unlock block; expected .*blank-line-separated/
+            /act1\.md:1: malformed unlock block; expected .*blank-line-separated/
         );
     });
 
@@ -625,7 +630,7 @@ describe('parseScene unlock fences', () => {
         ].join('\n');
 
         expect(() => parseScene(md, resolve, 'act1.md')).toThrow(
-            /act1\.md: malformed unlock block; expected .*blank-line-separated/
+            /act1\.md:1: malformed unlock block; expected .*blank-line-separated/
         );
     });
 
@@ -642,7 +647,7 @@ describe('parseScene unlock fences', () => {
                 ['**李杰**：前一句', '  ```unlock', target, '```'].join('\n'),
             ]) {
                 expect(() => parseScene(md, resolve, 'act1.md')).toThrow(
-                    /act1\.md: malformed unlock block; expected .*blank-line-separated/
+                    /act1\.md:\d+: malformed unlock block; expected .*blank-line-separated/
                 );
             }
         }
@@ -662,7 +667,7 @@ describe('parseScene unlock fences', () => {
 
         expect(result.title).toBe('第一幕');
         expect(result.entries[0].unlocks).toEqual([
-            { characterId: 'li_jie', kind: 'name' },
+            { characterId: 'li_jie', kind: 'name', line: 3 },
         ]);
     });
 
@@ -671,7 +676,24 @@ describe('parseScene unlock fences', () => {
             '\n'
         );
         expect(() => parseScene(md, resolve, 'act1.md')).toThrow(
-            /unconsumed unlock "li_jie\.age" at end of scene/
+            /act1\.md:3: unconsumed unlock "li_jie\.age" at end of scene/
+        );
+    });
+
+    it('reports the fence line in the malformed-target error', () => {
+        const md = [
+            '**旁白**：a',
+            '',
+            '',
+            '```unlock',
+            'mystery.tunnel.extra.age',
+            '```',
+            '',
+            '**旁白**：b',
+        ].join('\n');
+
+        expect(() => parseScene(md, resolve, 'act1.md')).toThrow(
+            /act1\.md:4: malformed unlock target "mystery\.tunnel\.extra\.age"/
         );
     });
 
@@ -695,9 +717,14 @@ describe('parseScene unlock fences', () => {
 
         expect(result.entries).toHaveLength(1);
         expect(result.entries[0].unlocks).toEqual([
-            { mysteryId: 'long_tunnel', kind: 'open' },
-            { mysteryId: 'long_tunnel', kind: 'clue', clueId: 'elapsed_time' },
-            { mysteryId: 'long_tunnel', kind: 'answer' },
+            { mysteryId: 'long_tunnel', kind: 'open', line: 1 },
+            {
+                mysteryId: 'long_tunnel',
+                kind: 'clue',
+                clueId: 'elapsed_time',
+                line: 5,
+            },
+            { mysteryId: 'long_tunnel', kind: 'answer', line: 9 },
         ]);
     });
 
@@ -725,7 +752,7 @@ describe('parseScene unlock fences', () => {
             '```',
         ].join('\n');
         expect(() => parseScene(md, resolve, 'act1.md')).toThrow(
-            /unconsumed unlock "mystery\.long_tunnel\.elapsed_time" at end of scene/
+            /act1\.md:3: unconsumed unlock "mystery\.long_tunnel\.elapsed_time" at end of scene/
         );
     });
 });

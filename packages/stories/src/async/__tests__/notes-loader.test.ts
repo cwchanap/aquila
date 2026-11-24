@@ -16,6 +16,8 @@ const notes = (storyId: string) => ({
     storyId,
     characters: [],
     events: [],
+    mysteries: [],
+    mysteryEvents: [],
 });
 
 const payload = (storyId: string): StoryNotesPayload => ({

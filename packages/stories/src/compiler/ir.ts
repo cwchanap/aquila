@@ -8,6 +8,9 @@ interface CharacterUnlockTargetIR {
     characterId: string;
     kind: 'met' | 'name' | 'fact';
     factId?: string;
+    /** 1-based Markdown line of the unlock fence; compiler diagnostics
+     *  only — never emitted into a payload. */
+    line: number;
 }
 
 /** A mystery unlock fence target (`mystery.<id>.<open|answer|clue_id>`). */
@@ -15,11 +18,28 @@ interface MysteryUnlockTargetIR {
     mysteryId: string;
     kind: 'open' | 'clue' | 'answer';
     clueId?: string;
+    /** 1-based Markdown line of the unlock fence; compiler diagnostics
+     *  only — never emitted into a payload. */
+    line: number;
 }
 
 /** A source-only unlock fence target; never emitted into a dialogue entry. */
 export type NoteUnlockTargetIR =
     CharacterUnlockTargetIR | MysteryUnlockTargetIR;
+
+/** `<character_id>.<met|name|fact_id>` or `mystery.<id>.<terminal>` label,
+ *  shared by the parser and the notes compiler so their diagnostics cannot
+ *  drift. */
+export function unlockTargetLabel(target: NoteUnlockTargetIR): string {
+    if ('characterId' in target) {
+        return target.kind === 'fact'
+            ? `${target.characterId}.${target.factId}`
+            : `${target.characterId}.${target.kind}`;
+    }
+    return target.kind === 'clue'
+        ? `mystery.${target.mysteryId}.${target.clueId}`
+        : `mystery.${target.mysteryId}.${target.kind}`;
+}
 
 export interface DialogueEntryIR {
     // Always concrete: the parser resolves every "**name**：" line to a character id

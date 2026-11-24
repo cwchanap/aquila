@@ -64,18 +64,6 @@ const text = (zh: string, en: string, ja: string): StoryNoteText => ({
     ja,
 });
 
-/** As the compiler emits StoryNoteText: a locale without authored text falls
- *  back to zh, so omitting en/ja here means they are genuinely ABSENT. */
-const authoredText = ({
-    zh,
-    en,
-    ja,
-}: {
-    zh: string;
-    en?: string;
-    ja?: string;
-}): StoryNoteText => ({ zh, en: en ?? zh, ja: ja ?? zh });
-
 function mystery(overrides: Partial<StoryMystery> = {}): StoryMystery {
     return {
         id: 'mirror',
@@ -492,19 +480,22 @@ describe('selectMysteryNotes', () => {
         });
     });
 
-    it('falls back to the Chinese text when a locale translation is absent', () => {
-        // en and ja are genuinely ABSENT (the compiler fills them with zh);
-        // shard has real translations, proving lookup stays per locale.
+    it('serves the same text for every locale when the compiler emitted its zh fallback', () => {
+        // The zh fallback is produced by the compiler (proven in packages/stories/src/compiler/__tests__/notes.test.ts); this fixture is exactly what the compiler emits for an untranslated field — the zh string in all three locales — so the selector must be a plain per-locale lookup.
         const story = notes(
             [
                 mystery({
-                    title: authoredText({ zh: '鏡之謎' }),
-                    question: authoredText({ zh: '誰打破了鏡子？' }),
+                    title: text('鏡之謎', '鏡之謎', '鏡之謎'),
+                    question: text(
+                        '誰打破了鏡子？',
+                        '誰打破了鏡子？',
+                        '誰打破了鏡子？'
+                    ),
                     clues: [
                         { id: 'shard', text: text('碎片', 'Shard', '破片') },
                         {
                             id: 'fingerprint',
-                            text: authoredText({ zh: '指紋' }),
+                            text: text('指紋', '指紋', '指紋'),
                         },
                     ],
                 }),

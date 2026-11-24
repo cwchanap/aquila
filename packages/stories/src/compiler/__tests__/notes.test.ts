@@ -1104,6 +1104,102 @@ describe('compileStory notes', () => {
             );
         });
 
+        it('falls back to zh per field when notes/en.md and notes/ja.md do not exist', () => {
+            const rawDir = makeFixture({
+                notesZh: [
+                    '## mystery:long_tunnel',
+                    '',
+                    'icon: hourglass',
+                    '',
+                    'title: 無盡隧道',
+                    '',
+                    'question: 為甚麼這段隧道沒有盡頭？',
+                    '',
+                    '- elapsed_time: 列車已在隧道內行駛了二十分鐘。',
+                ].join('\n'),
+                act1: [
+                    '```unlock',
+                    'mystery.long_tunnel.elapsed_time',
+                    '```',
+                    '',
+                    '**旁白**：一分鐘。',
+                ].join('\n'),
+            });
+            const notes = notesOf(compile(rawDir, { writeOutputs: false }));
+
+            // Every locale field equals the zh authored text: the compiler,
+            // not the selector, fills the missing translations.
+            expect(notes.mysteries).toEqual([
+                {
+                    id: 'long_tunnel',
+                    icon: 'hourglass',
+                    title: { zh: '無盡隧道', en: '無盡隧道', ja: '無盡隧道' },
+                    question: {
+                        zh: '為甚麼這段隧道沒有盡頭？',
+                        en: '為甚麼這段隧道沒有盡頭？',
+                        ja: '為甚麼這段隧道沒有盡頭？',
+                    },
+                    clues: [
+                        {
+                            id: 'elapsed_time',
+                            text: {
+                                zh: '列車已在隧道內行駛了二十分鐘。',
+                                en: '列車已在隧道內行駛了二十分鐘。',
+                                ja: '列車已在隧道內行駛了二十分鐘。',
+                            },
+                        },
+                    ],
+                },
+            ]);
+        });
+
+        it('falls back per field, not per section, when en overrides only the title', () => {
+            const rawDir = makeFixture({
+                notesZh: [
+                    '## mystery:long_tunnel',
+                    '',
+                    'icon: hourglass',
+                    '',
+                    'title: 無盡隧道',
+                    '',
+                    'question: 為甚麼這段隧道沒有盡頭？',
+                    '',
+                    '- elapsed_time: 列車已在隧道內行駛了二十分鐘。',
+                ].join('\n'),
+                notesEn: [
+                    '## mystery:long_tunnel',
+                    '',
+                    'title: The Endless Tunnel',
+                ].join('\n'),
+                act1: [
+                    '```unlock',
+                    'mystery.long_tunnel.elapsed_time',
+                    '```',
+                    '',
+                    '**旁白**：一分鐘。',
+                ].join('\n'),
+            });
+            const notes = notesOf(compile(rawDir, { writeOutputs: false }));
+
+            // The authored override wins for title only; question and clue
+            // text still fall back to zh field by field (no notes/ja.md).
+            expect(notes.mysteries[0].title).toEqual({
+                zh: '無盡隧道',
+                en: 'The Endless Tunnel',
+                ja: '無盡隧道',
+            });
+            expect(notes.mysteries[0].question).toEqual({
+                zh: '為甚麼這段隧道沒有盡頭？',
+                en: '為甚麼這段隧道沒有盡頭？',
+                ja: '為甚麼這段隧道沒有盡頭？',
+            });
+            expect(notes.mysteries[0].clues[0].text).toEqual({
+                zh: '列車已在隧道內行駛了二十分鐘。',
+                en: '列車已在隧道內行駛了二十分鐘。',
+                ja: '列車已在隧道內行駛了二十分鐘。',
+            });
+        });
+
         it('compiles an authored answer and emits an answer event (solved-state fixture)', () => {
             const rawDir = makeFixture({
                 notesZh: [

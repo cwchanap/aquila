@@ -14,6 +14,10 @@ export type {
     StoryNoteEventKind,
     StoryNoteFact,
     StoryNoteText,
+    MysteryIcon,
+    StoryMystery,
+    StoryMysteryEvent,
+    StoryMysteryEventKind,
 } from './notes-types';
 export type {
     FlowConfig,

@@ -109,3 +109,13 @@ name: Ling Mo
 known-as: Mysterious Man in Black
 
 - watcher: Dressed all in black with his hood low, he stands motionless in the pillar's shadow as if watching something.
+
+## mystery:long_tunnel
+
+title: The Endless Tunnel
+
+question: Why does this tunnel never end?
+
+- elapsed_time: The train has been inside a tunnel that normally takes five minutes for twenty minutes.
+
+- no_signal: None of the passengers can send messages from their phones.

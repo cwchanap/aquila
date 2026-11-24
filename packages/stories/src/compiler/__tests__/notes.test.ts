@@ -73,6 +73,7 @@ interface FixtureOptions {
     act2?: string;
     notesZh?: string;
     notesEn?: string;
+    notesJa?: string;
     enAct1?: string;
     branches?: { a: string; b: string };
     charactersMd?: string;
@@ -107,6 +108,10 @@ function makeFixture(opts: FixtureOptions = {}): string {
     if (opts.notesEn !== undefined) {
         mkdirSync(join(rawDir, 'notes'), { recursive: true });
         writeFileSync(join(rawDir, 'notes', 'en.md'), opts.notesEn);
+    }
+    if (opts.notesJa !== undefined) {
+        mkdirSync(join(rawDir, 'notes'), { recursive: true });
+        writeFileSync(join(rawDir, 'notes', 'ja.md'), opts.notesJa);
     }
     if (opts.enAct1 !== undefined) {
         mkdirSync(join(rawDir, 'en'), { recursive: true });
@@ -730,6 +735,517 @@ describe('compileStory notes', () => {
                 /notes\/en\.md exists without notes\/zh\.md/
             );
         });
+
+        it('rejects a zh mystery missing its icon, title or question', () => {
+            const noIcon = makeFixture({
+                notesZh: [
+                    '## mystery:a',
+                    '',
+                    'title: T',
+                    '',
+                    'question: Q',
+                ].join('\n'),
+                act1: [
+                    '```unlock',
+                    'mystery.a.open',
+                    '```',
+                    '',
+                    '**旁白**：a.',
+                ].join('\n'),
+            });
+            expect(() => compile(noIcon, { writeOutputs: false })).toThrow(
+                /notes\/zh\.md:1: mystery "a" needs an "icon:" line/
+            );
+
+            const noTitle = makeFixture({
+                notesZh: [
+                    '## mystery:a',
+                    '',
+                    'icon: moon',
+                    '',
+                    'question: Q',
+                ].join('\n'),
+                act1: [
+                    '```unlock',
+                    'mystery.a.open',
+                    '```',
+                    '',
+                    '**旁白**：a.',
+                ].join('\n'),
+            });
+            expect(() => compile(noTitle, { writeOutputs: false })).toThrow(
+                /notes\/zh\.md:1: mystery "a" needs a "title:" line/
+            );
+
+            const noQuestion = makeFixture({
+                notesZh: [
+                    '## mystery:a',
+                    '',
+                    'icon: moon',
+                    '',
+                    'title: T',
+                ].join('\n'),
+                act1: [
+                    '```unlock',
+                    'mystery.a.open',
+                    '```',
+                    '',
+                    '**旁白**：a.',
+                ].join('\n'),
+            });
+            expect(() => compile(noQuestion, { writeOutputs: false })).toThrow(
+                /notes\/zh\.md:1: mystery "a" needs a "question:" line/
+            );
+        });
+
+        it('rejects unknown mystery markers and undefined clue or answer targets', () => {
+            const zhNotes = [
+                '## mystery:a',
+                '',
+                'icon: moon',
+                '',
+                'title: T',
+                '',
+                'question: Q',
+                '',
+                '- c: C.',
+            ].join('\n');
+            const scene = (body: string) =>
+                ['```unlock', body, '```', '', '**旁白**：a.'].join('\n');
+
+            const unknownMystery = makeFixture({
+                notesZh: zhNotes,
+                act1: scene('mystery.nope.open'),
+            });
+            expect(() =>
+                compile(unknownMystery, { writeOutputs: false })
+            ).toThrow(/references unknown mystery "nope"/);
+
+            const unknownClue = makeFixture({
+                notesZh: zhNotes,
+                act1: scene('mystery.a.nope'),
+            });
+            expect(() => compile(unknownClue, { writeOutputs: false })).toThrow(
+                /references clue "nope" which is not defined for mystery "a"/
+            );
+
+            const noAnswer = makeFixture({
+                notesZh: zhNotes,
+                act1: scene('mystery.a.answer'),
+            });
+            expect(() => compile(noAnswer, { writeOutputs: false })).toThrow(
+                /references an answer which is not defined for mystery "a"/
+            );
+        });
+
+        it('rejects mysteries, clues and answers with no marker on any route', () => {
+            const orphanMystery = makeFixture({
+                notesZh: [
+                    '## mystery:a',
+                    '',
+                    'icon: moon',
+                    '',
+                    'title: T',
+                    '',
+                    'question: Q',
+                ].join('\n'),
+                act1: ['**旁白**：a.'].join('\n'),
+            });
+            expect(() =>
+                compile(orphanMystery, { writeOutputs: false })
+            ).toThrow(/mystery "a" is never opened by any mystery marker/);
+
+            const orphanClue = makeFixture({
+                notesZh: [
+                    '## mystery:a',
+                    '',
+                    'icon: moon',
+                    '',
+                    'title: T',
+                    '',
+                    'question: Q',
+                    '',
+                    '- c: C.',
+                ].join('\n'),
+                act1: [
+                    '```unlock',
+                    'mystery.a.open',
+                    '```',
+                    '',
+                    '**旁白**：a.',
+                ].join('\n'),
+            });
+            expect(() => compile(orphanClue, { writeOutputs: false })).toThrow(
+                /notes\/zh\.md:9: clue "c" is never unlocked by a mystery marker for mystery "a"/
+            );
+
+            const orphanAnswer = makeFixture({
+                notesZh: [
+                    '## mystery:a',
+                    '',
+                    'icon: moon',
+                    '',
+                    'title: T',
+                    '',
+                    'question: Q',
+                    '',
+                    'answer: A.',
+                ].join('\n'),
+                act1: [
+                    '```unlock',
+                    'mystery.a.open',
+                    '```',
+                    '',
+                    '**旁白**：a.',
+                ].join('\n'),
+            });
+            expect(() =>
+                compile(orphanAnswer, { writeOutputs: false })
+            ).toThrow(
+                /answer of mystery "a" is never unlocked by a mystery\.a\.answer marker/
+            );
+        });
+
+        it('rejects orphan mirror mysteries, clue overrides and undeclared mirror answers', () => {
+            const zhNotes = [
+                '## mystery:a',
+                '',
+                'icon: moon',
+                '',
+                'title: T',
+                '',
+                'question: Q',
+                '',
+                '- c: C.',
+            ].join('\n');
+
+            const orphanMystery = makeFixture({
+                notesZh: zhNotes,
+                notesEn: ['## mystery:b', '', 'title: B'].join('\n'),
+                act1: [
+                    '```unlock',
+                    'mystery.a.c',
+                    '```',
+                    '',
+                    '**旁白**：a.',
+                ].join('\n'),
+            });
+            expect(() =>
+                compile(orphanMystery, { writeOutputs: false })
+            ).toThrow(/notes\/en\.md:1: orphan mystery "b"/);
+
+            const orphanClue = makeFixture({
+                notesZh: zhNotes,
+                notesEn: ['## mystery:a', '', '- nope: N.'].join('\n'),
+                act1: [
+                    '```unlock',
+                    'mystery.a.c',
+                    '```',
+                    '',
+                    '**旁白**：a.',
+                ].join('\n'),
+            });
+            expect(() => compile(orphanClue, { writeOutputs: false })).toThrow(
+                /notes\/en\.md:3: orphan clue "nope" for mystery "a"/
+            );
+
+            const mirrorAnswer = makeFixture({
+                notesZh: zhNotes,
+                notesEn: ['## mystery:a', '', 'answer: A.'].join('\n'),
+                act1: [
+                    '```unlock',
+                    'mystery.a.c',
+                    '```',
+                    '',
+                    '**旁白**：a.',
+                ].join('\n'),
+            });
+            expect(() =>
+                compile(mirrorAnswer, { writeOutputs: false })
+            ).toThrow(/notes\/en\.md:3: answer can only be declared in zh\.md/);
+        });
+
+        it('compiles mysteries and mystery events alongside character notes', () => {
+            const rawDir = makeFixture({
+                notesZh: [
+                    '## li_jie',
+                    '',
+                    '- age: 十七歲',
+                    '',
+                    '## mystery:long_tunnel',
+                    '',
+                    'icon: hourglass',
+                    '',
+                    'title: 無盡隧道',
+                    '',
+                    'question: 為甚麼這段隧道沒有盡頭？',
+                    '',
+                    '- elapsed_time: 列車已在通常只需五分鐘的隧道內行駛了二十分鐘。',
+                    '',
+                    '- no_signal: 乘客的手機都無法傳送訊息。',
+                ].join('\n'),
+                notesEn: [
+                    '## li_jie',
+                    '',
+                    'name: Li Jie',
+                    '',
+                    '- age: seventeen',
+                    '',
+                    '## mystery:long_tunnel',
+                    '',
+                    'title: The Endless Tunnel',
+                    '',
+                    'question: Why does this tunnel never end?',
+                    '',
+                    '- elapsed_time: Twenty minutes inside a tunnel that normally takes five.',
+                ].join('\n'),
+                notesJa: [
+                    '## li_jie',
+                    '',
+                    'name: リー・ジエ',
+                    '',
+                    '## mystery:long_tunnel',
+                    '',
+                    'title: 終わらないトンネル',
+                ].join('\n'),
+                act1: [
+                    '```unlock',
+                    'li_jie.age',
+                    '```',
+                    '',
+                    '**李杰**：我是李杰。',
+                    '',
+                    '```unlock',
+                    'mystery.long_tunnel.elapsed_time',
+                    '```',
+                    '',
+                    '**旁白**：一分鐘。',
+                    '',
+                    '```unlock',
+                    'mystery.long_tunnel.no_signal',
+                    '```',
+                    '',
+                    '**旁白**：兩分鐘。',
+                ].join('\n'),
+            });
+            const notes = notesOf(compile(rawDir, { writeOutputs: false }));
+
+            expect(notes.mysteries).toEqual([
+                {
+                    id: 'long_tunnel',
+                    icon: 'hourglass',
+                    title: {
+                        zh: '無盡隧道',
+                        en: 'The Endless Tunnel',
+                        ja: '終わらないトンネル',
+                    },
+                    question: {
+                        zh: '為甚麼這段隧道沒有盡頭？',
+                        en: 'Why does this tunnel never end?',
+                        ja: '為甚麼這段隧道沒有盡頭？',
+                    },
+                    clues: [
+                        {
+                            id: 'elapsed_time',
+                            text: {
+                                zh: '列車已在通常只需五分鐘的隧道內行駛了二十分鐘。',
+                                en: 'Twenty minutes inside a tunnel that normally takes five.',
+                                ja: '列車已在通常只需五分鐘的隧道內行駛了二十分鐘。',
+                            },
+                        },
+                        {
+                            id: 'no_signal',
+                            text: {
+                                zh: '乘客的手機都無法傳送訊息。',
+                                en: '乘客的手機都無法傳送訊息。',
+                                ja: '乘客的手機都無法傳送訊息。',
+                            },
+                        },
+                    ],
+                },
+            ]);
+            expect(notes.mysteryEvents).toEqual([
+                {
+                    sceneId: 'act1',
+                    entryIndex: 1,
+                    mysteryId: 'long_tunnel',
+                    kind: 'clue',
+                    clueId: 'elapsed_time',
+                },
+                {
+                    sceneId: 'act1',
+                    entryIndex: 2,
+                    mysteryId: 'long_tunnel',
+                    kind: 'clue',
+                    clueId: 'no_signal',
+                },
+            ]);
+            expect(notes.events.every(e => 'characterId' in e)).toBe(true);
+            expect(
+                (notes.mysteryEvents ?? []).every(e => !('characterId' in e))
+            ).toBe(true);
+        });
+
+        it('compiles an authored answer and emits an answer event (solved-state fixture)', () => {
+            const rawDir = makeFixture({
+                notesZh: [
+                    '## mystery:riddle',
+                    '',
+                    'icon: eclipse',
+                    '',
+                    'title: 謎題',
+                    '',
+                    'question: 謎底是什麼？',
+                    '',
+                    'answer: 原來如此。',
+                    '',
+                    '- hint: 第一條線索。',
+                ].join('\n'),
+                act1: [
+                    '```unlock',
+                    'mystery.riddle.hint',
+                    '```',
+                    '',
+                    '**旁白**：第一句。',
+                    '',
+                    '```unlock',
+                    'mystery.riddle.answer',
+                    '```',
+                    '',
+                    '**旁白**：第二句。',
+                ].join('\n'),
+            });
+            const notes = notesOf(compile(rawDir, { writeOutputs: false }));
+
+            expect(notes.mysteries?.[0].answer).toEqual({
+                zh: '原來如此。',
+                en: '原來如此。',
+                ja: '原來如此。',
+            });
+            expect(notes.mysteryEvents).toEqual([
+                {
+                    sceneId: 'act1',
+                    entryIndex: 0,
+                    mysteryId: 'riddle',
+                    kind: 'clue',
+                    clueId: 'hint',
+                },
+                {
+                    sceneId: 'act1',
+                    entryIndex: 1,
+                    mysteryId: 'riddle',
+                    kind: 'answer',
+                },
+            ]);
+        });
+
+        it('accepts clue-only and question-only mysteries without an explicit open', () => {
+            const clueOnly = makeFixture({
+                notesZh: [
+                    '## mystery:a',
+                    '',
+                    'icon: moon',
+                    '',
+                    'title: T',
+                    '',
+                    'question: Q',
+                    '',
+                    '- c: C.',
+                ].join('\n'),
+                act1: [
+                    '```unlock',
+                    'mystery.a.c',
+                    '```',
+                    '',
+                    '**旁白**：a.',
+                ].join('\n'),
+            });
+            const clueNotes = notesOf(
+                compile(clueOnly, { writeOutputs: false })
+            );
+            expect(clueNotes.mysteryEvents).toEqual([
+                {
+                    sceneId: 'act1',
+                    entryIndex: 0,
+                    mysteryId: 'a',
+                    kind: 'clue',
+                    clueId: 'c',
+                },
+            ]);
+
+            const openOnly = makeFixture({
+                notesZh: [
+                    '## mystery:w',
+                    '',
+                    'icon: moon-star',
+                    '',
+                    'title: T',
+                    '',
+                    'question: Q',
+                ].join('\n'),
+                act1: [
+                    '```unlock',
+                    'mystery.w.open',
+                    '```',
+                    '',
+                    '**旁白**：a.',
+                ].join('\n'),
+            });
+            const openNotes = notesOf(
+                compile(openOnly, { writeOutputs: false })
+            );
+            expect(openNotes.mysteries?.[0].clues).toEqual([]);
+            expect(openNotes.mysteryEvents).toEqual([
+                {
+                    sceneId: 'act1',
+                    entryIndex: 0,
+                    mysteryId: 'w',
+                    kind: 'open',
+                },
+            ]);
+        });
+
+        it('allows repeated mystery markers on alternative branches', () => {
+            const rawDir = makeFixture({
+                notesZh: [
+                    '## mystery:a',
+                    '',
+                    'icon: moon',
+                    '',
+                    'title: T',
+                    '',
+                    'question: Q',
+                    '',
+                    '- c: C.',
+                ].join('\n'),
+                branches: {
+                    a: [
+                        '```unlock',
+                        'mystery.a.c',
+                        '```',
+                        '',
+                        '**旁白**：A.',
+                    ].join('\n'),
+                    b: [
+                        '```unlock',
+                        'mystery.a.c',
+                        '```',
+                        '',
+                        '**旁白**：B.',
+                    ].join('\n'),
+                },
+            });
+            const notes = notesOf(compile(rawDir, { writeOutputs: false }));
+            const clues = (notes.mysteryEvents ?? []).filter(
+                e => e.kind === 'clue' && e.clueId === 'c'
+            );
+
+            expect(clues).toHaveLength(2);
+            expect(clues.map(e => e.sceneId).sort()).toEqual([
+                'b1a_act3',
+                'b1b_act3',
+            ]);
+        });
     });
 
     describe('emitted output', () => {
@@ -820,6 +1336,42 @@ describe('compileStory notes', () => {
             expect(emitted).toContain('kind: "speech"');
             expect(emitted).toContain('sceneId: "act1"');
             expect((emitted.match(/kind: "speech"/g) ?? []).length).toBe(2);
+            expect(emitted).not.toContain('sourcePath');
+            expect(emitted).not.toContain('act1.md');
+        });
+
+        it('emits compact mystery notes without source paths', () => {
+            const rawDir = makeFixture({
+                notesZh: [
+                    '## mystery:a',
+                    '',
+                    'icon: moon',
+                    '',
+                    'title: T',
+                    '',
+                    'question: Q',
+                    '',
+                    '- c: C.',
+                ].join('\n'),
+                act1: [
+                    '```unlock',
+                    'mystery.a.c',
+                    '```',
+                    '',
+                    '**旁白**：a.',
+                ].join('\n'),
+            });
+            compile(rawDir, { writeOutputs: true });
+            const emitted = readFileSync(
+                join(rawDir, 'out', 'notes.ts'),
+                'utf8'
+            );
+
+            expect(emitted).toContain('mysteries: [');
+            expect(emitted).toContain('mysteryEvents: [');
+            expect(emitted).toContain('icon: "moon"');
+            expect(emitted).toContain('mysteryId: "a"');
+            expect(emitted).toContain('clueId: "c"');
             expect(emitted).not.toContain('sourcePath');
             expect(emitted).not.toContain('act1.md');
         });

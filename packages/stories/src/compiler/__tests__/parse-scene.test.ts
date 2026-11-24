@@ -674,4 +674,58 @@ describe('parseScene unlock fences', () => {
             /unconsumed unlock "li_jie\.age" at end of scene/
         );
     });
+
+    it('attaches mystery unlock targets to the next entry', () => {
+        const md = [
+            '```unlock',
+            'mystery.long_tunnel.open',
+            '```',
+            '',
+            '```unlock',
+            'mystery.long_tunnel.elapsed_time',
+            '```',
+            '',
+            '```unlock',
+            'mystery.long_tunnel.answer',
+            '```',
+            '',
+            '**旁白**：a',
+        ].join('\n');
+        const result = parseScene(md, resolve, 'act1.md');
+
+        expect(result.entries).toHaveLength(1);
+        expect(result.entries[0].unlocks).toEqual([
+            { mysteryId: 'long_tunnel', kind: 'open' },
+            { mysteryId: 'long_tunnel', kind: 'clue', clueId: 'elapsed_time' },
+            { mysteryId: 'long_tunnel', kind: 'answer' },
+        ]);
+    });
+
+    it('rejects malformed mystery targets without touching two-segment parsing', () => {
+        const scene = (body: string) =>
+            ['```unlock', body, '```', '', '**旁白**：a'].join('\n');
+
+        for (const body of [
+            'mystery.long_tunnel.extra.age',
+            'mystery.',
+            'mystery.long_tunnel.',
+        ]) {
+            expect(() => parseScene(scene(body), resolve, 'act1.md')).toThrow(
+                /malformed unlock target/
+            );
+        }
+    });
+
+    it('names the mystery target in the dangling end-of-scene unlock error', () => {
+        const md = [
+            '**旁白**：a',
+            '',
+            '```unlock',
+            'mystery.long_tunnel.elapsed_time',
+            '```',
+        ].join('\n');
+        expect(() => parseScene(md, resolve, 'act1.md')).toThrow(
+            /unconsumed unlock "mystery\.long_tunnel\.elapsed_time" at end of scene/
+        );
+    });
 });

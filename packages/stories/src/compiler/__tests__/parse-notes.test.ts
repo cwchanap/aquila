@@ -200,3 +200,202 @@ describe('parseNotesMarkdown', () => {
         ).toThrow(/duplicate name-aliases/);
     });
 });
+
+describe('mystery sections', () => {
+    const zhSection = [
+        '## li_jie',
+        '',
+        '- age: 十七歲',
+        '',
+        '## mystery:long_tunnel',
+        '',
+        'icon: hourglass',
+        '',
+        'title: 無盡隧道',
+        '',
+        'question: 為甚麼這段隧道沒有盡頭？',
+        '',
+        'answer: 因為列車從未離開。',
+        '',
+        '- elapsed_time: 列車已在通常只需五分鐘的隧道內行駛了二十分鐘。',
+        '- no_signal: 乘客的手機都無法傳送訊息。',
+    ].join('\n');
+
+    it('parses zh mystery sections with icon, title, question, answer and clues', () => {
+        const parsed = parseNotesMarkdown(zhSection, 'notes/zh.md', 'zh');
+
+        expect(parsed.characters.map(c => c.id)).toEqual(['li_jie']);
+        expect(parsed.mysteries).toEqual([
+            {
+                id: 'long_tunnel',
+                line: 5,
+                icon: 'hourglass',
+                iconLine: 7,
+                title: '無盡隧道',
+                titleLine: 9,
+                question: '為甚麼這段隧道沒有盡頭？',
+                questionLine: 11,
+                answer: '因為列車從未離開。',
+                answerLine: 13,
+                clues: [
+                    {
+                        id: 'elapsed_time',
+                        text: '列車已在通常只需五分鐘的隧道內行駛了二十分鐘。',
+                        line: 15,
+                    },
+                    {
+                        id: 'no_signal',
+                        text: '乘客的手機都無法傳送訊息。',
+                        line: 16,
+                    },
+                ],
+            },
+        ]);
+        expect(parsed.getMysteryById('long_tunnel')).toBe(parsed.mysteries[0]);
+        expect(parsed.getMysteryById('nope')).toBeUndefined();
+    });
+
+    it('accepts title, question, answer and clue text overrides in mirror locales', () => {
+        const parsed = parseNotesMarkdown(
+            [
+                '## mystery:long_tunnel',
+                '',
+                'title: The Endless Tunnel',
+                '',
+                'question: Why does this tunnel never end?',
+                '',
+                'answer: Because the train never left.',
+                '',
+                '- elapsed_time: Twenty minutes inside a tunnel that normally takes five.',
+            ].join('\n'),
+            'notes/en.md',
+            'en'
+        );
+
+        expect(parsed.mysteries[0]).toMatchObject({
+            id: 'long_tunnel',
+            title: 'The Endless Tunnel',
+            question: 'Why does this tunnel never end?',
+            answer: 'Because the train never left.',
+        });
+        expect(parsed.mysteries[0].icon).toBeUndefined();
+        expect(parsed.mysteries[0].clues).toEqual([
+            {
+                id: 'elapsed_time',
+                text: 'Twenty minutes inside a tunnel that normally takes five.',
+                line: 9,
+            },
+        ]);
+    });
+
+    it('rejects invalid, empty, duplicate and reserved mystery ids', () => {
+        expect(() =>
+            parseNotesMarkdown('## mystery:Long_Tunnel', 'notes/zh.md', 'zh')
+        ).toThrow(/invalid mystery id/);
+        expect(() =>
+            parseNotesMarkdown('## mystery:', 'notes/zh.md', 'zh')
+        ).toThrow(/invalid mystery id/);
+        expect(() =>
+            parseNotesMarkdown(
+                ['## mystery:a', '', '## mystery:a'].join('\n'),
+                'notes/zh.md',
+                'zh'
+            )
+        ).toThrow(/duplicate mystery section "a"/);
+        expect(() =>
+            parseNotesMarkdown('## mystery:constructor', 'notes/zh.md', 'zh')
+        ).toThrow(/reserved/);
+    });
+
+    it('rejects unknown icons and mirror icon declarations', () => {
+        expect(() =>
+            parseNotesMarkdown(
+                ['## mystery:a', '', 'icon: comet'].join('\n'),
+                'notes/zh.md',
+                'zh'
+            )
+        ).toThrow(/unknown mystery icon "comet"/);
+        expect(() =>
+            parseNotesMarkdown(
+                ['## mystery:a', '', 'icon: hourglass'].join('\n'),
+                'notes/en.md',
+                'en'
+            )
+        ).toThrow(/only zh notes can set "icon"/);
+    });
+
+    it('rejects duplicate or unknown metadata lines in mystery sections', () => {
+        expect(() =>
+            parseNotesMarkdown(
+                ['## mystery:a', '', 'title: T', '', 'title: T2'].join('\n'),
+                'notes/zh.md',
+                'zh'
+            )
+        ).toThrow(/duplicate title field/);
+        expect(() =>
+            parseNotesMarkdown(
+                ['## mystery:a', '', 'question: Q', '', 'question: Q2'].join(
+                    '\n'
+                ),
+                'notes/zh.md',
+                'zh'
+            )
+        ).toThrow(/duplicate question field/);
+        expect(() =>
+            parseNotesMarkdown(
+                ['## mystery:a', '', 'answer: A', '', 'answer: A2'].join('\n'),
+                'notes/zh.md',
+                'zh'
+            )
+        ).toThrow(/duplicate answer field/);
+        expect(() =>
+            parseNotesMarkdown(
+                ['## mystery:a', '', 'icon: hourglass', '', 'icon: moon'].join(
+                    '\n'
+                ),
+                'notes/zh.md',
+                'zh'
+            )
+        ).toThrow(/duplicate icon field/);
+        expect(() =>
+            parseNotesMarkdown(
+                ['## mystery:a', '', 'something: else'].join('\n'),
+                'notes/zh.md',
+                'zh'
+            )
+        ).toThrow(/unrecognized notes line/);
+    });
+
+    it('rejects reserved, malformed, invalid and duplicate clue ids', () => {
+        for (const reserved of ['open', 'answer', 'constructor']) {
+            expect(() =>
+                parseNotesMarkdown(
+                    ['## mystery:a', '', `- ${reserved}: x`].join('\n'),
+                    'notes/zh.md',
+                    'zh'
+                )
+            ).toThrow(/reserved/);
+        }
+        expect(() =>
+            parseNotesMarkdown(
+                ['## mystery:a', '', '- Bad: x'].join('\n'),
+                'notes/zh.md',
+                'zh'
+            )
+        ).toThrow(/malformed clue line/);
+        expect(() =>
+            parseNotesMarkdown(
+                ['## mystery:a', '', '- _a: x'].join('\n'),
+                'notes/zh.md',
+                'zh'
+            )
+        ).toThrow(/invalid clue id/);
+        expect(() =>
+            parseNotesMarkdown(
+                ['## mystery:a', '', '- a: x', '', '- a: y'].join('\n'),
+                'notes/zh.md',
+                'zh'
+            )
+        ).toThrow(/duplicate clue "a" for mystery "a"/);
+    });
+});

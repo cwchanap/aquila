@@ -10,7 +10,7 @@ import type { StoryProgress } from './story-progress-store';
 import { actLabel, extractActName } from './act-navigation';
 import { flowDepths, passedSceneIds, visibleSceneIds } from './story-map';
 
-type Flow = Pick<FlowConfig, 'start' | 'nodes'>;
+export type Flow = Pick<FlowConfig, 'start' | 'nodes'>;
 
 /** The reader's currently displayed position, which can lead the saved one. */
 export interface CharacterNotesLivePosition {
@@ -47,31 +47,33 @@ export interface CharacterNotesView {
     metCount: number;
 }
 
-type Progress = Pick<
+export type Progress = Pick<
     StoryProgress,
     'sceneId' | 'dialogueIndex' | 'visited' | 'endings'
 >;
 
+/** Any note event located in the flow; both compiled event kinds share it. */
+export type PositionedEvent = Pick<StoryNoteEvent, 'sceneId' | 'entryIndex'>;
+
+export interface ReachedEvents {
+    isReached(event: PositionedEvent): boolean;
+    /** flow depth, current-route preference, entry index, scene id. */
+    byDepth(a: PositionedEvent, b: PositionedEvent): number;
+}
+
 /**
- * Spoiler-safe character notes for one reading position. Visited means
- * entered, not finished: only fully passed scenes and the active scene up to
- * its displayed line unlock events. Pure; no storage or dialogue imports.
+ * Shared spoiler gate for note events of any kind. **Passed** strict-ancestor
+ * scenes or completed endings unlock all their events; only events up to the
+ * displayed dialogue index unlock in the currently active unfinished scene.
+ * A visited-but-unfinished non-active scene is not proof of seeing its later
+ * lines. The live position leads the saved one; the saved one is used on the
+ * standalone page.
  */
-export function selectCharacterNotes({
-    notes,
-    flow,
-    progress,
-    live,
-    locale,
-    t,
-}: {
-    notes: StoryNotes;
-    flow: Flow;
-    progress?: Progress | null;
-    live?: CharacterNotesLivePosition | null;
-    locale: Locale;
-    t: Translations;
-}): CharacterNotesView {
+export function reachedEvents(
+    flow: Flow,
+    progress?: Progress | null,
+    live?: CharacterNotesLivePosition | null
+): ReachedEvents {
     const active = live?.sceneId ? live : progress;
     const activeSceneId = active?.sceneId ?? null;
     const activeIndex = active?.dialogueIndex ?? 0;
@@ -99,11 +101,44 @@ export function selectCharacterNotes({
     // Visited only records entered scenes (no per-scene line watermark), so a
     // scene left halfway through is intentionally locked after jumping away
     // unless it was passed via a child scene or recorded ending.
-    const isReached = (event: StoryNoteEvent): boolean =>
+    const isReached = (event: PositionedEvent): boolean =>
         passed.has(event.sceneId) ||
         (event.sceneId === activeSceneId &&
             currentRoute.has(event.sceneId) &&
             event.entryIndex <= displayedIndex);
+
+    const byDepth = (a: PositionedEvent, b: PositionedEvent): number =>
+        (depths.get(a.sceneId) ?? Infinity) -
+            (depths.get(b.sceneId) ?? Infinity) ||
+        Number(currentRoute.has(b.sceneId)) -
+            Number(currentRoute.has(a.sceneId)) ||
+        a.entryIndex - b.entryIndex ||
+        (a.sceneId < b.sceneId ? -1 : a.sceneId > b.sceneId ? 1 : 0);
+
+    return { isReached, byDepth };
+}
+
+/**
+ * Spoiler-safe character notes for one reading position. Visited means
+ * entered, not finished: only fully passed scenes and the active scene up to
+ * its displayed line unlock events. Pure; no storage or dialogue imports.
+ */
+export function selectCharacterNotes({
+    notes,
+    flow,
+    progress,
+    live,
+    locale,
+    t,
+}: {
+    notes: StoryNotes;
+    flow: Flow;
+    progress?: Progress | null;
+    live?: CharacterNotesLivePosition | null;
+    locale: Locale;
+    t: Translations;
+}): CharacterNotesView {
+    const { isReached, byDepth } = reachedEvents(flow, progress, live);
 
     const reachedByCharacter = new Map<string, StoryNoteEvent[]>();
     for (const event of notes.events) {
@@ -112,14 +147,6 @@ export function selectCharacterNotes({
         if (events) events.push(event);
         else reachedByCharacter.set(event.characterId, [event]);
     }
-
-    const byDepth = (a: StoryNoteEvent, b: StoryNoteEvent): number =>
-        (depths.get(a.sceneId) ?? Infinity) -
-            (depths.get(b.sceneId) ?? Infinity) ||
-        Number(currentRoute.has(b.sceneId)) -
-            Number(currentRoute.has(a.sceneId)) ||
-        a.entryIndex - b.entryIndex ||
-        (a.sceneId < b.sceneId ? -1 : a.sceneId > b.sceneId ? 1 : 0);
 
     const firstSpeech = (
         events: StoryNoteEvent[]

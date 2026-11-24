@@ -672,7 +672,7 @@ describe('compileStory notes', () => {
             });
 
             expect(() => compile(rawDir, { writeOutputs: false })).toThrow(
-                /act1\.md:1: malformed unlock block; expected .*blank-line-separated/
+                /act1\.md:2: malformed unlock block; expected .*blank-line-separated/
             );
         });
 
@@ -690,7 +690,7 @@ describe('compileStory notes', () => {
             });
 
             expect(() => compile(rawDir, { writeOutputs: false })).toThrow(
-                /act1\.md:1: malformed unlock block; expected .*blank-line-separated/
+                /act1\.md:2: malformed unlock block; expected .*blank-line-separated/
             );
         });
 
@@ -706,7 +706,7 @@ describe('compileStory notes', () => {
             });
 
             expect(() => compile(rawDir, { writeOutputs: false })).toThrow(
-                /act1\.md:1: malformed unlock block; expected .*blank-line-separated/
+                /act1\.md:2: malformed unlock block; expected .*blank-line-separated/
             );
         });
 
@@ -722,7 +722,23 @@ describe('compileStory notes', () => {
             });
 
             expect(() => compile(rawDir, { writeOutputs: false })).toThrow(
-                /unlock marker "li_jie\.age" in act1\.md .* but the story has no notes\/zh\.md/
+                /act1\.md:1: unlock marker "li_jie\.age" at entry 1 but the story has no notes\/zh\.md/
+            );
+
+            const mysteryRawDir = makeFixture({
+                act1: [
+                    '```unlock',
+                    'mystery.tunnel.open',
+                    '```',
+                    '',
+                    '**李杰**：我是李杰。',
+                ].join('\n'),
+            });
+
+            expect(() =>
+                compile(mysteryRawDir, { writeOutputs: false })
+            ).toThrow(
+                /act1\.md:1: unlock marker "mystery\.tunnel\.open" at entry 1 but the story has no notes\/zh\.md/
             );
         });
 

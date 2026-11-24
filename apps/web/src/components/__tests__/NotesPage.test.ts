@@ -30,11 +30,11 @@ describe('NotesPage', () => {
             },
         });
         expect(screen.getByRole('status')).toHaveTextContent(
-            '登場人物を読み込み中…'
+            'ノートを読み込み中…'
         );
         rejectLoad(new Error('chunk unavailable'));
         expect(await screen.findByRole('alert')).toHaveTextContent(
-            '人物ノートを読み込めませんでした。'
+            'ノートを読み込めませんでした。'
         );
         expect(screen.queryByRole('status')).not.toBeInTheDocument();
         expect(
@@ -101,6 +101,47 @@ describe('NotesPage', () => {
         expect(container.textContent).not.toContain('sketchbook');
         expect(container.textContent).not.toContain('Tanaka Kenta');
         expect(container.querySelector('img')).toBeNull();
+        localStorage.clear();
+    });
+
+    it('activates the Mysteries tab from the ?tab=mysteries deep link', async () => {
+        localStorage.clear();
+        render(NotesPage, {
+            props: {
+                storyId: 'train_adventure',
+                locale: 'en',
+                authState: 'signed-out',
+                userId: null,
+                tab: 'mysteries',
+            },
+        });
+        const mysteriesTab = await screen.findByRole('tab', {
+            name: 'Mysteries',
+        });
+        expect(mysteriesTab).toHaveAttribute('aria-selected', 'true');
+        expect(
+            await screen.findByRole('img', { name: 'Undiscovered mystery' })
+        ).toBeInTheDocument();
+        // Pilot question text stays behind its Act 2 boundary by default.
+        expect(screen.queryByText(/tunnel never end/)).not.toBeInTheDocument();
+        localStorage.clear();
+    });
+
+    it('shows the unsupported state even with a tab param for stories without notes', () => {
+        localStorage.clear();
+        render(NotesPage, {
+            props: {
+                storyId: 'the_seventh_mirror',
+                locale: 'en',
+                authState: 'signed-out',
+                userId: null,
+                tab: 'mysteries',
+            },
+        });
+        expect(screen.getByText(/choose a story/i)).toBeInTheDocument();
+        expect(
+            screen.queryByRole('tab', { name: 'Mysteries' })
+        ).not.toBeInTheDocument();
         localStorage.clear();
     });
 });

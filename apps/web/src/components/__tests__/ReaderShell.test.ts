@@ -38,9 +38,11 @@ const { mockGetTranslations, mockSupportsVisualMode } = vi.hoisted(() => ({
     mockSupportsVisualMode: vi.fn(() => true),
     mockGetTranslations: vi.fn((locale: string) => ({
         notes: {
-            title: 'Characters',
-            loading: 'Loading characters…',
-            error: 'Character notes could not be loaded.',
+            title: 'Notes',
+            charactersTab: 'Characters',
+            mysteriesTab: 'Mysteries',
+            loading: 'Loading notes…',
+            error: 'Notes could not be loaded.',
             unknown: 'Unknown character',
             nameUnknown: 'Name ???',
             unmetLabel: '?',
@@ -604,18 +606,19 @@ describe('ReaderShell', () => {
         await fireEvent.click(trigger);
         expect(snapshot).toHaveBeenCalledTimes(1);
         expect(
-            screen.getByRole('dialog', { name: 'Characters' })
+            screen.getByRole('dialog', { name: 'Notes' })
         ).toBeInTheDocument();
         expect(
-            within(
-                screen.getByRole('dialog', { name: 'Characters' })
-            ).getByRole('button', { name: 'Close' })
+            within(screen.getByRole('dialog', { name: 'Notes' })).getByRole(
+                'button',
+                { name: 'Close' }
+            )
         ).toBeInTheDocument();
         expect(reader).toHaveAttribute('inert');
         await fireEvent.keyDown(window, { key: 'Escape' });
         await tick();
         expect(
-            screen.queryByRole('dialog', { name: 'Characters' })
+            screen.queryByRole('dialog', { name: 'Notes' })
         ).not.toBeInTheDocument();
         expect(screen.getByTestId('reader-ready')).toBe(reader);
         expect(trigger).toHaveFocus();
@@ -631,7 +634,7 @@ describe('ReaderShell', () => {
         render(ReaderShell);
         await fireEvent.click(document.getElementById('reader-notes-trigger')!);
         expect(
-            await screen.findByText('Character notes could not be loaded.')
+            await screen.findByText('Notes could not be loaded.')
         ).toBeInTheDocument();
         expect(screen.getByRole('alert')).toBeInTheDocument();
     });
@@ -642,11 +645,11 @@ describe('ReaderShell', () => {
         render(ReaderShell);
         await fireEvent.click(document.getElementById('reader-notes-trigger')!);
         expect(
-            screen.getByRole('dialog', { name: 'Characters' })
+            screen.getByRole('dialog', { name: 'Notes' })
         ).toBeInTheDocument();
         await fireEvent.click(screen.getByTestId('notes-scrim'));
         expect(
-            screen.queryByRole('dialog', { name: 'Characters' })
+            screen.queryByRole('dialog', { name: 'Notes' })
         ).not.toBeInTheDocument();
     });
 
@@ -656,7 +659,7 @@ describe('ReaderShell', () => {
         render(ReaderShell);
         await fireEvent.click(document.getElementById('reader-notes-trigger')!);
         await tick();
-        const sheet = screen.getByRole('dialog', { name: 'Characters' });
+        const sheet = screen.getByRole('dialog', { name: 'Notes' });
         expect(sheet).toHaveAttribute('tabindex', '-1');
         (document.activeElement as HTMLElement | null)?.blur?.();
         expect(document.activeElement).toBe(document.body);
@@ -664,7 +667,7 @@ describe('ReaderShell', () => {
         expect(document.activeElement).toBe(sheet);
         await fireEvent.keyDown(sheet, { key: 'Enter' });
         await fireEvent.keyDown(sheet, { key: ' ' });
-        expect(screen.getByRole('dialog', { name: 'Characters' })).toBe(sheet);
+        expect(screen.getByRole('dialog', { name: 'Notes' })).toBe(sheet);
     });
 
     it('uses the mobile chrome and lets the native detail consume the first Escape', async () => {
@@ -690,12 +693,12 @@ describe('ReaderShell', () => {
                 document.getElementById('mobile-reader-menu-trigger')!
             );
             await fireEvent.click(
-                screen.getByRole('button', { name: 'Characters' })
+                screen.getByRole('button', { name: 'Notes' })
             );
             await tick();
             await Promise.resolve();
             await tick();
-            const outer = screen.getByRole('dialog', { name: 'Characters' });
+            const outer = screen.getByRole('dialog', { name: 'Notes' });
             const cast = within(outer).getByRole('region', {
                 name: 'Characters',
             });
@@ -797,7 +800,7 @@ describe('ReaderShell', () => {
         await tick();
         await Promise.resolve();
         await tick();
-        const sheet = screen.getByRole('dialog', { name: 'Characters' });
+        const sheet = screen.getByRole('dialog', { name: 'Notes' });
         expect(
             within(sheet).getByText('Loudmouth Student')
         ).toBeInTheDocument();

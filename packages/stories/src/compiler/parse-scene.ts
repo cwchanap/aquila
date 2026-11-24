@@ -17,6 +17,16 @@ const MYSTERY_UNLOCK_TARGET_RE = /^mystery\.([a-z0-9_]+)\.([a-z0-9_]+)$/;
 
 const countNewlines = (s: string): number => (s.match(/\n/g) ?? []).length;
 
+/** Absolute 1-based Markdown line of offset `idx` within a trimmed block,
+ *  given the block's raw (untrimmed) text and its 1-based start line:
+ *  trim() can strip leading blank lines, and a fence can sit on a later
+ *  line of a folded paragraph, so the block start alone is not always the
+ *  fence's line. */
+function lineAtIndex(raw: string, startLine: number, idx: number): number {
+    const lead = raw.length - raw.trimStart().length;
+    return startLine + countNewlines(raw.slice(0, lead + idx));
+}
+
 function parseUnlockBody(
     body: string,
     sourcePath: string,
@@ -96,17 +106,18 @@ export function parseScene(
     defaultSpeaker?: ResolvedCharacter
 ): ParseSceneResult {
     const text = markdown.replace(/\r\n/g, '\n');
-    // Blocks with their 1-based starting line, so unlock diagnostics can
-    // report path:line (the blank lines between blocks belong to the split
-    // separators, not to any block).
-    const blocks: { block: string; line: number }[] = [];
+    // Blocks with their 1-based starting line plus the raw (untrimmed) text,
+    // so unlock diagnostics can report the fence's own path:line (blank
+    // lines between blocks belong to the split separators; blank lines at
+    // the start of a block belong to its raw text).
+    const blocks: { block: string; raw: string; line: number }[] = [];
     const parts = text.split(/(\n\s*\n)/);
     let nextLine = 1;
     for (let i = 0; i < parts.length; i += 2) {
         const raw = parts[i]!;
         const trimmed = raw.trim();
         if (trimmed) {
-            blocks.push({ block: trimmed, line: nextLine });
+            blocks.push({ block: trimmed, raw, line: nextLine });
         }
         nextLine += countNewlines(raw) + countNewlines(parts[i + 1] ?? '');
     }
@@ -118,14 +129,15 @@ export function parseScene(
     let pendingBgm: string | null | undefined;
     let pendingUnlocks: NoteUnlockTargetIR[] | undefined;
 
-    for (const { block, line: blockLine } of blocks) {
+    for (const { block, raw, line: blockLine } of blocks) {
         // A fence sharing a paragraph with dialogue or a heading would otherwise
         // be folded into that text, or swallowed whole by the title branch.
-        // Detect and reject before either path can hide the marker.
-        const containsUnlockFence = /^\s*```unlock/m.test(block);
-        if (containsUnlockFence && !UNLOCK_BLOCK_RE.test(block)) {
+        // Detect and reject before either path can hide the marker, reporting
+        // the fence's own line rather than the paragraph's first.
+        const fenceMatch = /^[ \t]*```unlock/m.exec(block);
+        if (fenceMatch && !UNLOCK_BLOCK_RE.test(block)) {
             throw new Error(
-                `[story-compiler] ${sourcePath}:${blockLine}: malformed unlock block; expected one <character_id>.<met|name|fact_id> or mystery.<mystery_id>.<open|answer|clue_id> target on its own line inside a blank-line-separated \`\`\`unlock block:\n${block}`
+                `[story-compiler] ${sourcePath}:${lineAtIndex(raw, blockLine, fenceMatch.index)}: malformed unlock block; expected one <character_id>.<met|name|fact_id> or mystery.<mystery_id>.<open|answer|clue_id> target on its own line inside a blank-line-separated \`\`\`unlock block:\n${block}`
             );
         }
         if (block.startsWith('# ')) {
@@ -189,7 +201,9 @@ export function parseScene(
             const target = parseUnlockBody(
                 unlockMatch[1],
                 sourcePath,
-                blockLine
+                // The fence opens the trimmed block; trim() may have
+                // stripped leading blank lines, so re-derive its line.
+                lineAtIndex(raw, blockLine, 0)
             );
             (pendingUnlocks ??= []).push(target);
             continue;

@@ -615,7 +615,7 @@ describe('parseScene unlock fences', () => {
         );
 
         expect(() => parseScene(md, resolve, 'act1.md')).toThrow(
-            /act1\.md:1: malformed unlock block; expected .*blank-line-separated/
+            /act1\.md:2: malformed unlock block; expected .*blank-line-separated/
         );
     });
 
@@ -630,8 +630,48 @@ describe('parseScene unlock fences', () => {
         ].join('\n');
 
         expect(() => parseScene(md, resolve, 'act1.md')).toThrow(
-            /act1\.md:1: malformed unlock block; expected .*blank-line-separated/
+            /act1\.md:2: malformed unlock block; expected .*blank-line-separated/
         );
+    });
+
+    it('reports the true fence line past leading blanks and inside a folded paragraph', () => {
+        // The block's raw text starts with a blank line that trim() strips:
+        // the fence is on line 2, not the block's saved first line.
+        const blankLead = [
+            '',
+            '```unlock',
+            'mystery.tunnel.extra.age',
+            '```',
+        ].join('\n');
+        expect(() => parseScene(blankLead, resolve, 'act1.md')).toThrow(
+            /act1\.md:2: malformed unlock target "mystery\.tunnel\.extra\.age"/
+        );
+
+        // A fence folded into a multi-line paragraph is reported on the
+        // fence's own line, not the paragraph's first line.
+        const folded = [
+            '**旁白**：a',
+            '接續上一句。',
+            '```unlock',
+            'li_jie.met',
+            '```',
+        ].join('\n');
+        expect(() => parseScene(folded, resolve, 'act1.md')).toThrow(
+            /act1\.md:3: malformed unlock block; expected .*blank-line-separated/
+        );
+
+        // The same adjustment applies to a valid block, so the IR target
+        // carries the fence's own line.
+        const result = parseScene(
+            ['', '```unlock', 'li_jie.met', '```', '', '**旁白**：b'].join(
+                '\n'
+            ),
+            resolve,
+            'act1.md'
+        );
+        expect(result.entries[0].unlocks).toEqual([
+            { characterId: 'li_jie', kind: 'met', line: 2 },
+        ]);
     });
 
     it('rejects adjacent unlock fences regardless of position or target validity', () => {

@@ -82,7 +82,7 @@ export function compileStoryNotes(
                 const firstUnlock = entry.unlocks?.[0];
                 if (firstUnlock) {
                     throw new Error(
-                        `[story-compiler] unlock marker "${unlockTargetLabel(firstUnlock)}" in ${scene.sourcePath} at entry ${entryIndex + 1} but the story has no notes/zh.md`
+                        `[story-compiler] ${scene.sourcePath}:${firstUnlock.line}: unlock marker "${unlockTargetLabel(firstUnlock)}" at entry ${entryIndex + 1} but the story has no notes/zh.md`
                     );
                 }
             }

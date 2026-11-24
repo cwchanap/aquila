@@ -276,8 +276,11 @@ describe('createNoteNotificationStore', () => {
 
         active.diff(new Set(['s/c/a/met']));
 
-        // The stale store's snapshot predates the active store's write.
-        const fresh = stale.diff(new Set(['s/m/x/open']));
+        // The stale store's snapshot predates the active store's write, and
+        // its reached set already includes the other tab's announced key: the
+        // reconcile must happen BEFORE diff computes fresh, not only at
+        // write time.
+        const fresh = stale.diff(new Set(['s/c/a/met', 's/m/x/open']));
         expect([...fresh]).toEqual(['s/m/x/open']);
 
         const record = savedRecord(storage);

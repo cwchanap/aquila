@@ -672,7 +672,7 @@ describe('compileStory notes', () => {
             });
 
             expect(() => compile(rawDir, { writeOutputs: false })).toThrow(
-                /act1\.md: malformed unlock block; expected .*blank-line-separated/
+                /act1\.md:1: malformed unlock block; expected .*blank-line-separated/
             );
         });
 
@@ -690,7 +690,7 @@ describe('compileStory notes', () => {
             });
 
             expect(() => compile(rawDir, { writeOutputs: false })).toThrow(
-                /act1\.md: malformed unlock block; expected .*blank-line-separated/
+                /act1\.md:1: malformed unlock block; expected .*blank-line-separated/
             );
         });
 
@@ -706,7 +706,7 @@ describe('compileStory notes', () => {
             });
 
             expect(() => compile(rawDir, { writeOutputs: false })).toThrow(
-                /act1\.md: malformed unlock block; expected .*blank-line-separated/
+                /act1\.md:1: malformed unlock block; expected .*blank-line-separated/
             );
         });
 
@@ -819,14 +819,16 @@ describe('compileStory notes', () => {
             });
             expect(() =>
                 compile(unknownMystery, { writeOutputs: false })
-            ).toThrow(/references unknown mystery "nope"/);
+            ).toThrow(
+                /act1\.md:1: unlock target "mystery\.nope\.open" at entry 1 references unknown mystery "nope"/
+            );
 
             const unknownClue = makeFixture({
                 notesZh: zhNotes,
                 act1: scene('mystery.a.nope'),
             });
             expect(() => compile(unknownClue, { writeOutputs: false })).toThrow(
-                /references clue "nope" which is not defined for mystery "a"/
+                /act1\.md:1: unlock target "mystery\.a\.nope" at entry 1 references clue "nope" which is not defined for mystery "a"/
             );
 
             const noAnswer = makeFixture({
@@ -834,7 +836,7 @@ describe('compileStory notes', () => {
                 act1: scene('mystery.a.answer'),
             });
             expect(() => compile(noAnswer, { writeOutputs: false })).toThrow(
-                /references an answer which is not defined for mystery "a"/
+                /act1\.md:1: unlock target "mystery\.a\.answer" at entry 1 references an answer which is not defined for mystery "a"/
             );
         });
 
@@ -1081,9 +1083,9 @@ describe('compileStory notes', () => {
                 },
             ]);
             expect(notes.events.every(e => 'characterId' in e)).toBe(true);
-            expect(
-                (notes.mysteryEvents ?? []).every(e => !('characterId' in e))
-            ).toBe(true);
+            expect(notes.mysteryEvents.every(e => !('characterId' in e))).toBe(
+                true
+            );
         });
 
         it('compiles an authored answer and emits an answer event (solved-state fixture)', () => {
@@ -1117,7 +1119,7 @@ describe('compileStory notes', () => {
             });
             const notes = notesOf(compile(rawDir, { writeOutputs: false }));
 
-            expect(notes.mysteries?.[0].answer).toEqual({
+            expect(notes.mysteries[0].answer).toEqual({
                 zh: '原來如此。',
                 en: '原來如此。',
                 ja: '原來如此。',
@@ -1137,6 +1139,82 @@ describe('compileStory notes', () => {
                     kind: 'answer',
                 },
             ]);
+        });
+
+        it('compiles an answer-only mystery and emits the answer event + localized answer (writes outputs)', () => {
+            const rawDir = makeFixture({
+                notesZh: [
+                    '## mystery:riddle',
+                    '',
+                    'icon: eclipse',
+                    '',
+                    'title: 謎題',
+                    '',
+                    'question: 謎底是什麼？',
+                    '',
+                    'answer: 原來如此。',
+                ].join('\n'),
+                notesEn: [
+                    '## mystery:riddle',
+                    '',
+                    'answer: So that is it.',
+                ].join('\n'),
+                notesJa: [
+                    '## mystery:riddle',
+                    '',
+                    'answer: そういうことか。',
+                ].join('\n'),
+                act1: [
+                    '```unlock',
+                    'mystery.riddle.answer',
+                    '```',
+                    '',
+                    '**旁白**：第二句。',
+                ].join('\n'),
+            });
+            const notes = notesOf(compile(rawDir, { writeOutputs: true }));
+
+            // The .answer marker is the story's only unlock event: no open,
+            // no clue, and the mystery has no authored clues at all.
+            expect(notes.mysteries).toEqual([
+                {
+                    id: 'riddle',
+                    icon: 'eclipse',
+                    title: {
+                        zh: '謎題',
+                        en: '謎題',
+                        ja: '謎題',
+                    },
+                    question: {
+                        zh: '謎底是什麼？',
+                        en: '謎底是什麼？',
+                        ja: '謎底是什麼？',
+                    },
+                    answer: {
+                        zh: '原來如此。',
+                        en: 'So that is it.',
+                        ja: 'そういうことか。',
+                    },
+                    clues: [],
+                },
+            ]);
+            expect(notes.mysteryEvents).toEqual([
+                {
+                    sceneId: 'act1',
+                    entryIndex: 0,
+                    mysteryId: 'riddle',
+                    kind: 'answer',
+                },
+            ]);
+
+            const emitted = readFileSync(
+                join(rawDir, 'out', 'notes.ts'),
+                'utf8'
+            );
+            expect(emitted).toContain('kind: "answer"');
+            expect(emitted).toContain(
+                'answer: { zh: "原來如此。", en: "So that is it.", ja: "そういうことか。" }'
+            );
         });
 
         it('accepts clue-only and question-only mysteries without an explicit open', () => {
@@ -1194,7 +1272,7 @@ describe('compileStory notes', () => {
             const openNotes = notesOf(
                 compile(openOnly, { writeOutputs: false })
             );
-            expect(openNotes.mysteries?.[0].clues).toEqual([]);
+            expect(openNotes.mysteries[0].clues).toEqual([]);
             expect(openNotes.mysteryEvents).toEqual([
                 {
                     sceneId: 'act1',
@@ -1236,7 +1314,7 @@ describe('compileStory notes', () => {
                 },
             });
             const notes = notesOf(compile(rawDir, { writeOutputs: false }));
-            const clues = (notes.mysteryEvents ?? []).filter(
+            const clues = notes.mysteryEvents.filter(
                 e => e.kind === 'clue' && e.clueId === 'c'
             );
 

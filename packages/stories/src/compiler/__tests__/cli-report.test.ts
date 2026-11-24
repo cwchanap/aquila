@@ -19,8 +19,24 @@ function runReport(args: string[]): string {
     return execFileSync(
         cliRuntime,
         ['src/compiler/cli.ts', '--report', ...args],
-        { cwd: packageRoot, encoding: 'utf8' }
+        // Pipe explicitly: Bun's execFileSync otherwise tees the child's
+        // stderr into the suite output; failure tests assert err.stderr.
+        {
+            cwd: packageRoot,
+            encoding: 'utf8',
+            stdio: ['ignore', 'pipe', 'pipe'],
+        }
     );
+}
+
+/** Runs the CLI expecting failure; returns the child's captured stderr. */
+function runReportFailure(args: string[]): string {
+    try {
+        runReport(args);
+    } catch (err) {
+        return (err as { stderr: string }).stderr;
+    }
+    throw new Error(`expected --report ${args.join(' ')} to fail`);
 }
 
 describe('cli --report', () => {
@@ -56,12 +72,12 @@ describe('cli --report', () => {
     });
 
     it('fails with a usage error when no story name is given', () => {
-        expect(() => runReport([])).toThrow(/usage: --report <storyName>/);
+        expect(runReportFailure([])).toContain('usage: --report <storyName>');
     });
 
     it('fails for an unknown story name', () => {
-        expect(() => runReport(['no-such-story'])).toThrow(
-            /\[story-compiler\] unknown story "no-such-story"/
+        expect(runReportFailure(['no-such-story'])).toContain(
+            '[story-compiler] unknown story "no-such-story"'
         );
     });
 });

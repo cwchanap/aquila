@@ -1,4 +1,5 @@
 <script lang="ts">
+  /* global queueMicrotask */
   import { untrack } from 'svelte';
   import type { Locale } from '@aquila/stories';
   import { getTranslations } from '@aquila/stories/translations';
@@ -35,26 +36,39 @@
   let t = $derived(getTranslations(locale).notes);
   let hasMysteries = $derived(mysteryModel.mysteries.length > 0);
   let activeTab = $state<'characters' | 'mysteries'>(tab ?? 'characters');
+  let pendingSelect = $state<{ kind: 'characters' | 'mysteries'; id: string } | null>(null);
 
   // The Mysteries tab only exists for stories with authored mysteries.
   $effect(() => {
     if (!hasMysteries && activeTab === 'mysteries') activeTab = 'characters';
   });
 
-  // One-shot target: switch tabs once per request identity.
+  // One-shot target owned by the host: validate that the requested item is
+  // available (met character / discovered mystery), switch to its tab and
+  // hand the child a consumed request exactly once, then clear it — an
+  // unavailable target does nothing at all, and a consumed one never
+  // replays when its tab is re-entered.
   $effect(() => {
     const request = target;
     if (!request) return;
     untrack(() => {
-      if (request.kind === 'mysteries' && !hasMysteries) return;
+      const available =
+        request.kind === 'characters'
+          ? characterModel.characters.some(character => character.id === request.id && character.met)
+          : mysteryModel.mysteries.some(mystery => mystery.id === request.id && mystery.state !== 'undiscovered');
+      if (!available) return;
       activeTab = request.kind;
+      pendingSelect = { kind: request.kind, id: request.id };
+      queueMicrotask(() => { pendingSelect = null; });
     });
   });
 
-  const characterTarget = $derived(target?.kind === 'characters' ? target : null);
-  const mysteryTarget = $derived(target?.kind === 'mysteries' ? target : null);
-  const characterIsNew = isNew ? (id: string) => isNew('characters', id) : undefined;
-  const mysteryIsNew = isNew ? (id: string) => isNew('mysteries', id) : undefined;
+  const characterSelect = $derived(pendingSelect?.kind === 'characters' ? pendingSelect : null);
+  const mysterySelect = $derived(pendingSelect?.kind === 'mysteries' ? pendingSelect : null);
+  // Read the live prop at call time, so a callback registered after mount
+  // takes effect and a removed one simply reports false.
+  const characterIsNew = (id: string) => isNew?.('characters', id) ?? false;
+  const mysteryIsNew = (id: string) => isNew?.('mysteries', id) ?? false;
 </script>
 
 <div class="notes-content">
@@ -66,11 +80,11 @@
   </div>
   {#if activeTab === 'characters'}
     <div role="tabpanel" id="notes-panel-characters" aria-labelledby={NOTES_TAB_IDS.characters}>
-      <Characters model={characterModel} {locale} {portraitUrl} {onMobileDetailChange} heading={t.charactersTab} target={characterTarget} onOpened={onOpened ? (id) => onOpened('characters', id) : undefined} isNew={characterIsNew} />
+      <Characters model={characterModel} {locale} {portraitUrl} {onMobileDetailChange} heading={t.charactersTab} target={characterSelect} onOpened={onOpened ? (id) => onOpened('characters', id) : undefined} isNew={characterIsNew} />
     </div>
   {:else if hasMysteries}
     <div role="tabpanel" id="notes-panel-mysteries" aria-labelledby={NOTES_TAB_IDS.mysteries}>
-      <Mysteries model={mysteryModel} {locale} {onMobileDetailChange} target={mysteryTarget} onOpened={onOpened ? (id) => onOpened('mysteries', id) : undefined} isNew={mysteryIsNew} />
+      <Mysteries model={mysteryModel} {locale} {onMobileDetailChange} target={mysterySelect} onOpened={onOpened ? (id) => onOpened('mysteries', id) : undefined} isNew={mysteryIsNew} />
     </div>
   {/if}
 </div>

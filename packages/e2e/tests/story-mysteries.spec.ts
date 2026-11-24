@@ -111,13 +111,27 @@ async function expectReadableOnSky(page: Page, text: Locator) {
 }
 
 async function expectTargetAtLeast44(page: Page, selector: string) {
-    const tooSmall = await page.evaluate(id => {
-        const element = document.querySelector<HTMLElement>(id);
-        if (!element) return null;
-        const box = element.getBoundingClientRect();
-        return box.height < 44 || box.width < 44 ? { ...box.toJSON() } : null;
-    }, selector);
-    expect(tooSmall, `${selector} tap target under 44px`).toBeNull();
+    const boxes = await page.evaluate(
+        id =>
+            [...document.querySelectorAll(id)].map(element =>
+                (element as HTMLElement).getBoundingClientRect().toJSON()
+            ),
+        selector
+    );
+    expect(
+        boxes.length,
+        `${selector} not found for the 44px check`
+    ).toBeGreaterThan(0);
+    for (const box of boxes) {
+        expect(
+            box.height,
+            `${selector} tap target under 44px tall`
+        ).toBeGreaterThanOrEqual(44);
+        expect(
+            box.width,
+            `${selector} tap target under 44px wide`
+        ).toBeGreaterThanOrEqual(44);
+    }
 }
 
 async function openStandaloneNotes(page: Page, query = `?story=${STORY_ID}`) {
@@ -216,8 +230,28 @@ test.describe('story mysteries', () => {
             expect(fits, `${selector} overflows horizontally`).toBe(true);
         }
         await expectNoHorizontalOverflow(page);
+        // Measures BOTH tab buttons: every `[role="tab"]` must qualify.
         await expectTargetAtLeast44(page, '[role="tab"]');
         await expectTargetAtLeast44(page, 'button[data-id="long_tunnel"]');
+
+        // The rail and the detail sit side by side with vertical overlap.
+        const railBox = await page.locator('.rail').boundingBox();
+        const detailBox = await page.locator('.desktop-detail').boundingBox();
+        expect(railBox, 'mysteries rail box missing').not.toBeNull();
+        expect(detailBox, 'desktop detail box missing').not.toBeNull();
+        expect(
+            railBox!.x + railBox!.width,
+            'rail must end left of the detail'
+        ).toBeLessThanOrEqual(detailBox!.x);
+        const overlapTop = Math.max(railBox!.y, detailBox!.y);
+        const overlapBottom = Math.min(
+            railBox!.y + railBox!.height,
+            detailBox!.y + detailBox!.height
+        );
+        expect(
+            overlapBottom,
+            'rail and detail must overlap vertically'
+        ).toBeGreaterThan(overlapTop);
     });
 
     test('phone shows a tile grid; tapping opens the detail and Back/Escape restore tile focus (390×844)', async ({
@@ -247,6 +281,19 @@ test.describe('story mysteries', () => {
         let dialog = await openDialog();
         await expect(dialog.getByText(TUNNEL_QUESTION)).toBeVisible();
         await expect(dialog.getByText(notesT.answerLocked)).toBeVisible();
+        // The detail fills the viewport.
+        const dialogBox = await dialog.boundingBox();
+        expect(dialogBox, 'phone detail box missing').not.toBeNull();
+        expect(Math.abs(dialogBox!.x), 'detail x ≈ 0').toBeLessThanOrEqual(1);
+        expect(Math.abs(dialogBox!.y), 'detail y ≈ 0').toBeLessThanOrEqual(1);
+        expect(
+            Math.abs(dialogBox!.width - 390),
+            'detail width ≈ viewport width'
+        ).toBeLessThanOrEqual(1);
+        expect(
+            Math.abs(dialogBox!.height - 844),
+            'detail height ≈ viewport height'
+        ).toBeLessThanOrEqual(1);
         const clipped = await dialog.evaluate(element => ({
             scroll: element.scrollWidth,
             client: element.clientWidth,
@@ -279,6 +326,35 @@ test.describe('story mysteries', () => {
                 () => document.activeElement?.getAttribute('data-id') ?? null
             )
         ).toBe('long_tunnel');
+    });
+
+    test('the anonymous slot fills its grid cell like a discovered tile (390×844)', async ({
+        page,
+    }) => {
+        await page.setViewportSize({ width: 390, height: 844 });
+        await seedProgress(page, { [STORY_ID]: BEFORE_BOUNDARY });
+        await openStandaloneNotes(page, `?story=${STORY_ID}&tab=mysteries`);
+
+        const slot = page.locator('.slot');
+        await expect(slot).toBeVisible({ timeout: ASYNC_LOAD_TIMEOUT });
+        // The 3-column tile grid cell the slot must fill.
+        const cell = await page.evaluate(() => {
+            const ul = document.querySelector<HTMLElement>('.rail ul')!;
+            const style = getComputedStyle(ul);
+            const gap = parseFloat(style.columnGap || '0');
+            const inner =
+                ul.clientWidth -
+                parseFloat(style.paddingLeft) -
+                parseFloat(style.paddingRight) -
+                2 * gap;
+            return inner / 3;
+        });
+        const slotBox = await slot.boundingBox();
+        expect(slotBox, 'anonymous slot box missing').not.toBeNull();
+        expect(
+            Math.abs(slotBox!.width - cell),
+            `anonymous slot must fill its grid cell (≈${cell}px)`
+        ).toBeLessThanOrEqual(2);
     });
 
     test('the My Progress Mysteries chip counts found mysteries and deep-links to the tab', async ({

@@ -124,9 +124,7 @@ describe('MyProgress', () => {
             },
         });
         renderProgress();
-        await vi.advanceTimersByTimeAsync(0);
-        await tick();
-        const chip = screen.getByRole('link', {
+        const chip = await screen.findByRole('link', {
             name: 'Mysteries 1',
         });
         expect(chip).toHaveAttribute(
@@ -145,9 +143,9 @@ describe('MyProgress', () => {
     it('keeps the Mysteries chip visible with a zero count before the boundary', async () => {
         saveProgress(LOCAL_PROGRESS);
         renderProgress();
-        await vi.advanceTimersByTimeAsync(0);
-        await tick();
-        const chip = screen.getByRole('link', { name: 'Mysteries 0' });
+        const chip = await screen.findByRole('link', {
+            name: 'Mysteries 0',
+        });
         expect(chip).toHaveAttribute(
             'href',
             '/en/notes?story=train_adventure&tab=mysteries'
@@ -167,10 +165,11 @@ describe('MyProgress', () => {
             notes: { ...payload.notes, mysteries: [] },
         });
         renderProgress();
-        await vi.advanceTimersByTimeAsync(0);
-        await tick();
+        // The counted Characters link only renders after the mocked payload
+        // settles, so awaiting it proves notes loading finished before the
+        // absence check below.
         expect(
-            screen.getByRole('link', { name: /Characters/ })
+            await screen.findByRole('link', { name: /Characters \d/ })
         ).toBeInTheDocument();
         expect(
             screen.queryByRole('link', { name: /Mysteries/ })
@@ -273,10 +272,8 @@ describe('MyProgress', () => {
         window.dispatchEvent(
             new PageTransitionEvent('pageshow', { persisted: true })
         );
-        await vi.advanceTimersByTimeAsync(0);
-        await tick();
         expect(
-            screen.getByRole('link', { name: 'Characters 1' })
+            await screen.findByRole('link', { name: 'Characters 1' })
         ).toBeInTheDocument();
     });
 

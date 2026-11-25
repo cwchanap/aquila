@@ -1143,11 +1143,16 @@
   // sequence. It exists to consume the destination view before diffing, so a
   // silent jump never toasts but the next real reveal does.
   let seenSilentSeq: number | null = null;
-  // The pending seed's destination as a tiny position snapshot — NOT a
-  // second progress snapshot — captured when the sequence changes (or the
-  // first load is pending), so a shared-snapshot refresh under the same key
-  // cannot replace it and an ordinary advance while loading never pins.
-  let pendingSeedPosition: { sceneId: string; dialogueIndex: number } | null = null;
+  // Keep the destination position and its matching shared snapshot together;
+  // later progress refreshes must not widen its spoiler gate.
+  let pendingSeedPosition: {
+    sceneId: string;
+    dialogueIndex: number;
+  } | null = null;
+  let pendingSeedSnapshot: {
+    key: string;
+    progress: StoryProgress | null;
+  } | null = null;
 
   let activeToastSingle = $derived(activeToast ? toastSingleItem(activeToast.keys) : null);
   let activeToastPresentation = $derived(toastPresentation(activeToastSingle));
@@ -1193,11 +1198,11 @@
    *  shared snapshot stays the ONE progress snapshot. */
   function destinationRevealKeys(
     id: string,
-    at: { sceneId: string; dialogueIndex: number }
+    at: { sceneId: string; dialogueIndex: number },
+    progress: StoryProgress | null
   ): Set<string> | null {
     const payload = notesPayload;
-    const progress = storyMapProgress;
-    if (!payload || payload.storyId !== id || !progress?.sceneId) return null;
+    if (!payload || payload.storyId !== id) return null;
     const characterView = selectCharacterNotes({
       ...payload.data, progress, live: at, locale, t,
     });
@@ -1222,6 +1227,24 @@
     return Boolean(mystery && mystery.state !== 'undiscovered');
   }
 
+  function capturePendingSeedSnapshot(id: string, seq: number): void {
+    if (pendingSeedPosition === null || pendingSeedSnapshot !== null) return;
+    const key = `${id}\n${pendingSeedPosition.sceneId}\n${seq}`;
+    if (storyMapProgressKey !== key) return;
+    pendingSeedSnapshot = {
+      key,
+      progress: storyMapProgress
+        ? {
+            ...storyMapProgress,
+            endings: [...storyMapProgress.endings],
+            visited: storyMapProgress.visited
+              ? [...storyMapProgress.visited]
+              : undefined,
+          }
+        : null,
+    };
+  }
+
   $effect(() => {
     const id = storyId;
     const seq = readerState.silentPositionSeq;
@@ -1233,7 +1256,9 @@
     if (seenSilentSeq !== seq) {
       seenSilentSeq = seq;
       pendingSeedPosition = { sceneId: currentSceneId, dialogueIndex };
+      pendingSeedSnapshot = null;
     }
+    capturePendingSeedSnapshot(id, seq);
     if (
       notesModel === null ||
       mysteryModel === null ||
@@ -1245,7 +1270,9 @@
       // refresh under the same key must not replace the capture.
       if (pendingSeedPosition === null) {
         pendingSeedPosition = { sceneId: currentSceneId, dialogueIndex };
+        pendingSeedSnapshot = null;
       }
+      capturePendingSeedSnapshot(id, seq);
       // A toast never survives a story switch: its targets are gone.
       if (toastStoryId !== null && toastStoryId !== id) dismissNotesToast();
       if (unreadStoryId !== id) {
@@ -1271,8 +1298,18 @@
       // would swallow an ordinary reveal made while the payload loaded or
       // the snapshot was refreshed under the same key.
       const destination = pendingSeedPosition;
+      const destinationKey = `${id}\n${destination.sceneId}\n${seq}`;
+      const destinationProgress =
+        pendingSeedSnapshot?.key === destinationKey
+          ? pendingSeedSnapshot.progress
+          : null;
       pendingSeedPosition = null;
-      const seeded = destinationRevealKeys(id, destination);
+      pendingSeedSnapshot = null;
+      const seeded = destinationRevealKeys(
+        id,
+        destination,
+        destinationProgress
+      );
       if (seeded) getNoteNotifications().seed(seeded);
       dismissNotesToast();
     }

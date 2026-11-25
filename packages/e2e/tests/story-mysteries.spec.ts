@@ -432,6 +432,8 @@ const TUNNEL_FIRST_REVEAL_KEYS = [
     'train_adventure/m/long_tunnel/clue/elapsed_time',
     'train_adventure/m/long_tunnel/open',
 ];
+const DRAWING_KEY = 'train_adventure/c/shimizu_emi/fact/drawing';
+const ACT3_ORDINARY_REVEAL_KEY = 'train_adventure/c/ito_makoto/fact/hologram';
 
 const readerUrl = (dialogue: number, scene = 'act1') =>
     `/en/reader?story=${STORY_ID}&scene=${scene}&dialogue=${dialogue}`;
@@ -471,10 +473,15 @@ const currentLine = async (page: Page) => {
 };
 
 async function advanceDesktop(page: Page): Promise<void> {
-    await page
-        .getByTestId('reader-ready')
-        .getByRole('button', { name: t.reader.continue })
-        .click();
+    const reader = page.getByTestId('reader-ready');
+    const continueButton = reader.getByRole('button', {
+        name: t.reader.continue,
+    });
+    if (await continueButton.count()) {
+        await continueButton.click();
+    } else {
+        await reader.getByRole('button', { name: t.reader.nextScene }).click();
+    }
 }
 
 async function advancePhoneText(page: Page): Promise<void> {
@@ -510,6 +517,18 @@ async function awaitNotesSeeded(page: Page): Promise<void> {
             { timeout: ASYNC_LOAD_TIMEOUT }
         )
         .toBe(true);
+}
+
+async function awaitNotesContentReady(page: Page): Promise<void> {
+    await page.locator('#reader-notes-trigger').click();
+    const sheet = page.getByRole('dialog', { name: notesT.title });
+    await expect(sheet).toBeVisible();
+    await expect(
+        sheet.getByRole('tablist', { name: notesT.title })
+    ).toBeVisible();
+    await expect(sheet.getByRole('button', { name: /Li Jie/ })).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(sheet).toHaveCount(0);
 }
 
 async function announcedKeys(page: Page): Promise<string[]> {
@@ -582,6 +601,7 @@ test.describe('note notifications', () => {
             );
             await openReader(page, readerUrl(5));
             await awaitNotesSeeded(page);
+            await awaitNotesContentReady(page);
             await expectAnnouncedKeys(page, [
                 'train_adventure/c/li_jie/met',
                 'train_adventure/c/li_jie/name',
@@ -697,6 +717,7 @@ test.describe('note notifications', () => {
             // first or the saved record would trail the replaced URL.
             await page.clock.runFor(600);
             const position = await savedPosition(page);
+            expect(position.record?.dialogueIndex).toBe(20);
             const line = await currentLine(page);
             await toast.getByRole('button', { name: notesT.view }).click();
             await expect(toast).toHaveCount(0);
@@ -716,6 +737,7 @@ test.describe('note notifications', () => {
 
             await page.keyboard.press('Escape');
             await expect(sheet).toHaveCount(0);
+            await page.clock.runFor(600);
             expect(await savedPosition(page)).toEqual(position);
             expect(await currentLine(page)).toBe(line);
             await expectSameReaderNode(page);
@@ -849,6 +871,62 @@ test.describe('note notifications', () => {
             ]);
         });
 
+        test('same-scene Back/Forward silently seeds the fresh drawing; ordinary Act 3 reveal still toasts', async ({
+            page,
+        }) => {
+            await seedReaderPrefs(page);
+            await seedProgress(page, {
+                [STORY_ID]: {
+                    sceneId: 'act2',
+                    dialogueIndex: 51,
+                    visited: ['act1', 'act2'],
+                },
+            });
+            await openReader(page, readerUrl(52, 'act2'));
+            await awaitNotesSeeded(page);
+            await page.clock.pauseAt(new Date(Date.now() + 60_000));
+            const beforeJump = await announcedKeys(page);
+            expect(beforeJump).not.toContain(DRAWING_KEY);
+            expect(beforeJump).not.toContain(ACT3_ORDINARY_REVEAL_KEY);
+
+            // Seed a real same-scene browser-history destination without
+            // reading it first; popstate must apply the new index silently.
+            await page.evaluate(() => {
+                const destination = new URL(location.href);
+                destination.searchParams.set('dialogue', '53');
+                history.pushState(history.state, '', destination.toString());
+            });
+            await page.goBack();
+            await expect(page).toHaveURL(/scene=act2.*dialogue=52/);
+            await expect(page.getByTestId('note-toast')).toHaveCount(0);
+            await expectAnnouncedKeys(page, beforeJump);
+
+            await page.goForward();
+            await expect(page).toHaveURL(/scene=act2.*dialogue=53/);
+            await expect(page.getByTestId('note-toast')).toHaveCount(0);
+            await expectAnnouncedKeys(page, [...beforeJump, DRAWING_KEY]);
+
+            let ordinaryRevealSeen = false;
+            for (
+                let index = 0;
+                index < 100 && !ordinaryRevealSeen;
+                index += 1
+            ) {
+                await advanceDesktop(page);
+                ordinaryRevealSeen = (await announcedKeys(page)).includes(
+                    ACT3_ORDINARY_REVEAL_KEY
+                );
+            }
+            await expect(page.getByTestId('note-toast')).toContainText(
+                'Irritable Husband'
+            );
+            await expectAnnouncedKeys(page, [
+                ...beforeJump,
+                DRAWING_KEY,
+                ACT3_ORDINARY_REVEAL_KEY,
+            ]);
+        });
+
         test('desktop auto-selected detail clears only its item across tab switches', async ({
             page,
         }) => {
@@ -921,6 +999,7 @@ test.describe('note notifications', () => {
             // would trail the replaced URL.
             await page.clock.runFor(600);
             const position = await savedPosition(page);
+            expect(position.record?.dialogueIndex).toBe(20);
             const line = await currentLine(page);
 
             await toast.getByRole('button', { name: notesT.view }).click();
@@ -939,6 +1018,7 @@ test.describe('note notifications', () => {
             await expect(detail).not.toBeVisible();
             await page.keyboard.press('Escape');
             await expect(sheet).toHaveCount(0);
+            await page.clock.runFor(600);
             expect(await savedPosition(page)).toEqual(position);
             expect(await currentLine(page)).toBe(line);
             await expectSameReaderNode(page);
@@ -968,14 +1048,20 @@ test.describe('note notifications', () => {
             // would trail the replaced URL.
             await page.clock.runFor(600);
             const position = await savedPosition(page);
+            expect(position.record?.dialogueIndex).toBe(20);
             const line = await currentLine(page);
 
             await toast.getByRole('button', { name: notesT.view }).click();
             await expect(toast).toHaveCount(0);
+            const sheet = page.getByRole('dialog', { name: notesT.title });
+            await expect(sheet).toBeVisible();
             const detail = page.getByRole('dialog', { name: TUNNEL_TITLE });
             await expect(detail).toBeVisible({ timeout: ASYNC_LOAD_TIMEOUT });
             await detail.getByRole('button', { name: notesT.back }).click();
+            await expect(detail).not.toBeVisible();
             await page.keyboard.press('Escape');
+            await expect(sheet).toHaveCount(0);
+            await page.clock.runFor(600);
             expect(await savedPosition(page)).toEqual(position);
             expect(await currentLine(page)).toBe(line);
             await expectSameReaderNode(page);
@@ -1101,11 +1187,11 @@ test.describe('note notifications', () => {
             await seedProgress(page, { [STORY_ID]: NOTE_BOUNDARY });
             await openReader(page, readerUrl(5));
             await awaitNotesSeeded(page);
+            await page.clock.pauseAt(new Date());
 
             await advancePhoneText(page);
             const toast = page.getByTestId('note-toast');
             await expect(toast).toHaveCount(1);
-            await page.clock.runFor(1500);
 
             const toastBox = (await toast.boundingBox())!;
             const triggerBox = (await page
@@ -1159,24 +1245,24 @@ test.describe('note notifications', () => {
                 'toast must not intersect the expanded toolbar'
             ).toBe(false);
 
-            // A resize within the phone breakpoint rewraps the toolbar. The
-            // ResizeObserver must keep the toast below its new bottom edge.
-            await page.setViewportSize({ width: 320, height: 844 });
+            // A resize within the phone breakpoint rewraps the toolbar. Assert
+            // its bottom actually moves, then measure the toast's 8px gap from
+            // that new edge so the old anchor cannot satisfy this check.
+            const toolbarBottomBeforeResize = toolbarBox.y + toolbarBox.height;
+            await page.setViewportSize({ width: 280, height: 844 });
             await expect
-                .poll(
-                    async () => {
-                        const shifted = await toast.boundingBox();
-                        const bar = await toolbar.boundingBox();
-                        return Boolean(
-                            shifted &&
-                            bar &&
-                            !boxesIntersect(shifted, bar) &&
-                            shifted.y >= bar.y + bar.height
-                        );
-                    },
-                    { timeout: 5_000 }
-                )
-                .toBe(true);
+                .poll(async () => {
+                    const bar = await toolbar.boundingBox();
+                    return bar ? bar.y + bar.height : null;
+                })
+                .not.toBe(toolbarBottomBeforeResize);
+            const resizedToolbarBox = (await toolbar.boundingBox())!;
+            const resizedToastBox = (await toast.boundingBox())!;
+            const toastGap =
+                resizedToastBox.y -
+                (resizedToolbarBox.y + resizedToolbarBox.height);
+            expect(toastGap).toBeGreaterThanOrEqual(8);
+            expect(toastGap).toBeLessThanOrEqual(9);
         });
     });
 });

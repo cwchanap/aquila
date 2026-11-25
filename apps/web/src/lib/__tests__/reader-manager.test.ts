@@ -3256,10 +3256,70 @@ describe('ReaderManager', () => {
             mockLoadStoryContent.mockResolvedValue(storyPayload());
             mountReaderContainer();
             manager = new ReaderManager('en');
-            expect(readerState.silentPositionSeq).toBe(0);
+            const before = readerState.silentPositionSeq;
             await manager.initialize();
             expect(readerState.loadStatus).toBe('ready');
-            expect(readerState.silentPositionSeq).toBe(1);
+            expect(readerState.silentPositionSeq).toBe(before + 1);
+        });
+
+        it('bumps on a resumed session', async () => {
+            stubSavedSession(
+                mockStorage,
+                JSON.stringify({
+                    storyId: 'train_adventure',
+                    sceneId: 'act2',
+                    dialogueIndex: 1,
+                    locale: 'en',
+                    version: 2,
+                })
+            );
+            mockLoadStoryContent.mockResolvedValue(storyPayload());
+            mountReaderContainer();
+            manager = new ReaderManager('en');
+            const before = readerState.silentPositionSeq;
+            await manager.initialize();
+            expect(readerState.currentSceneId).toBe('act2');
+            expect(readerState.silentPositionSeq).toBe(before + 1);
+        });
+
+        it('bumps on a saved locale restore', async () => {
+            const saved = JSON.stringify({
+                storyId: 'train_adventure',
+                sceneId: 'act2',
+                dialogueIndex: 1,
+                locale: 'zh',
+                version: 2,
+            });
+            mockStorage.getItem.mockImplementation((key: string) =>
+                key === 'aquila:readerState:zh' ? saved : null
+            );
+            mockLoadStoryContent.mockResolvedValue(
+                storyPayload({ locale: 'zh' })
+            );
+            mountReaderContainer();
+            manager = new ReaderManager('zh');
+            const before = readerState.silentPositionSeq;
+            await manager.initialize();
+            expect(readerState.locale).toBe('zh');
+            expect(readerState.currentSceneId).toBe('act2');
+            expect(readerState.silentPositionSeq).toBe(before + 1);
+        });
+
+        it('keeps the sequence monotonic across reset and reapply', async () => {
+            mockLoadStoryContent.mockResolvedValue(storyPayload());
+            mountReaderContainer();
+            manager = new ReaderManager('en');
+            await manager.initialize();
+            const beforeReset = readerState.silentPositionSeq;
+
+            readerState.reset();
+            expect(readerState.silentPositionSeq).toBe(beforeReset);
+
+            manager.destroy();
+            manager = new ReaderManager('en');
+            const beforeReapply = readerState.silentPositionSeq;
+            await manager.initialize();
+            expect(readerState.silentPositionSeq).toBe(beforeReapply + 1);
         });
 
         it('bumps on a deep-link session apply', async () => {
@@ -3267,9 +3327,10 @@ describe('ReaderManager', () => {
             mountReaderContainer();
             setLocation('?story=train_adventure&scene=act2&dialogue=1');
             manager = new ReaderManager('en');
+            const before = readerState.silentPositionSeq;
             await manager.initialize();
             expect(readerState.currentSceneId).toBe('act2');
-            expect(readerState.silentPositionSeq).toBe(1);
+            expect(readerState.silentPositionSeq).toBe(before + 1);
         });
 
         it('bumps on a same-story cached popstate with no observable loading', async () => {
@@ -3282,11 +3343,9 @@ describe('ReaderManager', () => {
 
             setLocation('?story=train_adventure&scene=act2');
             window.dispatchEvent(new PopStateEvent('popstate'));
-            await vi.waitFor(() =>
-                expect(readerState.currentSceneId).toBe('act2')
-            );
-            // The cached payload applies synchronously: loadStatus is never
-            // observably 'loading', yet the sequence still advanced.
+            // Cached same-story popstate applies synchronously, with no wait
+            // for loadStatus to change (it remains ready throughout).
+            expect(readerState.currentSceneId).toBe('act2');
             expect(readerState.loadStatus).toBe('ready');
             expect(readerState.silentPositionSeq).toBe(afterInitial + 1);
         });
@@ -3305,13 +3364,32 @@ describe('ReaderManager', () => {
             expect(readerState.silentPositionSeq).toBe(before + 1);
         });
 
-        it('does not bump on handleNext or handleChoice', async () => {
+        it('does not bump on an ordinary line advance, handleNext, or handleChoice', async () => {
             mountReaderContainer();
             manager = new ReaderManager('en');
             seedActiveStory(manager);
+            mockGetStoryContent.mockReturnValue({
+                dialogue: {
+                    act1: [{ dialogue: 'one' }, { dialogue: 'two' }],
+                    act2: [{ dialogue: 'three' }],
+                },
+                choices: {},
+            });
+            mockLoadStoryContent.mockResolvedValue(storyPayload());
+            await manager.initialize();
             readerState.currentSceneId = 'act1';
             readerState.dialogueIndex = 0;
             const before = readerState.silentPositionSeq;
+            const props = (
+                mockMount.mock.calls.at(-1) as unknown as [
+                    unknown,
+                    { props: { onIndexChange: (index: number) => void } },
+                ]
+            )[1].props;
+
+            props.onIndexChange(1);
+            expect(readerState.dialogueIndex).toBe(1);
+            expect(readerState.silentPositionSeq).toBe(before);
 
             manager.handleNext();
             expect(readerState.currentSceneId).toBe('act2');

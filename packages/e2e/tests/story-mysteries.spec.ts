@@ -559,6 +559,13 @@ async function announcedKeys(page: Page): Promise<string[]> {
     }, NOTE_NOTIFICATIONS_KEY);
 }
 
+async function openedKeys(page: Page): Promise<string[]> {
+    return page.evaluate(key => {
+        const record = JSON.parse(localStorage.getItem(key) ?? '{}');
+        return Array.isArray(record.opened) ? [...record.opened].sort() : [];
+    }, NOTE_NOTIFICATIONS_KEY);
+}
+
 async function expectAnnouncedKeys(page: Page, expected: string[]) {
     await expect.poll(() => announcedKeys(page)).toEqual([...expected].sort());
 }
@@ -581,20 +588,43 @@ async function expectSameReaderNode(page: Page): Promise<void> {
 }
 
 /** Arms a monotonic journal that records whether ANY note toast attaches
- *  after the call, via a generic DOM MutationObserver (no app hooks). A
- *  point-in-time count cannot prove silence: a broken announce flashes a
- *  toast that a later consume dismisses before the next sample. */
+ *  after the call, via a generic DOM MutationObserver (no app hooks). The
+ *  journal inspects each record's ADDED NODES — not the live DOM — so a
+ *  toast that attaches and detaches before the callback runs, or arrives
+ *  nested inside a wrapper element, is still caught (a detached node keeps
+ *  matches()/querySelector() on its subtree). A point-in-time count cannot
+ *  prove silence: a broken announce flashes a toast that a later consume
+ *  dismisses before the next sample. */
 async function armToastJournal(page: Page): Promise<void> {
     await page.evaluate(() => {
-        const state = window as unknown as { __noteToastSeen?: boolean };
-        state.__noteToastSeen = false;
-        const scan = () => {
-            if (document.querySelector('[data-testid="note-toast"]')) {
-                state.__noteToastSeen = true;
-            }
+        const state = window as unknown as {
+            __noteToastSeen?: boolean;
+            __noteToastObserver?: MutationObserver;
         };
-        scan();
-        new MutationObserver(scan).observe(document.documentElement, {
+        state.__noteToastSeen = false;
+        // Re-arming replaces the previous journal's observer.
+        state.__noteToastObserver?.disconnect();
+        // Anything already attached counts.
+        if (document.querySelector('[data-testid="note-toast"]')) {
+            state.__noteToastSeen = true;
+        }
+        const isToastNode = (node: Node): boolean =>
+            node.nodeType === Node.ELEMENT_NODE &&
+            ((node as Element).matches('[data-testid="note-toast"]') ||
+                (node as Element).querySelector(
+                    '[data-testid="note-toast"]'
+                ) !== null);
+        state.__noteToastObserver = new MutationObserver(records => {
+            for (const record of records) {
+                for (const node of record.addedNodes) {
+                    if (isToastNode(node)) {
+                        state.__noteToastSeen = true;
+                        return;
+                    }
+                }
+            }
+        });
+        state.__noteToastObserver.observe(document.documentElement, {
             childList: true,
             subtree: true,
         });
@@ -628,6 +658,72 @@ function boxesIntersect(
 }
 
 test.describe('note notifications', () => {
+    // Test-only probes of the journal itself (generic DOM observer, no app
+    // hooks): each synchronously attaches a realistic toast node and removes
+    // it again BEFORE the observer callback runs. The callback has therefore
+    // not executed inside the same script (flag still false) and the live DOM
+    // no longer contains the toast — only the recorded mutation nodes can
+    // reveal the attachment.
+    test('toast journal catches a toast that detaches before the observer callback', async ({
+        page,
+    }) => {
+        await page.goto('/en/');
+        await armToastJournal(page);
+
+        const beforeCallback = await page.evaluate(() => {
+            const toast = document.createElement('div');
+            toast.setAttribute('data-testid', 'note-toast');
+            document.body.appendChild(toast);
+            toast.remove();
+            return (window as unknown as { __noteToastSeen?: boolean })
+                .__noteToastSeen;
+        });
+        expect(
+            beforeCallback,
+            'the observer callback must not have run inside the same script'
+        ).toBe(false);
+        await expect
+            .poll(() =>
+                page.evaluate(
+                    () =>
+                        (window as unknown as { __noteToastSeen?: boolean })
+                            .__noteToastSeen
+                )
+            )
+            .toBe(true);
+    });
+
+    test('toast journal catches a toast nested in a wrapper detached before the callback', async ({
+        page,
+    }) => {
+        await page.goto('/en/');
+        await armToastJournal(page);
+
+        const beforeCallback = await page.evaluate(() => {
+            const wrapper = document.createElement('div');
+            const toast = document.createElement('div');
+            toast.setAttribute('data-testid', 'note-toast');
+            wrapper.appendChild(toast);
+            document.body.appendChild(wrapper);
+            wrapper.remove();
+            return (window as unknown as { __noteToastSeen?: boolean })
+                .__noteToastSeen;
+        });
+        expect(
+            beforeCallback,
+            'the observer callback must not have run inside the same script'
+        ).toBe(false);
+        await expect
+            .poll(() =>
+                page.evaluate(
+                    () =>
+                        (window as unknown as { __noteToastSeen?: boolean })
+                            .__noteToastSeen
+                )
+            )
+            .toBe(true);
+    });
+
     test.describe('desktop', () => {
         test.use({ viewport: { width: 1440, height: 900 } });
 
@@ -723,6 +819,13 @@ test.describe('note notifications', () => {
             await expect(toast).toHaveCount(1);
             await page.clock.runFor(1);
             await expect(toast).toHaveCount(0);
+            // Expiry is not an open: the age key must still be absent from
+            // the persisted opened set. The met/name keys already lit the
+            // dot before the reveal, so the dot cannot witness this — only
+            // the persisted record can.
+            expect(await openedKeys(page)).not.toContain(
+                'train_adventure/c/li_jie/fact/age'
+            );
             await expect(
                 page
                     .locator('#reader-notes-trigger')

@@ -77,6 +77,8 @@
     onOpenStoryMap = () => {},
     notesAvailable = false,
     onOpenNotes = () => {},
+    hasUnreadNotes = false,
+    onChromeVisibleChange = () => {},
     historyLines,
   }: {
     flow: StoryFlowConfig;
@@ -117,6 +119,9 @@
     onOpenStoryMap?: () => void;
     notesAvailable?: boolean;
     onOpenNotes?: () => void;
+    /** Persistent unread dot: reached but never viewed note keys. */
+    hasUnreadNotes?: boolean;
+    onChromeVisibleChange?: (visible: boolean) => void;
     historyLines?: HistoryLine[];
   } = $props();
 
@@ -130,6 +135,10 @@
 
   // Mobile UI state.
   let chromeVisible = $state(false);
+  // Report chrome visibility upward (toast placement in ReaderShell).
+  $effect(() => {
+    onChromeVisibleChange(chromeVisible);
+  });
   let drawerOpen = $state(false);
   let backlogOpen = $state(false);
   let languagePickerOpen = $state(false);
@@ -423,14 +432,24 @@
     style="top: calc(0.75rem + env(safe-area-inset-top));"
     aria-label={chromeVisible ? t.reader.closeMenu : t.reader.openMenu}
     aria-expanded={chromeVisible}
+    aria-describedby={hasUnreadNotes && !chromeVisible ? 'mobile-notes-unread' : undefined}
     onclick={() => (chromeVisible = !chromeVisible)}
   >
     {#if chromeVisible}✕{:else}☰{/if}
+    {#if hasUnreadNotes && !chromeVisible}
+      <span aria-hidden="true" data-testid="mobile-notes-dot" class="absolute right-1 top-1 h-2.5 w-2.5 rounded-full bg-rose-500"></span>
+    {/if}
   </button>
+  {#if hasUnreadNotes && !chromeVisible}
+    <!-- Accessible description lives outside the button so its textContent
+         stays just the glyph (referenced via aria-describedby). -->
+    <span id="mobile-notes-unread" class="sr-only">{t.notes.unread}</span>
+  {/if}
 
   <!-- Auto-hiding chrome bar (icon toolbar + slim progress). -->
   {#if chromeVisible}
     <div
+      id="mobile-reader-toolbar"
       class="absolute inset-x-0 top-0 z-[25] max-h-[calc(100dvh-2rem)] overflow-y-auto bg-white/80 shadow backdrop-blur-md"
       style="padding-top: calc(0.5rem + env(safe-area-inset-top));"
     >
@@ -479,8 +498,9 @@
         {#if notesAvailable}
           <button
             type="button"
-            class="flex h-11 w-11 items-center justify-center rounded-lg text-slate-700 hover:bg-white/60"
+            class="relative flex h-11 w-11 items-center justify-center rounded-lg text-slate-700 hover:bg-white/60"
             aria-label={t.notes.title}
+            aria-describedby={hasUnreadNotes ? 'mobile-notes-unread-toolbar' : undefined}
             onclick={() => void openNotes()}
             use:longpress={{
               onLongPress: (node) => showTooltip(node, t.notes.title),
@@ -488,7 +508,13 @@
             }}
           >
             <Users size={20} aria-hidden="true" />
+            {#if hasUnreadNotes}
+              <span aria-hidden="true" data-testid="mobile-notes-dot" class="absolute right-1 top-1 h-2.5 w-2.5 rounded-full bg-rose-500"></span>
+            {/if}
           </button>
+          {#if hasUnreadNotes}
+            <span id="mobile-notes-unread-toolbar" class="sr-only">{t.notes.unread}</span>
+          {/if}
         {/if}
         <button
           type="button"

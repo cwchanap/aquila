@@ -739,7 +739,7 @@
   let notesStoryId = $state<string | null>(null);
   let mobileDetailOpen = $state(false);
   let notesPayload = $state.raw<{ storyId: string; data: StoryNotesPayload } | null>(null);
-  let notesFailed = $state(false);
+  let notesFailedStoryId = $state<string | null>(null);
   let notesAvailable = $derived(hasStoryNotes(storyId) && hasActivePayload && activeFlow !== null);
   let notesModel = $derived(
     notesPayload?.storyId === storyId
@@ -998,41 +998,44 @@
   // notification seed/diff has a payload before Notes is ever opened.
   // Nonblocking; a failed load is retried on the next explicit open.
   let notesLoadingStoryId: string | null = null;
+  // Request ownership: a completion that is not the newest request may
+  // neither write payload/error over it nor clear its in-flight marker.
+  let notesLoadToken = 0;
+  function requestNotesLoad(id: string): void {
+    if (notesLoadingStoryId === id) return;
+    notesFailedStoryId = null;
+    notesLoadingStoryId = id;
+    const token = ++notesLoadToken;
+    loadStoryNotes(id).then(data => {
+      if (token !== notesLoadToken) return;
+      notesLoadingStoryId = null;
+      if (!destroyed && storyId === id) notesPayload = { storyId: id, data };
+    }).catch(() => {
+      if (token !== notesLoadToken) return;
+      notesLoadingStoryId = null;
+      // Failure state is keyed to the current activation: a stale
+      // completion cannot flag the story that is active now.
+      if (!destroyed && storyId === id) notesFailedStoryId = id;
+    });
+  }
   $effect(() => {
     if (!notesAvailable) return;
     const id = storyId;
     if (notesPayload?.storyId === id || notesLoadingStoryId === id) return;
-    notesLoadingStoryId = id;
-    loadStoryNotes(id).then(data => {
-      notesLoadingStoryId = null;
-      if (!destroyed && storyId === id) notesPayload = { storyId: id, data };
-    }).catch(() => {
-      notesLoadingStoryId = null;
-      if (!destroyed && storyId === id) notesFailed = true;
-    });
+    requestNotesLoad(id);
   });
 
-  function loadNotesNow(): void {
-    const id = storyId;
-    if (notesLoadingStoryId === id) return;
-    notesLoadingStoryId = id;
-    loadStoryNotes(id).then(data => {
-      notesLoadingStoryId = null;
-      if (!destroyed && storyId === id) notesPayload = { storyId: id, data };
-    }).catch(() => {
-      notesLoadingStoryId = null;
-      if (!destroyed && storyId === id) notesFailed = true;
-    });
+  function notesOpenable(): boolean {
+    return notesAvailable && !leafDisabled && !leafOverlayOpen;
   }
 
   function openNotes(): void {
-    if (!notesAvailable || leafDisabled || leafOverlayOpen) return;
+    if (!notesOpenable()) return;
     refreshStoryMapSnapshot();
     notesStoryId = storyId;
     notesOpen = true;
-    if (notesFailed && notesPayload?.storyId !== storyId) {
-      notesFailed = false;
-      loadNotesNow();
+    if (notesFailedStoryId === storyId && notesPayload?.storyId !== storyId) {
+      requestNotesLoad(storyId);
     }
   }
 
@@ -1113,7 +1116,9 @@
   function viewNotesToast(): void {
     const first = activeToast?.items[0];
     dismissNotesToast();
-    if (!first) return;
+    if (!first || !notesOpenable()) return;
+    // One-shot target: only an accepted open may set it; the effect below
+    // clears it on close so a later ordinary open never replays it.
     notesTarget = { kind: first.kind, id: first.id };
     openNotes();
   }
@@ -1138,12 +1143,22 @@
   // sequence. It exists to consume the destination view before diffing, so a
   // silent jump never toasts but the next real reveal does.
   let seenSilentSeq: number | null = null;
-  let pendingSilentSeq: number | null = null;
+  // The pending seed's destination as a tiny position snapshot — NOT a
+  // second progress snapshot — captured when the sequence changes (or the
+  // first load is pending), so a shared-snapshot refresh under the same key
+  // cannot replace it and an ordinary advance while loading never pins.
+  let pendingSeedPosition: { sceneId: string; dialogueIndex: number } | null = null;
 
   let activeToastSingle = $derived(activeToast ? toastSingleItem(activeToast.keys) : null);
   let activeToastPresentation = $derived(toastPresentation(activeToastSingle));
 
+  // Re-measure the phone placement while the toolbar's box changes; only
+  // mounted while the expanded-toolbar branch of the anchor is live.
+  let toolbarResizeVersion = $state(0);
   let toastAnchorStyle = $derived.by(() => {
+    // A within-breakpoint resize can rewrap the toolbar without any
+    // reactive change; the ResizeObserver effect below bumps this version.
+    void toolbarResizeVersion;
     // When the phone text toolbar is expanded, sit below it so controls stay
     // unobstructed; otherwise the fixed anchor below the Notes trigger.
     if (activeToast && isMobile && readerMode === 'text' && mobileChromeVisible) {
@@ -1155,22 +1170,56 @@
     return 'top: calc(4.25rem + env(safe-area-inset-top));';
   });
 
-  /** Reveal keys as of the consumed navigation destination: the shared
-   *  snapshot is refreshed on every silent-sequence change, so its recorded
-   *  position is the destination even when ordinary reading has already
-   *  moved the live line past it while the notes payload was still loading.
-   *  Omitting `live` makes the selectors gate by the saved progress itself. */
-  function destinationRevealKeys(id: string): Set<string> | null {
+  $effect(() => {
+    if (!activeToast || !isMobile || readerMode !== 'text' || !mobileChromeVisible) return;
+    if (
+      typeof document === 'undefined' ||
+      typeof window === 'undefined' ||
+      typeof window.ResizeObserver === 'undefined'
+    ) return;
+    const toolbar = document.getElementById('mobile-reader-toolbar');
+    if (!toolbar) return;
+    const observer = new window.ResizeObserver(() => {
+      toolbarResizeVersion += 1;
+    });
+    observer.observe(toolbar);
+    return () => observer.disconnect();
+  });
+
+  /** Reveal keys as of the consumed navigation destination: `live` is pinned
+   *  to the position captured when the sequence changed (or the load became
+   *  pending), so an ordinary advance or a shared-snapshot refresh under the
+   *  same key cannot silently absorb the destination's own keys — while the
+   *  shared snapshot stays the ONE progress snapshot. */
+  function destinationRevealKeys(
+    id: string,
+    at: { sceneId: string; dialogueIndex: number }
+  ): Set<string> | null {
     const payload = notesPayload;
     const progress = storyMapProgress;
     if (!payload || payload.storyId !== id || !progress?.sceneId) return null;
     const characterView = selectCharacterNotes({
-      ...payload.data, progress, locale, t,
+      ...payload.data, progress, live: at, locale, t,
     });
     const mysteryView = selectMysteryNotes({
-      ...payload.data, progress, locale, t,
+      ...payload.data, progress, locale, t, live: at,
     });
     return revealKeys(id, characterView, mysteryView);
+  }
+
+  /** Whether a toast's target item is still available in the matched view —
+   *  the same predicate NotesContent uses (met character / discovered
+   *  mystery). A visibility check on the current view, not a classifier. */
+  function toastItemAvailable(
+    kind: 'characters' | 'mysteries',
+    id: string
+  ): boolean {
+    if (kind === 'characters') {
+      const character = notesModel?.characters.find(c => c.id === id);
+      return Boolean(character?.met);
+    }
+    const mystery = mysteryModel?.mysteries.find(m => m.id === id);
+    return Boolean(mystery && mystery.state !== 'undiscovered');
   }
 
   $effect(() => {
@@ -1183,14 +1232,20 @@
     void noteOpenedVersion();
     if (seenSilentSeq !== seq) {
       seenSilentSeq = seq;
-      pendingSilentSeq = seq;
+      pendingSeedPosition = { sceneId: currentSceneId, dialogueIndex };
     }
     if (
       notesModel === null ||
       mysteryModel === null ||
       storyMapProgressKey !== `${id}\n${currentSceneId}\n${seq}`
     ) {
-      // Payload or matching snapshot not ready: seed later, even if late.
+      // Payload or matching snapshot not ready: seed the captured
+      // destination later, even if late. Capture here too, so the first
+      // load pins its destination; an ordinary advance or a manual snapshot
+      // refresh under the same key must not replace the capture.
+      if (pendingSeedPosition === null) {
+        pendingSeedPosition = { sceneId: currentSceneId, dialogueIndex };
+      }
       // A toast never survives a story switch: its targets are gone.
       if (toastStoryId !== null && toastStoryId !== id) dismissNotesToast();
       if (unreadStoryId !== id) {
@@ -1199,15 +1254,26 @@
       }
       return;
     }
+    // A toast never outlives its View target: backing up can relock it while
+    // other grouped items remain available in the current view.
+    const toastTarget = activeToast?.items[0];
+    if (
+      toastTarget &&
+      !toastItemAvailable(toastTarget.kind, toastTarget.id)
+    ) {
+      dismissNotesToast();
+    }
     const reached = revealKeys(id, notesModel, mysteryModel);
-    if (pendingSilentSeq === seq) {
+    if (pendingSeedPosition !== null) {
       // First payload load or a silent navigation: seed the DESTINATION
-      // view (snapshot position at the sequence bump) and clear any stale
+      // view (position captured at the sequence bump) and clear any stale
       // toast; announced/opened keys stay. Seeding the live view instead
-      // would swallow an ordinary reveal made while the payload loaded.
-      pendingSilentSeq = null;
-      const destination = destinationRevealKeys(id);
-      if (destination) getNoteNotifications().seed(destination);
+      // would swallow an ordinary reveal made while the payload loaded or
+      // the snapshot was refreshed under the same key.
+      const destination = pendingSeedPosition;
+      pendingSeedPosition = null;
+      const seeded = destinationRevealKeys(id, destination);
+      if (seeded) getNoteNotifications().seed(seeded);
       dismissNotesToast();
     }
     const fresh = getNoteNotifications().diff(reached);
@@ -1238,6 +1304,12 @@
 
   $effect.pre(() => {
     if (notesOpen && (!notesAvailable || isBlocking || notesStoryId !== storyId)) notesOpen = false;
+  });
+
+  // One-shot target lifecycle: cleared whenever the sheet is closed, so a
+  // later ordinary Notes open never replays a consumed toast selection.
+  $effect(() => {
+    if (!notesOpen) notesTarget = null;
   });
 
   function closeEnding(): void {
@@ -1435,11 +1507,16 @@
       type="button"
       class="fixed z-[90] flex h-11 w-11 items-center justify-center rounded-full bg-white/80 text-slate-700 shadow backdrop-blur-sm hover:bg-white disabled:pointer-events-none disabled:opacity-50"
       style="top: calc(0.75rem + env(safe-area-inset-top)); right: calc(4.25rem + env(safe-area-inset-right));"
-      aria-label={t.notes.title}
+      aria-label={hasUnreadNotes ? `${t.notes.title}, ${t.notes.unread}` : t.notes.title}
       title={t.notes.title}
       disabled={leafDisabled || leafOverlayOpen}
       onclick={openNotes}
-    ><Users size={20} aria-hidden="true" /></button>
+    ><Users size={20} aria-hidden="true" />
+      {#if hasUnreadNotes}
+        <!-- Persistent unread dot (desktop text + VN): reached minus opened. -->
+        <span aria-hidden="true" data-testid="reader-notes-dot" class="absolute right-1 top-1 h-2.5 w-2.5 rounded-full bg-rose-500"></span>
+      {/if}
+    </button>
   {/if}
   <ReaderSettingsMenu
     bind:open={settingsOpen}
@@ -1663,7 +1740,7 @@
       <div class="min-h-0 flex-1 overflow-auto">
         {#if notesModel && mysteryModel}
           <NotesContent {locale} characterModel={notesModel} {mysteryModel} target={notesTarget} portraitUrl={notesPortraitUrl} onMobileDetailChange={(open) => mobileDetailOpen = open} onOpened={handleNotesOpened} isNew={notesIsNew} />
-        {:else if notesFailed}
+        {:else if notesFailedStoryId === storyId}
           <p role="alert">{t.notes.error}</p>
         {:else}
           <p role="status">{t.notes.loading}</p>

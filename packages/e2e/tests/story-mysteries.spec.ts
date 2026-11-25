@@ -406,6 +406,32 @@ const JUMP_SEED = {
     dialogueIndex: 4,
     visited: ['act1', 'act2'],
 };
+const JUMP_SEED_KEYS = [
+    'train_adventure/c/li_jie/fact/age',
+    'train_adventure/c/li_jie/fact/habit',
+    'train_adventure/c/li_jie/met',
+    'train_adventure/c/li_jie/name',
+    'train_adventure/c/ling_mo/fact/watcher',
+    'train_adventure/c/ling_mo/met',
+    'train_adventure/c/saito_ren/fact/facade',
+    'train_adventure/c/saito_ren/met',
+    'train_adventure/c/sato_takumi/fact/calm',
+    'train_adventure/c/sato_takumi/met',
+    'train_adventure/c/shimizu_emi/fact/earphones',
+    'train_adventure/c/shimizu_emi/fact/sketchbook',
+    'train_adventure/c/shimizu_emi/met',
+    'train_adventure/c/suzuki_asuka/fact/strong_zero',
+    'train_adventure/c/suzuki_asuka/met',
+    'train_adventure/c/takahashi_misaki/fact/details',
+    'train_adventure/c/takahashi_misaki/met',
+    'train_adventure/c/tanaka_kenta/fact/izakaya',
+    'train_adventure/c/tanaka_kenta/fact/talk',
+    'train_adventure/c/tanaka_kenta/met',
+];
+const TUNNEL_FIRST_REVEAL_KEYS = [
+    'train_adventure/m/long_tunnel/clue/elapsed_time',
+    'train_adventure/m/long_tunnel/open',
+];
 
 const readerUrl = (dialogue: number, scene = 'act1') =>
     `/en/reader?story=${STORY_ID}&scene=${scene}&dialogue=${dialogue}`;
@@ -428,19 +454,14 @@ async function seedReaderPrefs(
 }
 
 const savedPosition = async (page: Page) => {
-    const stored = await page.evaluate(
-        key => JSON.parse(localStorage.getItem(key) ?? 'null'),
-        PROGRESS_KEY
+    const record = await page.evaluate(
+        ({ key, storyId }) => {
+            const stored = JSON.parse(localStorage.getItem(key) ?? 'null');
+            return stored?.[storyId] ?? null;
+        },
+        { key: PROGRESS_KEY, storyId: STORY_ID }
     );
-    const record = stored?.[STORY_ID] ?? null;
-    return {
-        url: page.url(),
-        sceneId: record?.sceneId ?? null,
-        dialogueIndex: record?.dialogueIndex ?? null,
-        visited: record?.visited ?? [],
-        endings: record?.endings ?? [],
-        finished: record?.finished ?? false,
-    };
+    return { url: page.url(), record };
 };
 
 const currentLine = async (page: Page) => {
@@ -471,20 +492,37 @@ async function openReader(page: Page, url: string): Promise<void> {
     });
 }
 
-/** The notification seed persists the store as soon as the notes payload
- *  resolves. Waiting for it keeps the first toast's 4000ms timer starting
- *  at the advance that produced it, not at a late payload arrival. */
+/** Wait until the payload has produced reached keys, not merely until the
+ *  store constructor has written an empty record. */
 async function awaitNotesSeeded(page: Page): Promise<void> {
     await expect
         .poll(
             () =>
-                page.evaluate(
-                    key => localStorage.getItem(key) !== null,
-                    NOTE_NOTIFICATIONS_KEY
-                ),
+                page.evaluate(key => {
+                    const record = JSON.parse(
+                        localStorage.getItem(key) ?? '{}'
+                    );
+                    return (
+                        Array.isArray(record.announced) &&
+                        record.announced.length > 0
+                    );
+                }, NOTE_NOTIFICATIONS_KEY),
             { timeout: ASYNC_LOAD_TIMEOUT }
         )
         .toBe(true);
+}
+
+async function announcedKeys(page: Page): Promise<string[]> {
+    return page.evaluate(key => {
+        const record = JSON.parse(localStorage.getItem(key) ?? '{}');
+        return Array.isArray(record.announced)
+            ? [...record.announced].sort()
+            : [];
+    }, NOTE_NOTIFICATIONS_KEY);
+}
+
+async function expectAnnouncedKeys(page: Page, expected: string[]) {
+    await expect.poll(() => announcedKeys(page)).toEqual([...expected].sort());
 }
 
 /** True when the reader element survived (no remount) between the two calls. */
@@ -525,8 +563,34 @@ test.describe('note notifications', () => {
         }) => {
             await seedReaderPrefs(page, 'visual');
             await seedProgress(page, { [STORY_ID]: NOTE_BOUNDARY });
+            await page.addInitScript(
+                ({ key }) => {
+                    const initialKeys = [
+                        'train_adventure/c/li_jie/met',
+                        'train_adventure/c/li_jie/name',
+                    ];
+                    localStorage.setItem(
+                        key,
+                        JSON.stringify({
+                            version: 1,
+                            announced: initialKeys,
+                            opened: initialKeys,
+                        })
+                    );
+                },
+                { key: NOTE_NOTIFICATIONS_KEY }
+            );
             await openReader(page, readerUrl(5));
             await awaitNotesSeeded(page);
+            await expectAnnouncedKeys(page, [
+                'train_adventure/c/li_jie/met',
+                'train_adventure/c/li_jie/name',
+            ]);
+            await expect(
+                page
+                    .locator('#reader-notes-trigger')
+                    .getByTestId('reader-notes-dot')
+            ).toHaveCount(0);
             await expect(
                 page.getByText('Page 5 of 60', { exact: true })
             ).toBeVisible();
@@ -548,6 +612,20 @@ test.describe('note notifications', () => {
             const toast = page.getByTestId('note-toast');
             await expect(toast).toHaveCount(1);
             await expect(toast).toContainText('Li Jie');
+            await expect(
+                page
+                    .locator('#reader-notes-trigger')
+                    .getByTestId('reader-notes-dot')
+            ).toBeVisible();
+            await expect(page.locator('#reader-notes-trigger')).toHaveAttribute(
+                'aria-label',
+                `${notesT.title}, ${notesT.unread}`
+            );
+            await expectAnnouncedKeys(page, [
+                'train_adventure/c/li_jie/fact/age',
+                'train_adventure/c/li_jie/met',
+                'train_adventure/c/li_jie/name',
+            ]);
             // Timer bar is decoration; the dismissal is the 4000ms timeout.
             await expect(toast.locator('.toast-timer-bar')).toBeVisible();
 
@@ -561,10 +639,19 @@ test.describe('note notifications', () => {
             ).toBe(false);
 
             // Visible just under the timeout, gone right after it.
-            await page.clock.runFor(3900);
+            await page.clock.runFor(3999);
             await expect(toast).toHaveCount(1);
-            await page.clock.runFor(200);
+            await page.clock.runFor(1);
             await expect(toast).toHaveCount(0);
+            await expect(
+                page
+                    .locator('#reader-notes-trigger')
+                    .getByTestId('reader-notes-dot')
+            ).toBeVisible();
+            await expect(page.locator('#reader-notes-trigger')).toHaveAttribute(
+                'aria-label',
+                `${notesT.title}, ${notesT.unread}`
+            );
 
             // Expiry leaves the reached keys unopened (the toast view, not the
             // timeout, is what opens). Opening the sheet on desktop auto-selects
@@ -590,7 +677,10 @@ test.describe('note notifications', () => {
             await openReader(page, readerUrl(20, 'act2'));
             await awaitNotesSeeded(page);
             await expect
-                .poll(async () => (await savedPosition(page)).dialogueIndex)
+                .poll(
+                    async () =>
+                        (await savedPosition(page)).record?.dialogueIndex
+                )
                 .toBe(19);
             await rememberReaderNode(page);
 
@@ -638,10 +728,21 @@ test.describe('note notifications', () => {
             await seedProgress(page, { [STORY_ID]: NOTE_BOUNDARY });
             await openReader(page, readerUrl(5));
             await awaitNotesSeeded(page);
+            const seedKeys = [
+                'train_adventure/c/li_jie/met',
+                'train_adventure/c/li_jie/name',
+            ];
+            await expectAnnouncedKeys(page, seedKeys);
+            await expect(page.locator('#reader-notes-trigger')).toHaveAttribute(
+                'aria-label',
+                `${notesT.title}, ${notesT.unread}`
+            );
 
             await advanceDesktop(page);
             const toast = page.getByTestId('note-toast');
             await expect(toast).toHaveCount(1);
+            const ageKeys = [...seedKeys, 'train_adventure/c/li_jie/fact/age'];
+            await expectAnnouncedKeys(page, ageKeys);
             await page.clock.runFor(4200);
             await expect(toast).toHaveCount(0);
             const announced = await page.evaluate(
@@ -654,6 +755,13 @@ test.describe('note notifications', () => {
             await expect(page.getByTestId('reader-ready')).toBeVisible({
                 timeout: ASYNC_LOAD_TIMEOUT,
             });
+            // The localized unread control is only derived after Notes has a
+            // matched payload/snapshot; exact keys must survive the reload.
+            await expect(page.locator('#reader-notes-trigger')).toHaveAttribute(
+                'aria-label',
+                `${notesT.title}, ${notesT.unread}`
+            );
+            await expectAnnouncedKeys(page, ageKeys);
             await expect(page.getByTestId('note-toast')).toHaveCount(0);
             await advanceDesktop(page);
             // The habit fact (act1 entry 6) was never announced: it notifies.
@@ -661,6 +769,10 @@ test.describe('note notifications', () => {
             await expect(page.getByTestId('note-toast')).toContainText(
                 'Li Jie'
             );
+            await expectAnnouncedKeys(page, [
+                ...ageKeys,
+                'train_adventure/c/li_jie/fact/habit',
+            ]);
         });
 
         test('desktop Story Map jump is silent and browser history restores silently', async ({
@@ -669,6 +781,8 @@ test.describe('note notifications', () => {
             await seedReaderPrefs(page);
             await seedProgress(page, { [STORY_ID]: JUMP_SEED });
             await openReader(page, readerUrl(5));
+            await awaitNotesSeeded(page);
+            await expectAnnouncedKeys(page, JUMP_SEED_KEYS);
 
             // Jump to act2 via the Story Map. With act1 current and act2
             // explored (JUMP_SEED), the run is expanded: "Act 2" is directly
@@ -699,15 +813,40 @@ test.describe('note notifications', () => {
                 .click();
             await expect(page).toHaveURL(/scene=act2/);
             await expect(page.getByTestId('note-toast')).toHaveCount(0);
+            await expect(page.locator('#reader-notes-trigger')).toHaveAttribute(
+                'aria-label',
+                `${notesT.title}, ${notesT.unread}`
+            );
+            await expectAnnouncedKeys(page, JUMP_SEED_KEYS);
 
-            // Browser history back to the entry deep link: same-story cached
-            // popstate restores silently — no toast for announced keys.
+            // Browser history back/forward applies cached sessions silently.
             await page.goBack();
             await expect(page).toHaveURL(/dialogue=5/);
             await expect(page.getByTestId('note-toast')).toHaveCount(0);
+            await expectAnnouncedKeys(page, JUMP_SEED_KEYS);
             await expect(
                 page.getByText('Page 5 of 60', { exact: true })
             ).toBeVisible();
+
+            await page.goForward();
+            await expect(page).toHaveURL(/scene=act2/);
+            await expect(page.getByTestId('note-toast')).toHaveCount(0);
+            await expectAnnouncedKeys(page, JUMP_SEED_KEYS);
+
+            // History itself stays silent, but the next ordinary reading reveal
+            // after it must still notify with the exact new keys.
+            let toastSeen = false;
+            for (let index = 0; index < 30 && !toastSeen; index += 1) {
+                await advanceDesktop(page);
+                toastSeen = (await page.getByTestId('note-toast').count()) > 0;
+            }
+            await expect(page.getByTestId('note-toast')).toContainText(
+                '2 new notes'
+            );
+            await expectAnnouncedKeys(page, [
+                ...JUMP_SEED_KEYS,
+                ...TUNNEL_FIRST_REVEAL_KEYS,
+            ]);
         });
 
         test('desktop auto-selected detail clears only its item across tab switches', async ({
@@ -849,6 +988,7 @@ test.describe('note notifications', () => {
             await seedProgress(page, { [STORY_ID]: JUMP_SEED });
             await openReader(page, readerUrl(5));
             await awaitNotesSeeded(page);
+            await expectAnnouncedKeys(page, JUMP_SEED_KEYS);
 
             // Jump to act2 through the act drawer (a silent navigation).
             await page.locator('#mobile-reader-menu-trigger').tap();
@@ -862,6 +1002,7 @@ test.describe('note notifications', () => {
             await drawer.getByRole('button', { name: /Act 2/ }).click();
             await expect(page).toHaveURL(/scene=act2/);
             await expect(page.getByTestId('note-toast')).toHaveCount(0);
+            await expectAnnouncedKeys(page, JUMP_SEED_KEYS);
 
             // Ordinary advances through already-announced entries never toast
             // (the load seed announced every act2 character key). The first
@@ -876,6 +1017,10 @@ test.describe('note notifications', () => {
             }
             const toast = page.getByTestId('note-toast');
             await expect(toast).toContainText('2 new notes');
+            await expectAnnouncedKeys(page, [
+                ...JUMP_SEED_KEYS,
+                ...TUNNEL_FIRST_REVEAL_KEYS,
+            ]);
         });
 
         test('phone unread dot persists across reload and transfers with the chrome', async ({
@@ -994,18 +1139,18 @@ test.describe('note notifications', () => {
             await expect
                 .poll(
                     async () => {
-                        const shifted = (await toast.boundingBox())!;
-                        const bar = (await toolbar.boundingBox())!;
-                        return {
-                            shifted,
-                            bar,
-                            clear: !boxesIntersect(shifted, bar),
-                            below: shifted.y > bar.y,
-                        };
+                        const shifted = await toast.boundingBox();
+                        const bar = await toolbar.boundingBox();
+                        return Boolean(
+                            shifted &&
+                            bar &&
+                            !boxesIntersect(shifted, bar) &&
+                            shifted.y > bar.y
+                        );
                     },
                     { timeout: 5_000 }
                 )
-                .toBeTruthy();
+                .toBe(true);
             const toolbarBox = (await toolbar.boundingBox())!;
             const shiftedBox = (await toast.boundingBox())!;
             expect(shiftedBox.y).toBeGreaterThan(toolbarBox.y);
@@ -1013,6 +1158,25 @@ test.describe('note notifications', () => {
                 boxesIntersect(shiftedBox, toolbarBox),
                 'toast must not intersect the expanded toolbar'
             ).toBe(false);
+
+            // A resize within the phone breakpoint rewraps the toolbar. The
+            // ResizeObserver must keep the toast below its new bottom edge.
+            await page.setViewportSize({ width: 320, height: 844 });
+            await expect
+                .poll(
+                    async () => {
+                        const shifted = await toast.boundingBox();
+                        const bar = await toolbar.boundingBox();
+                        return Boolean(
+                            shifted &&
+                            bar &&
+                            !boxesIntersect(shifted, bar) &&
+                            shifted.y >= bar.y + bar.height
+                        );
+                    },
+                    { timeout: 5_000 }
+                )
+                .toBe(true);
         });
     });
 });

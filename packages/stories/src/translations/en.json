@@ -24,7 +24,12 @@
     "back": "Back",
     "close": "Close",
     "select": "Select a character",
-    "locked": "Locked note"
+    "locked": "Locked note",
+    "unread": "Unread notes",
+    "newNotes": { "one": "1 new note", "other": "{count} new notes" },
+    "view": "View",
+    "dismiss": "Dismiss",
+    "newNote": "New note"
   },
   "profile": {
     "title": "User Profile",

@@ -3247,6 +3247,108 @@ describe('ReaderManager', () => {
         });
     });
 
+    describe('silent position sequence', () => {
+        // silentPositionSeq is the transient notification consume marker:
+        // every APPLIED navigation that is not ordinary reading (session
+        // apply, silent jump) bumps it; ordinary next/choice and rejected
+        // navigations must not. Never serialized (see reader-session).
+        it('bumps once on the initial session apply', async () => {
+            mockLoadStoryContent.mockResolvedValue(storyPayload());
+            mountReaderContainer();
+            manager = new ReaderManager('en');
+            expect(readerState.silentPositionSeq).toBe(0);
+            await manager.initialize();
+            expect(readerState.loadStatus).toBe('ready');
+            expect(readerState.silentPositionSeq).toBe(1);
+        });
+
+        it('bumps on a deep-link session apply', async () => {
+            mockLoadStoryContent.mockResolvedValue(storyPayload());
+            mountReaderContainer();
+            setLocation('?story=train_adventure&scene=act2&dialogue=1');
+            manager = new ReaderManager('en');
+            await manager.initialize();
+            expect(readerState.currentSceneId).toBe('act2');
+            expect(readerState.silentPositionSeq).toBe(1);
+        });
+
+        it('bumps on a same-story cached popstate with no observable loading', async () => {
+            mockLoadStoryContent.mockResolvedValue(storyPayload());
+            mountReaderContainer();
+            setLocation('?story=train_adventure&scene=act1');
+            manager = new ReaderManager('en');
+            await manager.initialize();
+            const afterInitial = readerState.silentPositionSeq;
+
+            setLocation('?story=train_adventure&scene=act2');
+            window.dispatchEvent(new PopStateEvent('popstate'));
+            await vi.waitFor(() =>
+                expect(readerState.currentSceneId).toBe('act2')
+            );
+            // The cached payload applies synchronously: loadStatus is never
+            // observably 'loading', yet the sequence still advanced.
+            expect(readerState.loadStatus).toBe('ready');
+            expect(readerState.silentPositionSeq).toBe(afterInitial + 1);
+        });
+
+        it('bumps for a silent goToScene jump only', async () => {
+            mountReaderContainer();
+            manager = new ReaderManager('en');
+            seedActiveStory(manager);
+            const before = readerState.silentPositionSeq;
+            manager.goToScene('act2', undefined, { silent: true });
+            expect(readerState.currentSceneId).toBe('act2');
+            expect(readerState.silentPositionSeq).toBe(before + 1);
+
+            manager.goToScene('act1');
+            expect(readerState.currentSceneId).toBe('act1');
+            expect(readerState.silentPositionSeq).toBe(before + 1);
+        });
+
+        it('does not bump on handleNext or handleChoice', async () => {
+            mountReaderContainer();
+            manager = new ReaderManager('en');
+            seedActiveStory(manager);
+            readerState.currentSceneId = 'act1';
+            readerState.dialogueIndex = 0;
+            const before = readerState.silentPositionSeq;
+
+            manager.handleNext();
+            expect(readerState.currentSceneId).toBe('act2');
+            expect(readerState.silentPositionSeq).toBe(before);
+
+            manager.handleChoice('act1');
+            expect(readerState.currentSceneId).toBe('act1');
+            expect(readerState.silentPositionSeq).toBe(before);
+        });
+
+        it('does not bump on a rejected navigation while not ready', () => {
+            mountReaderContainer();
+            manager = new ReaderManager('en');
+            seedActiveStory(manager);
+            readerState.loadStatus = 'loading';
+            const before = readerState.silentPositionSeq;
+            manager.goToScene('act2', undefined, { silent: true });
+            expect(readerState.currentSceneId).not.toBe('act2');
+            expect(readerState.silentPositionSeq).toBe(before);
+        });
+
+        it('keeps silentPositionSeq out of the persisted session', async () => {
+            mockLoadStoryContent.mockResolvedValue(storyPayload());
+            mountReaderContainer();
+            manager = new ReaderManager('en');
+            await manager.initialize();
+            manager.goToScene('act2', undefined, { silent: true });
+            const writes = mockStorage.setItem.mock.calls
+                .filter(([key]) => String(key).startsWith('aquila:readerState'))
+                .map(([, value]) => String(value));
+            expect(writes.length).toBeGreaterThan(0);
+            for (const raw of writes) {
+                expect(raw).not.toContain('silentPositionSeq');
+            }
+        });
+    });
+
     describe('initialize double-invocation guard', () => {
         it('initialize() is idempotent — second call does not duplicate listeners', async () => {
             // Without a guard, a second initialize() would add a duplicate

@@ -323,6 +323,11 @@ export class ReaderManager {
         readerState.hasActivePayload = true;
         readerState.loadStatus = 'ready';
         readerState.loadError = null;
+        // An applied session destination (initial/resume/deep-link/locale/
+        // history) is never ordinary reading: bump so the notes notification
+        // effect consumes the destination view silently. Same-story cached
+        // popstates reach here without ever observably yielding to loading.
+        readerState.silentPositionSeq++;
         // A restored position counts as recorded only when the store already
         // holds it. A back/forward destination that differs from the stored
         // record must still be written by the persist() that follows.
@@ -857,7 +862,11 @@ export class ReaderManager {
     /** Shared scene-navigation method. Flushes any pending line replace so the
      *  Back button lands on an accurate line, then writes the new scene to the
      *  store and pushes a fresh history entry. */
-    goToScene = (sceneId: string, at?: 'start' | 'end'): void => {
+    goToScene = (
+        sceneId: string,
+        at?: 'start' | 'end',
+        options?: { silent?: true }
+    ): void => {
         if (!this.activeStory || readerState.loadStatus !== 'ready') return;
         this.flushPendingReplace(); // preserve accurate line for Back
         if (readerState.endingOpen) {
@@ -875,6 +884,11 @@ export class ReaderManager {
             dialogue.length
         );
         readerState.canGoNext = this.hasNextScene(sceneId);
+        // Only explicit silent jumps (history, Story Map, act drawers,
+        // ending replay) mark the destination as consumed; ordinary
+        // next/choice navigation lands here with no options and never
+        // bumps. handleNext/handleChoice route through this method too.
+        if (options?.silent) readerState.silentPositionSeq++;
         // A scene the reader navigates to belongs to the account signed
         // in now, not the account that produced the displayed position.
         this.sessionAccount = this.activeAccountId();
@@ -1011,7 +1025,11 @@ export class ReaderManager {
                         onNext: this.handleNext,
                         showBookmarkButton: true,
                         backUrl: `/${readerState.locale}/`,
-                        onNavigate: this.goToScene,
+                        // One wrapper for every leaf act drawer / Story Map /
+                        // ending-replay call site: all of them are silent
+                        // jumps, never ordinary reading.
+                        onNavigate: (sceneId, at) =>
+                            this.goToScene(sceneId, at, { silent: true }),
                         onIndexChange: this.onIndexChange,
                         getSceneDialogue: this.getSceneDialogue,
                         getCurrentStoryProgressSnapshot:

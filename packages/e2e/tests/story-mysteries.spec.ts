@@ -401,39 +401,70 @@ const MYSTERY_BOUNDARY = {
     dialogueIndex: 19,
     visited: ['act1', 'act2'],
 };
-const JUMP_SEED = {
-    sceneId: 'act1',
-    dialogueIndex: 4,
-    visited: ['act1', 'act2'],
-};
-const JUMP_SEED_KEYS = [
-    'train_adventure/c/li_jie/fact/age',
-    'train_adventure/c/li_jie/fact/habit',
-    'train_adventure/c/li_jie/met',
-    'train_adventure/c/li_jie/name',
-    'train_adventure/c/ling_mo/fact/watcher',
-    'train_adventure/c/ling_mo/met',
-    'train_adventure/c/saito_ren/fact/facade',
-    'train_adventure/c/saito_ren/met',
-    'train_adventure/c/sato_takumi/fact/calm',
-    'train_adventure/c/sato_takumi/met',
-    'train_adventure/c/shimizu_emi/fact/earphones',
-    'train_adventure/c/shimizu_emi/fact/sketchbook',
-    'train_adventure/c/shimizu_emi/met',
-    'train_adventure/c/suzuki_asuka/fact/strong_zero',
-    'train_adventure/c/suzuki_asuka/met',
-    'train_adventure/c/takahashi_misaki/fact/details',
-    'train_adventure/c/takahashi_misaki/met',
-    'train_adventure/c/tanaka_kenta/fact/izakaya',
-    'train_adventure/c/tanaka_kenta/fact/talk',
-    'train_adventure/c/tanaka_kenta/met',
-];
-const TUNNEL_FIRST_REVEAL_KEYS = [
-    'train_adventure/m/long_tunnel/clue/elapsed_time',
-    'train_adventure/m/long_tunnel/open',
-];
 const DRAWING_KEY = 'train_adventure/c/shimizu_emi/fact/drawing';
 const ACT3_ORDINARY_REVEAL_KEY = 'train_adventure/c/ito_makoto/fact/hologram';
+
+// Story Map / act-drawer jumps land at the destination's entry 0, and every
+// scene except one starts its note events at entry >= 1, so those controls
+// can only seed a fresh key where a scene's ENTRY 0 names something never
+// named before: Act 37 of the b1b→b6b branch holds Ito Makoto's first-ever
+// name event at entry 0 (act1–act36 keys are forced-announced because the
+// visited scene's strict ancestors all pass). The seed visits the whole
+// branch chain but stops reading inside Act 36, leaving Act 37
+// visited-but-not-passed and its own keys unannounced.
+const DEEP_ACT36 = 'b1b_b2a_b3b_b4a_b5a_b6b_act36';
+const DEEP_ACT37 = 'b1b_b2a_b3b_b4a_b5a_b6b_act37';
+const DEEP_CHAIN = [
+    'act1',
+    'act2',
+    'act3',
+    'b1b_act4',
+    'b1b_act5',
+    'b1b_act6',
+    'b1b_act7',
+    'b1b_act8',
+    'b1b_b2a_act9',
+    'b1b_b2a_act10',
+    'b1b_b2a_act11',
+    'b1b_b2a_act12',
+    'b1b_b2a_act13',
+    'b1b_b2a_act14',
+    'b1b_b2a_b3b_act15',
+    'b1b_b2a_b3b_act16',
+    'b1b_b2a_b3b_b4a_act17',
+    'b1b_b2a_b3b_b4a_act18',
+    'b1b_b2a_b3b_b4a_act19',
+    'b1b_b2a_b3b_b4a_act20',
+    'b1b_b2a_b3b_b4a_b5a_act21',
+    'b1b_b2a_b3b_b4a_b5a_b6b_act22',
+    'b1b_b2a_b3b_b4a_b5a_b6b_act23',
+    'b1b_b2a_b3b_b4a_b5a_b6b_act24',
+    'b1b_b2a_b3b_b4a_b5a_b6b_act25',
+    'b1b_b2a_b3b_b4a_b5a_b6b_act26',
+    'b1b_b2a_b3b_b4a_b5a_b6b_act27',
+    'b1b_b2a_b3b_b4a_b5a_b6b_act28',
+    'b1b_b2a_b3b_b4a_b5a_b6b_act29',
+    'b1b_b2a_b3b_b4a_b5a_b6b_act30',
+    'b1b_b2a_b3b_b4a_b5a_b6b_act31',
+    'b1b_b2a_b3b_b4a_b5a_b6b_act32',
+    'b1b_b2a_b3b_b4a_b5a_b6b_act33',
+    'b1b_b2a_b3b_b4a_b5a_b6b_act34',
+    'b1b_b2a_b3b_b4a_b5a_b6b_act35',
+    DEEP_ACT36,
+    DEEP_ACT37,
+];
+const DEEP_SEED = {
+    sceneId: DEEP_ACT36,
+    // Act 36's first note event sits at entry 5; entry 4 announces nothing
+    // of its own beyond the already-passed acts 1–36.
+    dialogueIndex: 4,
+    visited: DEEP_CHAIN,
+};
+const DEEP_DESTINATION_KEY = 'train_adventure/c/ito_makoto/name';
+// The first genuinely unannounced key after ordinary reading resumes from
+// the Act 37 landing (Saito Ren is first named on this route at Act 39
+// entry 73, after 248 already-announced lines).
+const DEEP_ORDINARY_REVEAL_KEY = 'train_adventure/c/saito_ren/name';
 
 const readerUrl = (dialogue: number, scene = 'act1') =>
     `/en/reader?story=${STORY_ID}&scene=${scene}&dialogue=${dialogue}`;
@@ -561,6 +592,41 @@ async function expectSameReaderNode(page: Page): Promise<void> {
     expect(same, 'the reader must not remount').toBe(true);
 }
 
+/** Arms a monotonic journal that records whether ANY note toast attaches
+ *  after the call, via a generic DOM MutationObserver (no app hooks). A
+ *  point-in-time count cannot prove silence: a broken announce flashes a
+ *  toast that a later consume dismisses before the next sample. */
+async function armToastJournal(page: Page): Promise<void> {
+    await page.evaluate(() => {
+        const state = window as unknown as { __noteToastSeen?: boolean };
+        state.__noteToastSeen = false;
+        const scan = () => {
+            if (document.querySelector('[data-testid="note-toast"]')) {
+                state.__noteToastSeen = true;
+            }
+        };
+        scan();
+        new MutationObserver(scan).observe(document.documentElement, {
+            childList: true,
+            subtree: true,
+        });
+    });
+}
+
+/** No toast may have attached since `armToastJournal`, and none may be
+ *  visible now. */
+async function expectNoToastEver(page: Page): Promise<void> {
+    expect(
+        await page.evaluate(
+            () =>
+                (window as unknown as { __noteToastSeen?: boolean })
+                    .__noteToastSeen
+        ),
+        'no note toast may attach during silent navigation'
+    ).toBe(false);
+    await expect(page.getByTestId('note-toast')).toHaveCount(0);
+}
+
 function boxesIntersect(
     a: { x: number; y: number; width: number; height: number },
     b: { x: number; y: number; width: number; height: number }
@@ -623,8 +689,10 @@ test.describe('note notifications', () => {
             await expect(pill).toBeVisible();
 
             // Pause the fake clock so the toast's 4000ms timer starts exactly at
-            // the advance below and the expiry split is deterministic.
-            await page.clock.pauseAt(new Date());
+            // the advance below and the expiry split is deterministic. Pause
+            // in the future: real page setup can outlast the fake-clock now,
+            // and pauseAt cannot fast-forward to the past.
+            await page.clock.pauseAt(new Date(Date.now() + 60_000));
             await advanceDesktop(page);
             await expect(
                 page.getByText('Page 6 of 60', { exact: true })
@@ -800,15 +868,29 @@ test.describe('note notifications', () => {
         test('desktop Story Map jump is silent and browser history restores silently', async ({
             page,
         }) => {
+            // The ordinary-reading walk to the first fresh reveal runs 248
+            // already-announced lines; a generous budget documents that.
+            test.setTimeout(180_000);
             await seedReaderPrefs(page);
-            await seedProgress(page, { [STORY_ID]: JUMP_SEED });
-            await openReader(page, readerUrl(5));
+            await seedProgress(page, { [STORY_ID]: DEEP_SEED });
+            await openReader(page, readerUrl(5, DEEP_ACT36));
             await awaitNotesSeeded(page);
-            await expectAnnouncedKeys(page, JUMP_SEED_KEYS);
+            const beforeJump = await announcedKeys(page);
+            // The load announced every passed-act key (acts 1–36); Act 37's
+            // own keys are genuinely unannounced because the scene was
+            // entered but never passed and the saved position never crossed
+            // its first line.
+            expect(beforeJump).toContain(
+                'train_adventure/c/shimizu_emi/fact/earphones'
+            );
+            expect(beforeJump).not.toContain(DEEP_DESTINATION_KEY);
+            expect(beforeJump).not.toContain(DEEP_ORDINARY_REVEAL_KEY);
+            await armToastJournal(page);
 
-            // Jump to act2 via the Story Map. With act1 current and act2
-            // explored (JUMP_SEED), the run is expanded: "Act 2" is directly
-            // clickable — no folded "Expand Acts 1–2" pill exists for this seed.
+            // Jump to Act 37 via the Story Map selection CTA. With the
+            // current scene inside the Act 22–37 run, that run is expanded
+            // and "Act 37" is directly clickable (branch runs label their
+            // scene nodes "<act> — <branch>").
             await page
                 .getByRole('button', { name: t.reader.openSettings })
                 .click();
@@ -824,50 +906,72 @@ test.describe('note notifications', () => {
             });
             await expect(map).toBeVisible();
             const surface = map.getByTestId('story-map-surface');
-            await surface
-                .getByRole('button', { name: 'Act 2', exact: true })
-                .click();
-            // The Jump CTA renders in the status card, outside the surface.
+            await surface.getByRole('button', { name: /Act 37/ }).click();
             await map
                 .getByRole('button', {
-                    name: t.reader.storyMap.jumpTo.replace('{label}', 'Act 2'),
+                    name: t.reader.storyMap.jumpTo.replace('{label}', 'Act 37'),
                 })
                 .click();
-            await expect(page).toHaveURL(/scene=act2/);
-            await expect(page.getByTestId('note-toast')).toHaveCount(0);
-            await expect(page.locator('#reader-notes-trigger')).toHaveAttribute(
-                'aria-label',
-                `${notesT.title}, ${notesT.unread}`
-            );
-            await expectAnnouncedKeys(page, JUMP_SEED_KEYS);
+            await expect(page).toHaveURL(new RegExp(`scene=${DEEP_ACT37}`));
+            // The silent jump must seed exactly the destination's fresh key
+            // with NO toast ever attaching — not even a transient one. A
+            // diff-based announce flashes a toast that a later consume
+            // dismisses, which a point-in-time count misses, so observe a
+            // full post-jump consume window before judging the journal.
+            const jumpAt = Date.now();
+            await expect
+                .poll(
+                    async () => ({
+                        seeded: (await announcedKeys(page)).includes(
+                            DEEP_DESTINATION_KEY
+                        ),
+                        settled: Date.now() - jumpAt >= 2_000,
+                    }),
+                    { interval: 200, timeout: ASYNC_LOAD_TIMEOUT }
+                )
+                .toEqual({ seeded: true, settled: true });
+            await expectNoToastEver(page);
+            await expectAnnouncedKeys(page, [
+                ...beforeJump,
+                DEEP_DESTINATION_KEY,
+            ]);
 
             // Browser history back/forward applies cached sessions silently.
             await page.goBack();
+            await expect(page).toHaveURL(new RegExp(`scene=${DEEP_ACT36}`));
             await expect(page).toHaveURL(/dialogue=5/);
             await expect(page.getByTestId('note-toast')).toHaveCount(0);
-            await expectAnnouncedKeys(page, JUMP_SEED_KEYS);
-            await expect(
-                page.getByText('Page 5 of 60', { exact: true })
-            ).toBeVisible();
+            await expectAnnouncedKeys(page, [
+                ...beforeJump,
+                DEEP_DESTINATION_KEY,
+            ]);
 
             await page.goForward();
-            await expect(page).toHaveURL(/scene=act2/);
-            await expect(page.getByTestId('note-toast')).toHaveCount(0);
-            await expectAnnouncedKeys(page, JUMP_SEED_KEYS);
+            await expect(page).toHaveURL(new RegExp(`scene=${DEEP_ACT37}`));
+            await expect(page).toHaveURL(/dialogue=1/);
+            await expectNoToastEver(page);
+            await expectAnnouncedKeys(page, [
+                ...beforeJump,
+                DEEP_DESTINATION_KEY,
+            ]);
 
-            // History itself stays silent, but the next ordinary reading reveal
-            // after it must still notify with the exact new keys.
+            // History itself stays silent, but the next ordinary reading
+            // reveal after it must still notify with the exact new keys.
+            // Saito Ren is first named on this route at Act 39 entry 73, so
+            // the walk crosses two already-announced scene boundaries before
+            // the toast.
             let toastSeen = false;
-            for (let index = 0; index < 30 && !toastSeen; index += 1) {
+            for (let index = 0; index < 300 && !toastSeen; index += 1) {
                 await advanceDesktop(page);
                 toastSeen = (await page.getByTestId('note-toast').count()) > 0;
             }
             await expect(page.getByTestId('note-toast')).toContainText(
-                '2 new notes'
+                'Saito Ren'
             );
             await expectAnnouncedKeys(page, [
-                ...JUMP_SEED_KEYS,
-                ...TUNNEL_FIRST_REVEAL_KEYS,
+                ...beforeJump,
+                DEEP_DESTINATION_KEY,
+                DEEP_ORDINARY_REVEAL_KEY,
             ]);
         });
 
@@ -1070,13 +1174,24 @@ test.describe('note notifications', () => {
         test('phone act drawer jump is silent; the next ordinary reveal still notifies', async ({
             page,
         }) => {
+            // The ordinary-reading walk to the first fresh reveal runs 248
+            // already-announced lines; a generous budget documents that.
+            test.setTimeout(180_000);
             await seedReaderPrefs(page);
-            await seedProgress(page, { [STORY_ID]: JUMP_SEED });
-            await openReader(page, readerUrl(5));
+            await seedProgress(page, { [STORY_ID]: DEEP_SEED });
+            await openReader(page, readerUrl(5, DEEP_ACT36));
             await awaitNotesSeeded(page);
-            await expectAnnouncedKeys(page, JUMP_SEED_KEYS);
+            const beforeJump = await announcedKeys(page);
+            expect(beforeJump).toContain(
+                'train_adventure/c/shimizu_emi/fact/earphones'
+            );
+            expect(beforeJump).not.toContain(DEEP_DESTINATION_KEY);
+            expect(beforeJump).not.toContain(DEEP_ORDINARY_REVEAL_KEY);
+            await armToastJournal(page);
 
-            // Jump to act2 through the act drawer (a silent navigation).
+            // Jump to Act 37 through the act drawer (a silent navigation).
+            // The drawer is the phone counterpart of the Story Map jump: its
+            // destination must seed a genuinely unannounced key too.
             await page.locator('#mobile-reader-menu-trigger').tap();
             await page
                 .getByRole('button', { name: t.reader.openActsPanel })
@@ -1085,27 +1200,48 @@ test.describe('note notifications', () => {
                 name: t.reader.actPanel,
             });
             await expect(drawer).toBeVisible();
-            await drawer.getByRole('button', { name: /Act 2/ }).click();
-            await expect(page).toHaveURL(/scene=act2/);
-            await expect(page.getByTestId('note-toast')).toHaveCount(0);
-            await expectAnnouncedKeys(page, JUMP_SEED_KEYS);
+            await drawer.getByRole('button', { name: /Act 37/ }).click();
+            await expect(page).toHaveURL(new RegExp(`scene=${DEEP_ACT37}`));
+            // Same rule as the Story Map jump: seed the destination's fresh
+            // key with NO toast ever attaching. Observe a full post-jump
+            // consume window before judging the journal — a diff-based
+            // announce flashes a toast that a later consume dismisses, which
+            // a point-in-time count misses.
+            const jumpAt = Date.now();
+            await expect
+                .poll(
+                    async () => ({
+                        seeded: (await announcedKeys(page)).includes(
+                            DEEP_DESTINATION_KEY
+                        ),
+                        settled: Date.now() - jumpAt >= 2_000,
+                    }),
+                    { interval: 200, timeout: ASYNC_LOAD_TIMEOUT }
+                )
+                .toEqual({ seeded: true, settled: true });
+            await expectNoToastEver(page);
+            await expectAnnouncedKeys(page, [
+                ...beforeJump,
+                DEEP_DESTINATION_KEY,
+            ]);
 
-            // Ordinary advances through already-announced entries never toast
-            // (the load seed announced every act2 character key). The first
-            // unannounced reveal is the tunnel mystery (act2 entry 21: open +
-            // first clue in one reached-set change): it notifies. The tap that
-            // lands on a fresh scene can be consumed by the scene transition,
-            // so advance until the toast appears instead of counting taps.
+            // Ordinary advances through already-announced entries never
+            // toast. The first unannounced reveal after the jump is Saito
+            // Ren's naming at Act 39 entry 73: the walk crosses two
+            // already-announced scene boundaries, and the tap that lands on a
+            // fresh scene can be consumed by the transition, so advance until
+            // the toast appears instead of counting taps.
             let toastSeen = false;
-            for (let index = 0; index < 30 && !toastSeen; index += 1) {
+            for (let index = 0; index < 300 && !toastSeen; index += 1) {
                 await advancePhoneText(page);
                 toastSeen = (await page.getByTestId('note-toast').count()) > 0;
             }
             const toast = page.getByTestId('note-toast');
-            await expect(toast).toContainText('2 new notes');
+            await expect(toast).toContainText('Saito Ren');
             await expectAnnouncedKeys(page, [
-                ...JUMP_SEED_KEYS,
-                ...TUNNEL_FIRST_REVEAL_KEYS,
+                ...beforeJump,
+                DEEP_DESTINATION_KEY,
+                DEEP_ORDINARY_REVEAL_KEY,
             ]);
         });
 
@@ -1187,7 +1323,9 @@ test.describe('note notifications', () => {
             await seedProgress(page, { [STORY_ID]: NOTE_BOUNDARY });
             await openReader(page, readerUrl(5));
             await awaitNotesSeeded(page);
-            await page.clock.pauseAt(new Date());
+            // Pause in the future: real page setup can outlast the fake-clock
+            // now, and pauseAt cannot fast-forward to the past.
+            await page.clock.pauseAt(new Date(Date.now() + 60_000));
 
             await advancePhoneText(page);
             const toast = page.getByTestId('note-toast');

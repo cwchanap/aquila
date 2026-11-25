@@ -10,6 +10,7 @@ import {
     type CharacterNotesLivePosition,
     type Flow,
     type Progress,
+    type ReachedEvents,
 } from './character-notes';
 
 export interface MysteryNotesClueView {
@@ -73,6 +74,7 @@ export function selectMysteryNotes({
     live,
     locale,
     t,
+    gate,
 }: {
     notes: StoryNotes;
     flow: Flow;
@@ -80,8 +82,10 @@ export function selectMysteryNotes({
     live?: CharacterNotesLivePosition | null;
     locale: Locale;
     t: Translations;
+    /** Pre-computed spoiler boundary; see selectCharacterNotes. */
+    gate?: ReachedEvents | null;
 }): MysteryNotesView {
-    const { isReached, byDepth } = reachedEvents(flow, progress, live);
+    const { isReached, byDepth } = gate ?? reachedEvents(flow, progress, live);
 
     const mysteries: MysteryNotesMysteryView[] = [];
     for (const mystery of notes.mysteries) {

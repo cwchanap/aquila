@@ -3333,19 +3333,20 @@ describe('ReaderManager', () => {
             expect(readerState.silentPositionSeq).toBe(before + 1);
         });
 
-        it('bumps on a same-story cached popstate with no observable loading', async () => {
+        it('bumps synchronously when same-scene popstate restores a different index', async () => {
             mockLoadStoryContent.mockResolvedValue(storyPayload());
             mountReaderContainer();
-            setLocation('?story=train_adventure&scene=act1');
+            setLocation('?story=train_adventure&scene=act1&dialogue=1');
             manager = new ReaderManager('en');
             await manager.initialize();
             const afterInitial = readerState.silentPositionSeq;
 
-            setLocation('?story=train_adventure&scene=act2');
+            setLocation('?story=train_adventure&scene=act1&dialogue=2');
             window.dispatchEvent(new PopStateEvent('popstate'));
-            // Cached same-story popstate applies synchronously, with no wait
-            // for loadStatus to change (it remains ready throughout).
-            expect(readerState.currentSceneId).toBe('act2');
+            // Same-scene cached popstate applies synchronously; readiness
+            // never changes, so the restored index and bump must be immediate.
+            expect(readerState.currentSceneId).toBe('act1');
+            expect(readerState.dialogueIndex).toBe(1);
             expect(readerState.loadStatus).toBe('ready');
             expect(readerState.silentPositionSeq).toBe(afterInitial + 1);
         });

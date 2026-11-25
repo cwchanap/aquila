@@ -820,10 +820,17 @@ describe('ReaderShell', () => {
         await tick();
         readerState.dialogueIndex = 5;
         await tick();
+        expect(screen.getByTestId('note-toast')).toBeInTheDocument();
         await fireEvent.click(screen.getByRole('button', { name: 'View' }));
         await tick();
+        expect(
+            screen.getByRole('dialog', { name: 'Notes' })
+        ).toBeInTheDocument();
         await fireEvent.keyDown(window, { key: 'Escape' });
         await tick();
+        expect(
+            screen.queryByRole('dialog', { name: 'Notes' })
+        ).not.toBeInTheDocument();
 
         expect(screen.getByTestId('reader-ready')).toBe(reader);
         expect(onIndexChange).not.toHaveBeenCalled();
@@ -1013,6 +1020,48 @@ describe('ReaderShell', () => {
             });
             return { promise, resolve, reject };
         }
+
+        it('toasts the Act 2 drawing when normal reading passes the scene before Notes load', async () => {
+            stubMatchMedia(false);
+            resetNoteNotifications();
+            seedReader({
+                sceneId: 'act2',
+                dialogueIndex: 51,
+                visited: ['act1', 'act2'],
+            });
+            const destinationProgress = mapProgress(['act1', 'act2'], [], 51);
+            let currentProgress = destinationProgress;
+            const snapshot = vi.fn(() => currentProgress);
+            const payload = await loadStoryNotes('train_adventure');
+            const gate = deferPayload();
+            vi.mocked(loadStoryNotes).mockImplementationOnce(
+                () => gate.promise
+            );
+            render(ReaderShell, {
+                props: { getCurrentStoryProgressSnapshot: snapshot },
+            });
+            await tick();
+
+            // Ordinary reading reaches Emi's drawing at Act 2 entry 52, then
+            // crosses into Act 3 while the notes payload remains pending.
+            readerState.dialogueIndex = 52;
+            await tick();
+            currentProgress = mapProgress(['act1', 'act2', 'act3'], [], 0);
+            readerState.currentSceneId = 'act3';
+            readerState.dialogueIndex = 0;
+            readerState.dialogue = Array.from({ length: 20 }, () => ({
+                dialogue: 'Line',
+            }));
+            await tick();
+            expect(snapshot).toHaveBeenCalledTimes(2);
+
+            gate.resolve(payload);
+            await settleNotes();
+            expect(screen.getByTestId('note-toast')).toBeInTheDocument();
+            expect(getNoteNotifications().announced).toContain(
+                'train_adventure/c/shimizu_emi/fact/drawing'
+            );
+        });
 
         it('still toasts an advance made while loading after a snapshot refresh under the same key', async () => {
             stubMatchMedia(false);

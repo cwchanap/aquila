@@ -550,18 +550,6 @@ async function awaitNotesSeeded(page: Page): Promise<void> {
         .toBe(true);
 }
 
-async function awaitNotesContentReady(page: Page): Promise<void> {
-    await page.locator('#reader-notes-trigger').click();
-    const sheet = page.getByRole('dialog', { name: notesT.title });
-    await expect(sheet).toBeVisible();
-    await expect(
-        sheet.getByRole('tablist', { name: notesT.title })
-    ).toBeVisible();
-    await expect(sheet.getByRole('button', { name: /Li Jie/ })).toBeVisible();
-    await page.keyboard.press('Escape');
-    await expect(sheet).toHaveCount(0);
-}
-
 async function announcedKeys(page: Page): Promise<string[]> {
     return page.evaluate(key => {
         const record = JSON.parse(localStorage.getItem(key) ?? '{}');
@@ -648,34 +636,38 @@ test.describe('note notifications', () => {
         }) => {
             await seedReaderPrefs(page, 'visual');
             await seedProgress(page, { [STORY_ID]: NOTE_BOUNDARY });
-            await page.addInitScript(
-                ({ key }) => {
-                    const initialKeys = [
-                        'train_adventure/c/li_jie/met',
-                        'train_adventure/c/li_jie/name',
-                    ];
-                    localStorage.setItem(
-                        key,
-                        JSON.stringify({
-                            version: 1,
-                            announced: initialKeys,
-                            opened: initialKeys,
-                        })
-                    );
-                },
-                { key: NOTE_NOTIFICATIONS_KEY }
-            );
             await openReader(page, readerUrl(5));
-            await awaitNotesSeeded(page);
-            await awaitNotesContentReady(page);
-            await expectAnnouncedKeys(page, [
+            // Readiness WITHOUT opening Notes: no notification record is
+            // seeded, so the persisted announced set can only grow through
+            // the eager cached-notes load feeding the notification effect's
+            // silent first-load seed — fixture data alone can never satisfy
+            // this poll. (Seeding `opened` cannot substitute: the store
+            // absorbs opened keys into announced, which would make the load
+            // seed a persisted no-op and the dot-hidden state fixture-true.)
+            const initialKeys = [
                 'train_adventure/c/li_jie/met',
                 'train_adventure/c/li_jie/name',
-            ]);
+            ];
+            await expect
+                .poll(() => announcedKeys(page), {
+                    timeout: ASYNC_LOAD_TIMEOUT,
+                })
+                .toEqual(initialKeys.sort());
+            // The unread derivation is also eager-load output: it exists only
+            // once the payload and the matching snapshot are ready. Nothing
+            // below may open the sheet before the reveal.
             await expect(
                 page
                     .locator('#reader-notes-trigger')
                     .getByTestId('reader-notes-dot')
+            ).toBeVisible();
+            await expect(page.locator('#reader-notes-trigger')).toHaveAttribute(
+                'aria-label',
+                `${notesT.title}, ${notesT.unread}`
+            );
+            // Prove the readiness came from eager loading, not an open.
+            await expect(
+                page.getByRole('dialog', { name: notesT.title })
             ).toHaveCount(0);
             await expect(
                 page.getByText('Page 5 of 60', { exact: true })
@@ -927,7 +919,7 @@ test.describe('note notifications', () => {
                         ),
                         settled: Date.now() - jumpAt >= 2_000,
                     }),
-                    { interval: 200, timeout: ASYNC_LOAD_TIMEOUT }
+                    { intervals: [200], timeout: ASYNC_LOAD_TIMEOUT }
                 )
                 .toEqual({ seeded: true, settled: true });
             await expectNoToastEver(page);
@@ -992,6 +984,7 @@ test.describe('note notifications', () => {
             const beforeJump = await announcedKeys(page);
             expect(beforeJump).not.toContain(DRAWING_KEY);
             expect(beforeJump).not.toContain(ACT3_ORDINARY_REVEAL_KEY);
+            await armToastJournal(page);
 
             // Seed a real same-scene browser-history destination without
             // reading it first; popstate must apply the new index silently.
@@ -1007,7 +1000,25 @@ test.describe('note notifications', () => {
 
             await page.goForward();
             await expect(page).toHaveURL(/scene=act2.*dialogue=53/);
-            await expect(page.getByTestId('note-toast')).toHaveCount(0);
+            // The fresh destination must seed with NO toast ever attaching
+            // across the whole Back/Forward navigation — not even a
+            // transient one. A diff-based announce flashes a toast that a
+            // later consume dismisses, which a point-in-time count misses,
+            // so observe a full post-jump consume window before judging
+            // the journal armed before the navigation.
+            const forwardAt = Date.now();
+            await expect
+                .poll(
+                    async () => ({
+                        seeded: (await announcedKeys(page)).includes(
+                            DRAWING_KEY
+                        ),
+                        settled: Date.now() - forwardAt >= 2_000,
+                    }),
+                    { intervals: [200], timeout: ASYNC_LOAD_TIMEOUT }
+                )
+                .toEqual({ seeded: true, settled: true });
+            await expectNoToastEver(page);
             await expectAnnouncedKeys(page, [...beforeJump, DRAWING_KEY]);
 
             let ordinaryRevealSeen = false;
@@ -1216,7 +1227,7 @@ test.describe('note notifications', () => {
                         ),
                         settled: Date.now() - jumpAt >= 2_000,
                     }),
-                    { interval: 200, timeout: ASYNC_LOAD_TIMEOUT }
+                    { intervals: [200], timeout: ASYNC_LOAD_TIMEOUT }
                 )
                 .toEqual({ seeded: true, settled: true });
             await expectNoToastEver(page);

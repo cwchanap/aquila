@@ -1024,6 +1024,9 @@ describe('ReaderShell', () => {
         it('toasts the Act 2 drawing when normal reading passes the scene before Notes load', async () => {
             stubMatchMedia(false);
             resetNoteNotifications();
+            // The reader is ready in act2 and later crosses into act3, so its
+            // flow must contain that chain for the destination boundary.
+            readerState.activeFlow = bgmFlow;
             seedReader({
                 sceneId: 'act2',
                 dialogueIndex: 51,
@@ -1111,6 +1114,9 @@ describe('ReaderShell', () => {
         it('pins the latest silent destination when a jump lands while the payload is loading', async () => {
             stubMatchMedia(false);
             resetNoteNotifications();
+            // The reader is ready at the jump, so its flow contains the
+            // destination scene; the captured boundary needs act2's ancestry.
+            readerState.activeFlow = jumpFlow;
             const progress = seedReader({ dialogueIndex: 4 });
             const snapshot = vi.fn(() => progress);
             const gate = deferPayload();

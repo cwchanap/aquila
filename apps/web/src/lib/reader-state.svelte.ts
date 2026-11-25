@@ -31,6 +31,13 @@ class ReaderState {
     activeFlow: StoryFlowConfig | null = $state(null);
     activeChoices: ChoiceMap | null = $state(null);
     endingOpen: boolean = $state(false);
+    // Transient consume marker for note notifications, never serialized:
+    // bumped on every APPLIED navigation that is not ordinary reading
+    // (applySession restore/history, silent goToScene jumps), so the
+    // ReaderShell notification effect can seed the destination view without
+    // toasting while the next ordinary reveal still does. Monotonic over
+    // reader-state lifetime.
+    silentPositionSeq: number = $state(0);
 
     reset() {
         this.dialogue = [];
@@ -50,6 +57,7 @@ class ReaderState {
         this.activeFlow = null;
         this.activeChoices = null;
         this.endingOpen = false;
+        this.silentPositionSeq = 0;
     }
 }
 

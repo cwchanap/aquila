@@ -24,7 +24,12 @@
     "back": "戻る",
     "close": "閉じる",
     "select": "人物を選択",
-    "locked": "未解放のノート"
+    "locked": "未解放のノート",
+    "unread": "未読のノートがあります",
+    "newNotes": { "one": "新しいノートが{count}件", "other": "新しいノートが{count}件" },
+    "view": "見る",
+    "dismiss": "閉じる",
+    "newNote": "新しいノート"
   },
   "profile": {
     "title": "ユーザー情報",

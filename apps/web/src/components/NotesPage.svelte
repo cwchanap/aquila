@@ -7,6 +7,12 @@
   import { StoryProgressView } from '@/lib/story-progress-view.svelte';
   import { selectCharacterNotes } from '@/lib/character-notes';
   import { selectMysteryNotes } from '@/lib/mystery-notes';
+  import { itemRevealKeys, revealKeys } from '@/lib/note-notifications';
+  import {
+    getNoteNotifications,
+    markNoteOpened,
+    noteOpenedVersion,
+  } from '@/lib/note-notifications-store.svelte';
   import NotesContent from './NotesContent.svelte';
 
   let { storyId, locale, authState, userId, tab }: {
@@ -35,6 +41,28 @@
   let mysteryModel = $derived(payload ? selectMysteryNotes({
     ...payload, progress: progress.progress[storyId], locale, t,
   }) : null);
+
+  // Same persisted per-device store as the reader: New tags and viewed keys
+  // stay in sync across the standalone page and the reader sheet.
+  const item = (kind: 'characters' | 'mysteries', id: string): string | null => {
+    if (!model || !mysteryModel) return null;
+    return `${storyId}/${kind === 'characters' ? 'c' : 'm'}/${id}`;
+  };
+
+  function isNew(kind: 'characters' | 'mysteries', id: string): boolean {
+    void noteOpenedVersion();
+    const key = item(kind, id);
+    if (!key || !model || !mysteryModel) return false;
+    const reached = revealKeys(storyId, model, mysteryModel);
+    return getNoteNotifications().unopened(itemRevealKeys(reached, key)).size > 0;
+  }
+
+  function onOpened(kind: 'characters' | 'mysteries', id: string): void {
+    const key = item(kind, id);
+    if (!key || !model || !mysteryModel) return;
+    const reached = revealKeys(storyId, model, mysteryModel);
+    markNoteOpened(itemRevealKeys(reached, key));
+  }
 </script>
 
 {#if !supported}
@@ -45,7 +73,7 @@
 {:else if failed}
   <p role="alert" class="text-white">{t.notes.error}</p>
 {:else if model && mysteryModel}
-  <NotesContent {locale} characterModel={model} {mysteryModel} {tab} />
+  <NotesContent {locale} characterModel={model} {mysteryModel} {tab} {onOpened} {isNew} />
 {:else}
   <p role="status" class="text-white">{t.notes.loading}</p>
 {/if}

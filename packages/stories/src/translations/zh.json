@@ -24,7 +24,12 @@
     "back": "返回",
     "close": "關閉",
     "select": "選擇角色",
-    "locked": "尚未解鎖的筆記"
+    "locked": "尚未解鎖的筆記",
+    "unread": "有未讀筆記",
+    "newNotes": { "one": "{count} 則新筆記", "other": "{count} 則新筆記" },
+    "view": "查看",
+    "dismiss": "關閉",
+    "newNote": "新筆記"
   },
   "profile": {
     "title": "使用者資料",

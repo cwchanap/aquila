@@ -3,6 +3,8 @@ import { describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/svelte';
 import '@testing-library/jest-dom';
 import { storyProgressKey } from '@/lib/story-progress-store';
+import { NOTE_NOTIFICATIONS_KEY } from '@/lib/note-notifications';
+import { getNoteNotifications } from '@/lib/note-notifications-store.svelte';
 import NotesPage from '../NotesPage.svelte';
 import { loadStoryNotes } from '@aquila/stories/async';
 
@@ -142,6 +144,61 @@ describe('NotesPage', () => {
         expect(
             screen.queryByRole('tab', { name: 'Mysteries' })
         ).not.toBeInTheDocument();
+        localStorage.clear();
+    });
+
+    it('shares the persisted notification store: New tags derive and opening clears only that item', async () => {
+        localStorage.clear();
+        // The singleton's in-memory sets survive localStorage.clear().
+        const store = getNoteNotifications();
+        store.announced.clear();
+        store.opened.clear();
+        localStorage.removeItem(NOTE_NOTIFICATIONS_KEY);
+        localStorage.setItem(
+            storyProgressKey(),
+            JSON.stringify({
+                train_adventure: {
+                    sceneId: 'act2',
+                    dialogueIndex: 5,
+                    visited: ['act1', 'act2'],
+                    endings: [],
+                    updatedAt: 10,
+                    finished: false,
+                },
+            })
+        );
+        render(NotesPage, {
+            props: {
+                storyId: 'train_adventure',
+                locale: 'en',
+                authState: 'signed-out',
+                userId: null,
+            },
+        });
+        await screen.findAllByText('Loudmouth Student');
+        const liJie = screen.getByRole('button', { name: /Li Jie/ });
+        const kenta = screen.getByRole('button', {
+            name: /Loudmouth Student/,
+        });
+        // The desktop detail auto-opens the first met character: exactly that
+        // item's keys clear, everything else stays New.
+        expect(liJie).not.toHaveTextContent('New');
+        expect(kenta).toHaveTextContent('New');
+        const saved = JSON.parse(
+            localStorage.getItem(NOTE_NOTIFICATIONS_KEY) ?? '{}'
+        ) as { opened?: string[] };
+        expect(
+            saved.opened?.some(key =>
+                key.startsWith('train_adventure/c/li_jie/')
+            )
+        ).toBe(true);
+        expect(
+            saved.opened?.some(key =>
+                key.startsWith('train_adventure/c/tanaka_kenta/')
+            )
+        ).toBe(false);
+        store.announced.clear();
+        store.opened.clear();
         localStorage.clear();
     });
 });

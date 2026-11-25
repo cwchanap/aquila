@@ -130,6 +130,7 @@ export function selectCharacterNotes({
     live,
     locale,
     t,
+    gate,
 }: {
     notes: StoryNotes;
     flow: Flow;
@@ -137,8 +138,11 @@ export function selectCharacterNotes({
     live?: CharacterNotesLivePosition | null;
     locale: Locale;
     t: Translations;
+    /** Pre-computed spoiler boundary; freezes the view at one captured
+     *  position instead of deriving it from progress/live again. */
+    gate?: ReachedEvents | null;
 }): CharacterNotesView {
-    const { isReached, byDepth } = reachedEvents(flow, progress, live);
+    const { isReached, byDepth } = gate ?? reachedEvents(flow, progress, live);
 
     const reachedByCharacter = new Map<string, StoryNoteEvent[]>();
     for (const event of notes.events) {

@@ -21,7 +21,11 @@
   import { actLabel, extractActName } from '@/lib/act-navigation';
   import { buildHistoryLines, updateReaderHistory, type ReaderHistory } from '@/lib/reader-history';
   import { focusTrap } from '@/lib/focus-trap';
-  import { selectCharacterNotes } from '@/lib/character-notes';
+  import {
+      selectCharacterNotes,
+      reachedEvents,
+      type ReachedEvents,
+  } from '@/lib/character-notes';
   import { selectMysteryNotes } from '@/lib/mystery-notes';
   import { itemRevealKeys, revealKeys } from '@/lib/note-notifications';
   import {
@@ -1143,16 +1147,16 @@
   // sequence. It exists to consume the destination view before diffing, so a
   // silent jump never toasts but the next real reveal does.
   let seenSilentSeq: number | null = null;
-  // Keep the destination position and its matching shared snapshot together;
-  // later progress refreshes must not widen its spoiler gate.
+  // Keep the destination position and its matching shared snapshot's
+  // spoiler boundary together; later progress refreshes must not widen it.
   let pendingSeedPosition: {
     sceneId: string;
     dialogueIndex: number;
   } | null = null;
-  let pendingSeedSnapshot: {
-    key: string;
-    progress: StoryProgress | null;
-  } | null = null;
+  // The destination's frozen isReached/byDepth boundary, computed once from
+  // the ONE shared snapshot at capture time. Closures over derived sets —
+  // no StoryProgress object is retained, so this is not a second snapshot.
+  let pendingSeedGate: { key: string; gate: ReachedEvents } | null = null;
 
   let activeToastSingle = $derived(activeToast ? toastSingleItem(activeToast.keys) : null);
   let activeToastPresentation = $derived(toastPresentation(activeToastSingle));
@@ -1191,23 +1195,24 @@
     return () => observer.disconnect();
   });
 
-  /** Reveal keys as of the consumed navigation destination: `live` is pinned
-   *  to the position captured when the sequence changed (or the load became
-   *  pending), so an ordinary advance or a shared-snapshot refresh under the
-   *  same key cannot silently absorb the destination's own keys — while the
-   *  shared snapshot stays the ONE progress snapshot. */
+  /** Reveal keys as of the consumed navigation destination: the selectors
+   *  consume the boundary captured when the position was pinned (or the
+   *  destination position alone when no boundary was captured), so an
+   *  ordinary advance or a shared-snapshot refresh under the same key
+   *  cannot silently absorb the destination's own keys — while the shared
+   *  snapshot stays the ONE progress snapshot. */
   function destinationRevealKeys(
     id: string,
     at: { sceneId: string; dialogueIndex: number },
-    progress: StoryProgress | null
+    gate: ReachedEvents | null
   ): Set<string> | null {
     const payload = notesPayload;
     if (!payload || payload.storyId !== id) return null;
     const characterView = selectCharacterNotes({
-      ...payload.data, progress, live: at, locale, t,
+      ...payload.data, gate, live: at, locale, t,
     });
     const mysteryView = selectMysteryNotes({
-      ...payload.data, progress, locale, t, live: at,
+      ...payload.data, gate, locale, t,
     });
     return revealKeys(id, characterView, mysteryView);
   }
@@ -1227,21 +1232,17 @@
     return Boolean(mystery && mystery.state !== 'undiscovered');
   }
 
-  function capturePendingSeedSnapshot(id: string, seq: number): void {
-    if (pendingSeedPosition === null || pendingSeedSnapshot !== null) return;
+  function capturePendingSeedGate(id: string, seq: number): void {
+    if (pendingSeedPosition === null || pendingSeedGate !== null) return;
+    if (pendingSeedPosition.sceneId === null || activeFlow === null) return;
     const key = `${id}\n${pendingSeedPosition.sceneId}\n${seq}`;
     if (storyMapProgressKey !== key) return;
-    pendingSeedSnapshot = {
+    // Freeze the destination's spoiler boundary from the already available
+    // shared snapshot: later refreshes replace storyMapProgress, but the
+    // captured isReached/byDepth closures keep the destination's gate.
+    pendingSeedGate = {
       key,
-      progress: storyMapProgress
-        ? {
-            ...storyMapProgress,
-            endings: [...storyMapProgress.endings],
-            visited: storyMapProgress.visited
-              ? [...storyMapProgress.visited]
-              : undefined,
-          }
-        : null,
+      gate: reachedEvents(activeFlow, storyMapProgress, pendingSeedPosition),
     };
   }
 
@@ -1256,9 +1257,9 @@
     if (seenSilentSeq !== seq) {
       seenSilentSeq = seq;
       pendingSeedPosition = { sceneId: currentSceneId, dialogueIndex };
-      pendingSeedSnapshot = null;
+      pendingSeedGate = null;
     }
-    capturePendingSeedSnapshot(id, seq);
+    capturePendingSeedGate(id, seq);
     if (
       notesModel === null ||
       mysteryModel === null ||
@@ -1270,9 +1271,9 @@
       // refresh under the same key must not replace the capture.
       if (pendingSeedPosition === null) {
         pendingSeedPosition = { sceneId: currentSceneId, dialogueIndex };
-        pendingSeedSnapshot = null;
+        pendingSeedGate = null;
       }
-      capturePendingSeedSnapshot(id, seq);
+      capturePendingSeedGate(id, seq);
       // A toast never survives a story switch: its targets are gone.
       if (toastStoryId !== null && toastStoryId !== id) dismissNotesToast();
       if (unreadStoryId !== id) {
@@ -1299,16 +1300,14 @@
       // the snapshot was refreshed under the same key.
       const destination = pendingSeedPosition;
       const destinationKey = `${id}\n${destination.sceneId}\n${seq}`;
-      const destinationProgress =
-        pendingSeedSnapshot?.key === destinationKey
-          ? pendingSeedSnapshot.progress
-          : null;
+      const destinationGate =
+        pendingSeedGate?.key === destinationKey ? pendingSeedGate.gate : null;
       pendingSeedPosition = null;
-      pendingSeedSnapshot = null;
+      pendingSeedGate = null;
       const seeded = destinationRevealKeys(
         id,
         destination,
-        destinationProgress
+        destinationGate
       );
       if (seeded) getNoteNotifications().seed(seeded);
       dismissNotesToast();

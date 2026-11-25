@@ -1,0 +1,119 @@
+<script lang="ts">
+  /* global setTimeout, clearTimeout */
+  import { onMount } from 'svelte';
+  import type { Locale, MysteryIcon } from '@aquila/stories';
+  import { getTranslations } from '@aquila/stories/translations';
+  import { Eclipse, Hourglass, MapPin, Moon, MoonStar, Orbit, Tornado, X } from 'lucide-svelte';
+
+  /** One toast for the whole fresh group; replaces any active toast and
+   *  resets its timer. Dismissal is a plain setTimeout(4 000 ms) so fake
+   *  clocks drive it; the bar may animate via CSS but never drives it. */
+  let {
+    locale,
+    count,
+    single = null,
+    singleLabel = '',
+    singleIcon = null,
+    reducedMotion = false,
+    onView,
+    onClose,
+  }: {
+    locale: Locale;
+    /** Number of fresh reveal keys in this group (>= 1). */
+    count: number;
+    /** The item behind a single-key toast, for the View target. */
+    single?: { kind: 'characters' | 'mysteries'; id: string } | null;
+    /** Safe visible label (met character label / discovered mystery title). */
+    singleLabel?: string;
+    singleIcon?: MysteryIcon | null;
+    reducedMotion?: boolean;
+    onView: () => void;
+    onClose: () => void;
+  } = $props();
+
+  let t = $derived(getTranslations(locale).notes);
+  let headline = $derived.by(() => {
+    if (single) return singleLabel || t.newNote;
+    const template = new Intl.PluralRules(locale).select(count) === 'one'
+      ? t.newNotes.one
+      : t.newNotes.other;
+    return template.replace('{count}', String(count));
+  });
+  // role="status" announces this string once; the visible row is aria-hidden
+  // so screen readers do not double-announce it.
+  let announcement = $derived(headline);
+
+  const icons: Record<MysteryIcon, typeof Orbit> = {
+    orbit: Orbit,
+    tornado: Tornado,
+    moon: Moon,
+    'moon-star': MoonStar,
+    eclipse: Eclipse,
+    hourglass: Hourglass,
+    'map-pin': MapPin,
+  };
+
+  let initials = $derived.by(() => {
+    if (single?.kind !== 'characters' || !singleLabel) return '';
+    return singleLabel.trim().split(/\s+/u).slice(0, 2).map(word => Array.from(word)[0] ?? '').join('').toUpperCase();
+  });
+
+  const TOAST_MS = 4000;
+  // Plain setTimeout so Playwright's page.clock controls dismissal; the CSS
+  // bar above is decoration only. Cleanup cancels on unmount; a replacement
+  // toast remounts this component ({#key}), which resets the timer.
+  onMount(() => {
+    const timer = setTimeout(() => onClose(), TOAST_MS);
+    return () => clearTimeout(timer);
+  });
+</script>
+
+<aside
+  role="status"
+  aria-live="polite"
+  data-testid="note-toast"
+  class="pointer-events-none overflow-hidden rounded-2xl bg-slate-950/90 text-left text-white shadow-2xl backdrop-blur-sm"
+>
+  <span class="sr-only">{announcement}</span>
+  <div class="flex items-center gap-3 py-2 pl-3 pr-2">
+    {#if single}
+      <span class="flex h-9 w-9 flex-none items-center justify-center rounded-full bg-[#61728b] text-sm font-semibold" aria-hidden="true">
+        {#if single.kind === 'mysteries' && singleIcon}
+          {@const Icon = icons[singleIcon]}
+          <Icon size={18} aria-hidden="true" />
+        {:else}
+          {initials || '?'}
+        {/if}
+      </span>
+    {/if}
+    <p class="m-0 min-w-0 flex-1 truncate text-sm font-semibold" aria-hidden="true">{headline}</p>
+    <button
+      type="button"
+      class="pointer-events-auto flex h-11 items-center justify-center rounded-lg px-3 text-sm font-semibold text-sky-200 hover:bg-white/10"
+      onclick={onView}
+    >{t.view}</button>
+    <button
+      type="button"
+      class="pointer-events-auto flex h-11 w-11 flex-none items-center justify-center rounded-lg text-white/70 hover:bg-white/10"
+      aria-label={t.dismiss}
+      onclick={onClose}
+    ><X size={18} aria-hidden="true" /></button>
+  </div>
+  {#if !reducedMotion}
+    <div class="toast-timer-bar h-0.5 bg-sky-300" aria-hidden="true"></div>
+  {:else}
+    <div class="h-0.5 bg-sky-300" aria-hidden="true"></div>
+  {/if}
+</aside>
+
+<style>
+  /* Bar only; dismissal is the setTimeout in the host effect. */
+  .toast-timer-bar {
+    transform-origin: left;
+    animation: toast-timer-shrink 4000ms linear forwards;
+  }
+  @keyframes toast-timer-shrink {
+    from { transform: scaleX(1); }
+    to { transform: scaleX(0); }
+  }
+</style>

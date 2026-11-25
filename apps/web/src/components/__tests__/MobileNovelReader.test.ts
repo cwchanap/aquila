@@ -70,7 +70,7 @@ const { mockGetTranslations } = vi.hoisted(() => ({
             revealText: 'Reveal text',
             storyMap: { open: 'Open story map' },
         },
-        notes: { title: 'Notes' },
+        notes: { title: 'Notes', unread: 'Unread notes' },
         characterNames: { narrator: 'Narrator' },
         common: {
             backToHome: '← Back to Home',
@@ -244,6 +244,60 @@ describe('MobileNovelReader', () => {
         expect(
             screen.queryByLabelText('Open story map')
         ).not.toBeInTheDocument();
+    });
+
+    it('shows the unread dot on the collapsed trigger and moves it to the toolbar Notes button', async () => {
+        const onChromeVisibleChange = vi.fn();
+        renderReader({
+            notesAvailable: true,
+            hasUnreadNotes: true,
+            onChromeVisibleChange,
+        });
+
+        // Collapsed chrome: dot on the persistent menu toggle with a
+        // localized accessible indication (described-by, name unchanged).
+        const trigger = document.getElementById('mobile-reader-menu-trigger');
+        expect(trigger).not.toBeNull();
+        expect(
+            trigger!.querySelector('[data-testid="mobile-notes-dot"]')
+        ).not.toBeNull();
+        expect(trigger).toHaveAttribute(
+            'aria-describedby',
+            'mobile-notes-unread'
+        );
+        expect(trigger).toHaveAttribute('aria-label', 'Open menu');
+        expect(onChromeVisibleChange).toHaveBeenCalledWith(false);
+
+        // Expanded chrome: the dot transfers to the toolbar Notes button.
+        await fireEvent.click(trigger!);
+        expect(onChromeVisibleChange).toHaveBeenLastCalledWith(true);
+        const toolbarNotes = screen.getByRole('button', { name: 'Notes' });
+        expect(
+            toolbarNotes.querySelector('[data-testid="mobile-notes-dot"]')
+        ).not.toBeNull();
+        expect(toolbarNotes).toHaveAttribute(
+            'aria-describedby',
+            'mobile-notes-unread-toolbar'
+        );
+        expect(
+            trigger!.querySelector('[data-testid="mobile-notes-dot"]')
+        ).toBeNull();
+
+        // And back on collapse (the whole toolbar unmounts).
+        await fireEvent.click(trigger!);
+        expect(
+            trigger!.querySelector('[data-testid="mobile-notes-dot"]')
+        ).not.toBeNull();
+        expect(screen.queryByRole('button', { name: 'Notes' })).toBeNull();
+    });
+
+    it('renders no unread dot when hasUnreadNotes is false', async () => {
+        renderReader({ notesAvailable: true });
+        expect(
+            document
+                .getElementById('mobile-reader-menu-trigger')
+                ?.querySelector('[data-testid="mobile-notes-dot"]')
+        ).toBeNull();
     });
 
     describe('controlled contract', () => {

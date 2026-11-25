@@ -10,7 +10,11 @@ import {
 import { tick } from 'svelte';
 import '@testing-library/jest-dom';
 import type { DialogueEntry, StoryFlowConfig } from '@aquila/stories';
-import { StoryLoadError, loadStoryNotes } from '@aquila/stories/async';
+import {
+    StoryLoadError,
+    hasStoryNotes,
+    loadStoryNotes,
+} from '@aquila/stories/async';
 import {
     AssetResolverError,
     type AssetResolver,
@@ -188,10 +192,13 @@ vi.mock('@aquila/stories/translations', async importOriginal => ({
 
 vi.mock('@aquila/stories/async', async importOriginal => {
     const mod = await importOriginal<typeof import('@aquila/stories/async')>();
+    asyncActuals.hasStoryNotes = mod.hasStoryNotes;
+    asyncActuals.loadStoryNotes = mod.loadStoryNotes;
     return {
         ...mod,
         supportsVisualMode: mockSupportsVisualMode,
         loadStoryNotes: vi.fn(mod.loadStoryNotes),
+        hasStoryNotes: vi.fn(mod.hasStoryNotes),
     };
 });
 
@@ -199,6 +206,13 @@ import ReaderShell from '../ReaderShell.svelte';
 import { readerState } from '@/lib/reader-state.svelte';
 import { getNoteNotifications } from '@/lib/note-notifications-store.svelte';
 import { NOTE_NOTIFICATIONS_KEY } from '@/lib/note-notifications';
+
+// Holds the real async implementations so tests can stub the mocks and
+// restore them afterwards.
+const asyncActuals = vi.hoisted(() => ({
+    hasStoryNotes: null as null | ((storyId: string) => boolean),
+    loadStoryNotes: null as null | ((storyId: string) => Promise<unknown>),
+}));
 
 const mockDialogue: DialogueEntry[] = [
     { characterId: 'narrator', dialogue: 'First dialogue line.' },
@@ -621,8 +635,10 @@ describe('ReaderShell', () => {
             'reader-notes-trigger'
         ) as HTMLButtonElement;
         expect(trigger).toBeInTheDocument();
+        const silentSeq = readerState.silentPositionSeq;
         snapshot.mockClear();
         await fireEvent.click(trigger);
+        expect(readerState.silentPositionSeq).toBe(silentSeq);
         expect(snapshot).toHaveBeenCalledTimes(1);
         expect(
             screen.getByRole('dialog', { name: 'Notes' })
@@ -750,10 +766,20 @@ describe('ReaderShell', () => {
         }
     });
 
-    it('keeps visual and audio runtimes alive while notes opens and closes', async () => {
+    it('keeps the reader and BGM alive through toast View and Notes Close', async () => {
         stubMatchMedia(false);
         localStorage.setItem(READER_MODE_KEY, 'visual');
         readerState.storyId = 'train_adventure';
+        readerState.currentSceneId = 'act1';
+        readerState.dialogueIndex = 4;
+        readerState.dialogue = Array.from({ length: 30 }, (_, index) => ({
+            characterId: 'narrator',
+            dialogue: 'Line',
+            ...(index === 4 ? { bgm: 'dawn-apartment' } : {}),
+        }));
+        getNoteNotifications().announced.clear();
+        getNoteNotifications().opened.clear();
+        localStorage.removeItem(NOTE_NOTIFICATIONS_KEY);
         const visual = createRuntimeHarness();
         const audio = createAudioRuntimeHarness();
         const bgm = createBgmHarness();
@@ -774,21 +800,36 @@ describe('ReaderShell', () => {
                 createBgmPlayer: () => bgm.player,
                 createSfxPlayer: () => sfx.player,
                 createVoicePlayer: () => voice,
+                getCurrentStoryProgressSnapshot: () =>
+                    mapProgress(['act1'], [], readerState.dialogueIndex),
                 onIndexChange,
             },
         });
         await tick();
         await Promise.resolve();
         const reader = screen.getByTestId('reader-ready');
-        vi.clearAllMocks();
-        await fireEvent.click(document.getElementById('reader-notes-trigger')!);
-        await fireEvent.keyDown(window, { key: 'Enter' });
+        await fireEvent.pointerDown(reader);
+        expect(bgm.player.play).toHaveBeenCalledOnce();
+        expect(bgm.player.play).toHaveBeenCalledWith('dawn-apartment');
+        bgm.player.play.mockClear();
+        bgm.player.stop.mockClear();
+
+        await loadStoryNotes('train_adventure');
+        await tick();
+        await Promise.resolve();
+        await tick();
+        readerState.dialogueIndex = 5;
+        await tick();
+        await fireEvent.click(screen.getByRole('button', { name: 'View' }));
+        await tick();
         await fireEvent.keyDown(window, { key: 'Escape' });
         await tick();
+
         expect(screen.getByTestId('reader-ready')).toBe(reader);
         expect(onIndexChange).not.toHaveBeenCalled();
         expect(visual.dispose).not.toHaveBeenCalled();
         expect(audio.dispose).not.toHaveBeenCalled();
+        expect(bgm.player.play).not.toHaveBeenCalled();
         expect(bgm.player.stop).not.toHaveBeenCalled();
         expect(bgm.player.dispose).not.toHaveBeenCalled();
         expect(voice.stop).not.toHaveBeenCalled();
@@ -951,7 +992,321 @@ describe('ReaderShell', () => {
             expect(toast).not.toHaveTextContent('new note');
         });
 
-        it('consumes a silent navigation silently and still toasts the next reveal', async () => {
+        /** A payload gate for tests that must observe the reader while the
+         *  notes payload is still in flight. */
+        function deferPayload(): {
+            promise: Promise<Awaited<ReturnType<typeof loadStoryNotes>>>;
+            resolve: (
+                value: Awaited<ReturnType<typeof loadStoryNotes>>
+            ) => void;
+            reject: (reason: unknown) => void;
+        } {
+            let resolve!: (
+                value: Awaited<ReturnType<typeof loadStoryNotes>>
+            ) => void;
+            let reject!: (reason: unknown) => void;
+            const promise = new Promise<
+                Awaited<ReturnType<typeof loadStoryNotes>>
+            >((res, rej) => {
+                resolve = res;
+                reject = rej;
+            });
+            return { promise, resolve, reject };
+        }
+
+        it('still toasts an advance made while loading after a snapshot refresh under the same key', async () => {
+            stubMatchMedia(false);
+            resetNoteNotifications();
+            seedReader({ dialogueIndex: 4 });
+            readerState.activeFlow = deepBranchFlow;
+            readerState.activeChoices = branchChoices;
+            const snapshot = vi.fn(() =>
+                mapProgress(['act1'], [], readerState.dialogueIndex)
+            );
+            const payload = await loadStoryNotes('train_adventure');
+            const gate = deferPayload();
+            vi.mocked(loadStoryNotes).mockImplementationOnce(
+                () => gate.promise
+            );
+            render(ReaderShell, {
+                props: { getCurrentStoryProgressSnapshot: snapshot },
+            });
+            await tick(); // initial ready activation captures entry 4 first
+            // Ordinary reading while the notes payload is loading, then a
+            // Story Map refresh: the shared snapshot now contains entry 5 under
+            // the SAME story/scene/sequence key. It must not replace the
+            // pending entry-4 destination.
+            readerState.dialogueIndex = 5;
+            await tick();
+            await fireEvent.click(
+                screen.getByRole('button', { name: 'Open reader settings' })
+            );
+            await fireEvent.click(
+                screen.getByRole('button', { name: 'Story map' })
+            );
+            expect(snapshot).toHaveLastReturnedWith(
+                expect.objectContaining({ sceneId: 'act1', dialogueIndex: 5 })
+            );
+            gate.resolve(payload);
+            await settleNotes();
+            expect(screen.getByTestId('note-toast')).toHaveTextContent(
+                'Li Jie'
+            );
+            expect([...getNoteNotifications().announced].sort()).toEqual([
+                'train_adventure/c/li_jie/fact/age',
+                'train_adventure/c/li_jie/met',
+                'train_adventure/c/li_jie/name',
+            ]);
+        });
+
+        it('pins the latest silent destination when a jump lands while the payload is loading', async () => {
+            stubMatchMedia(false);
+            resetNoteNotifications();
+            const progress = seedReader({ dialogueIndex: 4 });
+            const snapshot = vi.fn(() => progress);
+            const gate = deferPayload();
+            vi.mocked(loadStoryNotes).mockImplementationOnce(
+                () => gate.promise
+            );
+            render(ReaderShell, {
+                props: { getCurrentStoryProgressSnapshot: snapshot },
+            });
+            // Ordinary advance while loading (act1 entry 5 unlocks the age
+            // fact), then a Story Map jump: destination + sequence in one
+            // batch, the shared snapshot refreshed at the destination.
+            readerState.dialogueIndex = 5;
+            await tick();
+            snapshot.mockReturnValue(mapProgress(['act1', 'act2'], [], 0));
+            readerState.currentSceneId = 'act2';
+            readerState.dialogue = Array.from({ length: 60 }, () => ({
+                dialogue: 'Line',
+            }));
+            readerState.dialogueIndex = 0;
+            readerState.silentPositionSeq++;
+            await tick();
+            gate.resolve(await loadStoryNotes('train_adventure'));
+            await settleNotes();
+            // No toast for the pre-jump reveal: the jump destination is what
+            // seeds, and its reached set is exactly the passed act1 keys.
+            expect(screen.queryByTestId('note-toast')).not.toBeInTheDocument();
+            const announced = [...getNoteNotifications().announced].sort();
+            // met keys for every act1 character, a name key only where a name
+            // event exists (li_jie), and each reached fact.
+            expect(announced).toEqual(
+                [
+                    'c/li_jie/fact/age',
+                    'c/li_jie/fact/habit',
+                    'c/li_jie/met',
+                    'c/li_jie/name',
+                    'c/ling_mo/fact/watcher',
+                    'c/ling_mo/met',
+                    'c/saito_ren/fact/facade',
+                    'c/saito_ren/met',
+                    'c/sato_takumi/fact/calm',
+                    'c/sato_takumi/met',
+                    'c/shimizu_emi/fact/earphones',
+                    'c/shimizu_emi/fact/sketchbook',
+                    'c/shimizu_emi/met',
+                    'c/suzuki_asuka/fact/strong_zero',
+                    'c/suzuki_asuka/met',
+                    'c/takahashi_misaki/fact/details',
+                    'c/takahashi_misaki/met',
+                    'c/tanaka_kenta/fact/izakaya',
+                    'c/tanaka_kenta/fact/talk',
+                    'c/tanaka_kenta/met',
+                ].map(suffix => `train_adventure/${suffix}`)
+            );
+            // The next real reveal still notifies.
+            readerState.dialogueIndex = 20; // tunnel open + first clue
+            await tick();
+            expect(screen.getByTestId('note-toast')).toHaveTextContent(
+                '2 new notes'
+            );
+        });
+
+        it('shows the unread dot and localized accessible name on the desktop notes trigger until opened', async () => {
+            stubMatchMedia(false);
+            resetNoteNotifications();
+            const progress = seedReader({ dialogueIndex: 4 });
+            render(ReaderShell, {
+                props: { getCurrentStoryProgressSnapshot: () => progress },
+            });
+            await settleNotes();
+            const trigger = document.getElementById(
+                'reader-notes-trigger'
+            ) as HTMLButtonElement;
+            expect(trigger).toBeInTheDocument();
+            expect(
+                trigger.querySelector('[data-testid="reader-notes-dot"]')
+            ).not.toBeNull();
+            expect(trigger).toHaveAttribute(
+                'aria-label',
+                'Notes, Unread notes'
+            );
+
+            // Opening the sheet auto-selects the first met item on desktop;
+            // marking it opened clears the dot and the accessible suffix.
+            await fireEvent.click(trigger);
+            await tick();
+            await Promise.resolve();
+            await tick();
+            expect(
+                screen.getByRole('dialog', { name: 'Notes' })
+            ).toBeInTheDocument();
+            expect(
+                trigger.querySelector('[data-testid="reader-notes-dot"]')
+            ).toBeNull();
+            expect(trigger).toHaveAttribute('aria-label', 'Notes');
+        });
+
+        it('clears the toast when its target relocks after backing up', async () => {
+            stubMatchMedia(false);
+            resetNoteNotifications();
+            const progress = seedReader({ dialogueIndex: 4 });
+            render(ReaderShell, {
+                props: { getCurrentStoryProgressSnapshot: () => progress },
+            });
+            await settleNotes();
+            readerState.dialogueIndex = 5; // age fact unlocks
+            await tick();
+            expect(screen.getByTestId('note-toast')).toBeInTheDocument();
+
+            // Backing up past the met marker relocks the toast's item — a
+            // stale toast must not stay actionable for an unavailable target.
+            readerState.dialogueIndex = 3;
+            await tick();
+            expect(screen.queryByTestId('note-toast')).not.toBeInTheDocument();
+        });
+
+        it('a stale notes completion cannot write payload or error over a newer request', async () => {
+            stubMatchMedia(false);
+            resetNoteNotifications();
+            vi.mocked(hasStoryNotes).mockReturnValue(true);
+            const trainPayload = await loadStoryNotes('train_adventure');
+            // The mirror has an (empty) notes registry entry for this test:
+            // a payload distinct from the train one, with no characters.
+            const mirrorPayload = {
+                notes: {
+                    storyId: 'the_seventh_mirror',
+                    characters: [],
+                    events: [],
+                    mysteries: [],
+                    mysteryEvents: [],
+                },
+                flow: flow,
+            };
+            let trainStale = true;
+            const stale = deferPayload();
+            const newer = deferPayload();
+            vi.mocked(loadStoryNotes).mockImplementation(id => {
+                if (id === 'the_seventh_mirror') {
+                    return newer.promise;
+                }
+                if (id === 'train_adventure' && trainStale) {
+                    trainStale = false;
+                    return stale.promise;
+                }
+                return Promise.resolve(trainPayload);
+            });
+            vi.mocked(loadStoryNotes).mockClear();
+            readerState.storyId = 'train_adventure';
+            readerState.currentSceneId = 'act1';
+            readerState.dialogueIndex = 4;
+            readerState.dialogue = Array.from({ length: 30 }, () => ({
+                dialogue: 'Line',
+            }));
+            try {
+                render(ReaderShell, {
+                    props: {
+                        getCurrentStoryProgressSnapshot: () =>
+                            mapProgress(
+                                ['act1'],
+                                [],
+                                readerState.dialogueIndex
+                            ),
+                    },
+                });
+                await tick(); // eager train request starts (deferred)
+                readerState.storyId = 'the_seventh_mirror';
+                readerState.currentSceneId = 'ch1_act1';
+                await tick(); // mirror request starts while train is still pending
+                stale.reject(new StoryLoadError('load-failed', 'stale'));
+                await Promise.resolve();
+                await tick();
+
+                // Re-enter the ready activation while mirror remains pending.
+                // A stale completion must not have cleared its in-flight guard.
+                readerState.activeFlow = null;
+                await tick();
+                readerState.activeFlow = flow;
+                await tick();
+                expect(
+                    vi
+                        .mocked(loadStoryNotes)
+                        .mock.calls.filter(
+                            ([id]) => id === 'the_seventh_mirror'
+                        )
+                ).toHaveLength(1);
+
+                await fireEvent.click(
+                    document.getElementById('reader-notes-trigger')!
+                );
+                const dialog = screen.getByRole('dialog', { name: 'Notes' });
+                // Mirror remains loading; no train content or stale error
+                // may leak into its activation.
+                expect(
+                    within(dialog).queryByText('Li Jie')
+                ).not.toBeInTheDocument();
+                expect(
+                    within(dialog).getByText('Loading notes…')
+                ).toBeInTheDocument();
+
+                // The stale train completion cannot show an error or replace
+                // the mirror payload while its own request is still in flight.
+                expect(screen.queryByRole('alert')).toBeNull();
+                expect(
+                    within(dialog).queryByText('Li Jie')
+                ).not.toBeInTheDocument();
+                newer.resolve(mirrorPayload);
+                await Promise.resolve();
+                await tick();
+
+                // Returning to the train story recovers through a FRESH
+                // request — exactly one per activation, no duplicates. The
+                // story switch itself closes the sheet, so reopen it.
+                readerState.storyId = 'train_adventure';
+                readerState.currentSceneId = 'act1';
+                await tick();
+                await Promise.resolve();
+                await tick();
+                await fireEvent.click(
+                    document.getElementById('reader-notes-trigger')!
+                );
+                const reopened = screen.getByRole('dialog', { name: 'Notes' });
+                expect(
+                    within(reopened).getByRole('button', { name: /Li Jie/ })
+                ).toBeInTheDocument();
+                expect(
+                    vi.mocked(loadStoryNotes).mock.calls.map(([id]) => id)
+                ).toEqual([
+                    'train_adventure',
+                    'the_seventh_mirror',
+                    'train_adventure',
+                ]);
+            } finally {
+                vi.mocked(hasStoryNotes).mockImplementation(
+                    id => asyncActuals.hasStoryNotes?.(id) ?? false
+                );
+                vi.mocked(loadStoryNotes).mockImplementation(
+                    async id =>
+                        (await asyncActuals.loadStoryNotes?.(id)) as Awaited<
+                            ReturnType<typeof loadStoryNotes>
+                        >
+                );
+            }
+        });
+
+        it('clears the toast target on close: the next ordinary open does not reopen it', async () => {
             stubMatchMedia(false);
             resetNoteNotifications();
             const progress = seedReader({
@@ -963,21 +1318,73 @@ describe('ReaderShell', () => {
                 props: { getCurrentStoryProgressSnapshot: () => progress },
             });
             await settleNotes();
-
-            // What reader-manager's onNavigate wrapper does for Story Map /
-            // act drawers / history: destination + sequence in one batch.
-            // Same-scene silent restore (cached same-story popstate): the
-            // destination view is consumed, nothing toasts.
-            readerState.silentPositionSeq++;
-            await tick();
-            expect(screen.queryByTestId('note-toast')).not.toBeInTheDocument();
-
-            readerState.dialogueIndex = 20; // first tunnel clue: open + clue
+            readerState.dialogueIndex = 20; // tunnel open + first clue
             await tick();
             expect(screen.getByTestId('note-toast')).toBeInTheDocument();
-            expect(screen.getByTestId('note-toast')).toHaveTextContent(
-                '2 new notes'
+
+            await fireEvent.click(screen.getByRole('button', { name: 'View' }));
+            await tick();
+            await tick();
+            const dialog = screen.getByRole('dialog', { name: 'Notes' });
+            expect(
+                within(dialog).getByRole('tab', { name: 'Mysteries' })
+            ).toHaveAttribute('aria-selected', 'true');
+            await fireEvent.keyDown(window, { key: 'Escape' });
+            await tick();
+            expect(
+                screen.queryByRole('dialog', { name: 'Notes' })
+            ).not.toBeInTheDocument();
+
+            // An ordinary open must land on the default tab — the consumed
+            // View target must never replay.
+            await fireEvent.click(
+                document.getElementById('reader-notes-trigger')!
             );
+            await tick();
+            await tick();
+            const reopened = screen.getByRole('dialog', { name: 'Notes' });
+            expect(
+                within(reopened).getByRole('tab', { name: 'Characters' })
+            ).toHaveAttribute('aria-selected', 'true');
+        });
+
+        it('seeds an unannounced silent destination and still toasts the next ordinary reveal', async () => {
+            stubMatchMedia(false);
+            resetNoteNotifications();
+            seedReader({ dialogueIndex: 4 });
+            const snapshot = () =>
+                mapProgress(['act1'], [], readerState.dialogueIndex);
+            render(ReaderShell, {
+                props: { getCurrentStoryProgressSnapshot: snapshot },
+            });
+            await settleNotes();
+            const before = readerState.silentPositionSeq;
+
+            // Same-scene history restore to entry 5 is a real new destination:
+            // its age key is silently seeded, not toasted.
+            readerState.dialogueIndex = 5;
+            readerState.silentPositionSeq++;
+            await tick();
+            expect(readerState.silentPositionSeq).toBe(before + 1);
+            expect(screen.queryByTestId('note-toast')).not.toBeInTheDocument();
+            expect([...getNoteNotifications().announced].sort()).toEqual([
+                'train_adventure/c/li_jie/fact/age',
+                'train_adventure/c/li_jie/met',
+                'train_adventure/c/li_jie/name',
+            ]);
+
+            // The first ordinary line after the destination still notifies.
+            readerState.dialogueIndex = 6;
+            await tick();
+            expect(screen.getByTestId('note-toast')).toHaveTextContent(
+                'Li Jie'
+            );
+            expect([...getNoteNotifications().announced].sort()).toEqual([
+                'train_adventure/c/li_jie/fact/age',
+                'train_adventure/c/li_jie/fact/habit',
+                'train_adventure/c/li_jie/met',
+                'train_adventure/c/li_jie/name',
+            ]);
         });
 
         it('clears a stale toast on a story switch', async () => {

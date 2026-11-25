@@ -57,7 +57,9 @@ class ReaderState {
         this.activeFlow = null;
         this.activeChoices = null;
         this.endingOpen = false;
-        this.silentPositionSeq = 0;
+        // silentPositionSeq is deliberately NOT reset: it is monotonic over
+        // reader-state lifetime, so a reset + reapply can never reuse a
+        // sequence a shell has already consumed.
     }
 }
 

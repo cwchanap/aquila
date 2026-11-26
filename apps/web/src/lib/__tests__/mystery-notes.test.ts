@@ -10,6 +10,7 @@ import type {
     Translations,
 } from '@aquila/stories';
 import { loadStoryNotes } from '@aquila/stories/async';
+import { getTranslations } from '@aquila/stories/translations';
 import type { StoryProgress } from '../story-progress-store';
 import type { CharacterNotesLivePosition } from '../character-notes';
 import { selectMysteryNotes } from '../mystery-notes';
@@ -721,5 +722,170 @@ describe('selectMysteryNotes', () => {
             clues: [{ id: 'strange_totem', act: 'Act 2' }],
         });
         expect('answer' in view(totem, 'sketchbook_spiral')).toBe(false);
+    });
+
+    it('keeps every real pilot mystery event hidden until its exact localized boundary', async () => {
+        const { notes: real, flow: realFlow } =
+            await loadStoryNotes('train_adventure');
+        const boundaries = [
+            {
+                mysteryId: 'long_tunnel',
+                sceneId: 'act2',
+                before: { index: 19, state: 'undiscovered' as const },
+                at: {
+                    index: 20,
+                    state: 'open' as const,
+                    clues: ['elapsed_time'],
+                },
+            },
+            {
+                mysteryId: 'long_tunnel',
+                sceneId: 'act2',
+                before: {
+                    index: 23,
+                    state: 'open' as const,
+                    clues: ['elapsed_time'],
+                },
+                at: {
+                    index: 24,
+                    state: 'open' as const,
+                    clues: ['elapsed_time', 'no_signal'],
+                },
+            },
+            {
+                mysteryId: 'sketchbook_spiral',
+                sceneId: 'act2',
+                before: { index: 51, state: 'undiscovered' as const },
+                at: {
+                    index: 52,
+                    state: 'open' as const,
+                    clues: ['strange_totem'],
+                },
+            },
+            {
+                mysteryId: 'sketchbook_spiral',
+                sceneId: 'act2',
+                before: {
+                    index: 52,
+                    state: 'open' as const,
+                    clues: ['strange_totem'],
+                },
+                at: {
+                    index: 53,
+                    state: 'open' as const,
+                    clues: ['strange_totem', 'unsettling_symmetry'],
+                },
+            },
+            {
+                mysteryId: 'two_moons',
+                sceneId: 'act3',
+                before: { index: 4, state: 'undiscovered' as const },
+                at: {
+                    index: 5,
+                    state: 'open' as const,
+                    clues: ['twin_crescents'],
+                },
+            },
+            {
+                mysteryId: 'deserted_station',
+                sceneId: 'act3',
+                before: { index: 29, state: 'undiscovered' as const },
+                at: { index: 30, state: 'open' as const, clues: [] },
+            },
+            {
+                mysteryId: 'deserted_station',
+                sceneId: 'act3',
+                before: { index: 31, state: 'open' as const, clues: [] },
+                at: {
+                    index: 32,
+                    state: 'open' as const,
+                    clues: ['dead_silence'],
+                },
+            },
+            {
+                mysteryId: 'deserted_station',
+                sceneId: 'act3',
+                before: {
+                    index: 33,
+                    state: 'open' as const,
+                    clues: ['dead_silence'],
+                },
+                at: {
+                    index: 34,
+                    state: 'open' as const,
+                    clues: ['dead_silence', 'no_lights_no_people'],
+                },
+            },
+        ] as const;
+
+        for (const locale of ['en', 'zh', 'ja'] as const) {
+            const translations = getTranslations(locale);
+            for (const boundary of boundaries) {
+                expect(
+                    real.mysteryEvents.some(
+                        event =>
+                            event.mysteryId === boundary.mysteryId &&
+                            event.sceneId === boundary.sceneId &&
+                            event.entryIndex === boundary.at.index
+                    )
+                ).toBe(true);
+
+                for (const snapshot of [boundary.before, boundary.at]) {
+                    const selected = selectMysteryNotes({
+                        notes: real,
+                        flow: realFlow,
+                        progress: progress({
+                            sceneId: boundary.sceneId,
+                            dialogueIndex: snapshot.index,
+                            visited:
+                                boundary.sceneId === 'act2'
+                                    ? ['act1', 'act2']
+                                    : ['act1', 'act2', 'act3'],
+                        }),
+                        locale,
+                        t: translations,
+                    });
+                    const actual = view(selected, boundary.mysteryId);
+                    if (snapshot.state === 'undiscovered') {
+                        expect(actual).toEqual({
+                            id: boundary.mysteryId,
+                            state: 'undiscovered',
+                        });
+                        continue;
+                    }
+
+                    const source = real.mysteries.find(
+                        mystery => mystery.id === boundary.mysteryId
+                    );
+                    if (!source)
+                        throw new Error('compiled pilot mystery missing');
+                    const actNumber = boundary.sceneId === 'act2' ? '2' : '3';
+                    expect(actual).toEqual({
+                        id: source.id,
+                        state: 'open',
+                        title: source.title[locale],
+                        icon: source.icon,
+                        question: source.question[locale],
+                        clues: snapshot.clues.map(id => {
+                            const clue = source.clues.find(
+                                candidate => candidate.id === id
+                            );
+                            if (!clue)
+                                throw new Error(`compiled clue ${id} missing`);
+                            return {
+                                id,
+                                text: clue.text[locale],
+                                act: translations.reader.actLabel.replace(
+                                    '{n}',
+                                    actNumber
+                                ),
+                            };
+                        }),
+                        clueCount: source.clues.length,
+                    });
+                    expect('answer' in actual).toBe(false);
+                }
+            }
+        }
     });
 });

@@ -102,4 +102,38 @@ question: 為甚麼這段隧道沒有盡頭？
 
 - elapsed_time: 列車已在通常只需五分鐘的隧道內行駛了二十分鐘。
 
-- no_signal: 乘客的手機都無法傳送訊息。
+- no_signal: 一名乘客的手機完全沒有訊號，顯示「沒有服務」。
+
+## mystery:sketchbook_spiral
+
+icon: orbit
+
+title: 素描本上的奇異圖騰
+
+question: 那位文靜少女不停畫出的奇異圖騰，究竟是甚麼？
+
+- strange_totem: 素描本上的圖案不是人物，也不是風景，而是由複雜螺旋、尖銳稜角與扭曲線條構成的奇異圖騰。
+
+- unsettling_symmetry: 圖騰的線條相互纏繞交織，形成令人不安的對稱，像古老的符號，又像不應存在於這個世界的語言。
+
+## mystery:two_moons
+
+icon: moon
+
+title: 兩輪紫月
+
+question: 天上為甚麼掛著兩輪月亮？
+
+- twin_crescents: 天上掛著兩輪紫色的殘月，一大一小；兩月之間的星辰排列成奇異的圖形，緩緩旋轉著。
+
+## mystery:deserted_station
+
+icon: map-pin
+
+title: 「寂海」車站
+
+question: 名為「寂海」的車站，究竟是一個怎樣的地方？
+
+- dead_silence: 所有人屏息等待廣播，等來的卻只有死一般的寂靜。
+
+- no_lights_no_people: 月台外是一片深不見底的黑暗，沒有燈光，也沒有人影。

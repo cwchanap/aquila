@@ -115,12 +115,16 @@ describe('Mysteries', () => {
         expect(
             within(region).getByText('Mysteries found: 0')
         ).toBeInTheDocument();
+        // Every authored pilot mystery renders as an anonymous slot.
         expect(
-            screen.getByRole('img', { name: 'Undiscovered mystery' })
-        ).toBeInTheDocument();
+            await screen.findAllByRole('img', { name: 'Undiscovered mystery' })
+        ).toHaveLength(4);
         // No discovered content anywhere in the DOM.
         expect(container.textContent).not.toContain('Endless Tunnel');
         expect(container.textContent).not.toContain('tunnel never end');
+        expect(container.textContent).not.toContain('Sketchbook Totem');
+        expect(container.textContent).not.toContain('Two Violet Moons');
+        expect(container.textContent).not.toContain('Jakkai');
         expect(container.querySelector('.mystery-icon')).toBeNull();
     });
 
@@ -334,6 +338,39 @@ describe('Mysteries', () => {
             screen.getByText('為甚麼這段隧道沒有盡頭？')
         ).toBeInTheDocument();
         expect(screen.getByText('尚未揭曉')).toBeInTheDocument();
+    });
+
+    it('renders the station mystery in ja from its Act 3 sign-line open', async () => {
+        const { notes, flow } = await loadStoryNotes('train_adventure');
+        const model = selectMysteryNotes({
+            notes,
+            flow,
+            progress: {
+                sceneId: 'act3',
+                dialogueIndex: 30,
+                visited: ['act1', 'act2', 'act3'],
+                endings: [],
+            },
+            locale: 'ja',
+            t: getTranslations('ja'),
+        });
+        renderMysteries(model, { locale: 'ja' });
+        // All four mysteries are discovered here; the sign line (act3 entry
+        // 30) opened the station question-only, the platform clues sit
+        // further down the act.
+        expect(screen.getByText('見つけた謎：4')).toBeInTheDocument();
+        const stationRow = screen.getByRole('button', { name: /「寂海」駅/ });
+        await fireEvent.click(stationRow);
+        expect(
+            screen.getByText(
+                '「寂海」という名の駅は、いったいどんな場所なのか？'
+            )
+        ).toBeInTheDocument();
+        // Only the open event is reached: both authored clues stay locked.
+        expect(
+            screen.getAllByRole('listitem', { name: '未解放のノート' })
+        ).toHaveLength(2);
+        expect(screen.getByText('まだ明かされていない')).toBeInTheDocument();
     });
 
     it('notifies the host when the phone detail opens and closes', async () => {

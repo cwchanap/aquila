@@ -118,4 +118,32 @@ question: Why does this tunnel never end?
 
 - elapsed_time: The train has been inside a tunnel that normally takes five minutes for twenty minutes.
 
-- no_signal: None of the passengers can send messages from their phones.
+- no_signal: One passenger's phone shows "No Service" with no signal at all.
+
+## mystery:sketchbook_spiral
+
+title: The Sketchbook Totem
+
+question: What is the strange totem the Quiet Girl keeps drawing?
+
+- strange_totem: The sketchbook page shows neither a person nor a landscape, but a strange totem of complex spirals, sharp angles and twisted lines.
+
+- unsettling_symmetry: The totem's lines interweave into an unsettling symmetry, like some ancient symbol — or a language that should not exist in this world.
+
+## mystery:two_moons
+
+title: The Two Violet Moons
+
+question: Why are there two moons in the sky?
+
+- twin_crescents: Two violet crescent moons hang in the sky, one large and one small; between them, unfamiliar stars are set in a strange pattern, slowly turning.
+
+## mystery:deserted_station
+
+title: The "Jakkai" Station
+
+question: What kind of place is the station called "Jakkai"?
+
+- dead_silence: Everyone held their breath waiting for an announcement — only a deathly silence came.
+
+- no_lights_no_people: Beyond the platform lay bottomless darkness: no lights, and no figures at all.

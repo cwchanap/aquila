@@ -249,6 +249,7 @@ test.describe('story mysteries', () => {
         const slots = panel.getByRole('img', { name: notesT.unknownMystery });
         await expect(slots).toHaveCount(4);
         for (const slot of await slots.all()) await expect(slot).toBeVisible();
+        await expect(panel.locator('.slot .glyph').first()).toBeVisible();
         // No title, question, clue, answer or canonical character name leaks
         // to the DOM or an explicit accessible label.
         await expectNoMysteryLeak(panel, UNREACHED_AT_START, page);
@@ -280,7 +281,7 @@ test.describe('story mysteries', () => {
         const slots = panel.getByRole('img', { name: notesT.unknownMystery });
         await expect(slots).toHaveCount(3);
         for (const slot of await slots.all()) await expect(slot).toBeVisible();
-        await expect(panel.locator('.mystery-icon')).toHaveCount(1);
+        await expect(row.locator('.mystery-icon')).toHaveCount(1);
         await expectNoMysteryLeak(panel, UNREACHED_AFTER_TUNNEL, page);
         // Still open, not solved: no solved tag on the row or in the detail.
         await expect(row).not.toContainText(notesT.solved);
@@ -395,6 +396,16 @@ test.describe('story mysteries', () => {
         await expect(tile).toBeVisible({ timeout: ASYNC_LOAD_TIMEOUT });
         await expect(page.locator('.mobile-dialog')).toHaveCount(0);
         await expect(tile).toContainText(TUNNEL_TITLE);
+        const tileBox = (await tile.boundingBox())!;
+        expect(
+            tileBox.height / tileBox.width,
+            'phone mystery tiles should be compact rather than portrait cards'
+        ).toBeLessThanOrEqual(1.3);
+        const iconBox = await tile.locator('.mystery-icon').boundingBox();
+        expect(iconBox, 'phone mystery icon should be visible').not.toBeNull();
+        expect(Math.abs(iconBox!.width - iconBox!.height)).toBeLessThanOrEqual(
+            1
+        );
 
         await expectTargetAtLeast44(page, '[role="tab"]');
         await expectTargetAtLeast44(page, 'button[data-id="long_tunnel"]');
@@ -1657,6 +1668,18 @@ test.describe('note notifications', () => {
             await expect(toast).toHaveCount(1);
 
             const toastBox = (await toast.boundingBox())!;
+            expect(
+                toastBox.width,
+                'phone toast should match the compact reference card width'
+            ).toBeGreaterThanOrEqual(320);
+            expect(
+                toastBox.height,
+                'phone toast should show the reference-like hierarchy'
+            ).toBeGreaterThanOrEqual(76);
+            const timerBox = (await toast
+                .locator('.toast-timer-bar')
+                .boundingBox())!;
+            expect(timerBox.height).toBeGreaterThanOrEqual(3);
             const triggerBox = (await page
                 .locator('#mobile-reader-menu-trigger')
                 .boundingBox())!;

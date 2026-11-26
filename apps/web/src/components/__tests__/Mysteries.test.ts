@@ -221,8 +221,11 @@ describe('Mysteries', () => {
         expect(
             screen.getByRole('listitem', { name: 'Locked note' })
         ).toBeInTheDocument();
-        expect(screen.getByText('The sister did it.')).toBeInTheDocument();
+        const answer = screen.getByText('The sister did it.');
+        expect(answer.parentElement).toHaveClass('answer-solved');
         expect(screen.getByText('Act 3')).toBeInTheDocument();
+        expect(screen.getByText('1 / 2')).toBeVisible();
+        expect(container.querySelectorAll('.clues li.locked')).toHaveLength(1);
         expect(screen.queryByText('Not yet revealed')).not.toBeInTheDocument();
         expect(container.textContent).not.toContain('Not yet revealed');
     });

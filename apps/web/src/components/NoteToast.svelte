@@ -75,9 +75,9 @@
   class="pointer-events-none overflow-hidden rounded-2xl bg-slate-950/90 text-left text-white shadow-2xl backdrop-blur-sm"
 >
   <span class="sr-only">{announcement}</span>
-  <div class="flex items-center gap-3 py-2 pl-3 pr-2">
+  <div class="flex min-h-[4.75rem] items-center gap-3 px-3 py-4">
     {#if single}
-      <span class="flex h-9 w-9 flex-none items-center justify-center rounded-full bg-[#61728b] text-sm font-semibold" aria-hidden="true">
+      <span class="flex h-12 w-12 flex-none items-center justify-center rounded-full border border-sky-300/60 bg-[#61728b] text-sm font-semibold shadow-inner" aria-hidden="true">
         {#if single.kind === 'mysteries' && singleIcon}
           {@const Icon = icons[singleIcon]}
           <Icon size={18} aria-hidden="true" />
@@ -86,10 +86,13 @@
         {/if}
       </span>
     {/if}
-    <p class="m-0 min-w-0 flex-1 truncate text-sm font-semibold" aria-hidden="true">{headline}</p>
+    <div class="min-w-0 flex-1" aria-hidden="true">
+      {#if single}<p class="m-0 text-[0.65rem] font-bold uppercase tracking-[0.16em] text-sky-300">{t.newNote}</p>{/if}
+      <p class="m-0 truncate text-base font-semibold">{headline}</p>
+    </div>
     <button
       type="button"
-      class="pointer-events-auto flex h-11 items-center justify-center rounded-lg px-3 text-sm font-semibold text-sky-200 hover:bg-white/10"
+      class="pointer-events-auto flex h-11 min-w-11 items-center justify-center rounded-lg bg-sky-400/15 px-3 text-sm font-semibold text-sky-100 hover:bg-sky-400/25"
       onclick={onView}
     >{t.view}</button>
     <button
@@ -100,9 +103,9 @@
     ><X size={18} aria-hidden="true" /></button>
   </div>
   {#if !reducedMotion}
-    <div class="toast-timer-bar h-0.5 bg-sky-300" aria-hidden="true"></div>
+    <div class="toast-timer-bar h-[3px] bg-sky-300" aria-hidden="true"></div>
   {:else}
-    <div class="h-0.5 bg-sky-300" aria-hidden="true"></div>
+    <div class="h-[3px] bg-sky-300" aria-hidden="true"></div>
   {/if}
 </aside>
 

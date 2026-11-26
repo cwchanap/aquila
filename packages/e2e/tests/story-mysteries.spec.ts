@@ -9,6 +9,7 @@ import {
 
 const t = getTranslations('en');
 const notesT = t.notes;
+const notesTzh = getTranslations('zh').notes;
 
 const STORY_ID = 'train_adventure';
 const MIRROR_ID = 'the_seventh_mirror';
@@ -35,11 +36,48 @@ const MIRROR_SEED = {
 const ASYNC_LOAD_TIMEOUT = 15_000;
 const TUNNEL_TITLE = 'The Endless Tunnel';
 const TUNNEL_QUESTION = 'Why does this tunnel never end?';
+const TUNNEL_ELAPSED =
+    'The train has been inside a tunnel that normally takes five minutes for twenty minutes.';
+const TUNNEL_NO_SIGNAL =
+    'One passenger\'s phone shows "No Service" with no signal at all.';
 const SPIRAL_TITLE = 'The Sketchbook Totem';
+const SPIRAL_QUESTION =
+    'What is the strange totem the Quiet Girl keeps drawing?';
+const SPIRAL_TOTEM =
+    'The sketchbook page shows neither a person nor a landscape, but a strange totem of complex spirals, sharp angles and twisted lines.';
+const SPIRAL_SYMMETRY =
+    "The totem's lines interweave into an unsettling symmetry, like some ancient symbol — or a language that should not exist in this world.";
 const MOONS_TITLE = 'The Two Violet Moons';
 const MOONS_QUESTION = 'Why are there two moons in the sky?';
+const MOONS_CLUE =
+    'Two violet crescent moons hang in the sky, one large and one small; between them, unfamiliar stars are set in a strange pattern, slowly turning.';
 const STATION_TITLE = 'The "Jakkai" Station';
 const STATION_QUESTION = 'What kind of place is the station called "Jakkai"?';
+const STATION_SILENCE =
+    'Everyone held their breath waiting for an announcement — only a deathly silence came.';
+const STATION_DARKNESS =
+    'Beyond the platform lay bottomless darkness: no lights, and no figures at all.';
+const UNREACHED_AFTER_TUNNEL = [
+    SPIRAL_TITLE,
+    SPIRAL_QUESTION,
+    SPIRAL_TOTEM,
+    SPIRAL_SYMMETRY,
+    'Shimizu Emi',
+    MOONS_TITLE,
+    MOONS_QUESTION,
+    MOONS_CLUE,
+    STATION_TITLE,
+    STATION_QUESTION,
+    STATION_SILENCE,
+    STATION_DARKNESS,
+];
+const UNREACHED_AT_START = [
+    TUNNEL_TITLE,
+    TUNNEL_QUESTION,
+    TUNNEL_ELAPSED,
+    TUNNEL_NO_SIGNAL,
+    ...UNREACHED_AFTER_TUNNEL,
+];
 
 async function seedProgress(
     page: Page,
@@ -146,6 +184,22 @@ async function openStandaloneNotes(page: Page, query = `?story=${STORY_ID}`) {
     return tablist;
 }
 
+async function expectNoMysteryLeak(panel: Locator, secrets: string[]) {
+    for (const secret of secrets) await expect(panel).not.toContainText(secret);
+    const labels = await panel
+        .locator('[aria-label], [title], [alt]')
+        .evaluateAll(elements =>
+            elements
+                .flatMap(element =>
+                    ['aria-label', 'title', 'alt'].map(
+                        attribute => element.getAttribute(attribute) ?? ''
+                    )
+                )
+                .join(' ')
+        );
+    for (const secret of secrets) expect(labels).not.toContain(secret);
+}
+
 test.describe('story mysteries', () => {
     test('a story with zero mysteries offers no Mysteries tab and no Mysteries chip', async ({
         page,
@@ -182,22 +236,16 @@ test.describe('story mysteries', () => {
 
         await tablist.getByRole('tab', { name: notesT.mysteriesTab }).click();
         const panel = page.getByRole('tabpanel', { name: notesT.mysteriesTab });
-        // All four authored mysteries are undiscovered here.
-        await expect(
-            panel.getByRole('img', { name: notesT.unknownMystery })
-        ).toHaveCount(4);
-        // No unreached mystery leaks its title, question or clues.
-        for (const secret of [
-            TUNNEL_TITLE,
-            TUNNEL_QUESTION,
-            SPIRAL_TITLE,
-            MOONS_TITLE,
-            MOONS_QUESTION,
-            STATION_TITLE,
-            STATION_QUESTION,
-        ]) {
-            await expect(page.getByText(secret)).toHaveCount(0);
-        }
+        // All four authored mysteries are visible, anonymous slots here.
+        const slots = panel.getByRole('img', { name: notesT.unknownMystery });
+        await expect(slots).toHaveCount(4);
+        for (const slot of await slots.all()) await expect(slot).toBeVisible();
+        // No title, question, clue, answer or canonical character name leaks
+        // to the DOM or an explicit accessible label.
+        await expectNoMysteryLeak(panel, UNREACHED_AT_START);
+        await expect(panel.locator('.mystery-icon')).toHaveCount(0);
+        await expect(panel.getByRole('button')).toHaveCount(0);
+        await expect(panel.getByText(notesT.answerLocked)).toHaveCount(0);
         // Nothing discovered to auto-select: desktop shows the placeholder.
         await expect(panel.getByText(notesT.selectMystery)).toBeVisible();
     });
@@ -219,6 +267,12 @@ test.describe('story mysteries', () => {
         const row = page.locator('button[data-id="long_tunnel"]');
         await expect(row.locator('.pip')).toHaveCount(2);
         await expect(row.locator('.pip.filled')).toHaveCount(2);
+        const panel = page.getByRole('tabpanel', { name: notesT.mysteriesTab });
+        const slots = panel.getByRole('img', { name: notesT.unknownMystery });
+        await expect(slots).toHaveCount(3);
+        for (const slot of await slots.all()) await expect(slot).toBeVisible();
+        await expect(panel.locator('.mystery-icon')).toHaveCount(1);
+        await expectNoMysteryLeak(panel, UNREACHED_AFTER_TUNNEL);
         // Still open, not solved: no solved tag on the row or in the detail.
         await expect(row).not.toContainText(notesT.solved);
         await expect(detail).not.toContainText(notesT.solved);
@@ -227,6 +281,8 @@ test.describe('story mysteries', () => {
         // keeps the answer locked.
         const clues = detail.locator('.clues li:not(.locked)');
         await expect(clues).toHaveCount(2);
+        await expect(detail.getByText(TUNNEL_ELAPSED)).toBeVisible();
+        await expect(detail.getByText(TUNNEL_NO_SIGNAL)).toBeVisible();
         for (const clue of await clues.all()) {
             await expect(clue.locator('small')).toHaveText('Act 2');
         }
@@ -267,6 +323,55 @@ test.describe('story mysteries', () => {
             overlapBottom,
             'rail and detail must overlap vertically'
         ).toBeGreaterThan(overlapTop);
+    });
+
+    test('the zh route reveals only the reached spiral evidence at its Act 2 boundary', async ({
+        page,
+    }) => {
+        await page.setViewportSize({ width: 1440, height: 900 });
+        await seedProgress(page, {
+            [STORY_ID]: {
+                sceneId: 'act2',
+                dialogueIndex: 52,
+                visited: ['act1', 'act2'],
+            },
+        });
+        await page.goto(`/zh/notes?story=${STORY_ID}&tab=mysteries`);
+        const tablist = page.getByRole('tablist', { name: notesTzh.title });
+        await expect(tablist).toBeVisible({ timeout: ASYNC_LOAD_TIMEOUT });
+        await tablist.getByRole('tab', { name: notesTzh.mysteriesTab }).click();
+        const panel = page.getByRole('tabpanel', {
+            name: notesTzh.mysteriesTab,
+        });
+        const slots = panel.getByRole('img', { name: notesTzh.unknownMystery });
+        await expect(slots).toHaveCount(2);
+        for (const slot of await slots.all()) await expect(slot).toBeVisible();
+
+        const spiral = panel.getByRole('button', {
+            name: /素描本上的奇異圖騰/,
+        });
+        await expect(spiral).toBeVisible({ timeout: ASYNC_LOAD_TIMEOUT });
+        await spiral.click();
+        await expect(
+            panel.getByText('那位文靜少女不停畫出的奇異圖騰，究竟是甚麼？')
+        ).toBeVisible();
+        await expect(
+            panel.getByText(
+                '素描本上的圖案不是人物，也不是風景，而是由複雜螺旋、尖銳稜角與扭曲線條構成的奇異圖騰。'
+            )
+        ).toBeVisible();
+        await expect(panel.getByText(notesTzh.answerLocked)).toBeVisible();
+        await expectNoMysteryLeak(panel, [
+            '圖騰的線條相互纏繞交織，形成令人不安的對稱，像古老的符號，又像不應存在於這個世界的語言。',
+            '清水恵美',
+            '兩輪紫月',
+            '天上為甚麼掛著兩輪月亮？',
+            '天上掛著兩輪紫色的殘月，一大一小；兩月之間的星辰排列成奇異的圖形，緩緩旋轉著。',
+            '「寂海」車站',
+            '名為「寂海」的車站，究竟是一個怎樣的地方？',
+            '所有人屏息等待廣播，等來的卻只有死一般的寂靜。',
+            '月台外是一片深不見底的黑暗，沒有燈光，也沒有人影。',
+        ]);
     });
 
     test('phone shows a tile grid; tapping opens the detail and Back/Escape restore tile focus (390×844)', async ({

@@ -472,6 +472,67 @@ describe('Mysteries', () => {
         }
     });
 
+    it('keeps the unreached Japanese station anonymous at the two-moons boundary', async () => {
+        const { notes } = await loadStoryNotes('train_adventure');
+        const station = notes.mysteries.find(
+            mystery => mystery.id === 'deserted_station'
+        );
+        const moons = notes.mysteries.find(
+            mystery => mystery.id === 'two_moons'
+        );
+        const character = notes.characters.find(
+            item => item.id === 'shimizu_emi'
+        );
+        if (!station || !moons || !character)
+            throw new Error('compiled Japanese pilot data missing');
+
+        const model = await pilotModel(5, 'ja', 'act3');
+        expect(
+            model.mysteries.find(mystery => mystery.id === station.id)
+        ).toEqual({ id: station.id, state: 'undiscovered' });
+        const { container } = renderMysteries(model, { locale: 'ja' });
+        const region = screen.getByRole('region', {
+            name: getTranslations('ja').notes.mysteriesTab,
+        });
+        const rail = region.querySelector('.rail');
+        if (!rail) throw new Error('Japanese mystery rail missing');
+
+        const slots = within(rail).getAllByRole('img', {
+            name: getTranslations('ja').notes.unknownMystery,
+        });
+        expect(slots).toHaveLength(1);
+        expect(slots[0]).toBeVisible();
+        expect(
+            within(rail).getByRole('button', {
+                name: moons.title.ja,
+                exact: true,
+            })
+        ).toBeVisible();
+        expect(
+            rail.querySelector(`.mystery-icon .lucide-${moons.icon}`)
+        ).not.toBeNull();
+
+        const secrets = [
+            station.title.ja,
+            station.question.ja,
+            ...station.clues.map(clue => clue.text.ja),
+            character.name.ja,
+        ];
+        for (const secret of secrets) {
+            expect(container.textContent).not.toContain(secret);
+            expect(accessibleLabels(container)).not.toContain(secret);
+            expect(rail.textContent).not.toContain(secret);
+            expect(accessibleLabels(rail)).not.toContain(secret);
+        }
+        expect(
+            rail.querySelector(`.mystery-icon .lucide-${station.icon}`)
+        ).toBeNull();
+        expect(station.answer).toBeUndefined();
+        expect(container.textContent).not.toContain(
+            getTranslations('ja').notes.solved
+        );
+    });
+
     it('renders each Japanese station clue only at its own Act 3 boundary', async () => {
         const renderStationAt = async (index: number) => {
             const rendered = renderMysteries(

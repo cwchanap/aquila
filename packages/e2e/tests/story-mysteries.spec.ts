@@ -184,20 +184,29 @@ async function openStandaloneNotes(page: Page, query = `?story=${STORY_ID}`) {
     return tablist;
 }
 
-async function expectNoMysteryLeak(panel: Locator, secrets: string[]) {
-    for (const secret of secrets) await expect(panel).not.toContainText(secret);
-    const labels = await panel
-        .locator('[aria-label], [title], [alt]')
-        .evaluateAll(elements =>
-            elements
-                .flatMap(element =>
-                    ['aria-label', 'title', 'alt'].map(
-                        attribute => element.getAttribute(attribute) ?? ''
+async function expectNoMysteryLeak(
+    panel: Locator,
+    secrets: string[],
+    page?: Page
+) {
+    // Keep the focused panel check and also guard against a leak elsewhere.
+    const scopes = page ? [panel, page.locator('body')] : [panel];
+    for (const scope of scopes) {
+        for (const secret of secrets)
+            await expect(scope).not.toContainText(secret);
+        const labels = await scope
+            .locator('[aria-label], [title], [alt]')
+            .evaluateAll(elements =>
+                elements
+                    .flatMap(element =>
+                        ['aria-label', 'title', 'alt'].map(
+                            attribute => element.getAttribute(attribute) ?? ''
+                        )
                     )
-                )
-                .join(' ')
-        );
-    for (const secret of secrets) expect(labels).not.toContain(secret);
+                    .join(' ')
+            );
+        for (const secret of secrets) expect(labels).not.toContain(secret);
+    }
 }
 
 test.describe('story mysteries', () => {
@@ -242,7 +251,7 @@ test.describe('story mysteries', () => {
         for (const slot of await slots.all()) await expect(slot).toBeVisible();
         // No title, question, clue, answer or canonical character name leaks
         // to the DOM or an explicit accessible label.
-        await expectNoMysteryLeak(panel, UNREACHED_AT_START);
+        await expectNoMysteryLeak(panel, UNREACHED_AT_START, page);
         await expect(panel.locator('.mystery-icon')).toHaveCount(0);
         await expect(panel.getByRole('button')).toHaveCount(0);
         await expect(panel.getByText(notesT.answerLocked)).toHaveCount(0);
@@ -272,7 +281,7 @@ test.describe('story mysteries', () => {
         await expect(slots).toHaveCount(3);
         for (const slot of await slots.all()) await expect(slot).toBeVisible();
         await expect(panel.locator('.mystery-icon')).toHaveCount(1);
-        await expectNoMysteryLeak(panel, UNREACHED_AFTER_TUNNEL);
+        await expectNoMysteryLeak(panel, UNREACHED_AFTER_TUNNEL, page);
         // Still open, not solved: no solved tag on the row or in the detail.
         await expect(row).not.toContainText(notesT.solved);
         await expect(detail).not.toContainText(notesT.solved);

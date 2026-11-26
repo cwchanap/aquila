@@ -249,7 +249,10 @@ test.describe('story mysteries', () => {
         const slots = panel.getByRole('img', { name: notesT.unknownMystery });
         await expect(slots).toHaveCount(4);
         for (const slot of await slots.all()) await expect(slot).toBeVisible();
-        await expect(panel.locator('.slot .glyph').first()).toBeVisible();
+        const anonymousGlyphs = panel.locator('.slot .glyph');
+        await expect(anonymousGlyphs).toHaveCount(4);
+        for (const glyph of await anonymousGlyphs.all())
+            await expect(glyph).toBeVisible();
         // No title, question, clue, answer or canonical character name leaks
         // to the DOM or an explicit accessible label.
         await expectNoMysteryLeak(panel, UNREACHED_AT_START, page);
@@ -282,6 +285,10 @@ test.describe('story mysteries', () => {
         await expect(slots).toHaveCount(3);
         for (const slot of await slots.all()) await expect(slot).toBeVisible();
         await expect(row.locator('.mystery-icon')).toHaveCount(1);
+        await expect(panel.locator('.rail .mystery-icon')).toHaveCount(1);
+        await expect(
+            panel.locator('.desktop-detail .mystery-icon')
+        ).toHaveCount(1);
         await expectNoMysteryLeak(panel, UNREACHED_AFTER_TUNNEL, page);
         // Still open, not solved: no solved tag on the row or in the detail.
         await expect(row).not.toContainText(notesT.solved);
@@ -663,8 +670,15 @@ async function advanceDesktop(page: Page): Promise<void> {
     }
 }
 
-async function advancePhoneText(page: Page): Promise<void> {
-    await page.getByRole('button', { name: t.reader.tapToContinue }).tap();
+async function advancePhoneText(
+    page: Page,
+    locale: 'en' | 'zh' | 'ja' = 'en'
+): Promise<void> {
+    await page
+        .getByRole('button', {
+            name: getTranslations(locale).reader.tapToContinue,
+        })
+        .tap();
 }
 
 async function openReader(page: Page, url: string): Promise<void> {
@@ -674,7 +688,8 @@ async function openReader(page: Page, url: string): Promise<void> {
         timeout: ASYNC_LOAD_TIMEOUT,
     });
     await page.addStyleTag({
-        content: 'astro-dev-toolbar { display: none !important; }',
+        content:
+            'astro-dev-toolbar, #auth-degraded-banner { display: none !important; }',
     });
 }
 
@@ -803,6 +818,57 @@ function boxesIntersect(
         a.y < b.y + b.height &&
         a.y + a.height > b.y
     );
+}
+
+async function settleReactiveLayout(page: Page): Promise<void> {
+    let previous = '';
+    let stableSamples = 0;
+    await expect
+        .poll(
+            async () => {
+                const current = JSON.stringify(await readerToastGeometry(page));
+                stableSamples = current === previous ? stableSamples + 1 : 0;
+                previous = current;
+                return stableSamples;
+            },
+            { timeout: 5_000, intervals: [50, 100, 200] }
+        )
+        .toBeGreaterThanOrEqual(2);
+}
+
+async function readerToastGeometry(page: Page) {
+    return page.evaluate(previousLineLabel => {
+        const rect = (element: Element | null) => {
+            if (!element) return null;
+            const { x, y, width, height } = element.getBoundingClientRect();
+            return { x, y, width, height };
+        };
+        const toolbar = document.querySelector('#mobile-reader-toolbar');
+        const controls = toolbar
+            ? [...toolbar.querySelectorAll('button, a')]
+                  .filter(element => {
+                      const style = getComputedStyle(element);
+                      return (
+                          style.display !== 'none' &&
+                          style.visibility !== 'hidden'
+                      );
+                  })
+                  .map(rect)
+            : [];
+        return {
+            toast: rect(document.querySelector('[data-testid="note-toast"]')),
+            dialogue: rect(document.querySelector('.mobile-dialogue-box')),
+            menu: rect(document.querySelector('#mobile-reader-menu-trigger')),
+            previousLine: rect(
+                [...document.querySelectorAll('button[aria-label]')].find(
+                    element =>
+                        element.getAttribute('aria-label') === previousLineLabel
+                ) ?? null
+            ),
+            toolbar: rect(toolbar),
+            controls,
+        };
+    }, t.reader.previousLine);
 }
 
 test.describe('note notifications', () => {
@@ -1749,6 +1815,305 @@ test.describe('note notifications', () => {
                 (resizedToolbarBox.y + resizedToolbarBox.height);
             expect(toastGap).toBeGreaterThanOrEqual(8);
             expect(toastGap).toBeLessThanOrEqual(9);
+        });
+
+        for (const { locale, label } of [
+            { locale: 'en', label: 'Li Jie' },
+            { locale: 'zh', label: '李杰' },
+            { locale: 'ja', label: 'リー・ジエ' },
+        ] as const) {
+            test(`single-item toast keeps its reached label visible at 280px (${locale})`, async ({
+                page,
+            }) => {
+                await page.setViewportSize({ width: 280, height: 844 });
+                await seedReaderPrefs(page);
+                await seedProgress(page, { [STORY_ID]: NOTE_BOUNDARY });
+                await openReader(
+                    page,
+                    `/${locale}/reader?story=${STORY_ID}&scene=act1&dialogue=5`
+                );
+                await awaitNotesSeeded(page);
+                await page.clock.pauseAt(new Date(Date.now() + 60_000));
+                await advancePhoneText(page, locale);
+
+                const toast = page.getByTestId('note-toast');
+                await expect(toast).toHaveCount(1);
+                const localeNotes = getTranslations(locale).notes;
+                await expect(toast).toContainText(localeNotes.newNote);
+                const headline = toast.locator(
+                    'div[aria-hidden="true"] p.text-base.font-semibold'
+                );
+                await expect(headline).toHaveText(label);
+                const layout = await headline.evaluate(element => {
+                    const style = getComputedStyle(element);
+                    return {
+                        width: element.clientWidth,
+                        height: element.clientHeight,
+                        scrollWidth: element.scrollWidth,
+                        scrollHeight: element.scrollHeight,
+                        whiteSpace: style.whiteSpace,
+                        textOverflow: style.textOverflow,
+                    };
+                });
+                expect(
+                    layout.scrollWidth,
+                    `${locale}: label content ${layout.scrollWidth}px exceeds ${layout.width}px`
+                ).toBeLessThanOrEqual(layout.width);
+                expect(
+                    layout.scrollHeight,
+                    `${locale}: label content ${layout.scrollHeight}px exceeds ${layout.height}px`
+                ).toBeLessThanOrEqual(layout.height);
+                expect(layout.textOverflow).not.toBe('ellipsis');
+                for (const name of [localeNotes.view, localeNotes.dismiss]) {
+                    const box = (await toast
+                        .getByRole('button', { name })
+                        .boundingBox())!;
+                    expect(box.width).toBeGreaterThanOrEqual(44);
+                    expect(box.height).toBeGreaterThanOrEqual(44);
+                }
+            });
+        }
+
+        test('synthetic solved Mystery text wraps without hiding provenance or locked clues at 280px', async ({
+            page,
+        }) => {
+            await page.setViewportSize({ width: 280, height: 844 });
+            await seedProgress(page, {
+                [STORY_ID]: {
+                    sceneId: 'act2',
+                    dialogueIndex: 20,
+                    visited: ['act1', 'act2'],
+                },
+            });
+            const tablist = await openStandaloneNotes(
+                page,
+                `?story=${STORY_ID}&tab=mysteries`
+            );
+            await tablist
+                .getByRole('tab', { name: notesT.mysteriesTab })
+                .click();
+            const tile = page.getByRole('button', {
+                name: /The Endless Tunnel/,
+            });
+            await expect(tile).toBeVisible({ timeout: ASYNC_LOAD_TIMEOUT });
+            await tile.tap();
+            const detail = page.getByRole('dialog', { name: TUNNEL_TITLE });
+            await expect(detail).toBeVisible({ timeout: ASYNC_LOAD_TIMEOUT });
+            await expect(detail.locator('.clues li.locked')).toHaveCount(1);
+
+            const synthetic = {
+                state: 'solved' as const,
+                clue: `SYNTHETIC_CLUE_${'c'.repeat(120)}`,
+                answer: `SYNTHETIC_ANSWER_${'a'.repeat(120)}`,
+                answerAct: 'Act 3',
+            };
+            const treatment = await page.evaluate(
+                ({ state, clue, answer, answerAct }) => {
+                    const dialog = document.querySelector('.mobile-dialog');
+                    const clueText = dialog?.querySelector(
+                        '.clues li:not(.locked) p'
+                    );
+                    const locked = dialog?.querySelector('.answer-locked');
+                    if (!clueText || !locked)
+                        throw new Error('Synthetic fixture target missing');
+                    const lockedStyle = getComputedStyle(locked);
+                    const before = {
+                        background: lockedStyle.backgroundColor,
+                        border: lockedStyle.borderColor,
+                        borderStyle: lockedStyle.borderStyle,
+                    };
+                    clueText.textContent = clue;
+                    locked.classList.replace(
+                        'answer-locked',
+                        'answer-' + state
+                    );
+                    locked.replaceChildren();
+                    const answerText = clueText.cloneNode(
+                        false
+                    ) as HTMLParagraphElement;
+                    answerText.textContent = answer;
+                    const provenance = clueText
+                        .closest('li')
+                        ?.querySelector('small')
+                        ?.cloneNode(false) as HTMLElement | undefined;
+                    if (!provenance)
+                        throw new Error('Synthetic act label target missing');
+                    provenance.textContent = answerAct;
+                    locked.append(answerText, provenance);
+                    const solvedStyle = getComputedStyle(locked);
+                    return {
+                        before,
+                        solved: {
+                            background: solvedStyle.backgroundColor,
+                            border: solvedStyle.borderColor,
+                            borderStyle: solvedStyle.borderStyle,
+                        },
+                    };
+                },
+                {
+                    state: synthetic.state,
+                    clue: synthetic.clue,
+                    answer: synthetic.answer,
+                    answerAct: synthetic.answerAct,
+                }
+            );
+            await settleReactiveLayout(page);
+
+            const textGeometry = await detail.evaluate(dialog => {
+                const rect = (element: Element) => {
+                    const box = element.getBoundingClientRect();
+                    return {
+                        width: box.width,
+                        clientWidth: (element as HTMLElement).clientWidth,
+                        scrollWidth: (element as HTMLElement).scrollWidth,
+                    };
+                };
+                const clue = dialog.querySelector('.clues li:not(.locked) p')!;
+                const answer = dialog.querySelector('.answer-solved p')!;
+                return { clue: rect(clue), answer: rect(answer) };
+            });
+            const overflowing = Object.entries(textGeometry).filter(
+                ([, box]) => box.scrollWidth > box.clientWidth
+            );
+            expect(
+                overflowing,
+                `synthetic clue/answer overflow: ${JSON.stringify(textGeometry)}`
+            ).toEqual([]);
+            await expect(
+                detail.getByText(synthetic.clue, { exact: true })
+            ).toBeVisible();
+            await expect(
+                detail.getByText(synthetic.answer, { exact: true })
+            ).toBeVisible();
+            await expect(detail.getByText(synthetic.answerAct)).toBeVisible();
+            await expect(detail.locator('.clues li.locked')).toHaveCount(1);
+            expect(treatment.solved.background).not.toBe(
+                treatment.before.background
+            );
+            expect(treatment.solved.border).not.toBe(treatment.before.border);
+            expect(treatment.solved.borderStyle).toBe('solid');
+            expect(treatment.before.borderStyle).toBe('dashed');
+            await expectNoMysteryLeak(detail, UNREACHED_AFTER_TUNNEL, page);
+        });
+
+        test('short phone text toast avoids controls and passage in both toolbar states after reflow', async ({
+            page,
+        }) => {
+            await page.setViewportSize({ width: 390, height: 490 });
+            await seedReaderPrefs(page);
+            await seedProgress(page, { [STORY_ID]: MYSTERY_BOUNDARY });
+            await openReader(page, readerUrl(20, 'act2'));
+            await awaitNotesSeeded(page);
+            await page.clock.pauseAt(new Date(Date.now() + 60_000));
+            await advancePhoneText(page);
+
+            const toast = page.getByTestId('note-toast');
+            await expect(toast).toHaveCount(1);
+            await expect(toast).toContainText('2 new notes');
+            const passageText = await currentLine(page);
+            expect(
+                passageText.length,
+                'use a real long reader passage'
+            ).toBeGreaterThanOrEqual(100);
+
+            const assertClear = async (state: string) => {
+                await settleReactiveLayout(page);
+                const geometry = await readerToastGeometry(page);
+                expect(
+                    geometry.toast,
+                    `${state}: toast missing`
+                ).not.toBeNull();
+                expect(
+                    geometry.dialogue,
+                    `${state}: passage missing`
+                ).not.toBeNull();
+                if (!geometry.toast || !geometry.dialogue) return;
+                const headlineLayout = await toast
+                    .locator('.toast-headline')
+                    .evaluate(element => ({
+                        width: element.clientWidth,
+                        height: element.clientHeight,
+                        scrollWidth: element.scrollWidth,
+                        scrollHeight: element.scrollHeight,
+                    }));
+                expect(
+                    headlineLayout.scrollWidth,
+                    `${state}: grouped headline width ${headlineLayout.scrollWidth}px exceeds ${headlineLayout.width}px`
+                ).toBeLessThanOrEqual(headlineLayout.width);
+                expect(
+                    headlineLayout.scrollHeight,
+                    `${state}: grouped headline height ${headlineLayout.scrollHeight}px exceeds ${headlineLayout.height}px`
+                ).toBeLessThanOrEqual(headlineLayout.height);
+                expect(
+                    boxesIntersect(geometry.toast, geometry.dialogue),
+                    `${state}: toast ${JSON.stringify(geometry.toast)} overlaps passage ${JSON.stringify(geometry.dialogue)}`
+                ).toBe(false);
+                expect(
+                    geometry.previousLine,
+                    `${state}: back control missing`
+                ).not.toBeNull();
+                if (geometry.previousLine) {
+                    expect(
+                        boxesIntersect(geometry.toast, geometry.previousLine),
+                        `${state}: toast ${JSON.stringify(geometry.toast)} overlaps back control ${JSON.stringify(geometry.previousLine)}`
+                    ).toBe(false);
+                }
+                if (geometry.toolbar) {
+                    expect(
+                        geometry.controls.length,
+                        `${state}: no toolbar controls measured`
+                    ).toBeGreaterThan(0);
+                    for (const control of geometry.controls) {
+                        if (!control) continue;
+                        expect(
+                            boxesIntersect(geometry.toast, control),
+                            `${state}: toast ${JSON.stringify(geometry.toast)} overlaps toolbar control ${JSON.stringify(control)}`
+                        ).toBe(false);
+                    }
+                } else if (geometry.menu) {
+                    expect(
+                        boxesIntersect(geometry.toast, geometry.menu),
+                        `${state}: toast ${JSON.stringify(geometry.toast)} overlaps menu ${JSON.stringify(geometry.menu)}`
+                    ).toBe(false);
+                }
+                for (const name of [notesT.view, notesT.dismiss]) {
+                    const box = (await toast
+                        .getByRole('button', { name })
+                        .boundingBox())!;
+                    expect(box.width).toBeGreaterThanOrEqual(44);
+                    expect(box.height).toBeGreaterThanOrEqual(44);
+                }
+                return geometry;
+            };
+
+            await assertClear('short-height collapsed');
+            await page.locator('#mobile-reader-menu-trigger').tap();
+            const toolbar = page.locator('#mobile-reader-toolbar');
+            await expect(toolbar).toBeVisible();
+            const expanded = await assertClear('short-height expanded');
+            const previousBottom = expanded?.toolbar
+                ? expanded.toolbar.y + expanded.toolbar.height
+                : null;
+            await page.setViewportSize({ width: 280, height: 490 });
+            await expect
+                .poll(async () => {
+                    const geometry = await readerToastGeometry(page);
+                    return geometry.toolbar
+                        ? geometry.toolbar.y + geometry.toolbar.height
+                        : null;
+                })
+                .not.toBe(previousBottom);
+            await assertClear('short-height expanded after toolbar rewrap');
+
+            await page.setViewportSize({ width: 390, height: 490 });
+            await page.addStyleTag({
+                content: 'html { font-size: 125% !important; }',
+            });
+            await assertClear('short-height expanded with enlarged text');
+
+            await page.setViewportSize({ width: 844, height: 390 });
+            await expect(toolbar).toBeVisible();
+            await assertClear('landscape 844x390 with enlarged text');
         });
     });
 });

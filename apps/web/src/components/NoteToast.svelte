@@ -72,12 +72,12 @@
   role="status"
   aria-live="polite"
   data-testid="note-toast"
-  class="pointer-events-none overflow-hidden rounded-2xl bg-slate-950/90 text-left text-white shadow-2xl backdrop-blur-sm"
+  class="toast-card pointer-events-none overflow-hidden rounded-2xl bg-slate-950/90 text-left text-white shadow-2xl backdrop-blur-sm"
 >
   <span class="sr-only">{announcement}</span>
-  <div class="flex min-h-[4.75rem] items-center gap-3 px-3 py-4">
+  <div class="toast-row flex min-h-[4.75rem] items-center gap-3 px-3 py-4">
     {#if single}
-      <span class="flex h-12 w-12 flex-none items-center justify-center rounded-full border border-sky-300/60 bg-[#61728b] text-sm font-semibold shadow-inner" aria-hidden="true">
+      <span class="toast-icon flex h-12 w-12 flex-none items-center justify-center rounded-full border border-sky-300/60 bg-[#61728b] text-sm font-semibold shadow-inner" aria-hidden="true">
         {#if single.kind === 'mysteries' && singleIcon}
           {@const Icon = icons[singleIcon]}
           <Icon size={18} aria-hidden="true" />
@@ -88,11 +88,11 @@
     {/if}
     <div class="min-w-0 flex-1" aria-hidden="true">
       {#if single}<p class="m-0 text-[0.65rem] font-bold uppercase tracking-[0.16em] text-sky-300">{t.newNote}</p>{/if}
-      <p class="m-0 truncate text-base font-semibold">{headline}</p>
+      <p class="toast-headline m-0 truncate text-base font-semibold">{headline}</p>
     </div>
     <button
       type="button"
-      class="pointer-events-auto flex h-11 min-w-11 items-center justify-center rounded-lg bg-sky-400/15 px-3 text-sm font-semibold text-sky-100 hover:bg-sky-400/25"
+      class="toast-view pointer-events-auto flex h-11 min-w-11 items-center justify-center rounded-lg bg-sky-400/15 px-3 text-sm font-semibold text-sky-100 hover:bg-sky-400/25"
       onclick={onView}
     >{t.view}</button>
     <button
@@ -118,5 +118,18 @@
   @keyframes toast-timer-shrink {
     from { transform: scaleX(1); }
     to { transform: scaleX(0); }
+  }
+  @media (max-height: 520px) and (max-width: 1023px) {
+    .toast-row { min-height: 3.25rem; gap: .25rem; padding: .25rem .375rem; }
+    .toast-view { padding-left: .5rem; padding-right: .5rem; }
+  }
+  @media (max-height: 520px) and (max-width: 640px) {
+    .toast-card { width: calc(100vw - 4.75rem); margin-left: auto; }
+  }
+  @media (max-width: 320px) {
+    .toast-row { gap: .5rem; padding-left: .5rem; padding-right: .5rem; }
+    .toast-icon { width: 2.75rem; height: 2.75rem; }
+    .toast-view { padding-left: .5rem; padding-right: .5rem; }
+    .toast-headline { white-space: normal; text-overflow: clip; overflow-wrap: anywhere; font-size: .875rem; line-height: 1.25rem; }
   }
 </style>

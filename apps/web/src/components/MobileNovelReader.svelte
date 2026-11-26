@@ -765,6 +765,13 @@
     max-height: calc(100dvh - 8rem - env(safe-area-inset-top) - env(safe-area-inset-bottom));
   }
 
+  @media (max-width: 1023px) and (max-height: 520px) {
+    .mobile-dialogue-box {
+      min-height: min(13rem, calc(100dvh - 14rem - env(safe-area-inset-top) - env(safe-area-inset-bottom)));
+      max-height: calc(100dvh - 14rem - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+    }
+  }
+
   .passage-grid {
     display: grid;
     position: relative;
@@ -789,6 +796,13 @@
   @media (max-height: 31rem) and (orientation: landscape) {
     .mobile-dialogue-box {
       min-height: 7.6rem;
+    }
+  }
+
+  @media (max-width: 1023px) and (max-height: 520px) and (orientation: landscape) {
+    .mobile-dialogue-box {
+      min-height: min(9.5rem, calc(100dvh - 11.25rem - env(safe-area-inset-top) - env(safe-area-inset-bottom)));
+      max-height: calc(100dvh - 11.25rem - env(safe-area-inset-top) - env(safe-area-inset-bottom));
     }
   }
 </style>

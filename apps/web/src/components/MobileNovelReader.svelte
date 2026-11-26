@@ -175,17 +175,30 @@
     void hasActiveToast;
     void chromeVisible;
     const dialogueBox = dialogueBoxElement;
-    if (!hasActiveToast || !dialogueBox || typeof window === 'undefined') {
+    if (
+      !hasActiveToast ||
+      !dialogueBox ||
+      typeof window === 'undefined' ||
+      typeof document === 'undefined' ||
+      typeof window.ResizeObserver === 'undefined' ||
+      typeof window.MutationObserver === 'undefined'
+    ) {
+      toastClearanceHeight = null;
+      return;
+    }
+    const toastAnchor = document.getElementById('reader-toast-anchor');
+    if (!toastAnchor) {
       toastClearanceHeight = null;
       return;
     }
 
+    let active = true;
     let observedToast: HTMLElement | null = null;
     let observedToolbar: HTMLElement | null = null;
     let measureQueued = false;
     let resizeObserver: InstanceType<typeof window.ResizeObserver>;
     const measure = () => {
-      const toast = document.querySelector<HTMLElement>('[data-reader-toast]');
+      const toast = toastAnchor.querySelector<HTMLElement>('[data-reader-toast]');
       const toolbar = document.getElementById('mobile-reader-toolbar');
       if (toast !== observedToast) {
         if (observedToast) resizeObserver.unobserve(observedToast);
@@ -208,18 +221,18 @@
       if (untrack(() => toastClearanceHeight) !== available) toastClearanceHeight = available;
     };
     const scheduleMeasure = () => {
-      if (measureQueued) return;
+      if (!active || measureQueued) return;
       measureQueued = true;
       window.queueMicrotask(() => {
         measureQueued = false;
-        measure();
+        if (active) measure();
       });
     };
     resizeObserver = new window.ResizeObserver(scheduleMeasure);
     resizeObserver.observe(dialogueBox);
-    // Re-read the measured gap when ReaderShell repositions the toast without resizing it.
+    // Track only toast placement/replacement, not unrelated body style churn.
     const mutationObserver = new window.MutationObserver(scheduleMeasure);
-    mutationObserver.observe(document.body, {
+    mutationObserver.observe(toastAnchor, {
       childList: true,
       subtree: true,
       attributes: true,
@@ -229,6 +242,7 @@
     scheduleMeasure();
 
     return () => {
+      active = false;
       resizeObserver.disconnect();
       mutationObserver.disconnect();
       window.removeEventListener('resize', scheduleMeasure);
@@ -519,8 +533,7 @@
   {#if chromeVisible}
     <div
       id="mobile-reader-toolbar"
-      class="absolute inset-x-0 top-0 z-[25] max-h-[calc(100dvh-2rem)] overflow-y-auto bg-white/80 shadow backdrop-blur-md"
-      style="padding-top: calc(0.5rem + env(safe-area-inset-top));"
+      class="mobile-reader-toolbar absolute inset-x-0 top-0 z-[25] max-h-[calc(100dvh-2rem)] overflow-y-auto bg-white/80 shadow backdrop-blur-md"
     >
       <div class="flex flex-wrap items-center gap-1 px-2 py-2 pl-16 [&>a]:shrink-0 [&>button]:shrink-0">
         <a
@@ -679,8 +692,7 @@
   <!-- Bottom text panel. pointer-events-none lets taps fall through to the
        advance layer except when choices need to be clickable. -->
   <div
-    class="absolute inset-x-0 bottom-0 z-20 mx-auto max-w-2xl px-4 pb-4 pointer-events-none"
-    style="padding-bottom: calc(1rem + env(safe-area-inset-bottom));"
+    class="mobile-bottom-panel absolute inset-x-0 bottom-0 z-20 mx-auto max-w-2xl px-4 pointer-events-none"
   >
       <!-- Persistent back-one-line control, above the dialogue box. Its own
            pointer-events-auto re-enables clicks (the panel is none while reading). -->
@@ -837,27 +849,51 @@
     max-height: calc(100dvh - 8rem - env(safe-area-inset-top) - env(safe-area-inset-bottom));
   }
 
+  .mobile-bottom-panel {
+    padding-bottom: calc(1rem + env(safe-area-inset-bottom));
+  }
+
+  .mobile-reader-toolbar {
+    padding-top: calc(.5rem + env(safe-area-inset-top));
+  }
+
   @media (max-width: 1023px) and (max-height: 520px) {
     .mobile-dialogue-box {
       --dialogue-viewport-cap: calc(100dvh - 14rem - env(safe-area-inset-top) - env(safe-area-inset-bottom));
       --dialogue-available-cap: var(--dialogue-viewport-cap);
       min-height: min(13rem, var(--dialogue-available-cap));
       max-height: var(--dialogue-available-cap);
-      padding: .4rem;
+      padding: 0;
     }
     .mobile-dialogue-box.toast-clearance {
       --dialogue-available-cap: min(var(--dialogue-viewport-cap), var(--toast-clearance-height));
     }
     .mobile-dialogue-box .mobile-speaker {
-      margin-bottom: .2rem;
-      padding-block: .1rem;
+      margin-bottom: 0;
+      padding-block: 0;
       font-size: .75rem;
       line-height: 1.1;
     }
     .mobile-dialogue-box .dialogue-footer {
+      margin-top: 0;
+    }
+    .mobile-bottom-panel {
+      padding-bottom: calc(.25rem + env(safe-area-inset-bottom));
+    }
+  }
+
+  @media (max-width: 1023px) and (max-height: 430px) {
+    .mobile-reader-toolbar {
+      padding-top: calc(.25rem + env(safe-area-inset-top));
+    }
+    :global(#mobile-reader-toolbar > div:first-child) {
+      gap: 4px;
+      padding: 4px 8px 4px 64px;
+    }
+    :global(#mobile-reader-toolbar > div:first-child > a),
+    :global(#mobile-reader-toolbar > div:first-child > button) {
+      width: 44px;
       height: 44px;
-      min-height: 44px;
-      margin-top: .2rem;
     }
   }
 
@@ -882,15 +918,9 @@
     inset: 0;
   }
 
-  @media (max-height: 31rem) and (orientation: landscape) {
-    .mobile-dialogue-box {
-      min-height: 7.6rem;
-    }
-  }
-
   @media (max-width: 1023px) and (max-height: 520px) and (orientation: landscape) {
     .mobile-dialogue-box {
-      --dialogue-viewport-cap: calc(100dvh - 8rem - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+      --dialogue-viewport-cap: calc(100dvh - 7.5rem - env(safe-area-inset-top) - env(safe-area-inset-bottom));
     }
   }
 </style>

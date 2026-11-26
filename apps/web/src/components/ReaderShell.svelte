@@ -1588,6 +1588,7 @@
 
 {#if visualStatusText || activeToast}
   <div
+    id="reader-toast-anchor"
     class="pointer-events-none fixed z-[85] flex flex-col items-end gap-2"
     style="{toastAnchorStyle} right: calc(0.75rem + env(safe-area-inset-right));"
   >

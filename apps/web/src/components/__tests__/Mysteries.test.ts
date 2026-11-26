@@ -26,21 +26,38 @@ const closeDescriptor = Object.getOwnPropertyDescriptor(
 
 async function pilotModel(
     dialogueIndex: number,
-    locale: 'en' | 'zh' = 'en'
+    locale: 'en' | 'zh' | 'ja' = 'en',
+    sceneId: 'act1' | 'act2' | 'act3' = dialogueIndex > 0 ? 'act2' : 'act1'
 ): Promise<MysteryNotesView> {
     const { notes, flow } = await loadStoryNotes('train_adventure');
     return selectMysteryNotes({
         notes,
         flow,
         progress: {
-            sceneId: dialogueIndex > 0 ? 'act2' : 'act1',
+            sceneId,
             dialogueIndex,
-            visited: dialogueIndex > 0 ? ['act1', 'act2'] : ['act1'],
+            visited:
+                sceneId === 'act1'
+                    ? ['act1']
+                    : sceneId === 'act2'
+                      ? ['act1', 'act2']
+                      : ['act1', 'act2', 'act3'],
             endings: [],
         },
         locale,
         t: getTranslations(locale),
     });
+}
+
+function accessibleLabels(container: HTMLElement): string {
+    return Array.from(
+        container.querySelectorAll('[aria-label], [title], [alt]'),
+        element =>
+            ['aria-label', 'title', 'alt']
+                .map(attribute => element.getAttribute(attribute))
+                .filter(Boolean)
+                .join(' ')
+    ).join(' ');
 }
 
 /** Synthetic solved card: the real pilot never authors an answer. */
@@ -115,16 +132,35 @@ describe('Mysteries', () => {
         expect(
             within(region).getByText('Mysteries found: 0')
         ).toBeInTheDocument();
-        // Every authored pilot mystery renders as an anonymous slot.
-        expect(
-            await screen.findAllByRole('img', { name: 'Undiscovered mystery' })
-        ).toHaveLength(4);
-        // No discovered content anywhere in the DOM.
-        expect(container.textContent).not.toContain('Endless Tunnel');
-        expect(container.textContent).not.toContain('tunnel never end');
-        expect(container.textContent).not.toContain('Sketchbook Totem');
-        expect(container.textContent).not.toContain('Two Violet Moons');
-        expect(container.textContent).not.toContain('Jakkai');
+        // Every authored pilot mystery renders as a visible anonymous slot.
+        const slots = await screen.findAllByRole('img', {
+            name: 'Undiscovered mystery',
+        });
+        expect(slots).toHaveLength(4);
+        for (const slot of slots) expect(slot).toBeVisible();
+        // No title, question, clue, answer, canonical name, or icon leaks.
+        for (const secret of [
+            'The Endless Tunnel',
+            'Why does this tunnel never end?',
+            'The train has been inside a tunnel that normally takes five minutes for twenty minutes.',
+            'One passenger\'s phone shows "No Service" with no signal at all.',
+            'The Sketchbook Totem',
+            'What is the strange totem the Quiet Girl keeps drawing?',
+            'The sketchbook page shows neither a person nor a landscape, but a strange totem of complex spirals, sharp angles and twisted lines.',
+            "The totem's lines interweave into an unsettling symmetry, like some ancient symbol — or a language that should not exist in this world.",
+            'Shimizu Emi',
+            'The Two Violet Moons',
+            'Why are there two moons in the sky?',
+            'Two violet crescent moons hang in the sky, one large and one small; between them, unfamiliar stars are set in a strange pattern, slowly turning.',
+            'The "Jakkai" Station',
+            'What kind of place is the station called "Jakkai"?',
+            'Everyone held their breath waiting for an announcement — only a deathly silence came.',
+            'Beyond the platform lay bottomless darkness: no lights, and no figures at all.',
+        ]) {
+            expect(container.textContent).not.toContain(secret);
+            expect(accessibleLabels(container)).not.toContain(secret);
+        }
+        expect(screen.queryByText('Not yet revealed')).not.toBeInTheDocument();
         expect(container.querySelector('.mystery-icon')).toBeNull();
     });
 
@@ -143,6 +179,11 @@ describe('Mysteries', () => {
         expect(
             screen.getByText(/has been inside a tunnel/)
         ).toBeInTheDocument();
+        expect(
+            screen.getByText(
+                'One passenger\'s phone shows "No Service" with no signal at all.'
+            )
+        ).toBeVisible();
         expect(screen.getAllByText('Act 2').length).toBeGreaterThan(0);
         expect(
             screen.queryByRole('listitem', { name: 'Locked note' })
@@ -160,7 +201,9 @@ describe('Mysteries', () => {
         expect(
             screen.getByText(/has been inside a tunnel/)
         ).toBeInTheDocument();
-        expect(container.textContent).not.toContain('None of the passengers');
+        expect(container.textContent).not.toContain(
+            'One passenger\'s phone shows "No Service" with no signal at all.'
+        );
         expect(
             screen.getByRole('listitem', { name: 'Locked note' })
         ).toBeInTheDocument();
@@ -317,7 +360,9 @@ describe('Mysteries', () => {
         ).toHaveAttribute('aria-pressed', 'true');
         expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
         expect(
-            screen.queryByText('None of the passengers')
+            screen.queryByText(
+                'One passenger\'s phone shows "No Service" with no signal at all.'
+            )
         ).not.toBeInTheDocument();
         expect(container.querySelectorAll('.pip:not(.filled)')).toHaveLength(1);
     });
@@ -337,39 +382,147 @@ describe('Mysteries', () => {
         expect(
             screen.getByText('為甚麼這段隧道沒有盡頭？')
         ).toBeInTheDocument();
+        expect(
+            screen.getByText('一名乘客的手機完全沒有訊號，顯示「沒有服務」。')
+        ).toBeVisible();
         expect(screen.getByText('尚未揭曉')).toBeInTheDocument();
     });
 
-    it('renders the station mystery in ja from its Act 3 sign-line open', async () => {
-        const { notes, flow } = await loadStoryNotes('train_adventure');
-        const model = selectMysteryNotes({
-            notes,
-            flow,
-            progress: {
-                sceneId: 'act3',
-                dialogueIndex: 30,
-                visited: ['act1', 'act2', 'act3'],
-                endings: [],
-            },
-            locale: 'ja',
-            t: getTranslations('ja'),
+    it('renders the reached spiral clue in zh without future evidence or a canonical name', async () => {
+        const { container } = renderMysteries(await pilotModel(52, 'zh'), {
+            locale: 'zh',
         });
-        renderMysteries(model, { locale: 'ja' });
-        // All four mysteries are discovered here; the sign line (act3 entry
-        // 30) opened the station question-only, the platform clues sit
-        // further down the act.
+        await fireEvent.click(
+            screen.getByRole('button', { name: /素描本上的奇異圖騰/ })
+        );
+        expect(
+            screen.getByText('那位文靜少女不停畫出的奇異圖騰，究竟是甚麼？')
+        ).toBeVisible();
+        expect(
+            screen.getByText(
+                '素描本上的圖案不是人物，也不是風景，而是由複雜螺旋、尖銳稜角與扭曲線條構成的奇異圖騰。'
+            )
+        ).toBeVisible();
+        expect(container.textContent).not.toContain(
+            '圖騰的線條相互纏繞交織，形成令人不安的對稱，像古老的符號，又像不應存在於這個世界的語言。'
+        );
+        expect(container.textContent).not.toContain('清水恵美');
+        expect(accessibleLabels(container)).not.toContain('清水恵美');
+    });
+
+    it('renders every real pilot clue in each locale once reached', async () => {
+        const { notes } = await loadStoryNotes('train_adventure');
+        const reveals = [
+            {
+                sceneId: 'act2' as const,
+                index: 24,
+                mysteryId: 'long_tunnel',
+                clues: ['elapsed_time', 'no_signal'],
+            },
+            {
+                sceneId: 'act2' as const,
+                index: 53,
+                mysteryId: 'sketchbook_spiral',
+                clues: ['strange_totem', 'unsettling_symmetry'],
+            },
+            {
+                sceneId: 'act3' as const,
+                index: 5,
+                mysteryId: 'two_moons',
+                clues: ['twin_crescents'],
+            },
+            {
+                sceneId: 'act3' as const,
+                index: 34,
+                mysteryId: 'deserted_station',
+                clues: ['dead_silence', 'no_lights_no_people'],
+            },
+        ];
+
+        let rendered = false;
+        for (const locale of ['en', 'zh', 'ja'] as const) {
+            for (const reveal of reveals) {
+                if (rendered) cleanup();
+                const model = await pilotModel(
+                    reveal.index,
+                    locale,
+                    reveal.sceneId
+                );
+                renderMysteries(model, { locale });
+                const source = notes.mysteries.find(
+                    mystery => mystery.id === reveal.mysteryId
+                );
+                if (!source) throw new Error('compiled pilot mystery missing');
+                await fireEvent.click(
+                    screen.getByRole('button', {
+                        name: source.title[locale],
+                        exact: true,
+                    })
+                );
+                for (const id of reveal.clues) {
+                    const clue = source.clues.find(item => item.id === id);
+                    if (!clue) throw new Error(`compiled clue ${id} missing`);
+                    expect(screen.getByText(clue.text[locale])).toBeVisible();
+                }
+                expect(
+                    screen.getByText(getTranslations(locale).notes.answerLocked)
+                ).toBeVisible();
+                rendered = true;
+            }
+        }
+    });
+
+    it('renders each Japanese station clue only at its own Act 3 boundary', async () => {
+        const renderStationAt = async (index: number) => {
+            const rendered = renderMysteries(
+                await pilotModel(index, 'ja', 'act3'),
+                { locale: 'ja' }
+            );
+            await fireEvent.click(
+                screen.getByRole('button', { name: /「寂海」駅/ })
+            );
+            return rendered.container;
+        };
+        const silence =
+            'みなが息をひそめて放送を待っていたが、聞こえてきたのは死んだような静けさだけだった。';
+        const noLights =
+            'ホームの外には底知れない闇が広がり、明かりも、人の姿もない。';
+        const canonicalName = '清水恵美';
+
+        let container = await renderStationAt(30);
+        // The sign has opened the mystery, but neither later clue nor the
+        // canonical name enters DOM text or accessible labels yet.
         expect(screen.getByText('見つけた謎：4')).toBeInTheDocument();
-        const stationRow = screen.getByRole('button', { name: /「寂海」駅/ });
-        await fireEvent.click(stationRow);
         expect(
             screen.getByText(
                 '「寂海」という名の駅は、いったいどんな場所なのか？'
             )
-        ).toBeInTheDocument();
-        // Only the open event is reached: both authored clues stay locked.
+        ).toBeVisible();
         expect(
             screen.getAllByRole('listitem', { name: '未解放のノート' })
         ).toHaveLength(2);
+        expect(screen.getByText('まだ明かされていない')).toBeInTheDocument();
+        for (const secret of [silence, noLights, canonicalName]) {
+            expect(container.textContent).not.toContain(secret);
+            expect(accessibleLabels(container)).not.toContain(secret);
+        }
+
+        cleanup();
+        container = await renderStationAt(32);
+        expect(screen.getByText(silence)).toBeVisible();
+        expect(container.textContent).not.toContain(noLights);
+        expect(accessibleLabels(container)).not.toContain(noLights);
+        expect(
+            screen.getAllByRole('listitem', { name: '未解放のノート' })
+        ).toHaveLength(1);
+
+        cleanup();
+        container = await renderStationAt(34);
+        expect(screen.getByText(silence)).toBeVisible();
+        expect(screen.getByText(noLights)).toBeVisible();
+        expect(
+            screen.queryByRole('listitem', { name: '未解放のノート' })
+        ).not.toBeInTheDocument();
         expect(screen.getByText('まだ明かされていない')).toBeInTheDocument();
     });
 

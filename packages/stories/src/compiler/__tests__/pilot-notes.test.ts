@@ -535,9 +535,9 @@ describe('trainAdventure pilot notes (Acts 1-3)', () => {
                 {
                     id: 'no_signal',
                     text: {
-                        zh: '乘客的手機都無法傳送訊息。',
-                        en: 'None of the passengers can send messages from their phones.',
-                        ja: '乗客のスマホからは誰もメッセージを送れない。',
+                        zh: '一名乘客的手機完全沒有訊號，顯示「沒有服務」。',
+                        en: 'One passenger\'s phone shows "No Service" with no signal at all.',
+                        ja: 'ある乗客のスマホは「サービスなし」と表示され、アンテナは一本も立っていない。',
                     },
                 },
             ],
@@ -557,7 +557,9 @@ describe('trainAdventure pilot notes (Acts 1-3)', () => {
             ['long_tunnel', 'no_signal', 'act2', 24, '完全沒訊號'],
         ] as const;
 
-        expect(mysteryEvents).toHaveLength(clueBoundaries.length);
+        expect(
+            mysteryEvents.filter(e => e.mysteryId === 'long_tunnel')
+        ).toHaveLength(clueBoundaries.length);
         for (const [
             mysteryId,
             clueId,
@@ -577,7 +579,249 @@ describe('trainAdventure pilot notes (Acts 1-3)', () => {
             expect(entries[entryIndex - 1]?.dialogue).not.toContain(support);
         }
 
-        // Clue-first discovery: no explicit open or answer events for the pilot.
-        expect(mysteryEvents.every(e => e.kind === 'clue')).toBe(true);
+        // Clue-first discovery: no explicit open or answer events for the
+        // tunnel.
+        expect(
+            mysteryEvents
+                .filter(e => e.mysteryId === 'long_tunnel')
+                .every(e => e.kind === 'clue')
+        ).toBe(true);
+    });
+
+    it('authors the remaining pilot mysteries with the same evidence in every locale and no answers', () => {
+        const mysteries = notes.mysteries ?? [];
+        expect(mysteries.map(m => m.id)).toEqual([
+            'long_tunnel',
+            'sketchbook_spiral',
+            'two_moons',
+            'deserted_station',
+        ]);
+
+        expect(mysteries.find(m => m.id === 'sketchbook_spiral')).toEqual({
+            id: 'sketchbook_spiral',
+            icon: 'orbit',
+            title: {
+                zh: '素描本上的奇異圖騰',
+                en: 'The Sketchbook Totem',
+                ja: 'スケッチブックの紋様',
+            },
+            question: {
+                zh: '那位文靜少女不停畫出的奇異圖騰，究竟是甚麼？',
+                en: 'What is the strange totem the Quiet Girl keeps drawing?',
+                ja: '物静かな少女が描き続けている奇妙な紋様は、いったい何なのか？',
+            },
+            clues: [
+                {
+                    id: 'strange_totem',
+                    text: {
+                        zh: '素描本上的圖案不是人物，也不是風景，而是由複雜螺旋、尖銳稜角與扭曲線條構成的奇異圖騰。',
+                        en: 'The sketchbook page shows neither a person nor a landscape, but a strange totem of complex spirals, sharp angles and twisted lines.',
+                        ja: 'スケッチブックの絵は人物でも風景でもなく、複雑な螺旋と鋭い角、ねじれた線で構成された奇妙な紋様だった。',
+                    },
+                },
+                {
+                    id: 'unsettling_symmetry',
+                    text: {
+                        zh: '圖騰的線條相互纏繞交織，形成令人不安的對稱，像古老的符號，又像不應存在於這個世界的語言。',
+                        en: "The totem's lines interweave into an unsettling symmetry, like some ancient symbol — or a language that should not exist in this world.",
+                        ja: '紋様の線はまるで命を持つように絡み合い、不安をかき立てる対称を形づっている。古い記号のようにも、この世界に存在するはずのない言語のようにも見える。',
+                    },
+                },
+            ],
+        });
+
+        expect(mysteries.find(m => m.id === 'two_moons')).toEqual({
+            id: 'two_moons',
+            icon: 'moon',
+            title: {
+                zh: '兩輪紫月',
+                en: 'The Two Violet Moons',
+                ja: '二つの紫の月',
+            },
+            question: {
+                zh: '天上為甚麼掛著兩輪月亮？',
+                en: 'Why are there two moons in the sky?',
+                ja: 'なぜ空に月が二つあるのか？',
+            },
+            clues: [
+                {
+                    id: 'twin_crescents',
+                    text: {
+                        zh: '天上掛著兩輪紫色的殘月，一大一小；兩月之間的星辰排列成奇異的圖形，緩緩旋轉著。',
+                        en: 'Two violet crescent moons hang in the sky, one large and one small; between them, unfamiliar stars are set in a strange pattern, slowly turning.',
+                        ja: '空には二つの紫の三日月がかかり、一方は大きく、他方は小さい。二つの月のあいだでは、見たこともない星々が奇妙な図形をなして、ゆっくりと回っている。',
+                    },
+                },
+            ],
+        });
+
+        expect(mysteries.find(m => m.id === 'deserted_station')).toEqual({
+            id: 'deserted_station',
+            icon: 'map-pin',
+            title: {
+                zh: '「寂海」車站',
+                en: 'The "Jakkai" Station',
+                ja: '「寂海」駅',
+            },
+            question: {
+                zh: '名為「寂海」的車站，究竟是一個怎樣的地方？',
+                en: 'What kind of place is the station called "Jakkai"?',
+                ja: '「寂海」という名の駅は、いったいどんな場所なのか？',
+            },
+            clues: [
+                {
+                    id: 'dead_silence',
+                    text: {
+                        zh: '所有人屏息等待廣播，等來的卻只有死一般的寂靜。',
+                        en: 'Everyone held their breath waiting for an announcement — only a deathly silence came.',
+                        ja: 'みなが息をひそめて放送を待っていたが、聞こえてきたのは死んだような静けさだけだった。',
+                    },
+                },
+                {
+                    id: 'no_lights_no_people',
+                    text: {
+                        zh: '月台外是一片深不見底的黑暗，沒有燈光，也沒有人影。',
+                        en: 'Beyond the platform lay bottomless darkness: no lights, and no figures at all.',
+                        ja: 'ホームの外には底知れない闇が広がり、明かりも、人の姿もない。',
+                    },
+                },
+            ],
+        });
+
+        // No unresolved pilot question may carry an invented answer.
+        expect(mysteries.every(m => m.answer === undefined)).toBe(true);
+
+        // The spiral mystery labels the drawer by her known-as only; her
+        // canonical name is unrevealed until a much later act.
+        const spiral = mysteries.find(m => m.id === 'sketchbook_spiral')!;
+        for (const field of [
+            spiral.title,
+            spiral.question,
+            ...spiral.clues.map(c => c.text),
+        ]) {
+            expect(field.zh).not.toContain('恵美');
+            expect(field.en).not.toMatch(/Emi/i);
+            expect(field.ja).not.toContain('恵美');
+        }
+
+        // The station opens at its sign line, so the title/question may name
+        // 寂海 but must not assert the later deserted-platform evidence.
+        const station = mysteries.find(m => m.id === 'deserted_station')!;
+        expect(station.title.zh).toContain('寂海');
+        expect(station.title.en).toContain('Jakkai');
+        expect(station.title.ja).toContain('寂海');
+        for (const field of [station.title, station.question]) {
+            for (const locale of ['zh', 'en', 'ja'] as const) {
+                expect(field[locale]).not.toMatch(/寂靜|silence|静けさ/);
+                expect(field[locale]).not.toMatch(
+                    /沒有燈光|no lights|明かりも/
+                );
+                expect(field[locale]).not.toMatch(
+                    /沒有人影|no figures|人の姿も/
+                );
+            }
+        }
+    });
+
+    it('unlocks the remaining mysteries at their reader-visible Act 2/3 lines', () => {
+        const mysteryEvents = notes.mysteryEvents;
+        const entriesByScene = new Map(
+            story.scenes.map(scene => [scene.id, scene.entries])
+        );
+
+        const boundaries = [
+            [
+                'sketchbook_spiral',
+                'clue',
+                'strange_totem',
+                'act2',
+                52,
+                '奇異圖騰',
+            ],
+            [
+                'sketchbook_spiral',
+                'clue',
+                'unsettling_symmetry',
+                'act2',
+                53,
+                '令人不安的對稱',
+            ],
+            [
+                'two_moons',
+                'clue',
+                'twin_crescents',
+                'act3',
+                5,
+                '兩輪紫色的殘月',
+            ],
+            ['deserted_station', 'open', undefined, 'act3', 30, '寂海'],
+            [
+                'deserted_station',
+                'clue',
+                'dead_silence',
+                'act3',
+                32,
+                '死一樣的寂靜',
+            ],
+            [
+                'deserted_station',
+                'clue',
+                'no_lights_no_people',
+                'act3',
+                34,
+                '沒有人影',
+            ],
+        ] as const;
+
+        expect(mysteryEvents).toHaveLength(boundaries.length + 2);
+        for (const [
+            mysteryId,
+            kind,
+            clueId,
+            sceneId,
+            entryIndex,
+            support,
+        ] of boundaries) {
+            const events = mysteryEvents.filter(
+                e =>
+                    e.mysteryId === mysteryId &&
+                    e.kind === kind &&
+                    e.clueId === clueId
+            );
+            expect(events).toEqual([
+                { sceneId, entryIndex, mysteryId, kind, clueId },
+            ]);
+
+            const entries = entriesByScene.get(sceneId)!;
+            expect(entries[entryIndex]?.dialogue).toContain(support);
+            expect(entries[entryIndex - 1]?.dialogue).not.toContain(support);
+        }
+
+        // The totem clue shares its line with Emi's character fact: one
+        // entry, two unlock kinds — the reader groups them into one toast.
+        expect(
+            notes.events.filter(
+                e =>
+                    e.sceneId === 'act2' &&
+                    e.entryIndex === 52 &&
+                    e.kind === 'fact' &&
+                    e.factId === 'drawing'
+            )
+        ).toHaveLength(1);
+
+        // Kind sets per mystery: clue-first everywhere except the station,
+        // which opens question-only at its sign line.
+        for (const [mysteryId, kinds] of [
+            ['long_tunnel', ['clue', 'clue']],
+            ['sketchbook_spiral', ['clue', 'clue']],
+            ['two_moons', ['clue']],
+            ['deserted_station', ['open', 'clue', 'clue']],
+        ] as const) {
+            expect(
+                mysteryEvents
+                    .filter(e => e.mysteryId === mysteryId)
+                    .map(e => e.kind)
+            ).toEqual(kinds);
+        }
     });
 });

@@ -220,7 +220,15 @@ _root/act2_s5
 shimizu_emi.drawing
 ```
 
+```unlock
+mystery.sketchbook_spiral.strange_totem
+```
+
 **旁白**：李杰瞇起眼睛，試圖看清她在畫什麼。那不是人物，也不是風景，而是一個由複雜螺旋、尖銳稜角、以及扭曲線條構成的奇異圖騰。
+
+```unlock
+mystery.sketchbook_spiral.unsettling_symmetry
+```
 
 **旁白**：那些線條彷彿有生命一般，相互纏繞、交織，形成一種令人不安的對稱結構。看起來像某種古老的符號，又像是某種不應存在於這個世界的語言。
 

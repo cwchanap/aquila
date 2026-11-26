@@ -121,9 +121,11 @@ describe('NotesPage', () => {
             name: 'Mysteries',
         });
         expect(mysteriesTab).toHaveAttribute('aria-selected', 'true');
+        // Every authored pilot mystery renders as an anonymous slot: nothing
+        // is discovered before the Act 2 boundary.
         expect(
-            await screen.findByRole('img', { name: 'Undiscovered mystery' })
-        ).toBeInTheDocument();
+            await screen.findAllByRole('img', { name: 'Undiscovered mystery' })
+        ).toHaveLength(4);
         // Pilot question text stays behind its Act 2 boundary by default.
         expect(screen.queryByText(/tunnel never end/)).not.toBeInTheDocument();
         localStorage.clear();

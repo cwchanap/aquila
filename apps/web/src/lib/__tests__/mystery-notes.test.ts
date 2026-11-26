@@ -664,11 +664,15 @@ describe('selectMysteryNotes', () => {
             locale: 'en',
             t,
         });
-        expect(untouched.total).toBe(1);
-        expect(view(untouched, 'long_tunnel')).toEqual({
-            id: 'long_tunnel',
-            state: 'undiscovered',
-        });
+        expect(untouched.total).toBe(4);
+        for (const id of [
+            'long_tunnel',
+            'sketchbook_spiral',
+            'two_moons',
+            'deserted_station',
+        ]) {
+            expect(view(untouched, id)).toEqual({ id, state: 'undiscovered' });
+        }
 
         const reached = selectMysteryNotes({
             notes: real,
@@ -691,5 +695,31 @@ describe('selectMysteryNotes', () => {
             ],
         });
         expect('answer' in tunnel).toBe(false);
+
+        // The Act 3 mysteries stay undiscovered behind the Act 2 boundary.
+        for (const id of ['two_moons', 'deserted_station']) {
+            expect(view(reached, id)).toEqual({ id, state: 'undiscovered' });
+        }
+
+        // Reaching the totem line (act2 entry 52) opens the spiral mystery
+        // clue-first while the tunnel keeps its earlier clues.
+        const totem = selectMysteryNotes({
+            notes: real,
+            flow: realFlow,
+            progress: progress({
+                sceneId: 'act2',
+                dialogueIndex: 52,
+                visited: ['act1', 'act2'],
+            }),
+            locale: 'en',
+            t,
+        });
+        expect(view(totem, 'sketchbook_spiral')).toMatchObject({
+            state: 'open',
+            title: 'The Sketchbook Totem',
+            clueCount: 2,
+            clues: [{ id: 'strange_totem', act: 'Act 2' }],
+        });
+        expect('answer' in view(totem, 'sketchbook_spiral')).toBe(false);
     });
 });

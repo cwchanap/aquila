@@ -78,6 +78,7 @@
     notesAvailable = false,
     onOpenNotes = () => {},
     hasUnreadNotes = false,
+    hasActiveToast = false,
     onChromeVisibleChange = () => {},
     historyLines,
   }: {
@@ -121,6 +122,8 @@
     onOpenNotes?: () => void;
     /** Persistent unread dot: reached but never viewed note keys. */
     hasUnreadNotes?: boolean;
+    /** A visible toast may need the short-height reader to reserve its measured gap. */
+    hasActiveToast?: boolean;
     onChromeVisibleChange?: (visible: boolean) => void;
     historyLines?: HistoryLine[];
   } = $props();
@@ -165,6 +168,72 @@
   // (the opener icon unmounts with the chrome bar in the same batch as open).
   let menuToggleButton: HTMLElement | undefined = $state();
   let dialogueBody: globalThis.HTMLParagraphElement | undefined = $state();
+  let dialogueBoxElement: globalThis.HTMLDivElement | undefined = $state();
+  let toastClearanceHeight = $state<number | null>(null);
+
+  $effect(() => {
+    void hasActiveToast;
+    void chromeVisible;
+    const dialogueBox = dialogueBoxElement;
+    if (!hasActiveToast || !dialogueBox || typeof window === 'undefined') {
+      toastClearanceHeight = null;
+      return;
+    }
+
+    let observedToast: HTMLElement | null = null;
+    let observedToolbar: HTMLElement | null = null;
+    let measureQueued = false;
+    let resizeObserver: InstanceType<typeof window.ResizeObserver>;
+    const measure = () => {
+      const toast = document.querySelector<HTMLElement>('[data-reader-toast]');
+      const toolbar = document.getElementById('mobile-reader-toolbar');
+      if (toast !== observedToast) {
+        if (observedToast) resizeObserver.unobserve(observedToast);
+        observedToast = toast;
+        if (toast) resizeObserver.observe(toast);
+      }
+      if (toolbar !== observedToolbar) {
+        if (observedToolbar) resizeObserver.unobserve(observedToolbar);
+        observedToolbar = toolbar;
+        if (toolbar) resizeObserver.observe(toolbar);
+      }
+      if (!toast) {
+        toastClearanceHeight = null;
+        return;
+      }
+      const toastBottom = toast.getBoundingClientRect().bottom;
+      const toolbarBottom = toolbar?.getBoundingClientRect().bottom ?? 0;
+      const box = dialogueBox.getBoundingClientRect();
+      const available = Math.max(0, Math.floor(box.bottom - Math.max(toastBottom, toolbarBottom) - 8));
+      if (untrack(() => toastClearanceHeight) !== available) toastClearanceHeight = available;
+    };
+    const scheduleMeasure = () => {
+      if (measureQueued) return;
+      measureQueued = true;
+      window.queueMicrotask(() => {
+        measureQueued = false;
+        measure();
+      });
+    };
+    resizeObserver = new window.ResizeObserver(scheduleMeasure);
+    resizeObserver.observe(dialogueBox);
+    // Re-read the measured gap when ReaderShell repositions the toast without resizing it.
+    const mutationObserver = new window.MutationObserver(scheduleMeasure);
+    mutationObserver.observe(document.body, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ['style'],
+    });
+    window.addEventListener('resize', scheduleMeasure);
+    scheduleMeasure();
+
+    return () => {
+      resizeObserver.disconnect();
+      mutationObserver.disconnect();
+      window.removeEventListener('resize', scheduleMeasure);
+    };
+  });
 
   $effect(() => {
     void storyId;
@@ -639,14 +708,17 @@
            unaffected. The local keydown mirrors the global <svelte:window>
            handler and calls preventDefault() so advance isn't triggered twice. -->
       <div
+        bind:this={dialogueBoxElement}
         class={cn(
           'mobile-dialogue-box flex flex-col rounded-3xl bg-white/90 p-5 shadow-2xl backdrop-blur-md',
-          secondDialogue ? 'min-h-64' : 'min-h-52'
+          secondDialogue ? 'min-h-64' : 'min-h-52',
+          { 'toast-clearance': toastClearanceHeight !== null }
         )}
+        style={toastClearanceHeight === null ? undefined : `--toast-clearance-height: ${toastClearanceHeight}px;`}
       >
         {#if currentName}
           <span
-            class="mb-2 inline-block self-start rounded-xl bg-blue-100/80 px-3 py-1 text-base font-bold text-blue-600"
+            class="mobile-speaker mb-2 inline-block self-start rounded-xl bg-blue-100/80 px-3 py-1 text-base font-bold text-blue-600"
           >
             {currentName}
           </span>
@@ -686,7 +758,7 @@
           </span>
           </span>
         </p>
-        <div class="mt-2 min-h-11 flex items-center justify-end text-right text-blue-500">
+        <div class="dialogue-footer mt-2 min-h-11 flex items-center justify-end text-right text-blue-500">
             {#if isTyping}
               <button
                 type="button"
@@ -767,8 +839,25 @@
 
   @media (max-width: 1023px) and (max-height: 520px) {
     .mobile-dialogue-box {
-      min-height: min(13rem, calc(100dvh - 14rem - env(safe-area-inset-top) - env(safe-area-inset-bottom)));
-      max-height: calc(100dvh - 14rem - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+      --dialogue-viewport-cap: calc(100dvh - 14rem - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+      --dialogue-available-cap: var(--dialogue-viewport-cap);
+      min-height: min(13rem, var(--dialogue-available-cap));
+      max-height: var(--dialogue-available-cap);
+      padding: .4rem;
+    }
+    .mobile-dialogue-box.toast-clearance {
+      --dialogue-available-cap: min(var(--dialogue-viewport-cap), var(--toast-clearance-height));
+    }
+    .mobile-dialogue-box .mobile-speaker {
+      margin-bottom: .2rem;
+      padding-block: .1rem;
+      font-size: .75rem;
+      line-height: 1.1;
+    }
+    .mobile-dialogue-box .dialogue-footer {
+      height: 44px;
+      min-height: 44px;
+      margin-top: .2rem;
     }
   }
 
@@ -801,8 +890,7 @@
 
   @media (max-width: 1023px) and (max-height: 520px) and (orientation: landscape) {
     .mobile-dialogue-box {
-      min-height: min(9.5rem, calc(100dvh - 11.25rem - env(safe-area-inset-top) - env(safe-area-inset-bottom)));
-      max-height: calc(100dvh - 11.25rem - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+      --dialogue-viewport-cap: calc(100dvh - 8rem - env(safe-area-inset-top) - env(safe-area-inset-bottom));
     }
   }
 </style>

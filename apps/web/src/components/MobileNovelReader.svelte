@@ -170,6 +170,7 @@
   let dialogueBody: globalThis.HTMLParagraphElement | undefined = $state();
   let dialogueBoxElement: globalThis.HTMLDivElement | undefined = $state();
   let toastClearanceHeight = $state<number | null>(null);
+  let toastToolbarMaxHeight = $state<number | null>(null);
 
   $effect(() => {
     void hasActiveToast;
@@ -184,17 +185,20 @@
       typeof window.MutationObserver === 'undefined'
     ) {
       toastClearanceHeight = null;
+      toastToolbarMaxHeight = null;
       return;
     }
     const toastAnchor = document.getElementById('reader-toast-anchor');
     if (!toastAnchor) {
       toastClearanceHeight = null;
+      toastToolbarMaxHeight = null;
       return;
     }
 
     let active = true;
     let observedToast: HTMLElement | null = null;
     let observedToolbar: HTMLElement | null = null;
+    let observedDialogueParts = new Set<HTMLElement>();
     let measureQueued = false;
     let resizeObserver: InstanceType<typeof window.ResizeObserver>;
     const measure = () => {
@@ -212,13 +216,75 @@
       }
       if (!toast) {
         toastClearanceHeight = null;
+        toastToolbarMaxHeight = null;
         return;
       }
-      const toastBottom = toast.getBoundingClientRect().bottom;
-      const toolbarBottom = toolbar?.getBoundingClientRect().bottom ?? 0;
-      const box = dialogueBox.getBoundingClientRect();
-      const available = Math.max(0, Math.floor(box.bottom - Math.max(toastBottom, toolbarBottom) - 8));
+      const dialogueParts = [
+        dialogueBox.querySelector<HTMLElement>('.reader-scroll'),
+        dialogueBox.querySelector<HTMLElement>('.mobile-speaker'),
+        dialogueBox.querySelector<HTMLElement>('.dialogue-footer'),
+      ].filter((part): part is HTMLElement => part !== null);
+      const nextDialogueParts = new Set(dialogueParts);
+      for (const part of observedDialogueParts) {
+        if (!nextDialogueParts.has(part)) resizeObserver.unobserve(part);
+      }
+      for (const part of nextDialogueParts) {
+        if (!observedDialogueParts.has(part)) resizeObserver.observe(part);
+      }
+      observedDialogueParts = nextDialogueParts;
+      const toastRect = toast.getBoundingClientRect();
+      const toolbarRect = toolbar?.getBoundingClientRect();
+      const boxRect = dialogueBox.getBoundingClientRect();
+      const toastGap = 8;
+      const available = Math.max(
+        0,
+        Math.floor(boxRect.bottom - Math.max(toastRect.bottom, toolbarRect?.bottom ?? 0) - toastGap)
+      );
       if (untrack(() => toastClearanceHeight) !== available) toastClearanceHeight = available;
+
+      if (!toolbar || !toolbarRect) {
+        toastToolbarMaxHeight = null;
+        return;
+      }
+      const passage = dialogueParts.find(part => part.classList.contains('reader-scroll'));
+      const speaker = dialogueParts.find(part => part.classList.contains('mobile-speaker'));
+      const footer = dialogueParts.find(part => part.classList.contains('dialogue-footer'));
+      const boxStyle = window.getComputedStyle(dialogueBox);
+      const speakerStyle = speaker ? window.getComputedStyle(speaker) : null;
+      const passageStyle = passage ? window.getComputedStyle(passage) : null;
+      const footerStyle = footer ? window.getComputedStyle(footer) : null;
+      const px = (value: string | undefined) => Number.parseFloat(value ?? '') || 0;
+      const verticalChrome =
+        px(boxStyle.paddingTop) +
+        px(boxStyle.paddingBottom) +
+        px(boxStyle.borderTopWidth) +
+        px(boxStyle.borderBottomWidth) +
+        (speaker?.getBoundingClientRect().height ?? 0) +
+        px(speakerStyle?.marginTop) +
+        px(speakerStyle?.marginBottom) +
+        (footer?.getBoundingClientRect().height ?? 0) +
+        px(footerStyle?.marginTop) +
+        px(footerStyle?.marginBottom) +
+        px(passageStyle?.marginTop) +
+        px(passageStyle?.marginBottom);
+      const minimumDialogueHeight = verticalChrome + 44;
+      const toolbarRow = toolbar.firstElementChild;
+      const toolbarRowBottom = toolbarRow?.getBoundingClientRect().bottom ?? toolbarRect.top;
+      const visibleRowHeight = Math.ceil(toolbarRowBottom - toolbarRect.top);
+      const toolbarToastGap = Math.max(toastGap, toastRect.top - toolbarRect.bottom);
+      const budget = Math.floor(
+        boxRect.bottom -
+          toolbarRect.top -
+          toastRect.height -
+          toolbarToastGap -
+          toastGap -
+          minimumDialogueHeight
+      );
+      // Keep the toolbar row visible and scroll settings only when their content exceeds the measured budget.
+      const maxHeight = toolbar.scrollHeight > budget ? visibleRowHeight : null;
+      if (untrack(() => toastToolbarMaxHeight) !== maxHeight) {
+        toastToolbarMaxHeight = maxHeight;
+      }
     };
     const scheduleMeasure = () => {
       if (!active || measureQueued) return;
@@ -534,8 +600,9 @@
     <div
       id="mobile-reader-toolbar"
       class="mobile-reader-toolbar absolute inset-x-0 top-0 z-[25] max-h-[calc(100dvh-2rem)] overflow-y-auto bg-white/80 shadow backdrop-blur-md"
+      style={toastToolbarMaxHeight === null ? undefined : `max-height: ${toastToolbarMaxHeight}px;`}
     >
-      <div class="flex flex-wrap items-center gap-1 px-2 py-2 pl-16 [&>a]:shrink-0 [&>button]:shrink-0">
+      <div class="mobile-toolbar-leading-inset flex flex-wrap items-center gap-1 px-2 py-2 [&>a]:shrink-0 [&>button]:shrink-0">
         <a
           href={backUrl}
           class="flex h-11 w-11 items-center justify-center rounded-lg text-slate-700 hover:bg-white/60"
@@ -659,7 +726,7 @@
         {/if}
       </div>
       {#if languagePickerOpen}
-        <div class="flex flex-col gap-2 px-4 pb-3">
+        <div class="mobile-toolbar-leading-inset flex flex-col gap-2 px-4 pb-3">
           <TypewriterSpeedPicker {locale} value={typingSpeed} onChange={onTypingSpeedChange} compact />
           {#if secondLanguageChoices.length > 0}
             <SecondLanguagePicker
@@ -857,6 +924,10 @@
     padding-top: calc(.5rem + env(safe-area-inset-top));
   }
 
+  .mobile-toolbar-leading-inset {
+    padding-left: 4rem;
+  }
+
   @media (max-width: 1023px) and (max-height: 520px) {
     .mobile-dialogue-box {
       --dialogue-viewport-cap: calc(100dvh - 14rem - env(safe-area-inset-top) - env(safe-area-inset-bottom));
@@ -888,7 +959,9 @@
     }
     :global(#mobile-reader-toolbar > div:first-child) {
       gap: 4px;
-      padding: 4px 8px 4px 64px;
+      padding-top: 4px;
+      padding-right: 8px;
+      padding-bottom: 4px;
     }
     :global(#mobile-reader-toolbar > div:first-child > a),
     :global(#mobile-reader-toolbar > div:first-child > button) {

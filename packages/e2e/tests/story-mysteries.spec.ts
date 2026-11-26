@@ -850,6 +850,8 @@ type MeasuredTarget = {
     height: number;
     visible: { x: number; y: number; width: number; height: number };
     reachable: boolean;
+    edgeHits: boolean[];
+    label: string;
 };
 
 function expectFullyReachableTarget(
@@ -861,6 +863,10 @@ function expectFullyReachableTarget(
     expect(target.reachable, `${label}: center click is intercepted`).toBe(
         true
     );
+    expect(
+        target.edgeHits.every(Boolean),
+        `${label}: edge hit test was intercepted: ${JSON.stringify(target.edgeHits)}`
+    ).toBe(true);
     expect(
         target.visible.width,
         `${label}: clipped visible width`
@@ -953,10 +959,26 @@ async function readerToastGeometry(page: Page) {
                 box.x + box.width / 2,
                 box.y + box.height / 2
             );
+            const xInset = Math.min(2, visible.width / 2);
+            const yInset = Math.min(2, visible.height / 2);
+            const edgeHits = [
+                [left + xInset, top + visible.height / 2],
+                [right - xInset, top + visible.height / 2],
+                [left + visible.width / 2, top + yInset],
+                [left + visible.width / 2, bottom - yInset],
+            ].map(([x, y]) => {
+                const edgeHit = document.elementFromPoint(x, y);
+                return Boolean(edgeHit && element.contains(edgeHit));
+            });
             return {
                 ...box,
                 visible,
                 reachable: Boolean(hit && element.contains(hit)),
+                edgeHits,
+                label:
+                    element.textContent?.trim() ||
+                    element.getAttribute('aria-label') ||
+                    '',
             };
         };
         const toolbar = document.querySelector('#mobile-reader-toolbar');
@@ -1975,6 +1997,9 @@ test.describe('note notifications', () => {
             await page.locator('#mobile-reader-menu-trigger').tap();
             const toolbar = page.locator('#mobile-reader-toolbar');
             await expect(toolbar).toBeVisible();
+            expect(
+                await toolbar.evaluate(element => element.style.maxHeight)
+            ).toBe('');
             await expect
                 .poll(
                     async () => {
@@ -2621,7 +2646,10 @@ test.describe('note notifications', () => {
             await page.locator('#mobile-reader-menu-trigger').tap();
             await expect(page.locator('#mobile-reader-toolbar')).toBeVisible();
 
-            const assertReadable = async (state: string) => {
+            const assertReadable = async (
+                state: string,
+                settingsScrollable = false
+            ) => {
                 await settleReactiveLayout(page);
                 const geometry = await readerToastGeometry(page);
                 expect(
@@ -2690,19 +2718,161 @@ test.describe('note notifications', () => {
                         `${state}: toast action`
                     );
                 for (const control of geometry.controls) {
-                    if (!control) continue;
+                    if (
+                        !control ||
+                        control.visible.width === 0 ||
+                        control.visible.height === 0
+                    )
+                        continue;
+                    const visibleControl = control.visible;
                     expect(
-                        boxesIntersect(geometry.toast, control),
-                        `${state}: toast overlaps toolbar control ${JSON.stringify(control)}`
+                        boxesIntersect(geometry.toast, visibleControl),
+                        `${state}: toast overlaps visible toolbar control ${JSON.stringify(control)}`
                     ).toBe(false);
-                    expectFullyReachableTarget(
-                        control,
-                        `${state}: toolbar control`
-                    );
+                    expect(
+                        boxesIntersect(geometry.dialogue, visibleControl),
+                        `${state}: dialogue overlaps visible toolbar control ${JSON.stringify(control)}`
+                    ).toBe(false);
+                    if (
+                        !settingsScrollable ||
+                        (Math.abs(control.width - control.visible.width) <= 1 &&
+                            Math.abs(control.height - control.visible.height) <=
+                                1)
+                    ) {
+                        expectFullyReachableTarget(
+                            control,
+                            `${state}: toolbar control`
+                        );
+                    }
                 }
             };
 
             await assertReadable('568x320 expanded initial toast');
+            const settings = page.getByRole('button', {
+                name: t.reader.readingSettings,
+            });
+            const positionBeforeSettings = await savedPosition(page);
+            await settings.tap();
+            await expect(settings).toHaveAttribute('aria-expanded', 'true');
+            await expect(
+                page.getByRole('group', { name: t.reader.typingSpeed })
+            ).toBeVisible();
+            await expect(
+                page.getByRole('group', { name: t.reader.secondLanguage })
+            ).toBeVisible();
+            await assertReadable(
+                '568x320 expanded toast with Reading settings',
+                true
+            );
+
+            const toolbar = page.locator('#mobile-reader-toolbar');
+            await toolbar.evaluate(element => {
+                element.scrollTop = 0;
+            });
+            const toolbarBox = (await toolbar.boundingBox())!;
+            await page.mouse.move(
+                toolbarBox.x + toolbarBox.width - 24,
+                toolbarBox.y + toolbarBox.height - 4
+            );
+            await page.mouse.wheel(0, 120);
+            await expect
+                .poll(() => toolbar.evaluate(element => element.scrollTop))
+                .toBeGreaterThan(0);
+            await toolbar.evaluate(element => {
+                element.scrollTop = 0;
+            });
+
+            const passage = page.locator('.reader-scroll');
+            await passage.evaluate(element => {
+                element.scrollTop = 0;
+            });
+            const passageBox = (await passage.boundingBox())!;
+            await page.mouse.move(
+                passageBox.x + passageBox.width / 2,
+                passageBox.y + passageBox.height / 2
+            );
+            await page.mouse.wheel(0, 120);
+            await expect
+                .poll(() => passage.evaluate(element => element.scrollTop))
+                .toBeGreaterThan(0);
+
+            await settings.focus();
+            for (let index = 0; index < 3; index++)
+                await page.keyboard.press('Tab');
+            const instant = page.getByRole('button', {
+                name: t.reader.typingSpeedInstant,
+                exact: true,
+            });
+            await expect(instant).toBeFocused();
+            await instant.evaluate(element =>
+                element.scrollIntoView({ block: 'nearest' })
+            );
+            const firstSettingsScrollTop = await toolbar.evaluate(
+                element => element.scrollTop
+            );
+            expect(firstSettingsScrollTop).toBeGreaterThan(0);
+            let settingsGeometry = await readerToastGeometry(page);
+            const instantTarget =
+                settingsGeometry.controls.find(
+                    control => control?.label === t.reader.typingSpeedInstant
+                ) ?? null;
+            expectFullyReachableTarget(
+                instantTarget,
+                'first Reading settings choice'
+            );
+            expect(settingsGeometry.menuTarget).not.toBeNull();
+            if (instantTarget && settingsGeometry.menuTarget) {
+                expect(
+                    boxesIntersect(
+                        settingsGeometry.menuTarget.visible,
+                        instantTarget.visible
+                    )
+                ).toBe(false);
+            }
+
+            const japanese = page.getByRole('button', {
+                name: t.languages.japanese,
+                exact: true,
+            });
+            for (let index = 0; index < 5; index++)
+                await page.keyboard.press('Tab');
+            await expect(japanese).toBeFocused();
+            await japanese.evaluate(element =>
+                element.scrollIntoView({ block: 'nearest' })
+            );
+            const lastSettingsScrollTop = await toolbar.evaluate(
+                element => element.scrollTop
+            );
+            expect(lastSettingsScrollTop).toBeGreaterThan(
+                firstSettingsScrollTop
+            );
+            settingsGeometry = await readerToastGeometry(page);
+            const japaneseTarget =
+                settingsGeometry.controls.find(
+                    control => control?.label === t.languages.japanese
+                ) ?? null;
+            expectFullyReachableTarget(
+                japaneseTarget,
+                'last Reading settings choice'
+            );
+            if (japaneseTarget && settingsGeometry.menuTarget) {
+                expect(
+                    boxesIntersect(
+                        settingsGeometry.menuTarget.visible,
+                        japaneseTarget.visible
+                    )
+                ).toBe(false);
+            }
+            await expect(settings).toHaveAttribute('aria-expanded', 'true');
+            expect(await savedPosition(page)).toEqual(positionBeforeSettings);
+            await toolbar.evaluate(element => {
+                element.scrollTop = 0;
+            });
+            await settings.tap();
+            await expect(settings).toHaveAttribute('aria-expanded', 'false');
+            await assertReadable(
+                '568x320 expanded toast after closing Reading settings'
+            );
             for (let index = 0; index < 50; index++) {
                 const isInitialToast = await page
                     .getByTestId('note-toast')
@@ -2735,7 +2905,7 @@ test.describe('note notifications', () => {
             ).toBeGreaterThanOrEqual(44);
         });
 
-        test('150% text keeps reveal and terminal actions below the scrollable passage without a toast', async ({
+        test('150% text keeps the terminal action below the scrollable passage without a toast', async ({
             page,
         }) => {
             const lastAct2Index =
@@ -2771,7 +2941,6 @@ test.describe('note notifications', () => {
             await expect(page.getByTestId('note-toast')).toHaveCount(0);
 
             const action = page.locator('.dialogue-footer button');
-            await expect(action).toBeVisible();
             const assertFooterAction = async (state: string) => {
                 const geometry = await readerToastGeometry(page);
                 expect(geometry.toast, `${state}: unexpected toast`).toBeNull();
@@ -2817,7 +2986,8 @@ test.describe('note notifications', () => {
                 );
             };
 
-            await assertFooterAction('Reveal Text at 150%');
+            await expect(action).toHaveText(t.reader.nextScene);
+            await assertFooterAction('terminal action at 150%');
             await page.evaluate(() => {
                 localStorage.setItem(
                     'aquila:reader-typing-speed:v1',
@@ -2835,9 +3005,123 @@ test.describe('note notifications', () => {
             await expect(page.locator('#auth-degraded-banner')).toBeHidden();
             await awaitNotesSeeded(page);
             await expect(page.getByTestId('note-toast')).toHaveCount(0);
-            await expect(action).toBeVisible();
-            await expect(action).not.toHaveText(t.reader.revealText);
-            await assertFooterAction('terminal action at 150%');
+            await expect(action).toHaveText(t.reader.nextScene);
+            await assertFooterAction('terminal action at 150% after reload');
+        });
+
+        test('150% active Reveal Text action stays below the scrollable passage', async ({
+            page,
+        }) => {
+            await page.setViewportSize({ width: 568, height: 320 });
+            await page.addInitScript(() => {
+                localStorage.setItem('aquila:reader-typing-speed:v1', 'normal');
+            });
+            await seedProgress(page, {
+                [STORY_ID]: {
+                    sceneId: 'act2',
+                    dialogueIndex: 0,
+                    visited: ['act1', 'act2'],
+                },
+            });
+            await page.clock.install();
+            await page.clock.pauseAt(new Date(Date.now() + 60_000));
+            await page.goto(readerUrl(1, 'act2'));
+            await expect(page.getByTestId('reader-ready')).toBeVisible({
+                timeout: ASYNC_LOAD_TIMEOUT,
+            });
+            await page.addStyleTag({
+                content:
+                    'html { font-size: 150% !important; } astro-dev-toolbar { display: none !important; }',
+            });
+            await expect(page.locator('#auth-degraded-banner')).toBeHidden();
+            await awaitNotesSeeded(page);
+            await expect(page.getByTestId('note-toast')).toHaveCount(0);
+
+            const action = page.locator('.dialogue-footer button');
+            await expect(action).toHaveText(t.reader.revealText);
+            const geometry = await readerToastGeometry(page);
+            expect(
+                geometry.readerScroll?.clientHeight ?? 0
+            ).toBeGreaterThanOrEqual(44);
+            expect(geometry.readerScroll?.overflowY).toBe('auto');
+            expect(geometry.footer).not.toBeNull();
+            expect(geometry.footerAction).not.toBeNull();
+            if (
+                geometry.readerScroll &&
+                geometry.footer &&
+                geometry.footerAction
+            ) {
+                expect(geometry.footer.height).toBeGreaterThanOrEqual(
+                    geometry.footerAction.height
+                );
+                expect(
+                    boxesIntersect(geometry.readerScroll, geometry.footerAction)
+                ).toBe(false);
+            }
+            expectFullyReachableTarget(
+                geometry.footerAction,
+                'active Reveal Text at 150%'
+            );
+        });
+
+        test('150% menu toggle and Home use separate hit targets', async ({
+            page,
+        }) => {
+            await page.setViewportSize({ width: 568, height: 320 });
+            await seedReaderPrefs(page);
+            await seedProgress(page, { [STORY_ID]: MYSTERY_BOUNDARY });
+            await openReader(page, readerUrl(20, 'act2'));
+            await page.addStyleTag({
+                content: 'html { font-size: 150% !important; }',
+            });
+            await awaitNotesSeeded(page);
+            await expect(page.getByTestId('note-toast')).toHaveCount(0);
+
+            const menu = page.locator('#mobile-reader-menu-trigger');
+            await menu.click();
+            await expect(menu).toHaveAttribute('aria-expanded', 'true');
+            const oldOverlapHit = await page.evaluate(
+                () => document.elementFromPoint(74, 36)?.id ?? null
+            );
+            expect(oldOverlapHit).toBe('mobile-reader-menu-trigger');
+            await page.mouse.click(74, 36);
+            await expect(menu).toHaveAttribute('aria-expanded', 'false');
+
+            await menu.click();
+            await expect(menu).toHaveAttribute('aria-expanded', 'true');
+            const geometry = await readerToastGeometry(page);
+            const home = geometry.controls.find(
+                control => control?.label === t.common.backToHomeLabel
+            );
+            expect(home).not.toBeNull();
+            expect(geometry.menu).not.toBeNull();
+            if (!home || !geometry.menuTarget) return;
+            expect(
+                boxesIntersect(geometry.menu, home),
+                `150% menu/Home overlap: ${JSON.stringify({ menu: geometry.menu, home })}`
+            ).toBe(false);
+            expect(
+                boxesIntersect(geometry.menuTarget.visible, home.visible)
+            ).toBe(false);
+            expectFullyReachableTarget(
+                geometry.menuTarget,
+                '150% menu trigger'
+            );
+            expectFullyReachableTarget(home, '150% Home link');
+
+            const homeLink = page.getByRole('link', {
+                name: t.common.backToHomeLabel,
+            });
+            const homeHref = await homeLink.getAttribute('href');
+            await page.mouse.click(
+                home.visible.x + 2,
+                home.visible.y + home.visible.height / 2
+            );
+            expect(homeHref).not.toBeNull();
+            await page.waitForURL(
+                url => url.pathname === new URL(homeHref!, page.url()).pathname
+            );
+            await expect(menu).toHaveCount(0);
         });
 
         test('short landscape without a toast keeps a readable scrollable passage at 568x320/125%', async ({

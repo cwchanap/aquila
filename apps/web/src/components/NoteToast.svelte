@@ -72,6 +72,7 @@
   role="status"
   aria-live="polite"
   data-testid="note-toast"
+  data-reader-toast
   class="toast-card pointer-events-none overflow-hidden rounded-2xl bg-slate-950/90 text-left text-white shadow-2xl backdrop-blur-sm"
 >
   <span class="sr-only">{announcement}</span>
@@ -87,7 +88,7 @@
       </span>
     {/if}
     <div class="min-w-0 flex-1" aria-hidden="true">
-      {#if single}<p class="m-0 text-[0.65rem] font-bold uppercase tracking-[0.16em] text-sky-300">{t.newNote}</p>{/if}
+      {#if single}<p class="toast-badge m-0 text-[0.65rem] font-bold uppercase tracking-[0.16em] text-sky-300">{t.newNote}</p>{/if}
       <p class="toast-headline m-0 truncate text-base font-semibold">{headline}</p>
     </div>
     <button
@@ -97,7 +98,7 @@
     >{t.view}</button>
     <button
       type="button"
-      class="pointer-events-auto flex h-11 w-11 flex-none items-center justify-center rounded-lg text-white/70 hover:bg-white/10"
+      class="toast-dismiss pointer-events-auto flex h-11 w-11 flex-none items-center justify-center rounded-lg text-white/70 hover:bg-white/10"
       aria-label={t.dismiss}
       onclick={onClose}
     ><X size={18} aria-hidden="true" /></button>
@@ -127,9 +128,13 @@
     .toast-card { width: calc(100vw - 4.75rem); margin-left: auto; }
   }
   @media (max-width: 320px) {
-    .toast-row { gap: .5rem; padding-left: .5rem; padding-right: .5rem; }
-    .toast-icon { width: 2.75rem; height: 2.75rem; }
-    .toast-view { padding-left: .5rem; padding-right: .5rem; }
+    :global(.note-toast-shell) { width: min(190px, calc(100vw - 1.5rem)) !important; }
+    .toast-card { width: 100%; margin-left: 0; }
+    .toast-row { gap: 1px; padding-left: 2px; padding-right: 2px; }
+    .toast-icon { width: 32px; height: 32px; }
+    .toast-view { width: 44px; min-width: 44px; height: 44px; padding: 0 .25rem; font-size: .75rem; }
+    .toast-dismiss { width: 44px; min-width: 44px; height: 44px; }
+    .toast-badge { font-size: .5rem; letter-spacing: .06em; }
     .toast-headline { white-space: normal; text-overflow: clip; overflow-wrap: anywhere; font-size: .875rem; line-height: 1.25rem; }
   }
 </style>

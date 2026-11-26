@@ -1169,7 +1169,8 @@
     // reactive change; the ResizeObserver effect below bumps this version.
     void toolbarResizeVersion;
     // When the phone text toolbar is expanded, sit below it so controls stay
-    // unobstructed; otherwise the fixed anchor below the Notes trigger.
+    // unobstructed; otherwise the fixed anchor below the Notes trigger. The
+    // mobile reader reserves the rendered gap instead of overlaying passage text.
     if (activeToast && isMobile && readerMode === 'text' && mobileChromeVisible) {
       const toolbar = typeof document === 'undefined' ? null : document.getElementById('mobile-reader-toolbar');
       if (toolbar) {
@@ -1592,7 +1593,7 @@
   >
     {#if activeToast}
       {#key activeToast}
-        <div class="w-[min(22.5rem,calc(100vw-2.75rem))]">
+        <div class="note-toast-shell w-[min(22.5rem,calc(100vw-2.75rem))]">
           <NoteToast
             {locale}
             count={activeToast.keys.size}
@@ -1707,6 +1708,7 @@
           {notesAvailable}
           onOpenNotes={openNotes}
           {hasUnreadNotes}
+          hasActiveToast={activeToast !== null}
           onChromeVisibleChange={(visible) => (mobileChromeVisible = visible)}
         />
       {:else}

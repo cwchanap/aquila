@@ -1592,7 +1592,7 @@
   >
     {#if activeToast}
       {#key activeToast}
-        <div class="max-w-[min(24rem,calc(100vw-6rem))]" style="margin-right: 3.5rem;">
+        <div class="w-[min(22.5rem,calc(100vw-2.75rem))]">
           <NoteToast
             {locale}
             count={activeToast.keys.size}

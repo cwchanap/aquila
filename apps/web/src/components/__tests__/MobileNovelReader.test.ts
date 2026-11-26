@@ -301,18 +301,41 @@ describe('MobileNovelReader', () => {
     });
 
     it.each(['ResizeObserver', 'MutationObserver'] as const)(
-        'does not require the optional window.%s API',
+        'does not require the optional window.%s API when a toast is mounted',
         api => {
             const browser = window as unknown as Record<string, unknown>;
             const original = browser[api];
+            const otherApi =
+                api === 'ResizeObserver'
+                    ? 'MutationObserver'
+                    : 'ResizeObserver';
+            const originalOther = browser[otherApi];
+            class AvailableObserver {
+                observe = vi.fn();
+                unobserve = vi.fn();
+                disconnect = vi.fn();
+            }
+            const anchor = document.createElement('div');
+            anchor.id = 'reader-toast-anchor';
+            const toast = document.createElement('aside');
+            toast.setAttribute('data-reader-toast', '');
+            anchor.append(toast);
+            document.body.append(anchor);
             browser[api] = undefined;
+            browser[otherApi] = AvailableObserver;
             try {
+                expect(document.querySelector('[data-reader-toast]')).toBe(
+                    toast
+                );
                 expect(() =>
                     renderReader({ hasActiveToast: true })
                 ).not.toThrow();
             } finally {
+                anchor.remove();
                 if (original === undefined) delete browser[api];
                 else browser[api] = original;
+                if (originalOther === undefined) delete browser[otherApi];
+                else browser[otherApi] = originalOther;
             }
         }
     );

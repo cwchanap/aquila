@@ -238,7 +238,7 @@
   .progress-pip.filled { border-color: #67e8f9; background: #22d3ee55; }
   .clues li { display: flex; align-items: flex-start; gap: .75rem; padding: .75rem; margin-bottom: .5rem; border: 1px solid #ffffff24; border-radius: .75rem; background: #ffffff14; }
   .clues li:not(.locked)::before { content: ''; flex: 0 0 .375rem; width: .375rem; height: .375rem; margin-top: .5rem; border-radius: 50%; background: #67e8f9; }
-  .clues p { flex: 1; min-width: 0; line-height: 1.45; }
+  .clues p { flex: 1; min-width: 0; line-height: 1.45; overflow-wrap: anywhere; }
   .clues small, .answer-solved small { flex: none; padding: .1rem .45rem; border: 1px solid #ffffff40; border-radius: 999px; }
   .clues li.locked { align-items: center; background: #0f172a40; border-style: dashed; }
   .locked :global(svg) { flex: none; color: #bae6fd; }
@@ -248,7 +248,7 @@
   .answer-locked { border: 1px dashed #ffffff50; background: #0f172a50; color: #e2e8f0; font-weight: 600; }
   .answer-locked :global(svg) { flex: none; color: #cbd5e1; }
   .answer-solved { align-items: flex-start; border: 1px solid #6ee7b780; background: #04785740; }
-  .answer-solved p { flex: 1; min-width: 0; line-height: 1.45; font-weight: 600; }
+  .answer-solved p { flex: 1; min-width: 0; line-height: 1.45; font-weight: 600; overflow-wrap: anywhere; }
   .answer-solved small { border-color: #6ee7b780; color: #a7f3d0; }
   .placeholder { margin: auto; color: #cbd5e1; }
   .back { display: block; align-self: flex-start; min-width: 44px; min-height: 44px; padding: .5rem 1rem; border: 0; background: transparent; color: white; cursor: pointer; }

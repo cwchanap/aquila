@@ -13,8 +13,8 @@ const notesT = t.notes;
 const STORY_ID = 'train_adventure';
 const MIRROR_ID = 'the_seventh_mirror';
 const PROGRESS_KEY = 'aquila:storyProgress:v1';
-// The pilot's single mystery becomes open (2 clues) at act2 entry 24; before
-// it, `long_tunnel` must render as an anonymous undiscovered slot.
+// The pilot's four mysteries: the tunnel opens (2 clues) at act2 entry 20;
+// before that every mystery must render as an anonymous undiscovered slot.
 const BOUNDARY = {
     sceneId: 'act2',
     dialogueIndex: 24,
@@ -35,6 +35,11 @@ const MIRROR_SEED = {
 const ASYNC_LOAD_TIMEOUT = 15_000;
 const TUNNEL_TITLE = 'The Endless Tunnel';
 const TUNNEL_QUESTION = 'Why does this tunnel never end?';
+const SPIRAL_TITLE = 'The Sketchbook Totem';
+const MOONS_TITLE = 'The Two Violet Moons';
+const MOONS_QUESTION = 'Why are there two moons in the sky?';
+const STATION_TITLE = 'The "Jakkai" Station';
+const STATION_QUESTION = 'What kind of place is the station called "Jakkai"?';
 
 async function seedProgress(
     page: Page,
@@ -177,12 +182,22 @@ test.describe('story mysteries', () => {
 
         await tablist.getByRole('tab', { name: notesT.mysteriesTab }).click();
         const panel = page.getByRole('tabpanel', { name: notesT.mysteriesTab });
+        // All four authored mysteries are undiscovered here.
         await expect(
             panel.getByRole('img', { name: notesT.unknownMystery })
-        ).toBeVisible();
-        // The undiscovered mystery exposes no spoiler-bearing content.
-        await expect(page.getByText(TUNNEL_TITLE)).toHaveCount(0);
-        await expect(page.getByText(TUNNEL_QUESTION)).toHaveCount(0);
+        ).toHaveCount(4);
+        // No unreached mystery leaks its title, question or clues.
+        for (const secret of [
+            TUNNEL_TITLE,
+            TUNNEL_QUESTION,
+            SPIRAL_TITLE,
+            MOONS_TITLE,
+            MOONS_QUESTION,
+            STATION_TITLE,
+            STATION_QUESTION,
+        ]) {
+            await expect(page.getByText(secret)).toHaveCount(0);
+        }
         // Nothing discovered to auto-select: desktop shows the placeholder.
         await expect(panel.getByText(notesT.selectMystery)).toBeVisible();
     });
@@ -336,7 +351,8 @@ test.describe('story mysteries', () => {
         await openStandaloneNotes(page, `?story=${STORY_ID}&tab=mysteries`);
 
         const slot = page.locator('.slot');
-        await expect(slot).toBeVisible({ timeout: ASYNC_LOAD_TIMEOUT });
+        await expect(slot).toHaveCount(4, { timeout: ASYNC_LOAD_TIMEOUT });
+        await expect(slot.first()).toBeVisible();
         // The 3-column tile grid cell the slot must fill.
         const cell = await page.evaluate(() => {
             const ul = document.querySelector<HTMLElement>('.rail ul')!;
@@ -349,7 +365,7 @@ test.describe('story mysteries', () => {
                 2 * gap;
             return inner / 3;
         });
-        const slotBox = await slot.boundingBox();
+        const slotBox = await slot.first().boundingBox();
         expect(slotBox, 'anonymous slot box missing').not.toBeNull();
         expect(
             Math.abs(slotBox!.width - cell),
@@ -402,6 +418,13 @@ const MYSTERY_BOUNDARY = {
     visited: ['act1', 'act2'],
 };
 const DRAWING_KEY = 'train_adventure/c/shimizu_emi/fact/drawing';
+// The same act2 entry also carries the spiral mystery's clue-first unlock:
+// the totem clue contributes the implied open + clue keys on one line.
+const SPIRAL_OPEN_KEY = 'train_adventure/m/sketchbook_spiral/open';
+const SPIRAL_TOTEM_KEY =
+    'train_adventure/m/sketchbook_spiral/clue/strange_totem';
+const MOONS_OPEN_KEY = 'train_adventure/m/two_moons/open';
+const MOONS_CLUE_KEY = 'train_adventure/m/two_moons/clue/twin_crescents';
 const ACT3_ORDINARY_REVEAL_KEY = 'train_adventure/c/ito_makoto/fact/hologram';
 
 // Story Map / act-drawer jumps land at the destination's entry 0, and every
@@ -906,6 +929,66 @@ test.describe('note notifications', () => {
             await expectSameReaderNode(page);
         });
 
+        test('desktop text: one line revealing a character fact and a mystery clue toasts once as a group', async ({
+            page,
+        }) => {
+            await seedReaderPrefs(page);
+            await seedProgress(page, {
+                [STORY_ID]: {
+                    sceneId: 'act2',
+                    dialogueIndex: 51,
+                    visited: ['act1', 'act2'],
+                },
+            });
+            await openReader(page, readerUrl(52, 'act2'));
+            await awaitNotesSeeded(page);
+            const beforeJump = await announcedKeys(page);
+            expect(beforeJump).not.toContain(DRAWING_KEY);
+            // Pause in the future: real page setup can outlast the fake-clock
+            // now, and pauseAt cannot fast-forward to the past.
+            await page.clock.pauseAt(new Date(Date.now() + 60_000));
+
+            await advanceDesktop(page);
+            const toast = page.getByTestId('note-toast');
+            await expect(toast).toHaveCount(1);
+            // act2 entry 52 carries the Quiet Girl's drawing fact AND the
+            // spiral mystery's clue-first unlock: fact + implied open + clue
+            // keys from ONE reached-set change land in ONE grouped toast.
+            await expect(toast).toContainText('3 new notes');
+            await expectAnnouncedKeys(page, [
+                ...beforeJump,
+                DRAWING_KEY,
+                SPIRAL_OPEN_KEY,
+                SPIRAL_TOTEM_KEY,
+            ]);
+
+            // Grouped View lands on the first fresh item (characters before
+            // mysteries); the Mysteries tab lists the spiral as New until its
+            // own detail is opened.
+            await toast.getByRole('button', { name: notesT.view }).click();
+            const sheet = page.getByRole('dialog', { name: notesT.title });
+            await expect(sheet).toBeVisible();
+            await expect(
+                sheet.getByRole('tab', { name: notesT.charactersTab })
+            ).toHaveAttribute('aria-selected', 'true');
+            await sheet.getByRole('tab', { name: notesT.mysteriesTab }).click();
+            const spiralRow = sheet.getByRole('button', {
+                name: SPIRAL_TITLE,
+            });
+            await expect(spiralRow).toContainText(notesT.new);
+            await spiralRow.click();
+            await expect(
+                sheet.getByRole('heading', { name: SPIRAL_TITLE })
+            ).toBeVisible();
+            await expect(
+                sheet.getByText(
+                    'The sketchbook page shows neither a person nor a landscape, but a strange totem of complex spirals, sharp angles and twisted lines.'
+                )
+            ).toBeVisible();
+            // Opening its detail consumed the grouped item's New tag.
+            await expect(spiralRow).not.toContainText(notesT.new);
+        });
+
         test('reload never replays announced keys but the next reveal still notifies', async ({
             page,
         }) => {
@@ -1070,7 +1153,7 @@ test.describe('note notifications', () => {
             ]);
         });
 
-        test('same-scene Back/Forward silently seeds the fresh drawing; ordinary Act 3 reveal still toasts', async ({
+        test('same-scene Back/Forward silently seeds the fresh drawing and spiral clue; ordinary Act 3 reveal still toasts', async ({
             page,
         }) => {
             await seedReaderPrefs(page);
@@ -1086,6 +1169,7 @@ test.describe('note notifications', () => {
             await page.clock.pauseAt(new Date(Date.now() + 60_000));
             const beforeJump = await announcedKeys(page);
             expect(beforeJump).not.toContain(DRAWING_KEY);
+            expect(beforeJump).not.toContain(SPIRAL_OPEN_KEY);
             expect(beforeJump).not.toContain(ACT3_ORDINARY_REVEAL_KEY);
             await armToastJournal(page);
 
@@ -1122,7 +1206,12 @@ test.describe('note notifications', () => {
                 )
                 .toEqual({ seeded: true, settled: true });
             await expectNoToastEver(page);
-            await expectAnnouncedKeys(page, [...beforeJump, DRAWING_KEY]);
+            await expectAnnouncedKeys(page, [
+                ...beforeJump,
+                DRAWING_KEY,
+                SPIRAL_OPEN_KEY,
+                SPIRAL_TOTEM_KEY,
+            ]);
 
             let ordinaryRevealSeen = false;
             for (
@@ -1141,6 +1230,14 @@ test.describe('note notifications', () => {
             await expectAnnouncedKeys(page, [
                 ...beforeJump,
                 DRAWING_KEY,
+                SPIRAL_OPEN_KEY,
+                SPIRAL_TOTEM_KEY,
+                // The walk crosses the spiral's second clue (act2 entry 53)
+                // and the moons' clue-first unlock (act3 entry 5) before
+                // Ito Makoto's hologram fact at act3 entry 13.
+                'train_adventure/m/sketchbook_spiral/clue/unsettling_symmetry',
+                MOONS_OPEN_KEY,
+                MOONS_CLUE_KEY,
                 ACT3_ORDINARY_REVEAL_KEY,
             ]);
         });

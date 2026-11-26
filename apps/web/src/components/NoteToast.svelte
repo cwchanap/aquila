@@ -125,7 +125,7 @@
     .toast-view { padding-left: .5rem; padding-right: .5rem; }
   }
   @media (max-height: 520px) and (max-width: 640px) {
-    .toast-card { width: calc(100vw - 4.75rem); margin-left: auto; }
+    .toast-card { width: min(100%, calc(100vw - 4.75rem)); margin-left: auto; }
   }
   @media (max-width: 320px) {
     :global(.note-toast-shell) { width: min(190px, calc(100vw - 1.5rem)) !important; }

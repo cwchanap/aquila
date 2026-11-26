@@ -300,6 +300,107 @@ describe('MobileNovelReader', () => {
         ).toBeNull();
     });
 
+    it.each(['ResizeObserver', 'MutationObserver'] as const)(
+        'does not require the optional window.%s API',
+        api => {
+            const browser = window as unknown as Record<string, unknown>;
+            const original = browser[api];
+            browser[api] = undefined;
+            try {
+                expect(() =>
+                    renderReader({ hasActiveToast: true })
+                ).not.toThrow();
+            } finally {
+                if (original === undefined) delete browser[api];
+                else browser[api] = original;
+            }
+        }
+    );
+
+    it('ignores a queued toast measurement after its effect is cleaned up', async () => {
+        const browser = window as unknown as Record<string, unknown>;
+        const originalResizeObserver = browser.ResizeObserver;
+        const originalMutationObserver = browser.MutationObserver;
+        const originalQueueMicrotask = window.queueMicrotask;
+        const pending: VoidFunction[] = [];
+        const resizeObservers: {
+            observe: ReturnType<typeof vi.fn>;
+            disconnect: ReturnType<typeof vi.fn>;
+        }[] = [];
+        const mutationObservers: {
+            observe: ReturnType<typeof vi.fn>;
+            disconnect: ReturnType<typeof vi.fn>;
+        }[] = [];
+
+        class TestResizeObserver {
+            observe = vi.fn();
+            unobserve = vi.fn();
+            disconnect = vi.fn();
+
+            constructor() {
+                resizeObservers.push(this);
+            }
+        }
+        class TestMutationObserver {
+            observe = vi.fn();
+            disconnect = vi.fn();
+
+            constructor() {
+                mutationObservers.push(this);
+            }
+        }
+
+        const toastAnchor = document.createElement('div');
+        toastAnchor.id = 'reader-toast-anchor';
+        document.body.append(toastAnchor);
+        let replacementToolbar: HTMLDivElement | undefined;
+        browser.ResizeObserver = TestResizeObserver;
+        browser.MutationObserver = TestMutationObserver;
+        window.queueMicrotask = callback => pending.push(callback);
+        let rendered: ReturnType<typeof renderReader> | undefined;
+        try {
+            rendered = renderReader({ hasActiveToast: true });
+            window.queueMicrotask = originalQueueMicrotask;
+            expect(resizeObservers).toHaveLength(1);
+            expect(resizeObservers[0].observe).toHaveBeenCalledTimes(1);
+            expect(mutationObservers[0].observe).toHaveBeenCalledWith(
+                toastAnchor,
+                expect.objectContaining({ childList: true, subtree: true })
+            );
+            expect(mutationObservers[0].observe).not.toHaveBeenCalledWith(
+                document.body,
+                expect.anything()
+            );
+
+            await rendered.rerenderRaw({ hasActiveToast: false });
+            expect(resizeObservers[0].disconnect).toHaveBeenCalledOnce();
+
+            const replacementToast = document.createElement('aside');
+            replacementToast.setAttribute('data-reader-toast', '');
+            toastAnchor.append(replacementToast);
+            replacementToolbar = document.createElement('div');
+            replacementToolbar.id = 'mobile-reader-toolbar';
+            document.body.append(replacementToolbar);
+            pending.forEach(callback => callback());
+
+            expect(resizeObservers[0].observe).toHaveBeenCalledTimes(1);
+            expect(
+                rendered.container.querySelector('.mobile-dialogue-box')
+            ).not.toHaveClass('toast-clearance');
+        } finally {
+            window.queueMicrotask = originalQueueMicrotask;
+            rendered?.unmount();
+            toastAnchor.remove();
+            replacementToolbar?.remove();
+            if (originalResizeObserver === undefined)
+                delete browser.ResizeObserver;
+            else browser.ResizeObserver = originalResizeObserver;
+            if (originalMutationObserver === undefined)
+                delete browser.MutationObserver;
+            else browser.MutationObserver = originalMutationObserver;
+        }
+    });
+
     describe('controlled contract', () => {
         it('renders the active line at the dialogueIndex prop', async () => {
             renderReader({ dialogueIndex: 0 });

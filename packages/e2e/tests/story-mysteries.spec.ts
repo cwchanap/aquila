@@ -2,6 +2,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 import { unlink, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { resolve } from 'node:path';
+import { getStoryContent } from '@aquila/stories';
 import { getTranslations } from '@aquila/stories/translations';
 import {
     composite,
@@ -976,10 +977,26 @@ async function readerToastGeometry(page: Page) {
                     element.getAttribute('aria-label') === previousLineLabel
             ) ?? null;
         const dialogue = document.querySelector('.mobile-dialogue-box');
+        const passage = document.querySelector<HTMLElement>('.reader-scroll');
+        const footer = document.querySelector<HTMLElement>('.dialogue-footer');
         const toast = document.querySelector('[data-testid="note-toast"]');
         return {
             toast: rect(toast),
             dialogue: rect(dialogue),
+            readerScroll: passage
+                ? {
+                      ...rect(passage)!,
+                      clientHeight: passage.clientHeight,
+                      scrollHeight: passage.scrollHeight,
+                      overflowY: getComputedStyle(passage).overflowY,
+                      scrollTop: passage.scrollTop,
+                  }
+                : null,
+            footer: rect(footer),
+            footerClientHeight: footer?.clientHeight ?? 0,
+            footerAction: inspectTarget(
+                footer?.querySelector('button') ?? null
+            ),
             menu: rect(document.querySelector('#mobile-reader-menu-trigger')),
             menuTarget: inspectTarget(
                 document.querySelector('#mobile-reader-menu-trigger')
@@ -2441,6 +2458,386 @@ test.describe('note notifications', () => {
             await page.setViewportSize({ width: 844, height: 390 });
             await expect(toolbar).toBeVisible();
             await assertClear('landscape 844x390 with enlarged text');
+        });
+
+        test('grouped toast fallback keeps a readable passage at 280x403/125% and clears on expiry', async ({
+            page,
+        }) => {
+            await page.setViewportSize({ width: 280, height: 403 });
+            await seedReaderPrefs(page);
+            await seedProgress(page, { [STORY_ID]: MYSTERY_BOUNDARY });
+            await openReader(page, readerUrl(20, 'act2'));
+            await page.addStyleTag({
+                content: 'html { font-size: 125% !important; }',
+            });
+            await awaitNotesSeeded(page);
+            await page.clock.pauseAt(new Date(Date.now() + 60_000));
+            await advancePhoneText(page);
+
+            const toast = page.getByTestId('note-toast');
+            await expect(toast).toContainText('2 new notes');
+            const assertReadable = async (
+                state: string,
+                shouldScroll = true
+            ) => {
+                await settleReactiveLayout(page);
+                const geometry = await readerToastGeometry(page);
+                expect(
+                    geometry.toast,
+                    `${state}: toast missing`
+                ).not.toBeNull();
+                expect(
+                    geometry.dialogue,
+                    `${state}: dialogue missing`
+                ).not.toBeNull();
+                expect(
+                    geometry.readerScroll,
+                    `${state}: passage missing`
+                ).not.toBeNull();
+                if (
+                    !geometry.toast ||
+                    !geometry.dialogue ||
+                    !geometry.readerScroll
+                )
+                    return;
+                if (state.startsWith('280x403')) {
+                    expect(geometry.toast.x).toBeGreaterThanOrEqual(0);
+                    expect(
+                        geometry.toast.x + geometry.toast.width
+                    ).toBeLessThanOrEqual(280);
+                }
+                expect(
+                    boxesIntersect(geometry.toast, geometry.dialogue),
+                    `${state}: toast overlaps dialogue ${JSON.stringify(geometry)}`
+                ).toBe(false);
+                expect(
+                    boxesIntersect(geometry.toast, geometry.readerScroll),
+                    `${state}: toast overlaps passage ${JSON.stringify(geometry)}`
+                ).toBe(false);
+                const headline = await toastTextGeometry(
+                    page.getByTestId('note-toast').locator('.toast-headline')
+                );
+                expect(headline.scrollWidth).toBeLessThanOrEqual(
+                    headline.width
+                );
+                expect(headline.scrollHeight).toBeLessThanOrEqual(
+                    headline.height
+                );
+                expect(headline.fragments.length).toBeGreaterThan(0);
+                headline.fragments.forEach((fragment, index) => {
+                    expect(headline.clips[index]?.width).toBeGreaterThanOrEqual(
+                        fragment.width - 1
+                    );
+                    expect(
+                        headline.clips[index]?.height
+                    ).toBeGreaterThanOrEqual(fragment.height - 1);
+                });
+                expect(
+                    geometry.readerScroll.clientHeight,
+                    `${state}: reader-scroll ${JSON.stringify(geometry.readerScroll)}`
+                ).toBeGreaterThanOrEqual(44);
+                expect(geometry.readerScroll.overflowY).toBe('auto');
+                if (shouldScroll) {
+                    expect(geometry.readerScroll.scrollHeight).toBeGreaterThan(
+                        geometry.readerScroll.clientHeight
+                    );
+                }
+                for (const action of geometry.toastActions)
+                    expectFullyReachableTarget(
+                        action,
+                        `${state}: toast action`
+                    );
+                expectFullyReachableTarget(
+                    geometry.previousLineTarget,
+                    `${state}: previous-line control`
+                );
+                if (geometry.toolbar) {
+                    for (const control of geometry.controls) {
+                        if (!control) continue;
+                        expect(
+                            boxesIntersect(geometry.toast, control),
+                            `${state}: toast overlaps toolbar control ${JSON.stringify(control)}`
+                        ).toBe(false);
+                        expectFullyReachableTarget(
+                            control,
+                            `${state}: toolbar control`
+                        );
+                    }
+                } else {
+                    expect(
+                        boxesIntersect(geometry.toast, geometry.menu),
+                        `${state}: toast overlaps collapsed menu`
+                    ).toBe(false);
+                    expectFullyReachableTarget(
+                        geometry.menuTarget,
+                        `${state}: menu trigger`
+                    );
+                }
+                return geometry;
+            };
+
+            await assertReadable('280x403 collapsed');
+            await page.locator('#mobile-reader-menu-trigger').tap();
+            await expect(page.locator('#mobile-reader-toolbar')).toBeVisible();
+            await assertReadable('280x403 expanded');
+
+            await page.setViewportSize({ width: 390, height: 844 });
+            await assertReadable('390x844 after resize', false);
+            await page.locator('#mobile-reader-menu-trigger').tap();
+            await expect(page.locator('#mobile-reader-toolbar')).toHaveCount(0);
+            await assertReadable('390x844 after toolbar collapse', false);
+
+            await page.clock.runFor(4000);
+            await expect(toast).toHaveCount(0);
+            await expect(page.locator('.mobile-dialogue-box')).not.toHaveClass(
+                /toast-clearance/
+            );
+            expect(
+                await page
+                    .locator('.reader-scroll')
+                    .evaluate(element => element.clientHeight)
+            ).toBeGreaterThanOrEqual(44);
+        });
+
+        test('expanded grouped toast fallback stays clear at 568x320/125% through replacement', async ({
+            page,
+        }) => {
+            await page.setViewportSize({ width: 568, height: 320 });
+            await seedReaderPrefs(page);
+            await seedProgress(page, { [STORY_ID]: MYSTERY_BOUNDARY });
+            await openReader(page, readerUrl(20, 'act2'));
+            await page.addStyleTag({
+                content: 'html { font-size: 125% !important; }',
+            });
+            await awaitNotesSeeded(page);
+            await page.clock.pauseAt(new Date(Date.now() + 60_000));
+            await advancePhoneText(page);
+            await expect(page.getByTestId('note-toast')).toContainText(
+                '2 new notes'
+            );
+            await page.getByTestId('note-toast').evaluate(element => {
+                element.setAttribute('data-round3-initial-toast', 'true');
+            });
+            await page.locator('#mobile-reader-menu-trigger').tap();
+            await expect(page.locator('#mobile-reader-toolbar')).toBeVisible();
+
+            const assertReadable = async (state: string) => {
+                await settleReactiveLayout(page);
+                const geometry = await readerToastGeometry(page);
+                expect(
+                    geometry.toast,
+                    `${state}: toast missing`
+                ).not.toBeNull();
+                expect(
+                    geometry.dialogue,
+                    `${state}: dialogue missing`
+                ).not.toBeNull();
+                expect(
+                    geometry.readerScroll,
+                    `${state}: passage missing`
+                ).not.toBeNull();
+                if (
+                    !geometry.toast ||
+                    !geometry.dialogue ||
+                    !geometry.readerScroll
+                )
+                    return;
+                expect(geometry.toast.x).toBeGreaterThanOrEqual(0);
+                expect(
+                    geometry.toast.x + geometry.toast.width
+                ).toBeLessThanOrEqual(568);
+                expect(
+                    boxesIntersect(geometry.toast, geometry.dialogue),
+                    `${state}: toast overlaps dialogue ${JSON.stringify(geometry)}`
+                ).toBe(false);
+                expect(
+                    boxesIntersect(geometry.toast, geometry.readerScroll),
+                    `${state}: toast overlaps passage ${JSON.stringify(geometry)}`
+                ).toBe(false);
+                expect(
+                    geometry.readerScroll.clientHeight,
+                    `${state}: reader-scroll ${JSON.stringify(geometry.readerScroll)}`
+                ).toBeGreaterThanOrEqual(44);
+                expect(geometry.readerScroll.scrollHeight).toBeGreaterThan(
+                    geometry.readerScroll.clientHeight
+                );
+                const headline = await toastTextGeometry(
+                    page.getByTestId('note-toast').locator('.toast-headline')
+                );
+                expect(headline.scrollWidth).toBeLessThanOrEqual(
+                    headline.width
+                );
+                expect(headline.scrollHeight).toBeLessThanOrEqual(
+                    headline.height
+                );
+                expect(headline.fragments.length).toBeGreaterThan(0);
+                headline.fragments.forEach((fragment, index) => {
+                    expect(headline.clips[index]?.width).toBeGreaterThanOrEqual(
+                        fragment.width - 1
+                    );
+                    expect(
+                        headline.clips[index]?.height
+                    ).toBeGreaterThanOrEqual(fragment.height - 1);
+                });
+                expectFullyReachableTarget(
+                    geometry.previousLineTarget,
+                    `${state}: previous-line control`
+                );
+                expect(geometry.readerScroll.overflowY).toBe('auto');
+                for (const action of geometry.toastActions)
+                    expectFullyReachableTarget(
+                        action,
+                        `${state}: toast action`
+                    );
+                for (const control of geometry.controls) {
+                    if (!control) continue;
+                    expect(
+                        boxesIntersect(geometry.toast, control),
+                        `${state}: toast overlaps toolbar control ${JSON.stringify(control)}`
+                    ).toBe(false);
+                    expectFullyReachableTarget(
+                        control,
+                        `${state}: toolbar control`
+                    );
+                }
+            };
+
+            await assertReadable('568x320 expanded initial toast');
+            for (let index = 0; index < 50; index++) {
+                const isInitialToast = await page
+                    .getByTestId('note-toast')
+                    .getAttribute('data-round3-initial-toast');
+                if (isInitialToast !== 'true') break;
+                await advancePhoneText(page);
+            }
+            await expect(page.getByTestId('note-toast')).not.toHaveAttribute(
+                'data-round3-initial-toast',
+                'true'
+            );
+            await expect(page.getByTestId('note-toast')).not.toContainText(
+                '2 new notes'
+            );
+            await assertReadable('568x320 expanded replacement toast');
+
+            await page.clock.runFor(4000);
+            await expect(page.getByTestId('note-toast')).toHaveCount(0);
+            await expect(
+                page.locator('#mobile-reader-menu-trigger')
+            ).toHaveAttribute('aria-expanded', 'false');
+            await expect(page.locator('#mobile-reader-toolbar')).toHaveCount(0);
+            await expect(page.locator('.mobile-dialogue-box')).not.toHaveClass(
+                /toast-clearance/
+            );
+            expect(
+                await page
+                    .locator('.reader-scroll')
+                    .evaluate(element => element.clientHeight)
+            ).toBeGreaterThanOrEqual(44);
+        });
+
+        test('150% text keeps reveal and terminal actions below the scrollable passage without a toast', async ({
+            page,
+        }) => {
+            const lastAct2Index =
+                getStoryContent(STORY_ID, 'en').dialogue.act2.length - 1;
+            await page.setViewportSize({ width: 568, height: 320 });
+            await page.addInitScript(() => {
+                if (!localStorage.getItem('aquila:reader-typing-speed:v1')) {
+                    localStorage.setItem(
+                        'aquila:reader-typing-speed:v1',
+                        'normal'
+                    );
+                }
+            });
+            await seedProgress(page, {
+                [STORY_ID]: {
+                    sceneId: 'act2',
+                    dialogueIndex: lastAct2Index,
+                    visited: ['act1', 'act2'],
+                },
+            });
+            await page.clock.install();
+            await page.clock.pauseAt(new Date(Date.now() + 60_000));
+            await page.goto(readerUrl(lastAct2Index + 1, 'act2'));
+            await expect(page.getByTestId('reader-ready')).toBeVisible({
+                timeout: ASYNC_LOAD_TIMEOUT,
+            });
+            await page.addStyleTag({
+                content:
+                    'html { font-size: 150% !important; } astro-dev-toolbar { display: none !important; }',
+            });
+            await expect(page.locator('#auth-degraded-banner')).toBeHidden();
+            await awaitNotesSeeded(page);
+            await expect(page.getByTestId('note-toast')).toHaveCount(0);
+
+            const action = page.locator('.dialogue-footer button');
+            await expect(action).toBeVisible();
+            const assertFooterAction = async (state: string) => {
+                const geometry = await readerToastGeometry(page);
+                expect(geometry.toast, `${state}: unexpected toast`).toBeNull();
+                expect(
+                    geometry.readerScroll,
+                    `${state}: passage missing`
+                ).not.toBeNull();
+                expect(
+                    geometry.footer,
+                    `${state}: footer missing`
+                ).not.toBeNull();
+                expect(
+                    geometry.footerAction,
+                    `${state}: action missing`
+                ).not.toBeNull();
+                if (
+                    !geometry.readerScroll ||
+                    !geometry.footer ||
+                    !geometry.footerAction
+                )
+                    return;
+                expect(
+                    geometry.readerScroll.clientHeight
+                ).toBeGreaterThanOrEqual(44);
+                expect(geometry.readerScroll.overflowY).toBe('auto');
+                expect(geometry.readerScroll.scrollHeight).toBeGreaterThan(
+                    geometry.readerScroll.clientHeight
+                );
+                expect(
+                    geometry.footer.height,
+                    `${state}: footer ${geometry.footer.height}px shorter than action ${geometry.footerAction.height}px`
+                ).toBeGreaterThanOrEqual(geometry.footerAction.height);
+                expect(
+                    boxesIntersect(
+                        geometry.readerScroll,
+                        geometry.footerAction
+                    ),
+                    `${state}: action overlaps passage ${JSON.stringify(geometry)}`
+                ).toBe(false);
+                expectFullyReachableTarget(
+                    geometry.footerAction,
+                    `${state}: footer action`
+                );
+            };
+
+            await assertFooterAction('Reveal Text at 150%');
+            await page.evaluate(() => {
+                localStorage.setItem(
+                    'aquila:reader-typing-speed:v1',
+                    'instant'
+                );
+            });
+            await page.reload();
+            await expect(page.getByTestId('reader-ready')).toBeVisible({
+                timeout: ASYNC_LOAD_TIMEOUT,
+            });
+            await page.addStyleTag({
+                content:
+                    'html { font-size: 150% !important; } astro-dev-toolbar { display: none !important; }',
+            });
+            await expect(page.locator('#auth-degraded-banner')).toBeHidden();
+            await awaitNotesSeeded(page);
+            await expect(page.getByTestId('note-toast')).toHaveCount(0);
+            await expect(action).toBeVisible();
+            await expect(action).not.toHaveText(t.reader.revealText);
+            await assertFooterAction('terminal action at 150%');
         });
 
         test('short landscape without a toast keeps a readable scrollable passage at 568x320/125%', async ({

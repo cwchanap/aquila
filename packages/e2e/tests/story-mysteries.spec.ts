@@ -816,7 +816,66 @@ async function expectSameAudioIdentity(page: Page): Promise<void> {
             : null;
         return state.__audioIdentity === current;
     });
+    // Seam, not sound: in this resolver-less environment the audio identity
+    // attributes can all be legitimately absent (no audible playback exists
+    // to test), so a passing comparison pins the shell's attribute contract
+    // rather than audible continuity. expectAudioIdentityDetectsRestart
+    // proves the comparison is not vacuous.
     expect(same, 'audio identity must survive View/Close unchanged').toBe(true);
+}
+
+/** Negative control for the audio identity seam: simulate a restart that
+ *  rewrites the release id and prove the captured comparison flips — a
+ *  restart of the SAME release would be caught. The simulation restores the
+ *  original attribute and must leave the reader node and saved progress
+ *  untouched. */
+async function expectAudioIdentityDetectsRestart(page: Page): Promise<void> {
+    const result = await page.evaluate(() => {
+        const state = window as unknown as {
+            __audioIdentity?: string | null;
+        };
+        const reader = document.querySelector('[data-testid="reader-ready"]');
+        if (!reader)
+            return {
+                readerMissing: true,
+                detected: false,
+                restored: false,
+                before: null,
+                after: null,
+            };
+        const identityOf = (element: Element) =>
+            ['environment', 'preview-id', 'release-id', 'manifest-sha256']
+                .map(suffix => element.getAttribute(`data-audio-${suffix}`))
+                .join('|');
+        const before = identityOf(reader);
+        const releaseId = reader.getAttribute('data-audio-release-id');
+        reader.setAttribute(
+            'data-audio-release-id',
+            'simulated-restart-release'
+        );
+        const after = identityOf(reader);
+        if (releaseId === null) reader.removeAttribute('data-audio-release-id');
+        else reader.setAttribute('data-audio-release-id', releaseId);
+        return {
+            readerMissing: false,
+            detected: state.__audioIdentity !== after,
+            restored: identityOf(reader) === before,
+            before,
+            after,
+        };
+    });
+    expect(
+        result.readerMissing,
+        'reader element missing for the audio restart simulation'
+    ).toBe(false);
+    expect(
+        result.detected,
+        `the audio identity seam must detect a simulated restart (captured ${result.before} → simulated ${result.after})`
+    ).toBe(true);
+    expect(
+        result.restored,
+        'the restart simulation must restore the original audio identity'
+    ).toBe(true);
 }
 
 async function expectSameReaderNode(page: Page): Promise<void> {
@@ -938,6 +997,125 @@ function boxesIntersect(
         a.y < b.y + b.height &&
         a.y + a.height > b.y
     );
+}
+
+/** Real-browser VN readability: at least one ENTIRE rendered passage line
+ *  must sit inside the dialogue body's visible scrollport (the same-line
+ *  auto-reveal keeps the current line there even on cramped scrollports),
+ *  with ≥44px Continue/History controls hittable and the toast/status stack
+ *  clear of the dialogue box. Uses actual text, rendered line boxes and hit
+ *  probes — not static CSS arithmetic. */
+async function assertWholeVnLineReadable(
+    page: Page,
+    label: string,
+    options: { expectToast?: boolean } = {}
+): Promise<void> {
+    const geometry = await page.evaluate(() => {
+        const box = document.querySelector(
+            '[data-testid="visual-dialogue-box"]'
+        );
+        const body = document.querySelector<HTMLElement>(
+            '[data-testid="visual-dialogue-body"]'
+        );
+        const line = document.querySelector('.passage-visible .dialogue-text');
+        const continueButton = [
+            ...document.querySelectorAll<HTMLButtonElement>('button'),
+        ].find(button => button.classList.contains('next-control'));
+        const historyButton = document.querySelector<HTMLButtonElement>(
+            'button[aria-label="Open history"]'
+        );
+        if (!box || !body || !line || !continueButton || !historyButton)
+            return null;
+        const rectOf = (element: Element | null) => {
+            if (!element) return null;
+            const { x, y, width, height } = element.getBoundingClientRect();
+            return { x, y, width, height };
+        };
+        const intersects = (
+            a: { x: number; y: number; width: number; height: number } | null,
+            b: { x: number; y: number; width: number; height: number }
+        ) =>
+            Boolean(a) &&
+            a!.x < b.x + b.width &&
+            a!.x + a!.width > b.x &&
+            a!.y < b.y + b.height &&
+            a!.y + a!.height > b.y;
+        const bodyRect = body.getBoundingClientRect();
+        const boxRect = box.getBoundingClientRect();
+        const range = document.createRange();
+        range.selectNodeContents(line);
+        const lineRects = [...range.getClientRects()].filter(
+            rect => rect.width > 1 && rect.height > 1
+        );
+        const whole = lineRects.find(
+            rect =>
+                rect.top >= bodyRect.top - 0.5 &&
+                rect.bottom <= bodyRect.bottom + 0.5
+        );
+        const toast = document.querySelector('[data-testid="note-toast"]');
+        const pill = document.querySelector('[data-testid="visual-status"]');
+        const hitTest = (element: Element) => {
+            const rect = element.getBoundingClientRect();
+            const hit = document.elementFromPoint(
+                rect.x + rect.width / 2,
+                rect.y + rect.height / 2
+            );
+            return Boolean(hit && element.contains(hit));
+        };
+        return {
+            bodyClientHeight: body.clientHeight,
+            bodyScrollHeight: body.scrollHeight,
+            scrollTop: body.scrollTop,
+            lineCount: lineRects.length,
+            wholeLineHeight: whole ? whole.height : null,
+            boxRect: rectOf(box),
+            toastRect: rectOf(toast),
+            pillRect: rectOf(pill),
+            toastClearsBox: !intersects(rectOf(toast), boxRect),
+            pillClearsBox: !intersects(rectOf(pill), boxRect),
+            continueSize: rectOf(continueButton),
+            continueHittable: hitTest(continueButton),
+            historySize: rectOf(historyButton),
+            historyHittable: hitTest(historyButton),
+        };
+    });
+    expect(geometry, `${label}: VN dialogue geometry missing`).not.toBeNull();
+    if (!geometry) return;
+    expect(
+        geometry.wholeLineHeight,
+        `${label}: no whole passage line inside the scrollport (body ${geometry.bodyClientHeight}px client / ${geometry.bodyScrollHeight}px scroll, ${geometry.lineCount} lines, scrollTop ${geometry.scrollTop})`
+    ).not.toBeNull();
+    expect(
+        geometry.wholeLineHeight!,
+        `${label}: visible line is not a rendered text line`
+    ).toBeGreaterThanOrEqual(10);
+    expect(
+        geometry.toastClearsBox,
+        `${label}: toast intersects the dialogue box`
+    ).toBe(true);
+    expect(
+        geometry.pillClearsBox,
+        `${label}: status pill intersects the dialogue box`
+    ).toBe(true);
+    expect(
+        geometry.continueSize!.height,
+        `${label}: Continue control below 44px`
+    ).toBeGreaterThanOrEqual(44);
+    expect(
+        geometry.historySize!.height,
+        `${label}: History control below 44px`
+    ).toBeGreaterThanOrEqual(44);
+    expect(
+        geometry.continueHittable,
+        `${label}: Continue control center is intercepted`
+    ).toBe(true);
+    expect(
+        geometry.historyHittable,
+        `${label}: History control center is intercepted`
+    ).toBe(true);
+    if (options.expectToast ?? true) {
+        expect(geometry.toastRect, `${label}: toast missing`).not.toBeNull();
+    }
 }
 
 async function settleReactiveLayout(page: Page): Promise<void> {
@@ -1455,6 +1633,143 @@ test.describe('note notifications', () => {
             ).toBe(false);
         });
 
+        test('desktop VN: a whole passage line stays readable under toast and status at 568x320/125%', async ({
+            page,
+        }) => {
+            // The load-bearing readability check (final visual review R4):
+            // clearing the toast/status RECTANGLES is not enough — at this
+            // supported zoom envelope the dialogue body once collapsed to a
+            // 23px scrollport against 24px lines, i.e. zero readable lines.
+            // Assert REAL rendered line boxes with actual passage text.
+            await page.setViewportSize({ width: 568, height: 320 });
+            await seedReaderPrefs(page, 'visual');
+            await seedProgress(page, { [STORY_ID]: NOTE_BOUNDARY });
+            await openReader(page, readerUrl(5));
+            await page.addStyleTag({
+                content: 'html { font-size: 125% !important; }',
+            });
+            const pill = page.getByTestId('visual-status');
+            await expect(pill).toBeVisible({ timeout: ASYNC_LOAD_TIMEOUT });
+            await page.clock.pauseAt(new Date(Date.now() + 60_000));
+            await advanceDesktop(page);
+            const toast = page.getByTestId('note-toast');
+            await expect(toast).toHaveCount(1);
+
+            await assertWholeVnLineReadable(
+                page,
+                '568x320/125% under toast+status'
+            );
+
+            // Expiry clears the toast; the passage stays readable and the
+            // controls stay reachable for non-blocking reading.
+            await page.clock.runFor(4000);
+            await expect(toast).toHaveCount(0);
+            await assertWholeVnLineReadable(page, '568x320/125% after expiry', {
+                expectToast: false,
+            });
+        });
+
+        test('desktop VN: History suppresses the toast stack above the modal and keeps it inoperable', async ({
+            page,
+        }) => {
+            // Final visual review R5: with History open, the fixed toast/
+            // status anchor (z-85) floated above the modal (z-50) and a real
+            // Dismiss click succeeded while the modal stayed open. The modal
+            // must own the top-right chrome: no toast/status rendered above
+            // it, no operable controls beneath the modal, and the toast must
+            // not be dismissed by a rejected View either.
+            await page.setViewportSize({ width: 1440, height: 900 });
+            await seedReaderPrefs(page, 'visual');
+            await seedProgress(page, { [STORY_ID]: NOTE_BOUNDARY });
+            await openReader(page, readerUrl(5));
+            const pill = page.getByTestId('visual-status');
+            await expect(pill).toBeVisible({ timeout: ASYNC_LOAD_TIMEOUT });
+            await page.clock.pauseAt(new Date(Date.now() + 60_000));
+            await advanceDesktop(page);
+            const toast = page.getByTestId('note-toast');
+            await expect(toast).toHaveCount(1);
+            const toastBox = (await toast.boundingBox())!;
+
+            await page
+                .getByRole('button', { name: t.reader.openHistory })
+                .click();
+            const history = page.locator('.visual-backlog');
+            await expect(history).toBeVisible();
+
+            // Nothing may render above the modal: toast and status are
+            // unmounted (which also removes View/Dismiss from pointer and
+            // keyboard reach), and the top-right anchor area hit-tests into
+            // the modal or the scene beneath — never into a toast control.
+            await expect(toast).toHaveCount(0);
+            await expect(pill).toHaveCount(0);
+            const probe = await page.evaluate(
+                ({ x, y }) => {
+                    const hit = document.elementFromPoint(x, y);
+                    return {
+                        tag: hit?.tagName ?? null,
+                        inToast: Boolean(
+                            hit?.closest('[data-testid="note-toast"]')
+                        ),
+                        inStatus: Boolean(
+                            hit?.closest('[data-testid="visual-status"]')
+                        ),
+                    };
+                },
+                {
+                    x: toastBox.x + toastBox.width / 2,
+                    y: toastBox.y + toastBox.height / 2,
+                }
+            );
+            expect(
+                probe.inToast,
+                `point ${JSON.stringify(probe)}: a toast control is still hit-tested above the open History modal`
+            ).toBe(false);
+            expect(
+                probe.inStatus,
+                `point ${JSON.stringify(probe)}: the status pill is still hit-tested above the open History modal`
+            ).toBe(false);
+
+            // Keyboard: Tab cycling from inside the modal must stay inside
+            // the modal — no toast control may take focus while it is open.
+            await page.keyboard.press('Tab');
+            await page.keyboard.press('Tab');
+            await page.keyboard.press('Tab');
+            const keyboardProbe = await page.evaluate(() => ({
+                active: document.activeElement?.tagName ?? null,
+                inBacklog: Boolean(
+                    document.activeElement?.closest('.visual-backlog')
+                ),
+                inToast: Boolean(
+                    document.activeElement?.closest(
+                        '[data-testid="note-toast"]'
+                    )
+                ),
+            }));
+            expect(
+                keyboardProbe.inToast,
+                `focus escaped to a toast control while History is open: ${JSON.stringify(keyboardProbe)}`
+            ).toBe(false);
+            expect(
+                keyboardProbe.inBacklog,
+                `focus left the History modal while it is open: ${JSON.stringify(keyboardProbe)}`
+            ).toBe(true);
+
+            await page.keyboard.press('Escape');
+            await expect(history).toHaveCount(0);
+
+            // Closing History restores the stack with a fresh timer and the
+            // unread state untouched, then ordinary expiry still dismisses.
+            await expect(toast).toHaveCount(1);
+            await expect(pill).toBeVisible();
+            await page.clock.runFor(4200);
+            await expect(toast).toHaveCount(0);
+            await expect(
+                page
+                    .locator('#reader-notes-trigger')
+                    .getByTestId('reader-notes-dot')
+            ).toBeVisible();
+        });
+
         test('desktop text: grouped toast View opens Mysteries at the target and Close restores everything', async ({
             page,
         }) => {
@@ -1509,6 +1824,11 @@ test.describe('note notifications', () => {
             expect(await currentLine(page)).toBe(line);
             await expectSameReaderNode(page);
             await expectSameAudioIdentity(page);
+            // Negative control: a simulated restart must flip the identity
+            // comparison and preserve the reader and the saved position.
+            await expectAudioIdentityDetectsRestart(page);
+            await expectSameReaderNode(page);
+            expect(await savedPosition(page)).toEqual(position);
         });
 
         test('desktop text: one line revealing a character fact and a mystery clue toasts once as a group', async ({
@@ -1703,9 +2023,8 @@ test.describe('note notifications', () => {
             page,
         }) => {
             // Two full document loads (en + zh story modules each compile on
-            // first request on a loaded dev host); the default 30s budget is
-            // not enough for both. Per-expect waits keep ASYNC_LOAD_TIMEOUT.
-            test.setTimeout(90_000);
+            // first request on a loaded dev host). Per-expect waits keep
+            // ASYNC_LOAD_TIMEOUT; the suite's original test timeout applies.
             await seedReaderPrefs(page);
             await seedProgress(page, { [STORY_ID]: NOTE_BOUNDARY });
             await openReader(page, readerUrl(5));
@@ -3537,10 +3856,10 @@ test.describe('note notifications', () => {
                 await toolbar.evaluate(element => element.clientHeight)
             ).toBeGreaterThanOrEqual(44);
             const fullyVisible = scrolledGeometry.controls.filter(
-                control =>
-                    control &&
-                    Math.abs(control.width - control.visible.width) <= 1 &&
-                    Math.abs(control.height - control.visible.height) <= 1
+                (control): control is NonNullable<typeof control> =>
+                    Boolean(control) &&
+                    Math.abs(control!.width - control!.visible.width) <= 1 &&
+                    Math.abs(control!.height - control!.visible.height) <= 1
             );
             expect(
                 fullyVisible.length,
@@ -3566,13 +3885,27 @@ test.describe('note notifications', () => {
                 )
                 .toBeGreaterThan(44);
             await expect(page.locator('#mobile-reader-toolbar')).toBeVisible();
-            expect(instant, 'focus survives the resize').toBeFocused();
+            // The SAME native-focused control (not merely another target)
+            // must survive the within-breakpoint resize and stay fully
+            // reachable through the re-measured budget window. The budget
+            // converges through a few observer hops after the resize, so
+            // settle the reactive layout before judging reachability.
+            await settleReactiveLayout(page);
+            await expect(instant, 'focus survives the resize').toBeFocused();
             const resizedGeometry = await readerToastGeometry(page);
+            const resizedInstant =
+                resizedGeometry.controls.find(
+                    control => control?.label === t.reader.typingSpeedInstant
+                ) ?? null;
+            expectFullyReachableTarget(
+                resizedInstant,
+                'same focused control after resize'
+            );
             const resizedFullyVisible = resizedGeometry.controls.filter(
-                control =>
-                    control &&
-                    Math.abs(control.width - control.visible.width) <= 1 &&
-                    Math.abs(control.height - control.visible.height) <= 1
+                (control): control is NonNullable<typeof control> =>
+                    Boolean(control) &&
+                    Math.abs(control!.width - control!.visible.width) <= 1 &&
+                    Math.abs(control!.height - control!.visible.height) <= 1
             );
             expect(
                 resizedFullyVisible.length,
@@ -3594,6 +3927,23 @@ test.describe('note notifications', () => {
             );
             await expect(page.locator('.mobile-dialogue-box')).not.toHaveClass(
                 /toast-clearance/
+            );
+            // The scrolled focused control must still be the focused one and
+            // fully reachable after the toast expiry releases the cap (the
+            // uncapped relayout also converges through observer hops).
+            await settleReactiveLayout(page);
+            await expect(
+                instant,
+                'focus survives the toast expiry'
+            ).toBeFocused();
+            const expiryGeometry = await readerToastGeometry(page);
+            const expiryInstant =
+                expiryGeometry.controls.find(
+                    control => control?.label === t.reader.typingSpeedInstant
+                ) ?? null;
+            expectFullyReachableTarget(
+                expiryInstant,
+                'same focused control after expiry'
             );
             await expect
                 .poll(() =>

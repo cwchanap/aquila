@@ -1263,6 +1263,179 @@ describe('ReaderShell', () => {
             expect(toast).toHaveTextContent('2 new notes');
         });
 
+        it('an ordinary choice landing toasts exactly its destination fresh key and hides the other route', async () => {
+            // The plan requires a genuinely fresh reveal AT an ordinary
+            // choice destination. Choice landings are ordinary navigation —
+            // unlike history/Story-Map jumps they never bump the silent
+            // sequence — so the destination's own fresh key must toast
+            // exactly once, and the OTHER route's key must stay hidden
+            // (never announced, never shown).
+            stubMatchMedia(false);
+            resetNoteNotifications();
+            const real = await loadStoryNotes('train_adventure');
+            // The notes gate derives from the payload's compiled flow, so
+            // the reader's flow must be that same compiled flow (as in
+            // production, where the reader-manager applies the payload), and
+            // the landing scenes are the real b1a_act4/b1b_act4 routes.
+            readerState.activeFlow = real.flow;
+            seedReader({
+                sceneId: 'act3',
+                dialogueIndex: 46,
+                visited: ['act1', 'act2', 'act3'],
+                lineCount: 47,
+            });
+            readerState.activeChoices = {
+                choice_act3: {
+                    prompt: 'Which way?',
+                    options: [
+                        {
+                            id: 'b1a',
+                            nextScene: 'b1a_act4',
+                            label: 'Leave the train',
+                        },
+                        {
+                            id: 'b1b',
+                            nextScene: 'b1b_act4',
+                            label: 'Stay aboard',
+                        },
+                    ],
+                },
+            };
+            readerState.choice = readerState.activeChoices.choice_act3;
+            readerState.canGoNext = false;
+            let currentProgress = mapProgress(['act1', 'act2', 'act3'], [], 46);
+            const snapshot = vi.fn(() => currentProgress);
+            // Minimal fixture on the real payload: ito_nana's hell fact
+            // (really anchored at act3 entry 18) and kobayashi_shota's dark
+            // fact (really at act2 entry 40) move to their route's landing
+            // line — one genuinely fresh key per route destination. The
+            // production story has no fresh keys at its act4 destinations,
+            // which is exactly why the plan demands this fixture form.
+            const hellAnchor = real.notes.events.findIndex(
+                event =>
+                    event.kind === 'fact' &&
+                    event.characterId === 'ito_nana' &&
+                    event.factId === 'hell'
+            );
+            const darkAnchor = real.notes.events.findIndex(
+                event =>
+                    event.kind === 'fact' &&
+                    event.characterId === 'kobayashi_shota' &&
+                    event.factId === 'dark'
+            );
+            expect(
+                hellAnchor,
+                'hell fact anchor missing'
+            ).toBeGreaterThanOrEqual(0);
+            expect(
+                darkAnchor,
+                'dark fact anchor missing'
+            ).toBeGreaterThanOrEqual(0);
+            const payload = {
+                ...real,
+                notes: {
+                    ...real.notes,
+                    events: [
+                        ...real.notes.events.filter(
+                            (_, index) =>
+                                index !== hellAnchor && index !== darkAnchor
+                        ),
+                        {
+                            sceneId: 'b1a_act4',
+                            entryIndex: 0,
+                            characterId: 'ito_nana',
+                            kind: 'fact' as const,
+                            factId: 'hell',
+                        },
+                        {
+                            sceneId: 'b1b_act4',
+                            entryIndex: 0,
+                            characterId: 'kobayashi_shota',
+                            kind: 'fact' as const,
+                            factId: 'dark',
+                        },
+                    ],
+                },
+            };
+            vi.mocked(loadStoryNotes).mockImplementation(storyId =>
+                storyId === 'train_adventure'
+                    ? Promise.resolve(payload)
+                    : // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+                      (asyncActuals.loadStoryNotes!(storyId) as never)
+            );
+            try {
+                render(ReaderShell, {
+                    props: { getCurrentStoryProgressSnapshot: snapshot },
+                });
+                await settleNotes();
+                // Seeded silently at the fork: no premature toast.
+                expect(
+                    screen.queryByTestId('note-toast')
+                ).not.toBeInTheDocument();
+                const announcedAtFork = new Set(
+                    getNoteNotifications().announced
+                );
+                expect(announcedAtFork).not.toContain(
+                    'train_adventure/c/ito_nana/fact/hell'
+                );
+                expect(announcedAtFork).not.toContain(
+                    'train_adventure/c/kobayashi_shota/fact/dark'
+                );
+
+                await fireEvent.click(
+                    screen.getByRole('button', { name: 'Choose' })
+                );
+                const dialog = screen.getByRole('dialog', {
+                    name: /Decision · Act 3/,
+                });
+                await fireEvent.click(
+                    within(dialog).getAllByTestId('crossroads-route')[0]
+                );
+                // The shell delegated the route; apply the ordinary landing
+                // exactly as the reader-manager's handleChoice does (new
+                // scene, index 0, destination entered, no silent sequence
+                // bump).
+                currentProgress = mapProgress(
+                    ['act1', 'act2', 'act3', 'b1a_act4'],
+                    [],
+                    0
+                );
+                readerState.currentSceneId = 'b1a_act4';
+                readerState.dialogue = Array.from({ length: 6 }, () => ({
+                    dialogue: 'Branch line.',
+                }));
+                readerState.dialogueIndex = 0;
+                readerState.choice = null;
+                readerState.canGoNext = false;
+                await tick();
+                await Promise.resolve();
+                await tick();
+
+                // Exactly one toast with exactly ONE fresh key — the Route A
+                // fact, under its safe met label. The Route B key stays
+                // hidden: not announced, not shown.
+                const toast = screen.getByTestId('note-toast');
+                expect(toast).toBeInTheDocument();
+                expect(toast).toHaveTextContent('Anxious Wife');
+                expect(toast).not.toHaveTextContent('new notes');
+                expect(toast).not.toHaveTextContent('Kobayashi');
+                const added = [...getNoteNotifications().announced].filter(
+                    key => !announcedAtFork.has(key)
+                );
+                expect(added.sort()).toEqual([
+                    'train_adventure/c/ito_nana/fact/hell',
+                ]);
+            } finally {
+                // Restore the mock's default (real) implementation so later
+                // tests keep loading the unmodified payload.
+                vi.mocked(loadStoryNotes).mockImplementation(
+                    storyId =>
+                        // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+                        asyncActuals.loadStoryNotes!(storyId) as never
+                );
+            }
+        });
+
         it('shows the unread dot and localized accessible name on the desktop notes trigger until opened', async () => {
             stubMatchMedia(false);
             resetNoteNotifications();

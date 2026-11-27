@@ -249,7 +249,7 @@
   .progress-pip.filled { border-color: #67e8f9; background: #22d3ee55; }
   .clues li { display: flex; align-items: flex-start; gap: .75rem; padding: .75rem; margin-bottom: .5rem; border: 1px solid #ffffff24; border-radius: .75rem; background: #ffffff14; }
   .clues li.fresh { border-color: #fcd34d8c; background: #fcd34d24; }
-  .clues li.fresh::before { background: #fbbf24; }
+  .clues li.fresh:not(.locked)::before { background: #fbbf24; }
   .clues li:not(.locked)::before { content: ''; flex: 0 0 .375rem; width: .375rem; height: .375rem; margin-top: .5rem; border-radius: 50%; background: #67e8f9; }
   .clues p { flex: 1; min-width: 0; line-height: 1.45; overflow-wrap: anywhere; }
   .clues small, .answer-solved small { flex: none; padding: .1rem .45rem; border: 1px solid #ffffff40; border-radius: 999px; }

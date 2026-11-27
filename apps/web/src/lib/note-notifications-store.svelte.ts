@@ -31,3 +31,11 @@ export function markNoteOpened(itemReached: ReadonlySet<string>): void {
     getNoteNotifications().markOpened(itemReached);
     openedVersion++;
 }
+
+/** Union-only re-read of the persisted record for a page-restore show
+ *  (BFCache): another document's newer keys merge in, in-memory sets stay;
+ *  bumps the version so dot/New derivations recompute. */
+export function absorbPersistedNoteNotifications(): void {
+    getNoteNotifications().absorbPersisted();
+    openedVersion++;
+}

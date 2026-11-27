@@ -310,9 +310,14 @@ describe('MobileNovelReader', () => {
                     ? 'MutationObserver'
                     : 'ResizeObserver';
             const originalOther = browser[otherApi];
-            class AvailableObserver {
+            // Native API shapes: MutationObserver has no unobserve.
+            class AvailableResizeObserver {
                 observe = vi.fn();
                 unobserve = vi.fn();
+                disconnect = vi.fn();
+            }
+            class AvailableMutationObserver {
+                observe = vi.fn();
                 disconnect = vi.fn();
             }
             const anchor = document.createElement('div');
@@ -322,7 +327,10 @@ describe('MobileNovelReader', () => {
             anchor.append(toast);
             document.body.append(anchor);
             browser[api] = undefined;
-            browser[otherApi] = AvailableObserver;
+            browser[otherApi] =
+                otherApi === 'ResizeObserver'
+                    ? AvailableResizeObserver
+                    : AvailableMutationObserver;
             try {
                 expect(document.querySelector('[data-reader-toast]')).toBe(
                     toast
@@ -360,9 +368,10 @@ describe('MobileNovelReader', () => {
                 resizeObservers.push(this);
             }
         }
+        // Native shape: MutationObserver has no unobserve, so a stale
+        // subscription can only be released with disconnect().
         class TestMutationObserver {
             observe = vi.fn();
-            unobserve = vi.fn();
             disconnect = vi.fn();
             constructor() {
                 mutationObservers.push(this);
@@ -385,9 +394,10 @@ describe('MobileNovelReader', () => {
             window.queueMicrotask = originalQueueMicrotask;
             // Flushing the queued measurements must attach the toolbar
             // mutation subscription (the resize observation cannot see the
-            // content changes that release the cap).
+            // content changes that release the cap). Observer 0 watches the
+            // toast anchor; the dedicated toolbar subscription is observer 1.
             pending.forEach(callback => callback());
-            expect(mutationObservers[0].observe).toHaveBeenCalledWith(
+            expect(mutationObservers[1].observe).toHaveBeenCalledWith(
                 toolbar,
                 expect.objectContaining({ childList: true, subtree: true })
             );
@@ -396,6 +406,76 @@ describe('MobileNovelReader', () => {
             rendered?.unmount();
             anchor.remove();
             toolbar.remove();
+            if (originalResizeObserver === undefined)
+                delete browser.ResizeObserver;
+            else browser.ResizeObserver = originalResizeObserver;
+            if (originalMutationObserver === undefined)
+                delete browser.MutationObserver;
+            else browser.MutationObserver = originalMutationObserver;
+        }
+    });
+
+    it('retargets the toolbar mutation subscription through disconnect when the toolbar is replaced', () => {
+        // Native MutationObserver has no unobserve: retargeting to a replaced
+        // toolbar element must release the stale subscription with disconnect
+        // (keeping the toast-anchor observer), never call a nonexistent API.
+        const browser = window as unknown as Record<string, unknown>;
+        const originalResizeObserver = browser.ResizeObserver;
+        const originalMutationObserver = browser.MutationObserver;
+        const originalQueueMicrotask = window.queueMicrotask;
+        const pending: VoidFunction[] = [];
+        const mutationObservers: {
+            observe: ReturnType<typeof vi.fn>;
+            disconnect: ReturnType<typeof vi.fn>;
+        }[] = [];
+        class TestResizeObserver {
+            observe = vi.fn();
+            unobserve = vi.fn();
+            disconnect = vi.fn();
+        }
+        class TestMutationObserver {
+            observe = vi.fn();
+            disconnect = vi.fn();
+            constructor() {
+                mutationObservers.push(this);
+            }
+        }
+        const anchor = document.createElement('div');
+        anchor.id = 'reader-toast-anchor';
+        const toast = document.createElement('aside');
+        toast.setAttribute('data-reader-toast', '');
+        anchor.append(toast);
+        const toolbar = document.createElement('div');
+        toolbar.id = 'mobile-reader-toolbar';
+        document.body.append(anchor, toolbar);
+        browser.ResizeObserver = TestResizeObserver;
+        browser.MutationObserver = TestMutationObserver;
+        window.queueMicrotask = callback => pending.push(callback);
+        let rendered: ReturnType<typeof renderReader> | undefined;
+        try {
+            rendered = renderReader({ hasActiveToast: true });
+            window.queueMicrotask = originalQueueMicrotask;
+            pending.forEach(callback => callback());
+            expect(mutationObservers).toHaveLength(2);
+
+            toolbar.remove();
+            const replacement = document.createElement('div');
+            replacement.id = 'mobile-reader-toolbar';
+            document.body.append(replacement);
+            window.dispatchEvent(new Event('resize'));
+            pending.forEach(callback => callback());
+
+            expect(mutationObservers[1].disconnect).toHaveBeenCalledOnce();
+            expect(mutationObservers[2].observe).toHaveBeenCalledWith(
+                replacement,
+                expect.objectContaining({ childList: true, subtree: true })
+            );
+        } finally {
+            window.queueMicrotask = originalQueueMicrotask;
+            rendered?.unmount();
+            anchor.remove();
+            toolbar.remove();
+            document.getElementById('mobile-reader-toolbar')?.remove();
             if (originalResizeObserver === undefined)
                 delete browser.ResizeObserver;
             else browser.ResizeObserver = originalResizeObserver;

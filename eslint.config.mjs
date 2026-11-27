@@ -53,6 +53,7 @@ export default [
         console: 'readonly',
         localStorage: 'readonly',
         Event: 'readonly',
+        PageTransitionEvent: 'readonly',
         KeyboardEvent: 'readonly',
         MouseEvent: 'readonly',
         PointerEvent: 'readonly',

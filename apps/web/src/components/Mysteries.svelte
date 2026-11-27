@@ -8,12 +8,13 @@
   import { fill } from '@/lib/story-select';
   import { NOTES_TAB_IDS, phoneDetailDialog } from '@/lib/phone-detail-dialog';
 
-  let { model, locale, onOpened, target = null, isNew, onMobileDetailChange }: {
+  let { model, locale, onOpened, target = null, isNew, isNewClue, onMobileDetailChange }: {
     model: MysteryNotesView;
     locale: Locale;
     onOpened?: (id: string) => void;
     target?: { id: string } | null;
     isNew?: (id: string) => boolean;
+    isNewClue?: (mysteryId: string, clueId: string) => boolean;
     onMobileDetailChange?: (open: boolean) => void;
   } = $props();
 
@@ -67,15 +68,22 @@
 
   // Only a rendered, visible detail counts as opened: the desktop detail at
   // any width, the full-screen dialog on the phone — never the grid, and
-  // `selected` is always discovered. Deduplicated by the visible id, so a
-  // fresh model object with the same selection does not re-emit; the detail
-  // closing ends the episode and selecting it again re-fires.
-  let openedId: string | null = null;
+  // `selected` is always discovered. Deduplicated by the visible reached
+  // keys (id, state, clue ids), so a fresh model object with the same
+  // visible keys does not re-emit while newly rendered keys under the same
+  // selection still mark opened; the detail closing ends the episode and
+  // selecting it again re-fires.
+  let openedSignature: string | null = null;
   $effect(() => {
-    const id = selected && (!phone || mobileDetail) ? selected.id : null;
-    if (id === openedId) return;
-    openedId = id;
-    if (id) onOpened?.(id);
+    const visible = selected && (!phone || mobileDetail) ? selected : null;
+    if (!visible) {
+      openedSignature = null;
+      return;
+    }
+    const signature = `${visible.id}|${visible.state}|${visible.clues.map(clue => clue.id).sort().join(',')}`;
+    if (signature === openedSignature) return;
+    openedSignature = signature;
+    onOpened?.(visible.id);
   });
 
   function select(mystery: MysteryNotesMysteryView, button: HTMLButtonElement) {
@@ -145,7 +153,10 @@
     </div>
     <ul class="clues">
       {#each selected.clues as clue (clue.id)}
-        <li><p>{clue.text}</p><small>{clue.act}</small></li>
+        <li class:fresh={isNewClue?.(selected.id, clue.id)}>
+          <p>{clue.text}</p><small>{clue.act}</small>
+          {#if isNewClue?.(selected.id, clue.id)}<span class="new">{t.new}</span>{/if}
+        </li>
       {/each}
       {#each Array(Math.max(0, selected.clueCount - selected.clues.length)), i (i)}
         <li class="locked" aria-label={t.locked}><LockKeyhole size={16} aria-hidden="true" /><span></span><span></span></li>
@@ -237,6 +248,8 @@
   .progress-pip { width: 1.5rem; height: 1.5rem; border: 1px solid #ffffff55; border-radius: 50%; background: #0f172a40; }
   .progress-pip.filled { border-color: #67e8f9; background: #22d3ee55; }
   .clues li { display: flex; align-items: flex-start; gap: .75rem; padding: .75rem; margin-bottom: .5rem; border: 1px solid #ffffff24; border-radius: .75rem; background: #ffffff14; }
+  .clues li.fresh { border-color: #fcd34d8c; background: #fcd34d24; }
+  .clues li.fresh::before { background: #fbbf24; }
   .clues li:not(.locked)::before { content: ''; flex: 0 0 .375rem; width: .375rem; height: .375rem; margin-top: .5rem; border-radius: 50%; background: #67e8f9; }
   .clues p { flex: 1; min-width: 0; line-height: 1.45; overflow-wrap: anywhere; }
   .clues small, .answer-solved small { flex: none; padding: .1rem .45rem; border: 1px solid #ffffff40; border-radius: 999px; }

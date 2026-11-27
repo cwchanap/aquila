@@ -574,4 +574,111 @@ describe('Characters', () => {
             screen.getByRole('button', { name: /quiet girl/i })
         ).toHaveTextContent('New');
     });
+
+    it('marks reached unopened facts New in the detail until their keys open', async () => {
+        const factModel = {
+            metCount: 1,
+            characters: [
+                {
+                    id: 'person',
+                    hidden: false,
+                    met: true,
+                    nameKnown: false,
+                    label: 'Quiet Girl',
+                    facts: [
+                        { id: 'age', text: 'She is nineteen.', act: 'Act 1' },
+                        {
+                            id: 'habit',
+                            text: 'She sketches constantly.',
+                            act: 'Act 2',
+                        },
+                    ],
+                    factCount: 2,
+                },
+            ],
+        };
+        const { container, rerender } = render(Characters, {
+            props: {
+                model: factModel,
+                locale: 'en',
+                isNewFact: (characterId: string, factId: string) =>
+                    characterId === 'person' && factId === 'habit',
+            },
+        });
+        await tick();
+        const detail = container.querySelector<HTMLElement>('.desktop-detail')!;
+        const habitFact = within(detail)
+            .getByText('She sketches constantly.')
+            .closest('li')!;
+        expect(habitFact).toHaveTextContent('New');
+        const ageFact = within(detail)
+            .getByText('She is nineteen.')
+            .closest('li')!;
+        expect(ageFact).not.toHaveTextContent('New');
+
+        // Opening the visible detail marks the item's reached keys; once the
+        // habit key is opened its mark disappears while the other key's
+        // state is untouched.
+        await rerender({
+            model: factModel,
+            locale: 'en',
+            isNewFact: () => false,
+        });
+        await tick();
+        expect(habitFact).not.toHaveTextContent('New');
+    });
+
+    it('re-emits onOpened when fresh facts arrive while the same detail stays visible', async () => {
+        const baseCharacter = {
+            id: 'person',
+            hidden: false,
+            met: true,
+            nameKnown: false,
+            label: 'Quiet Girl',
+            facts: [] as { id: string; text: string; act: string }[],
+            factCount: 0,
+        };
+        const onOpened = vi.fn();
+        const { rerender } = render(Characters, {
+            props: {
+                model: {
+                    metCount: 1,
+                    characters: [baseCharacter],
+                },
+                locale: 'en',
+                onOpened,
+            },
+        });
+        await tick();
+        // The desktop detail is visible from mount: the first emission marks
+        // the item's then-reached keys (none).
+        expect(onOpened).toHaveBeenCalledTimes(1);
+        expect(onOpened).toHaveBeenLastCalledWith('person');
+
+        // A standalone cloud progress refresh under the same selection adds
+        // a fact: the newly rendered key must mark opened, not be swallowed
+        // by the id-only dedup.
+        const withFact = {
+            ...baseCharacter,
+            facts: [{ id: 'age', text: 'She is nineteen.', act: 'Act 1' }],
+            factCount: 1,
+        };
+        await rerender({
+            model: { metCount: 1, characters: [withFact] },
+            locale: 'en',
+            onOpened,
+        });
+        await tick();
+        expect(onOpened).toHaveBeenCalledTimes(2);
+        expect(onOpened).toHaveBeenLastCalledWith('person');
+
+        // A fresh model object with identical visible keys does not re-emit.
+        await rerender({
+            model: { metCount: 1, characters: [{ ...withFact }] },
+            locale: 'en',
+            onOpened,
+        });
+        await tick();
+        expect(onOpened).toHaveBeenCalledTimes(2);
+    });
 });

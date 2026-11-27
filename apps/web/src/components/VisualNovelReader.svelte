@@ -57,6 +57,9 @@
     historyLines?: HistoryLine[];
     /** Set while voice is on and loaded, so history can replay a line. */
     historyVoice?: Pick<VoicePlayer, 'has' | 'play'> | null;
+    /** Measured px the dialogue box must leave below the fixed toast/status
+     *  stack (0 = no stack). Shrinks the box; the body scrolls. */
+    anchorReserve?: number;
   };
 
   const emptyLayer = {
@@ -104,6 +107,7 @@
     backUrl,
     historyLines,
     historyVoice = null,
+    anchorReserve = 0,
   }: Props = $props();
 
   let snapshot = $state<VisualSnapshot>(emptySnapshot);
@@ -472,6 +476,7 @@
   class="visual-novel-reader"
   class:has-second-line={secondDialogue !== null}
   style="height: 100dvh; min-height: 0;"
+  style:--vn-anchor-reserve="{anchorReserve}px"
   onpointerdown={handlePointerDown}
   onpointermove={handlePointerMove}
   onpointerup={handlePointer}
@@ -764,8 +769,18 @@
     z-index: 10;
     max-width: 72rem;
     height: auto;
-    min-height: var(--dialogue-box-height);
-    max-height: calc(100dvh - max(8rem, env(safe-area-inset-top)) - max(1rem, env(safe-area-inset-bottom)));
+    /* The fixed toast/status stack above must never intersect the box:
+       --vn-anchor-reserve is the shell-measured stack height, so the box
+       yields its max-height (and, past a readable one-line floor, its
+       min-height too); the dialogue body scrolls to keep reading intact. */
+    min-height: min(
+      var(--dialogue-box-height),
+      max(5.5rem, calc(var(--dialogue-box-height) - var(--vn-anchor-reserve, 0px)))
+    );
+    max-height: calc(
+      100dvh - max(8rem, env(safe-area-inset-top)) -
+      max(1rem, env(safe-area-inset-bottom)) - var(--vn-anchor-reserve, 0px)
+    );
     overflow: hidden;
     display: grid;
     grid-template-rows: minmax(0, 1fr) minmax(2.75rem, auto);

@@ -692,9 +692,15 @@ describe('VisualNovelReader', () => {
         setReducedMotion(false);
         renderReader({ isInitialMount: false });
 
-        expect(
-            screen.getByTestId('visual-novel-reader').getAttribute('style')
-        ).toContain('height: 100dvh; min-height: 0');
+        // jsdom's CSSOM drops the unsupported dvh unit when Svelte applies
+        // the merged inline style, so the dvh height itself is asserted in
+        // the browser E2E suite; here we pin the min-height reset and the
+        // toast/status anchor reservation (0 with no stack).
+        const style = screen
+            .getByTestId('visual-novel-reader')
+            .getAttribute('style');
+        expect(style).toContain('min-height: 0');
+        expect(style).toContain('--vn-anchor-reserve: 0px');
     });
 
     it('keeps dialogue usable and reports unavailable visuals to the shell', async () => {

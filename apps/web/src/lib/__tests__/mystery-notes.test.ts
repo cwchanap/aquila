@@ -742,12 +742,12 @@ describe('selectMysteryNotes', () => {
                 mysteryId: 'long_tunnel',
                 sceneId: 'act2',
                 before: {
-                    index: 23,
+                    index: 20,
                     state: 'open' as const,
                     clues: ['elapsed_time'],
                 },
                 at: {
-                    index: 24,
+                    index: 21,
                     state: 'open' as const,
                     clues: ['elapsed_time', 'no_signal'],
                 },

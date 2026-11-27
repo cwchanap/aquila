@@ -60,6 +60,9 @@
     /** Measured px the dialogue box must leave below the fixed toast/status
      *  stack (0 = no stack). Shrinks the box; the body scrolls. */
     anchorReserve?: number;
+    /** Measured px of the stack's viewport top (0 = unknown). The box's
+     *  max-height needs the stack's real position, not a zoom-scaled guess. */
+    anchorTop?: number;
   };
 
   const emptyLayer = {
@@ -108,6 +111,7 @@
     historyLines,
     historyVoice = null,
     anchorReserve = 0,
+    anchorTop = 0,
   }: Props = $props();
 
   let snapshot = $state<VisualSnapshot>(emptySnapshot);
@@ -171,7 +175,33 @@
     void storyId;
     void currentSceneId;
     void dialogueIndex;
-    if (dialogueBody) dialogueBody.scrollTop = 0;
+    // The toast/status stack can shrink the box AFTER the line changed
+    // (the reserve is measured once the stack mounts), so the geometry
+    // props re-run this decision too.
+    void anchorReserve;
+    void anchorTop;
+    const body = dialogueBody;
+    if (!body) return;
+    // Top-first reading: the speaker label leads. But when the scrollport
+    // is too short for the speaker label PLUS one whole passage line (e.g.
+    // 568x320/125% with the toast and status stack above), the top scroll
+    // would show only the speaker — prioritise the whole current line
+    // instead. Roomy scrollports are unchanged (no overflow: both are 0).
+    const passage = body.querySelector('.dialogue-text');
+    const speaker = body.querySelector('.speaker');
+    const passageStyle = passage ? window.getComputedStyle(passage) : null;
+    const lineHeight = passageStyle
+        ? Number.parseFloat(passageStyle.lineHeight)
+        : 0;
+    const speakerHeight = speaker
+        ? speaker.getBoundingClientRect().height +
+          Number.parseFloat(window.getComputedStyle(speaker).marginBottom || '0')
+        : 0;
+    body.scrollTop =
+        Number.isFinite(lineHeight) &&
+        body.clientHeight < speakerHeight + lineHeight
+            ? body.scrollHeight
+            : 0;
   });
 
   $effect(() => {
@@ -477,6 +507,7 @@
   class:has-second-line={secondDialogue !== null}
   style="height: 100dvh; min-height: 0;"
   style:--vn-anchor-reserve="{anchorReserve}px"
+  style:--vn-anchor-top="{anchorTop}px"
   onpointerdown={handlePointerDown}
   onpointermove={handlePointerMove}
   onpointerup={handlePointer}
@@ -770,16 +801,22 @@
     max-width: 72rem;
     height: auto;
     /* The fixed toast/status stack above must never intersect the box:
-       --vn-anchor-reserve is the shell-measured stack height, so the box
-       yields its max-height (and, past a readable one-line floor, its
-       min-height too); the dialogue body scrolls to keep reading intact. */
+       --vn-anchor-reserve is the shell-measured stack height and
+       --vn-anchor-top its measured position, so the box yields its
+       max-height (and, past a readable one-line floor, its min-height
+       too); the body scrolls to keep the current line readable. */
     min-height: min(
       var(--dialogue-box-height),
-      max(5.5rem, calc(var(--dialogue-box-height) - var(--vn-anchor-reserve, 0px)))
+      max(6rem, calc(var(--dialogue-box-height) - var(--vn-anchor-reserve, 0px)))
     );
     max-height: calc(
-      100dvh - max(8rem, env(safe-area-inset-top)) -
-      max(1rem, env(safe-area-inset-bottom)) - var(--vn-anchor-reserve, 0px)
+      100dvh -
+      max(
+        calc(1.25rem + 44px + env(safe-area-inset-top)),
+        var(--vn-anchor-top, 0px)
+      ) -
+      max(1rem, env(safe-area-inset-bottom)) -
+      var(--vn-anchor-reserve, 0px)
     );
     overflow: hidden;
     display: grid;

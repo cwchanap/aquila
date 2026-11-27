@@ -171,6 +171,9 @@
   let dialogueBoxElement: globalThis.HTMLDivElement | undefined = $state();
   let toastClearanceHeight = $state<number | null>(null);
   let toastToolbarMaxHeight = $state<number | null>(null);
+  // Plain mirror of the last measured row height, so the focused-control
+  // keep-in-view scroll only fires when the rows actually reflowed.
+  let toastMeasuredRowHeight = 0;
 
   $effect(() => {
     void hasActiveToast;
@@ -331,8 +334,25 @@
         toolbar.scrollHeight > budget
           ? Math.max(44, Math.min(visibleRowHeight, budget))
           : null;
+      const capChanged =
+        untrack(() => toastToolbarMaxHeight) !== maxHeight ||
+        untrack(() => toastMeasuredRowHeight) !== visibleRowHeight;
       if (untrack(() => toastToolbarMaxHeight) !== maxHeight) {
         toastToolbarMaxHeight = maxHeight;
+      }
+      toastMeasuredRowHeight = visibleRowHeight;
+      // Only a measured geometry change (row wrap/unwrap, cap/uncap)
+      // reflows the toolbar rows: a control focused before a
+      // within-breakpoint resize can otherwise be left clipped outside
+      // the 44px scroll window. Keep it inside the window. 'nearest' is a
+      // no-op when it is already fully visible. Deliberately NOT run on
+      // unchanged measurements, so it never fights the reader's own
+      // wheel/keyboard scrolling.
+      if (capChanged) {
+        const focused = document.activeElement;
+        if (focused instanceof HTMLElement && toolbar.contains(focused)) {
+          focused.scrollIntoView({ block: 'nearest' });
+        }
       }
     };
     const scheduleMeasure = () => {

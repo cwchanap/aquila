@@ -89,7 +89,7 @@
     {/if}
     <div class="min-w-0 flex-1" aria-hidden="true">
       {#if single}<p class="toast-badge m-0 text-[0.65rem] font-bold uppercase tracking-[0.16em] text-sky-300">{t.newNote}</p>{/if}
-      <p class="toast-headline m-0 truncate text-base font-semibold">{headline}</p>
+      <p class="toast-headline m-0 text-base font-semibold">{headline}</p>
     </div>
     <button
       type="button"
@@ -116,12 +116,21 @@
     transform-origin: left;
     animation: toast-timer-shrink 4000ms linear forwards;
   }
+  /* Plan: no clipped text. The headline wraps when it does not fit (single
+     line whenever it does, so the compact reference card is preserved);
+     a taller toast is absorbed by the host's reserved toast gap. */
+  .toast-headline {
+    white-space: normal;
+    text-overflow: clip;
+    overflow-wrap: anywhere;
+  }
   @keyframes toast-timer-shrink {
     from { transform: scaleX(1); }
     to { transform: scaleX(0); }
   }
   @media (max-height: 520px) and (max-width: 1023px) {
-    .toast-row { min-height: 3.25rem; gap: .25rem; padding: .25rem .375rem; }
+    .toast-row { min-height: 2.5rem; gap: .25rem; padding: .25rem .375rem; }
+    .toast-icon { width: 2.25rem; height: 2.25rem; font-size: .7rem; }
     .toast-view { padding-left: .5rem; padding-right: .5rem; }
   }
   @media (max-height: 520px) and (max-width: 640px) {
@@ -135,6 +144,6 @@
     .toast-view { width: 44px; min-width: 44px; height: 44px; padding: 0 .25rem; font-size: .75rem; }
     .toast-dismiss { width: 44px; min-width: 44px; height: 44px; }
     .toast-badge { font-size: .5rem; letter-spacing: .06em; }
-    .toast-headline { white-space: normal; text-overflow: clip; overflow-wrap: anywhere; font-size: .875rem; line-height: 1.25rem; }
+    .toast-headline { font-size: .875rem; line-height: 1.25rem; }
   }
 </style>

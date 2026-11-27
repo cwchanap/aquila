@@ -1,6 +1,6 @@
 # HPA-1132 — Mysteries tab and in-reader note notifications
 
-**Status:** Proposed design and implementation plan only. This draft PR changes documentation, not application behavior.
+**Status:** Implemented on this branch (this file remains the design and implementation record; see the PR description for the shipped behavior and verification evidence).
 
 - **Linear:** https://linear.app/cwchanap/issue/HPA-1132/add-a-mysteries-tab-and-in-reader-note-toasts-pilot-platform-acts-1-3
 - **Baseline:** originally planned against `991316c7d76c312995682af5494bcc289e5cc364`; rechecked `main` at `9cb0329517bd29b178c39175e3d91c1427288b80` (2026-11-23, Vancouver). The five intervening commits do not change the reader, notes compiler, pilot source or Playwright specs; dependency/voice changes do not require redesign. Refresh the branch from `main` before implementation.

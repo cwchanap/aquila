@@ -293,6 +293,39 @@ describe('createNoteNotificationStore', () => {
         );
     });
 
+    it('absorbs persisted keys on a page-restore show without dropping in-memory sets', () => {
+        const storage = new FakeStorage();
+        const store = createNoteNotificationStore(storage);
+        store.seed(new Set(['s/c/a/met']));
+
+        // Another document (standalone Notes) grew the persisted record
+        // while this page was page-hidden; a BFCache restore brings the old
+        // in-memory sets back.
+        const other = createNoteNotificationStore(storage);
+        other.markOpened(new Set(['s/c/a/met']));
+        other.seed(new Set(['s/m/x/open']));
+
+        store.absorbPersisted();
+        // Union-only: the other document's keys merged in...
+        expect(store.opened).toEqual(new Set(['s/c/a/met']));
+        expect(new Set(store.announced)).toEqual(
+            new Set(['s/c/a/met', 's/m/x/open'])
+        );
+        // ...and the fresh diff no longer replays them.
+        expect(store.diff(new Set(['s/c/a/met', 's/m/x/open']))).toEqual(
+            new Set()
+        );
+    });
+
+    it('absorbPersisted survives failing storage reads without changes', () => {
+        const storage = new FakeStorage();
+        const store = createNoteNotificationStore(storage);
+        store.seed(new Set(['s/c/a/met']));
+        storage.failReads = true;
+        expect(() => store.absorbPersisted()).not.toThrow();
+        expect(new Set(store.announced)).toEqual(new Set(['s/c/a/met']));
+    });
+
     it('absorbs opened keys into announced when hydrating a legacy record', () => {
         const storage = new FakeStorage();
         storage.setItem(

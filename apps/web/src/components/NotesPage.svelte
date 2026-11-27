@@ -9,6 +9,7 @@
   import { selectMysteryNotes } from '@/lib/mystery-notes';
   import { itemRevealKeys, revealKeys } from '@/lib/note-notifications';
   import {
+    absorbPersistedNoteNotifications,
     getNoteNotifications,
     markNoteOpened,
     noteOpenedVersion,
@@ -26,6 +27,12 @@
   let failed = $state(false);
   onMount(() => {
     if (!supported) return;
+    // A page-restore (BFCache) show must merge the persisted record back in,
+    // so New tags reflect what the reader sheet opened meanwhile.
+    const handlePageShow = (event: PageTransitionEvent): void => {
+      if (event.persisted) absorbPersistedNoteNotifications();
+    };
+    window.addEventListener('pageshow', handlePageShow);
     const cleanup = progress.mount();
     let active = true;
     loadStoryNotes(storyId).then(value => {
@@ -33,7 +40,11 @@
     }).catch(() => {
       if (active) failed = true;
     });
-    return () => { active = false; cleanup(); };
+    return () => {
+      active = false;
+      window.removeEventListener('pageshow', handlePageShow);
+      cleanup();
+    };
   });
   let model = $derived(payload ? selectCharacterNotes({
     ...payload, progress: progress.progress[storyId], locale, t,
@@ -57,6 +68,26 @@
     return getNoteNotifications().unopened(itemRevealKeys(reached, key)).size > 0;
   }
 
+  /** Per-fact New: the key must be reached AND still unopened. */
+  function isNewFact(characterId: string, factId: string): boolean {
+    void noteOpenedVersion();
+    if (!model || !mysteryModel) return false;
+    const reached = revealKeys(storyId, model, mysteryModel);
+    return getNoteNotifications().unopened(reached).has(
+      `${storyId}/c/${characterId}/fact/${factId}`
+    );
+  }
+
+  /** Per-clue New: the key must be reached AND still unopened. */
+  function isNewClue(mysteryId: string, clueId: string): boolean {
+    void noteOpenedVersion();
+    if (!model || !mysteryModel) return false;
+    const reached = revealKeys(storyId, model, mysteryModel);
+    return getNoteNotifications().unopened(reached).has(
+      `${storyId}/m/${mysteryId}/clue/${clueId}`
+    );
+  }
+
   function onOpened(kind: 'characters' | 'mysteries', id: string): void {
     const key = item(kind, id);
     if (!key || !model || !mysteryModel) return;
@@ -73,7 +104,7 @@
 {:else if failed}
   <p role="alert" class="text-white">{t.notes.error}</p>
 {:else if model && mysteryModel}
-  <NotesContent {locale} characterModel={model} {mysteryModel} {tab} {onOpened} {isNew} />
+  <NotesContent {locale} characterModel={model} {mysteryModel} {tab} {onOpened} {isNew} {isNewFact} {isNewClue} />
 {:else}
   <p role="status" class="text-white">{t.notes.loading}</p>
 {/if}

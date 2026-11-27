@@ -674,6 +674,39 @@ describe('ReaderShell', () => {
         expect(screen.getByRole('alert')).toBeInTheDocument();
     });
 
+    it('retries a failed notes load on the next ready activation without an explicit open', async () => {
+        stubMatchMedia(false);
+        readerState.storyId = 'train_adventure';
+        // Warm payload for the retry to resolve with; the eager load's own
+        // call is the next one and fails.
+        const payload = await loadStoryNotes('train_adventure');
+        const callsBefore = vi.mocked(loadStoryNotes).mock.calls.length;
+        vi.mocked(loadStoryNotes).mockRejectedValueOnce(
+            new StoryLoadError('load-failed', 'boom')
+        );
+        render(ReaderShell);
+        await tick();
+        await Promise.resolve();
+        await tick();
+        // The eager activation attempt failed; the error is keyed to this
+        // activation's silent sequence.
+        expect(vi.mocked(loadStoryNotes).mock.calls.length).toBe(
+            callsBefore + 1
+        );
+        vi.mocked(loadStoryNotes).mockResolvedValueOnce(payload);
+
+        // A same-story ready activation (successful applySession bumping the
+        // silent sequence) must retry the failed load on its own — the plan
+        // demands retry on the next ready activation, not only on open.
+        readerState.silentPositionSeq += 1;
+        await tick();
+        await Promise.resolve();
+        await tick();
+        expect(vi.mocked(loadStoryNotes).mock.calls.length).toBe(
+            callsBefore + 2
+        );
+    });
+
     it('closes the notes sheet when the scrim is clicked', async () => {
         stubMatchMedia(false);
         readerState.storyId = 'train_adventure';
@@ -1177,6 +1210,57 @@ describe('ReaderShell', () => {
             expect(screen.getByTestId('note-toast')).toHaveTextContent(
                 '2 new notes'
             );
+        });
+
+        it('an ordinary advance under a pending silent-jump seed still toasts its own fresh key', async () => {
+            // Ordering regression: the destination captured at the silent
+            // sequence bump (entry 0) must seed from its FROZEN gate even
+            // when an ordinary advance (no bump, same story/scene/sequence
+            // key) refreshes the shared snapshot to the advanced position
+            // before the payload resolves. Seeding the live view instead
+            // would swallow the advance's own fresh key.
+            stubMatchMedia(false);
+            resetNoteNotifications();
+            readerState.activeFlow = jumpFlow;
+            seedReader({ dialogueIndex: 4 });
+            const snapshot = vi.fn(() => mapProgress(['act1'], [], 4));
+            const payload = await loadStoryNotes('train_adventure');
+            const gate = deferPayload();
+            vi.mocked(loadStoryNotes).mockImplementationOnce(
+                () => gate.promise
+            );
+            render(ReaderShell, {
+                props: { getCurrentStoryProgressSnapshot: snapshot },
+            });
+            await tick(); // first activation captures act1 entry 4
+
+            // Silent jump to act2 entry 0: destination + sequence in one
+            // batch; the snapshot refreshes to the destination.
+            snapshot.mockReturnValue(mapProgress(['act1', 'act2'], [], 0));
+            readerState.currentSceneId = 'act2';
+            readerState.dialogue = Array.from({ length: 60 }, () => ({
+                dialogue: 'Line',
+            }));
+            readerState.dialogueIndex = 0;
+            readerState.silentPositionSeq++;
+            await tick();
+
+            // An ordinary advance under the SAME key (no bump), snapshot
+            // refreshed to the advanced position before the payload lands.
+            // act2's entries 2–6 only re-contribute already-announced met
+            // keys; the first genuinely fresh keys are the tunnel open+clue
+            // at entry 20.
+            readerState.dialogueIndex = 20;
+            await tick();
+            snapshot.mockReturnValue(mapProgress(['act1', 'act2'], [], 20));
+            gate.resolve(payload);
+            await settleNotes();
+
+            // The entry-0 destination seeded silently; the ordinary entry-20
+            // reveal must toast — never swallowed by the seed.
+            expect(screen.queryByTestId('note-toast')).toBeInTheDocument();
+            const toast = screen.getByTestId('note-toast');
+            expect(toast).toHaveTextContent('2 new notes');
         });
 
         it('shows the unread dot and localized accessible name on the desktop notes trigger until opened', async () => {

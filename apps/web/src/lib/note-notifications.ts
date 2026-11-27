@@ -112,6 +112,10 @@ export interface NoteNotificationStore {
     diff(reached: ReadonlySet<string>): Set<string>;
     markOpened(itemReached: ReadonlySet<string>): void;
     unopened(reached: ReadonlySet<string>): Set<string>;
+    /** Union-only re-read of the persisted record, for a page-restore
+     *  (BFCache) show: another document's newer keys merge in; a failed
+     *  read changes nothing and the in-memory sets stay. */
+    absorbPersisted(): void;
 }
 
 interface NoteNotificationRecord {
@@ -169,7 +173,6 @@ export function createNoteNotificationStore(
         }
     };
     absorb(readRecord(storage));
-
     /** Re-read the persisted record before comparing or writing, so a
      *  concurrent tab's newer sets are unioned in (never removed): a stale
      *  snapshot can neither erase another tab's keys nor replay them. */
@@ -220,6 +223,9 @@ export function createNoteNotificationStore(
         },
         unopened(reached) {
             return unopened(reached, opened);
+        },
+        absorbPersisted() {
+            absorb(readRecord(storage));
         },
     };
 }

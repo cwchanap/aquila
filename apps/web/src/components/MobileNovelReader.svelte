@@ -198,6 +198,7 @@
     let active = true;
     let observedToast: HTMLElement | null = null;
     let observedToolbar: HTMLElement | null = null;
+    let mutationObservedToolbar: HTMLElement | null = null;
     let observedDialogueParts = new Set<HTMLElement>();
     let measureQueued = false;
     let resizeObserver: InstanceType<typeof window.ResizeObserver>;
@@ -213,6 +214,21 @@
         if (observedToolbar) resizeObserver.unobserve(observedToolbar);
         observedToolbar = toolbar;
         if (toolbar) resizeObserver.observe(toolbar);
+      }
+      // Content changes (e.g. collapsing Reading settings) can release the
+      // cap without resizing the capped border box, so DOM mutations on the
+      // toolbar must also re-measure. Attributes stay unobserved on purpose:
+      // the cap's own style write must not feed back into the observer.
+      if (toolbar !== mutationObservedToolbar) {
+        if (mutationObservedToolbar)
+          mutationObserver.unobserve(mutationObservedToolbar);
+        mutationObservedToolbar = toolbar;
+        if (toolbar)
+          mutationObserver.observe(toolbar, {
+            childList: true,
+            subtree: true,
+            characterData: true,
+          });
       }
       if (!toast) {
         toastClearanceHeight = null;
@@ -269,9 +285,20 @@
         px(passageStyle?.marginBottom);
       const minimumDialogueHeight = verticalChrome + 44;
       const toolbarRow = toolbar.firstElementChild;
-      const toolbarRowBottom = toolbarRow?.getBoundingClientRect().bottom ?? toolbarRect.top;
-      const visibleRowHeight = Math.ceil(toolbarRowBottom - toolbarRect.top);
-      const toolbarToastGap = Math.max(toastGap, toastRect.top - toolbarRect.bottom);
+      // Row height in unscrolled coordinates: the row's viewport-space bottom
+      // depends on the toolbar's scrollTop (native keyboard-focus scrolling
+      // can push it above the toolbar's top and yield a negative,
+      // CSS-invalid cap), so measure the row's static offset within the
+      // toolbar instead.
+      const visibleRowHeight = toolbarRow
+        ? toolbarRow.offsetTop + toolbarRow.offsetHeight
+        : Math.ceil(toolbarRect.height);
+      // The toast is placed at toolbar.bottom + 8 by ReaderShell's anchor
+      // (contractual gap, not a measurement): measuring the toast's transient
+      // position here couples the cap to its own output — a lagging toast
+      // inflates the gap, dips the budget/cap, moves the toast, and produces
+      // a cap/uncap cascade that can leave the placement stale.
+      const toolbarToastGap = toastGap;
       const budget = Math.floor(
         boxRect.bottom -
           toolbarRect.top -
@@ -281,7 +308,14 @@
           minimumDialogueHeight
       );
       // Keep the toolbar row visible and scroll settings only when their content exceeds the measured budget.
-      const maxHeight = toolbar.scrollHeight > budget ? visibleRowHeight : null;
+      // The cap must never exceed the budget itself even when the row wraps
+      // (e.g. seven 44px controls on a narrow landscape viewport), otherwise
+      // the passage falls below 44px; clamping at 0 keeps the value valid CSS
+      // (a negative max-height would be ignored and re-expand the toolbar).
+      const maxHeight =
+        toolbar.scrollHeight > budget
+          ? Math.max(0, Math.min(visibleRowHeight, budget))
+          : null;
       if (untrack(() => toastToolbarMaxHeight) !== maxHeight) {
         toastToolbarMaxHeight = maxHeight;
       }

@@ -340,6 +340,71 @@ describe('MobileNovelReader', () => {
         }
     );
 
+    it('observes the toolbar subtree so content changes can release the toast cap', () => {
+        // Closing Reading settings mutates the toolbar's DOM without resizing
+        // its (capped) border box, so the resize observation cannot see it —
+        // the cap would go stale until toast expiry. The measurement effect
+        // must also subscribe DOM mutations on the toolbar itself.
+        const browser = window as unknown as Record<string, unknown>;
+        const originalResizeObserver = browser.ResizeObserver;
+        const originalMutationObserver = browser.MutationObserver;
+        const originalQueueMicrotask = window.queueMicrotask;
+        const pending: VoidFunction[] = [];
+        const resizeObservers: { observe: ReturnType<typeof vi.fn> }[] = [];
+        const mutationObservers: { observe: ReturnType<typeof vi.fn> }[] = [];
+        class TestResizeObserver {
+            observe = vi.fn();
+            unobserve = vi.fn();
+            disconnect = vi.fn();
+            constructor() {
+                resizeObservers.push(this);
+            }
+        }
+        class TestMutationObserver {
+            observe = vi.fn();
+            unobserve = vi.fn();
+            disconnect = vi.fn();
+            constructor() {
+                mutationObservers.push(this);
+            }
+        }
+        const anchor = document.createElement('div');
+        anchor.id = 'reader-toast-anchor';
+        const toast = document.createElement('aside');
+        toast.setAttribute('data-reader-toast', '');
+        anchor.append(toast);
+        const toolbar = document.createElement('div');
+        toolbar.id = 'mobile-reader-toolbar';
+        document.body.append(anchor, toolbar);
+        browser.ResizeObserver = TestResizeObserver;
+        browser.MutationObserver = TestMutationObserver;
+        window.queueMicrotask = callback => pending.push(callback);
+        let rendered: ReturnType<typeof renderReader> | undefined;
+        try {
+            rendered = renderReader({ hasActiveToast: true });
+            window.queueMicrotask = originalQueueMicrotask;
+            // Flushing the queued measurements must attach the toolbar
+            // mutation subscription (the resize observation cannot see the
+            // content changes that release the cap).
+            pending.forEach(callback => callback());
+            expect(mutationObservers[0].observe).toHaveBeenCalledWith(
+                toolbar,
+                expect.objectContaining({ childList: true, subtree: true })
+            );
+        } finally {
+            window.queueMicrotask = originalQueueMicrotask;
+            rendered?.unmount();
+            anchor.remove();
+            toolbar.remove();
+            if (originalResizeObserver === undefined)
+                delete browser.ResizeObserver;
+            else browser.ResizeObserver = originalResizeObserver;
+            if (originalMutationObserver === undefined)
+                delete browser.MutationObserver;
+            else browser.MutationObserver = originalMutationObserver;
+        }
+    });
+
     it('ignores a queued toast measurement after its effect is cleaned up', async () => {
         const browser = window as unknown as Record<string, unknown>;
         const originalResizeObserver = browser.ResizeObserver;

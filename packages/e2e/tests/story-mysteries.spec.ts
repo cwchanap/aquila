@@ -1003,6 +1003,8 @@ async function readerToastGeometry(page: Page) {
         const footer = document.querySelector<HTMLElement>('.dialogue-footer');
         const toast = document.querySelector('[data-testid="note-toast"]');
         return {
+            viewportWidth: window.innerWidth,
+            viewportHeight: window.innerHeight,
             toast: rect(toast),
             dialogue: rect(dialogue),
             readerScroll: passage
@@ -1092,6 +1094,91 @@ async function toastTextGeometry(headline: Locator) {
             clips,
         };
     });
+}
+
+/** Shared layout contract for toast-active states: the toast and every
+ *  visibly-rendered control stay clear of the dialogue/passage, the passage
+ *  keeps at least 44px, and toast actions plus (unless the toolbar is in a
+ *  deliberately scrolled/capped state where clipped controls are expected)
+ *  toolbar controls are fully visible and hit-testable. */
+async function assertToastReadable(
+    page: Page,
+    state: string,
+    settingsScrollable = false,
+    checkHeadline = true
+): Promise<void> {
+    await settleReactiveLayout(page);
+    const geometry = await readerToastGeometry(page);
+    expect(geometry.toast, `${state}: toast missing`).not.toBeNull();
+    expect(geometry.dialogue, `${state}: dialogue missing`).not.toBeNull();
+    expect(geometry.readerScroll, `${state}: passage missing`).not.toBeNull();
+    if (!geometry.toast || !geometry.dialogue || !geometry.readerScroll) return;
+    expect(geometry.toast.x).toBeGreaterThanOrEqual(0);
+    expect(geometry.toast.x + geometry.toast.width).toBeLessThanOrEqual(
+        geometry.viewportWidth
+    );
+    expect(
+        boxesIntersect(geometry.toast, geometry.dialogue),
+        `${state}: toast overlaps dialogue ${JSON.stringify(geometry)}`
+    ).toBe(false);
+    expect(
+        boxesIntersect(geometry.toast, geometry.readerScroll),
+        `${state}: toast overlaps passage ${JSON.stringify(geometry)}`
+    ).toBe(false);
+    expect(
+        geometry.readerScroll.clientHeight,
+        `${state}: reader-scroll ${JSON.stringify(geometry.readerScroll)}`
+    ).toBeGreaterThanOrEqual(44);
+    expect(geometry.readerScroll.scrollHeight).toBeGreaterThan(
+        geometry.readerScroll.clientHeight
+    );
+    if (checkHeadline) {
+        const headline = await toastTextGeometry(
+            page.getByTestId('note-toast').locator('.toast-headline')
+        );
+        expect(headline.scrollWidth).toBeLessThanOrEqual(headline.width);
+        expect(headline.scrollHeight).toBeLessThanOrEqual(headline.height);
+        expect(headline.fragments.length).toBeGreaterThan(0);
+        headline.fragments.forEach((fragment, index) => {
+            expect(headline.clips[index]?.width).toBeGreaterThanOrEqual(
+                fragment.width - 1
+            );
+            expect(headline.clips[index]?.height).toBeGreaterThanOrEqual(
+                fragment.height - 1
+            );
+        });
+    }
+    expectFullyReachableTarget(
+        geometry.previousLineTarget,
+        `${state}: previous-line control`
+    );
+    expect(geometry.readerScroll.overflowY).toBe('auto');
+    for (const action of geometry.toastActions)
+        expectFullyReachableTarget(action, `${state}: toast action`);
+    for (const control of geometry.controls) {
+        if (
+            !control ||
+            control.visible.width === 0 ||
+            control.visible.height === 0
+        )
+            continue;
+        const visibleControl = control.visible;
+        expect(
+            boxesIntersect(geometry.toast, visibleControl),
+            `${state}: toast overlaps visible toolbar control ${JSON.stringify(control)}`
+        ).toBe(false);
+        expect(
+            boxesIntersect(geometry.dialogue, visibleControl),
+            `${state}: dialogue overlaps visible toolbar control ${JSON.stringify(control)}`
+        ).toBe(false);
+        if (
+            !settingsScrollable ||
+            (Math.abs(control.width - control.visible.width) <= 1 &&
+                Math.abs(control.height - control.visible.height) <= 1)
+        ) {
+            expectFullyReachableTarget(control, `${state}: toolbar control`);
+        }
+    }
 }
 
 test.describe('note notifications', () => {
@@ -2644,110 +2731,10 @@ test.describe('note notifications', () => {
                 element.setAttribute('data-round3-initial-toast', 'true');
             });
             await page.locator('#mobile-reader-menu-trigger').tap();
-            await expect(page.locator('#mobile-reader-toolbar')).toBeVisible();
+            const toolbar = page.locator('#mobile-reader-toolbar');
+            await expect(toolbar).toBeVisible();
 
-            const assertReadable = async (
-                state: string,
-                settingsScrollable = false
-            ) => {
-                await settleReactiveLayout(page);
-                const geometry = await readerToastGeometry(page);
-                expect(
-                    geometry.toast,
-                    `${state}: toast missing`
-                ).not.toBeNull();
-                expect(
-                    geometry.dialogue,
-                    `${state}: dialogue missing`
-                ).not.toBeNull();
-                expect(
-                    geometry.readerScroll,
-                    `${state}: passage missing`
-                ).not.toBeNull();
-                if (
-                    !geometry.toast ||
-                    !geometry.dialogue ||
-                    !geometry.readerScroll
-                )
-                    return;
-                expect(geometry.toast.x).toBeGreaterThanOrEqual(0);
-                expect(
-                    geometry.toast.x + geometry.toast.width
-                ).toBeLessThanOrEqual(568);
-                expect(
-                    boxesIntersect(geometry.toast, geometry.dialogue),
-                    `${state}: toast overlaps dialogue ${JSON.stringify(geometry)}`
-                ).toBe(false);
-                expect(
-                    boxesIntersect(geometry.toast, geometry.readerScroll),
-                    `${state}: toast overlaps passage ${JSON.stringify(geometry)}`
-                ).toBe(false);
-                expect(
-                    geometry.readerScroll.clientHeight,
-                    `${state}: reader-scroll ${JSON.stringify(geometry.readerScroll)}`
-                ).toBeGreaterThanOrEqual(44);
-                expect(geometry.readerScroll.scrollHeight).toBeGreaterThan(
-                    geometry.readerScroll.clientHeight
-                );
-                const headline = await toastTextGeometry(
-                    page.getByTestId('note-toast').locator('.toast-headline')
-                );
-                expect(headline.scrollWidth).toBeLessThanOrEqual(
-                    headline.width
-                );
-                expect(headline.scrollHeight).toBeLessThanOrEqual(
-                    headline.height
-                );
-                expect(headline.fragments.length).toBeGreaterThan(0);
-                headline.fragments.forEach((fragment, index) => {
-                    expect(headline.clips[index]?.width).toBeGreaterThanOrEqual(
-                        fragment.width - 1
-                    );
-                    expect(
-                        headline.clips[index]?.height
-                    ).toBeGreaterThanOrEqual(fragment.height - 1);
-                });
-                expectFullyReachableTarget(
-                    geometry.previousLineTarget,
-                    `${state}: previous-line control`
-                );
-                expect(geometry.readerScroll.overflowY).toBe('auto');
-                for (const action of geometry.toastActions)
-                    expectFullyReachableTarget(
-                        action,
-                        `${state}: toast action`
-                    );
-                for (const control of geometry.controls) {
-                    if (
-                        !control ||
-                        control.visible.width === 0 ||
-                        control.visible.height === 0
-                    )
-                        continue;
-                    const visibleControl = control.visible;
-                    expect(
-                        boxesIntersect(geometry.toast, visibleControl),
-                        `${state}: toast overlaps visible toolbar control ${JSON.stringify(control)}`
-                    ).toBe(false);
-                    expect(
-                        boxesIntersect(geometry.dialogue, visibleControl),
-                        `${state}: dialogue overlaps visible toolbar control ${JSON.stringify(control)}`
-                    ).toBe(false);
-                    if (
-                        !settingsScrollable ||
-                        (Math.abs(control.width - control.visible.width) <= 1 &&
-                            Math.abs(control.height - control.visible.height) <=
-                                1)
-                    ) {
-                        expectFullyReachableTarget(
-                            control,
-                            `${state}: toolbar control`
-                        );
-                    }
-                }
-            };
-
-            await assertReadable('568x320 expanded initial toast');
+            await assertToastReadable(page, '568x320 expanded initial toast');
             const settings = page.getByRole('button', {
                 name: t.reader.readingSettings,
             });
@@ -2760,15 +2747,13 @@ test.describe('note notifications', () => {
             await expect(
                 page.getByRole('group', { name: t.reader.secondLanguage })
             ).toBeVisible();
-            await assertReadable(
-                '568x320 expanded toast with Reading settings',
-                true
+            await assertToastReadable(
+                page,
+                '568x320 expanded toast with Reading settings'
             );
 
-            const toolbar = page.locator('#mobile-reader-toolbar');
-            await toolbar.evaluate(element => {
-                element.scrollTop = 0;
-            });
+            // Wheel-scroll the toolbar and KEEP it scrolled: the cap and the
+            // layout contract must not depend on the scroll offset being 0.
             const toolbarBox = (await toolbar.boundingBox())!;
             await page.mouse.move(
                 toolbarBox.x + toolbarBox.width - 24,
@@ -2778,9 +2763,11 @@ test.describe('note notifications', () => {
             await expect
                 .poll(() => toolbar.evaluate(element => element.scrollTop))
                 .toBeGreaterThan(0);
-            await toolbar.evaluate(element => {
-                element.scrollTop = 0;
-            });
+            await assertToastReadable(
+                page,
+                '568x320 expanded toast with scrolled toolbar',
+                true
+            );
 
             const passage = page.locator('.reader-scroll');
             await passage.evaluate(element => {
@@ -2796,6 +2783,9 @@ test.describe('note notifications', () => {
                 .poll(() => passage.evaluate(element => element.scrollTop))
                 .toBeGreaterThan(0);
 
+            // Native keyboard focus (real Tab keys, no scrollIntoView) is what
+            // scrolls the capped toolbar; measure whatever the browser
+            // actually exposes after the native focus scroll.
             await settings.focus();
             for (let index = 0; index < 3; index++)
                 await page.keyboard.press('Tab');
@@ -2804,9 +2794,6 @@ test.describe('note notifications', () => {
                 exact: true,
             });
             await expect(instant).toBeFocused();
-            await instant.evaluate(element =>
-                element.scrollIntoView({ block: 'nearest' })
-            );
             const firstSettingsScrollTop = await toolbar.evaluate(
                 element => element.scrollTop
             );
@@ -2837,9 +2824,6 @@ test.describe('note notifications', () => {
             for (let index = 0; index < 5; index++)
                 await page.keyboard.press('Tab');
             await expect(japanese).toBeFocused();
-            await japanese.evaluate(element =>
-                element.scrollIntoView({ block: 'nearest' })
-            );
             const lastSettingsScrollTop = await toolbar.evaluate(
                 element => element.scrollTop
             );
@@ -2865,14 +2849,147 @@ test.describe('note notifications', () => {
             }
             await expect(settings).toHaveAttribute('aria-expanded', 'true');
             expect(await savedPosition(page)).toEqual(positionBeforeSettings);
-            await toolbar.evaluate(element => {
-                element.scrollTop = 0;
+
+            // Resize/reflow while the toolbar stays scrolled (native keyboard
+            // focus scrolling put it at lastSettingsScrollTop > 0): the cap
+            // must be measured in unscrolled coordinates so it stays stable,
+            // nonnegative, and the focused target keeps its bounds.
+            await page.setViewportSize({ width: 568, height: 336 });
+            await expect(japanese).toBeFocused();
+            await expect(toolbar).toBeVisible();
+            await expect(settings).toHaveAttribute('aria-expanded', 'true');
+            const maxHeightAfterResize = await toolbar.evaluate(element => {
+                const match = element
+                    .getAttribute('style')
+                    ?.match(/max-height:\s*(-?[\d.]+)px/);
+                return match ? Number.parseFloat(match[1]) : null;
             });
+            expect(
+                maxHeightAfterResize,
+                `resize while scrolled must keep a valid nonnegative cap (got ${String(maxHeightAfterResize)})`
+            ).not.toBeNull();
+            expect(maxHeightAfterResize!).toBeGreaterThanOrEqual(0);
+            const toolbarHeightAfterResize = await toolbar.evaluate(
+                element => element.getBoundingClientRect().height
+            );
+            expect(
+                toolbarHeightAfterResize,
+                `toolbar re-expanded after scrolled resize (${toolbarHeightAfterResize}px)`
+            ).toBeLessThanOrEqual(58);
+            // The scrolled state itself must survive the resize: a corrupted
+            // cap invalidates max-height, re-expands the toolbar, and clamps
+            // the scroll offset away.
+            await expect
+                .poll(() => toolbar.evaluate(element => element.scrollTop))
+                .toBeGreaterThan(0);
+            settingsGeometry = await readerToastGeometry(page);
+            const japaneseAfterResize =
+                settingsGeometry.controls.find(
+                    control => control?.label === t.languages.japanese
+                ) ?? null;
+            expectFullyReachableTarget(
+                japaneseAfterResize,
+                'last Reading settings choice after scrolled resize'
+            );
+            await assertToastReadable(
+                page,
+                '568x336 scrolled settings after resize',
+                true
+            );
+            // Native keyboard focus scrolling must still work in the
+            // post-resize scrolled toolbar: Shift+Tab back one control, and
+            // the browser itself brings it fully into view.
+            await page.keyboard.press('Shift+Tab');
+            const refocusedLabel = await page.evaluate(() => {
+                const active = document.activeElement as HTMLElement | null;
+                return (
+                    active?.getAttribute('aria-label') ??
+                    active?.textContent?.trim() ??
+                    ''
+                );
+            });
+            expect(refocusedLabel).not.toBe('');
+            settingsGeometry = await readerToastGeometry(page);
+            const refocusedTarget =
+                settingsGeometry.controls.find(
+                    control => control?.label === refocusedLabel
+                ) ?? null;
+            expectFullyReachableTarget(
+                refocusedTarget,
+                'shift-tab refocused settings choice after scrolled resize'
+            );
+            await page.setViewportSize({ width: 568, height: 320 });
+            await assertToastReadable(
+                page,
+                '568x320 scrolled settings after resize back',
+                true
+            );
+            expect(
+                await toolbar.evaluate(
+                    element => element.getBoundingClientRect().height
+                )
+            ).toBeLessThanOrEqual(58);
+
+            // Closing Reading settings must recalculate the cap immediately
+            // (toast still active): the stale max-height would keep clipping
+            // the progress strip even though the toolbar now fits.
             await settings.tap();
             await expect(settings).toHaveAttribute('aria-expanded', 'false');
-            await assertReadable(
-                '568x320 expanded toast after closing Reading settings'
+            const styleAfterClose = (await toolbar.getAttribute('style')) ?? '';
+            expect(
+                styleAfterClose,
+                `closing settings must release the stale cap (style: ${String(styleAfterClose)})`
+            ).not.toContain('max-height');
+            await expect
+                .poll(() =>
+                    toolbar.evaluate(
+                        element => element.scrollHeight - element.clientHeight
+                    )
+                )
+                .toBeLessThanOrEqual(1);
+            expect(
+                await toolbar.evaluate(element => {
+                    const strip = element.lastElementChild;
+                    if (!strip) return false;
+                    return (
+                        strip.getBoundingClientRect().bottom <=
+                        element.getBoundingClientRect().bottom + 0.5
+                    );
+                }),
+                'progress strip must be fully visible after the cap releases'
+            ).toBe(true);
+            await assertToastReadable(
+                page,
+                '568x320 expanded toast after closing Reading settings (toast active)'
             );
+            expect(await savedPosition(page)).toEqual(positionBeforeSettings);
+
+            // Re-expand Reading settings while the same toast is still
+            // active: the cap must re-engage immediately, not wait for
+            // expiry, and release again cleanly.
+            await settings.tap();
+            await expect(settings).toHaveAttribute('aria-expanded', 'true');
+            await expect
+                .poll(() =>
+                    toolbar.evaluate(
+                        element => element.getAttribute('style') ?? ''
+                    )
+                )
+                .toContain('max-height');
+            await assertToastReadable(
+                page,
+                '568x320 settings re-expanded with toast active',
+                true
+            );
+
+            // Replacement: a tap-advance inherently closes the toolbar (tap
+            // with chrome visible dismisses chrome by design), so assert that
+            // inherent path, then reopen the menu — the Reading settings
+            // state survives the replacement (same-scene advances), and the
+            // toolbar stays mounted across the replacement toast and its
+            // expiry where the user can do so.
+            await advancePhoneText(page);
+            await expect(toolbar).toHaveCount(0);
             for (let index = 0; index < 50; index++) {
                 const isInitialToast = await page
                     .getByTestId('note-toast')
@@ -2887,22 +3004,179 @@ test.describe('note notifications', () => {
             await expect(page.getByTestId('note-toast')).not.toContainText(
                 '2 new notes'
             );
-            await assertReadable('568x320 expanded replacement toast');
+            await page.locator('#mobile-reader-menu-trigger').tap();
+            await expect(toolbar).toBeVisible();
+            await expect(settings).toHaveAttribute('aria-expanded', 'true');
+            await assertToastReadable(
+                page,
+                '568x320 expanded replacement toast with Reading settings',
+                true
+            );
 
+            // Toast expiry with the toolbar and settings still mounted: the
+            // cap must release and the uncapped toolbar return naturally.
             await page.clock.runFor(4000);
             await expect(page.getByTestId('note-toast')).toHaveCount(0);
-            await expect(
-                page.locator('#mobile-reader-menu-trigger')
-            ).toHaveAttribute('aria-expanded', 'false');
-            await expect(page.locator('#mobile-reader-toolbar')).toHaveCount(0);
+            await expect(toolbar).toHaveCount(1);
+            await expect(settings).toHaveAttribute('aria-expanded', 'true');
+            expect((await toolbar.getAttribute('style')) ?? '').not.toContain(
+                'max-height'
+            );
             await expect(page.locator('.mobile-dialogue-box')).not.toHaveClass(
                 /toast-clearance/
             );
+            await expect
+                .poll(() =>
+                    page
+                        .locator('.reader-scroll')
+                        .evaluate(element => element.clientHeight)
+                )
+                .toBeGreaterThanOrEqual(44);
+
+            await page.locator('#mobile-reader-menu-trigger').tap();
+            await expect(toolbar).toHaveCount(0);
             expect(
                 await page
                     .locator('.reader-scroll')
                     .evaluate(element => element.clientHeight)
             ).toBeGreaterThanOrEqual(44);
+        });
+
+        test('wrapped toolbar row at 430x320/150% respects the measured toast budget', async ({
+            page,
+        }) => {
+            await page.setViewportSize({ width: 430, height: 320 });
+            await seedReaderPrefs(page);
+            await seedProgress(page, { [STORY_ID]: MYSTERY_BOUNDARY });
+            await openReader(page, readerUrl(20, 'act2'));
+            await page.addStyleTag({
+                content: 'html { font-size: 150% !important; }',
+            });
+            await awaitNotesSeeded(page);
+            await page.clock.pauseAt(new Date(Date.now() + 60_000));
+            await advancePhoneText(page);
+            await expect(page.getByTestId('note-toast')).toContainText(
+                '2 new notes'
+            );
+            await page.locator('#mobile-reader-menu-trigger').tap();
+            const toolbar = page.locator('#mobile-reader-toolbar');
+            await expect(toolbar).toBeVisible();
+
+            // Prove the wrapped-row state: at 430px width and the 4rem
+            // leading inset, seven 44px controls cannot fit on one line.
+            const rowHeight = await toolbar.evaluate(
+                element =>
+                    element.firstElementChild?.getBoundingClientRect().height ??
+                    0
+            );
+            expect(
+                rowHeight,
+                `expected a wrapped toolbar row at 430x320/150%, got ${rowHeight}px`
+            ).toBeGreaterThan(60);
+
+            const settings = page.getByRole('button', {
+                name: t.reader.readingSettings,
+            });
+            const positionBeforeSettings = await savedPosition(page);
+            await settings.tap();
+            await expect(settings).toHaveAttribute('aria-expanded', 'true');
+            await expect(
+                page.getByRole('group', { name: t.reader.typingSpeed })
+            ).toBeVisible();
+
+            // The cap must respect the measured budget: capping at the
+            // wrapped row height (taller than the budget) squeezes the
+            // passage below 44px.
+            const toolbarHeight = await toolbar.evaluate(
+                element => element.getBoundingClientRect().height
+            );
+            expect(
+                toolbarHeight,
+                `cap must be bounded by the budget, not the wrapped row (${toolbarHeight}px >= row ${rowHeight}px)`
+            ).toBeLessThan(rowHeight);
+            // Headline truncation is skipped here: at 430px width/150% the
+            // grouped headline is ellipsis-truncated (165px needed vs 139px
+            // available) — the pre-existing deferred toast limitation, the
+            // same with the toolbar fully expanded, and unrelated to the
+            // toolbar budget under test.
+            await assertToastReadable(
+                page,
+                '430x320/150% settings open with wrapped capped toolbar',
+                true,
+                false
+            );
+
+            // Controls stay reachable through the existing scroll container:
+            // native Tab focus and wheel scrolling must each bring a full
+            // 44px target into the budget-sized window.
+            await settings.focus();
+            for (let index = 0; index < 3; index++)
+                await page.keyboard.press('Tab');
+            const instant = page.getByRole('button', {
+                name: t.reader.typingSpeedInstant,
+                exact: true,
+            });
+            await expect(instant).toBeFocused();
+            const geometryAfterTab = await readerToastGeometry(page);
+            const instantTarget =
+                geometryAfterTab.controls.find(
+                    control => control?.label === t.reader.typingSpeedInstant
+                ) ?? null;
+            expectFullyReachableTarget(
+                instantTarget,
+                'first Reading settings choice inside budget-capped toolbar'
+            );
+            const toolbarBox = (await toolbar.boundingBox())!;
+            await page.mouse.move(
+                toolbarBox.x + toolbarBox.width - 24,
+                toolbarBox.y + toolbarBox.height - 4
+            );
+            await page.mouse.wheel(0, 1000);
+            await expect
+                .poll(() => toolbar.evaluate(element => element.scrollTop))
+                .toBeGreaterThan(0);
+            const scrolledGeometry = await readerToastGeometry(page);
+            // The budget-sized window must still expose at least one full
+            // 44px target, and every fully visible control must be
+            // hit-testable through the existing scroll container.
+            expect(
+                await toolbar.evaluate(element => element.clientHeight)
+            ).toBeGreaterThanOrEqual(44);
+            const fullyVisible = scrolledGeometry.controls.filter(
+                control =>
+                    control &&
+                    Math.abs(control.width - control.visible.width) <= 1 &&
+                    Math.abs(control.height - control.visible.height) <= 1
+            );
+            expect(
+                fullyVisible.length,
+                'budget-capped window must expose at least one full target after scrolling'
+            ).toBeGreaterThan(0);
+            for (const control of fullyVisible)
+                expectFullyReachableTarget(
+                    control,
+                    `scrolled fully-visible control ${control.label}`
+                );
+            expect(await savedPosition(page)).toEqual(positionBeforeSettings);
+
+            // Cap lifecycle: expiry with the toolbar still mounted releases
+            // the cap and restores the uncapped layout.
+            await page.clock.runFor(4000);
+            await expect(page.getByTestId('note-toast')).toHaveCount(0);
+            await expect(toolbar).toHaveCount(1);
+            expect((await toolbar.getAttribute('style')) ?? '').not.toContain(
+                'max-height'
+            );
+            await expect(page.locator('.mobile-dialogue-box')).not.toHaveClass(
+                /toast-clearance/
+            );
+            await expect
+                .poll(() =>
+                    page
+                        .locator('.reader-scroll')
+                        .evaluate(element => element.clientHeight)
+                )
+                .toBeGreaterThanOrEqual(44);
         });
 
         test('150% text keeps the terminal action below the scrollable passage without a toast', async ({

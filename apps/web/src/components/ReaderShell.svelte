@@ -1134,8 +1134,10 @@
 
   function viewNotesToast(): void {
     const first = activeToast?.items[0];
-    dismissNotesToast();
+    // A rejected View (overlay open, blocking load, story mismatch) must
+    // never dismiss the toast: dismissal is part of the accepted open only.
     if (!first || !notesOpenable()) return;
+    dismissNotesToast();
     // One-shot target: only an accepted open may set it; the effect below
     // clears it on close so a later ordinary open never replays it.
     notesTarget = { kind: first.kind, id: first.id };
@@ -1204,15 +1206,18 @@
     // reactive change; the ResizeObserver effect below bumps this version.
     void toolbarResizeVersion;
     // When the phone text toolbar is expanded, sit below it so controls stay
-    // unobstructed; otherwise the fixed anchor below the Notes trigger. The
-    // mobile reader reserves the rendered gap instead of overlaying passage text.
+    // unobstructed; otherwise just below the fixed 44px Notes trigger
+    // (top 0.75rem + 44px + an 0.5rem gap) — a px-anchored offset so the
+    // stack stays tight against the trigger at high zoom instead of
+    // drifting down with the root font (the VN reserve measures this real
+    // position for the dialogue box's max-height).
     if (activeToast && isMobile && readerMode === 'text' && mobileChromeVisible) {
       const toolbar = typeof document === 'undefined' ? null : document.getElementById('mobile-reader-toolbar');
       if (toolbar) {
         return `top: ${Math.ceil(toolbar.getBoundingClientRect().bottom + 8)}px;`;
       }
     }
-    return 'top: calc(4.25rem + env(safe-area-inset-top));';
+    return 'top: calc(1.25rem + 44px + env(safe-area-inset-top));';
   });
 
   $effect(() => {
@@ -1237,10 +1242,12 @@
   // stack intersecting the dialogue (visual mode only: text modes reserve
   // their own gaps).
   let vnAnchorReserve = $state(0);
+  let vnAnchorTop = $state(0);
   let toastAnchorElement: HTMLElement | null = $state(null);
   $effect(() => {
     if (readerMode !== 'visual' || (!activeToast && !visualStatusText)) {
       vnAnchorReserve = 0;
+      vnAnchorTop = 0;
       return;
     }
     const anchor = toastAnchorElement;
@@ -1249,19 +1256,19 @@
       typeof window === 'undefined' ||
       typeof window.ResizeObserver === 'undefined'
     )
-      return;
+      return; // keep the last measurement while the stack is suppressed
     const measure = () => {
-      const height = Math.ceil(anchor.getBoundingClientRect().height);
+      const rect = anchor.getBoundingClientRect();
+      const height = Math.ceil(rect.height);
+      const top = Math.ceil(rect.top);
       const next = height > 0 ? height + 4 : 0;
       if (untrack(() => vnAnchorReserve) !== next) vnAnchorReserve = next;
+      if (untrack(() => vnAnchorTop) !== top) vnAnchorTop = top;
     };
     measure();
     const observer = new window.ResizeObserver(measure);
     observer.observe(anchor);
-    return () => {
-      observer.disconnect();
-      vnAnchorReserve = 0;
-    };
+    return () => observer.disconnect();
   });
 
   /** Reveal keys as of the consumed navigation destination: the selectors
@@ -1668,7 +1675,11 @@
   />
 {/if}
 
-{#if visualStatusText || activeToast}
+{#if (visualStatusText || activeToast) && !leafOverlayOpen}
+  <!-- VN overlays (History, act panel) are aria-modal dialogs stacked BELOW
+       this fixed anchor (z-50 < z-85): while one is open the stack must not
+       render above it, obstruct it, or stay operable (pointer/keyboard).
+       Unmounting pauses the toast's own 4 s timer; it restarts on close. -->
   <div
     id="reader-toast-anchor"
     bind:this={toastAnchorElement}
@@ -1724,6 +1735,7 @@
       {#if readerMode === 'visual'}
         <VisualNovelReader
           anchorReserve={vnAnchorReserve}
+          anchorTop={vnAnchorTop}
           {historyLines}
           {historyVoice}
           {typingDelay}

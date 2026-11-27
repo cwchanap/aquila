@@ -167,4 +167,8 @@ Each step is an independently testable commit on **this same PR**, keeping exist
 - The visual assets cited in HPA-1132 are **mockups**, not runtime artwork; use built-in icon components.
 - A stored `visited` scene does not imply its whole dialogue was read. Reuse the HPA-1131 rule exactly; changing it can leak mysteries before their lines.
 - The existing UI uses a floating Notes button in desktop/VN and an auto-hiding toolbar in phone text. Use its persistent menu button for collapsed unread dot; do not create another floating control.
-- This initial PR contains only a proposed design document. **Implementation tests and screenshots have not been run yet**; they are implementation acceptance work, not claims about this plan-only commit.
+- This initial PR started as a proposed design document. Implementation
+  tests, E2E runs and browser screenshots HAVE since been executed and
+  recorded in the SDD workspace reports; the plan text above remains the
+  binding requirement list, and the acceptance status lives in the
+  implementation/fix reports, not here.

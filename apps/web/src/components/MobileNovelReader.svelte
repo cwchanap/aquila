@@ -199,6 +199,7 @@
     let observedToast: HTMLElement | null = null;
     let observedToolbar: HTMLElement | null = null;
     let mutationObservedToolbar: HTMLElement | null = null;
+    let toolbarMutations: InstanceType<typeof window.MutationObserver> | null = null;
     let observedDialogueParts = new Set<HTMLElement>();
     let measureQueued = false;
     let resizeObserver: InstanceType<typeof window.ResizeObserver>;
@@ -220,15 +221,20 @@
       // toolbar must also re-measure. Attributes stay unobserved on purpose:
       // the cap's own style write must not feed back into the observer.
       if (toolbar !== mutationObservedToolbar) {
-        if (mutationObservedToolbar)
-          mutationObserver.unobserve(mutationObservedToolbar);
+        // Native MutationObserver has no unobserve: retarget by disconnecting
+        // the dedicated toolbar observer (the shared toast-anchor observer
+        // must stay subscribed).
+        toolbarMutations?.disconnect();
+        toolbarMutations = null;
         mutationObservedToolbar = toolbar;
-        if (toolbar)
-          mutationObserver.observe(toolbar, {
+        if (toolbar) {
+          toolbarMutations = new window.MutationObserver(scheduleMeasure);
+          toolbarMutations.observe(toolbar, {
             childList: true,
             subtree: true,
             characterData: true,
           });
+        }
       }
       if (!toast) {
         toastClearanceHeight = null;
@@ -248,20 +254,6 @@
         if (!observedDialogueParts.has(part)) resizeObserver.observe(part);
       }
       observedDialogueParts = nextDialogueParts;
-      const toastRect = toast.getBoundingClientRect();
-      const toolbarRect = toolbar?.getBoundingClientRect();
-      const boxRect = dialogueBox.getBoundingClientRect();
-      const toastGap = 8;
-      const available = Math.max(
-        0,
-        Math.floor(boxRect.bottom - Math.max(toastRect.bottom, toolbarRect?.bottom ?? 0) - toastGap)
-      );
-      if (untrack(() => toastClearanceHeight) !== available) toastClearanceHeight = available;
-
-      if (!toolbar || !toolbarRect) {
-        toastToolbarMaxHeight = null;
-        return;
-      }
       const passage = dialogueParts.find(part => part.classList.contains('reader-scroll'));
       const speaker = dialogueParts.find(part => part.classList.contains('mobile-speaker'));
       const footer = dialogueParts.find(part => part.classList.contains('dialogue-footer'));
@@ -284,7 +276,26 @@
         px(passageStyle?.marginTop) +
         px(passageStyle?.marginBottom);
       const minimumDialogueHeight = verticalChrome + 44;
-      const toolbarRow = toolbar.firstElementChild;
+      const toastRect = toast.getBoundingClientRect();
+      const toolbarRect = toolbar?.getBoundingClientRect();
+      const boxRect = dialogueBox.getBoundingClientRect();
+      const toastGap = 8;
+      // The dialogue must keep its 44px passage floor: when the toast and
+      // the expanded toolbar cannot coexist with it (a physically
+      // unsupported envelope such as 430x270/150%), the box keeps its
+      // minimum height and the toast overlaps the box's top chrome instead
+      // of collapsing the reading surface.
+      const available = Math.max(
+        minimumDialogueHeight,
+        Math.floor(boxRect.bottom - Math.max(toastRect.bottom, toolbarRect?.bottom ?? 0) - toastGap)
+      );
+      if (untrack(() => toastClearanceHeight) !== available) toastClearanceHeight = available;
+
+      if (!toolbar || !toolbarRect) {
+        toastToolbarMaxHeight = null;
+        return;
+      }
+      const toolbarRow = toolbar.firstElementChild as HTMLElement | null;
       // Row height in unscrolled coordinates: the row's viewport-space bottom
       // depends on the toolbar's scrollTop (native keyboard-focus scrolling
       // can push it above the toolbar's top and yield a negative,
@@ -312,9 +323,13 @@
       // (e.g. seven 44px controls on a narrow landscape viewport), otherwise
       // the passage falls below 44px; clamping at 0 keeps the value valid CSS
       // (a negative max-height would be ignored and re-expand the toolbar).
+      // At envelopes where the budget itself drops under a 44px control
+      // window, the cap floors at 44: the toolbar stays a fully scrollable
+      // accessible window and the toast yields into the dialogue box's top
+      // chrome instead of shrinking either reading surface.
       const maxHeight =
         toolbar.scrollHeight > budget
-          ? Math.max(0, Math.min(visibleRowHeight, budget))
+          ? Math.max(44, Math.min(visibleRowHeight, budget))
           : null;
       if (untrack(() => toastToolbarMaxHeight) !== maxHeight) {
         toastToolbarMaxHeight = maxHeight;
@@ -345,6 +360,7 @@
       active = false;
       resizeObserver.disconnect();
       mutationObserver.disconnect();
+      toolbarMutations?.disconnect();
       window.removeEventListener('resize', scheduleMeasure);
     };
   });
@@ -971,7 +987,11 @@
       padding: 0;
     }
     .mobile-dialogue-box.toast-clearance {
-      --dialogue-available-cap: min(var(--dialogue-viewport-cap), var(--toast-clearance-height));
+      /* The JS-measured clearance (already floored at the 44px passage
+         minimum) is authoritative while a toast is active: the rem-based
+         viewport cap goes negative at high zoom (14rem can exceed the
+         viewport height), and min() would pick it and collapse the box. */
+      --dialogue-available-cap: var(--toast-clearance-height);
     }
     .mobile-dialogue-box .mobile-speaker {
       margin-bottom: 0;

@@ -7,7 +7,7 @@
   import { NOTES_TAB_IDS, phoneDetailDialog } from '@/lib/phone-detail-dialog';
   import { fill } from '@/lib/story-select';
 
-  let { model, locale, portraitUrl, onMobileDetailChange, heading, onOpened, target = null, isNew }: {
+  let { model, locale, portraitUrl, onMobileDetailChange, heading, onOpened, target = null, isNew, isNewFact }: {
     model: CharacterNotesView;
     locale: Locale;
     portraitUrl?: (characterId: string) => string | null;
@@ -16,6 +16,7 @@
     onOpened?: (id: string) => void;
     target?: { id: string } | null;
     isNew?: (id: string) => boolean;
+    isNewFact?: (characterId: string, factId: string) => boolean;
   } = $props();
   let selectedId = $state<string | null>(null);
   let mobileDetail = $state(false);
@@ -58,15 +59,21 @@
 
   // Only a reached, rendered, visible detail counts as opened: the desktop
   // detail at any width, the full-screen dialog on the phone — never the
-  // grid. Deduplicated by the visible id, so a fresh model object with the
-  // same selection does not re-emit; the detail closing ends the episode
-  // and selecting it again re-fires.
-  let openedId: string | null = null;
+  // grid. Deduplicated by the visible reached keys (id, name, fact ids), so
+  // a fresh model object with the same visible keys does not re-emit while
+  // newly rendered keys under the same selection still mark opened; the
+  // detail closing ends the episode and selecting it again re-fires.
+  let openedSignature: string | null = null;
   $effect(() => {
-    const id = selected?.met && (!phone || mobileDetail) ? selected.id : null;
-    if (id === openedId) return;
-    openedId = id;
-    if (id) onOpened?.(id);
+    const visible = selected?.met && (!phone || mobileDetail) ? selected : null;
+    if (!visible) {
+      openedSignature = null;
+      return;
+    }
+    const signature = `${visible.id}|${visible.nameKnown ? 'n' : '-'}|${visible.facts.map(fact => fact.id).sort().join(',')}`;
+    if (signature === openedSignature) return;
+    openedSignature = signature;
+    onOpened?.(visible.id);
   });
 
   function label(character: CharacterNotesCharacterView): string {
@@ -154,7 +161,10 @@
         <h3>{t.facts}</h3>
         <ul class="facts">
           {#each selected.facts as fact (fact.id)}
-            <li><p>{fact.text}</p><small>{fact.act}</small></li>
+            <li class:fresh={isNewFact?.(selected.id, fact.id)}>
+              <p>{fact.text}</p><small>{fact.act}</small>
+              {#if isNewFact?.(selected.id, fact.id)}<span class="new">{t.new}</span>{/if}
+            </li>
           {/each}
           {#each Array(Math.max(0, selected.factCount - selected.facts.length)), i (i)}
             <li class="locked" aria-label={t.locked}><span></span><span></span></li>
@@ -221,6 +231,8 @@
   .unknown-name { width: fit-content; margin-top: .5rem; padding: .15rem .5rem; border: 1px solid #fcd34d80; border-radius: 999px; background: #fcd34d20; color: #e2e8f0; font-size: .8rem; }
   .details h3 { margin: 2rem 0 1rem; font-size: .85rem; text-transform: uppercase; letter-spacing: .1em; }
   .facts li { display: flex; align-items: flex-start; gap: .75rem; padding: .75rem; margin-bottom: .5rem; border: 1px solid #ffffff24; border-radius: .75rem; background: #ffffff14; }
+  .facts li.fresh { border-color: #fcd34d8c; background: #fcd34d24; }
+  .facts li.fresh::before { background: #fbbf24; }
   .facts li:not(.locked)::before { content: ''; flex: 0 0 .375rem; width: .375rem; height: .375rem; margin-top: .5rem; border-radius: 50%; background: #67e8f9; }
   .facts p { flex: 1; min-width: 0; line-height: 1.45; }
   .facts small { flex: none; padding: .1rem .45rem; border: 1px solid #ffffff40; border-radius: 999px; }

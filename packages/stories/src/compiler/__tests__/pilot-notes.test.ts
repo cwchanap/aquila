@@ -554,7 +554,9 @@ describe('trainAdventure pilot notes (Acts 1-3)', () => {
 
         const clueBoundaries = [
             ['long_tunnel', 'elapsed_time', 'act2', 20, '二十分鐘'],
-            ['long_tunnel', 'no_signal', 'act2', 24, '完全沒訊號'],
+            // First no-signal evidence is Li Jie's own phone display, three
+            // entries before the other students react.
+            ['long_tunnel', 'no_signal', 'act2', 21, '沒有服務'],
         ] as const;
 
         expect(

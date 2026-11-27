@@ -379,6 +379,73 @@ describe('NotesContent', () => {
         ).toHaveTextContent('New');
     });
 
+    it('forwards per-fact and per-clue New predicates to the detail views', async () => {
+        const withEntries = {
+            characters: characterModel.characters.map(character =>
+                character.id === 'quiet_girl'
+                    ? {
+                          ...character,
+                          facts: [
+                              {
+                                  id: 'sketchbook',
+                                  text: 'Keeps drawing spirals.',
+                                  act: 'Act 2',
+                              },
+                          ],
+                          factCount: 1,
+                      }
+                    : character
+            ),
+            metCount: characterModel.metCount,
+        };
+        renderContent({
+            characterModel: withEntries,
+            isNewFact: (characterId: string, factId: string) =>
+                characterId === 'quiet_girl' && factId === 'sketchbook',
+            isNewClue: (mysteryId: string, clueId: string) =>
+                mysteryId === 'tunnel' && clueId === 'elapsed',
+        });
+        // The desktop characters detail shows the first met character until
+        // a row is selected: select Quiet Girl, whose reached unopened fact
+        // renders the localized tag.
+        await fireEvent.click(
+            screen.getByRole('button', { name: /Quiet Girl/ })
+        );
+        expect(
+            screen.getByText('Keeps drawing spirals.').closest('li')!
+        ).toHaveTextContent('New');
+        await fireEvent.click(screen.getByRole('tab', { name: 'Mysteries' }));
+        expect(
+            screen.getByText('Twenty minutes inside.').closest('li')!
+        ).toHaveTextContent('New');
+    });
+
+    it('implements the tablist pattern: single tabstop and arrow-key selection', async () => {
+        renderContent();
+        const charactersTab = screen.getByRole('tab', {
+            name: 'Characters',
+        });
+        const mysteriesTab = screen.getByRole('tab', { name: 'Mysteries' });
+        // Roving tabindex: only the active tab is in the tab order.
+        expect(charactersTab).toHaveAttribute('tabindex', '0');
+        expect(mysteriesTab).toHaveAttribute('tabindex', '-1');
+        await fireEvent.click(mysteriesTab);
+        expect(charactersTab).toHaveAttribute('tabindex', '-1');
+        expect(mysteriesTab).toHaveAttribute('tabindex', '0');
+
+        // Arrow keys select the other tab and move focus onto it: the
+        // handler lives on each tab, where roving focus sits.
+        mysteriesTab.focus();
+        await fireEvent.keyDown(mysteriesTab, { key: 'ArrowRight' });
+        expect(charactersTab).toHaveAttribute('aria-selected', 'true');
+        await tick();
+        expect(document.activeElement).toBe(charactersTab);
+        await fireEvent.keyDown(charactersTab, { key: 'ArrowLeft' });
+        expect(mysteriesTab).toHaveAttribute('aria-selected', 'true');
+        await tick();
+        expect(document.activeElement).toBe(mysteriesTab);
+    });
+
     it('forwards the phone detail open state of the active view', async () => {
         vi.stubGlobal('matchMedia', () => ({ matches: true }));
         const onMobileDetailChange = vi.fn();

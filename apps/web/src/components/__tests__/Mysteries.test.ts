@@ -603,4 +603,107 @@ describe('Mysteries', () => {
         );
         expect(onMobileDetailChange.mock.calls).toEqual([[true], [false]]);
     });
+
+    it('marks reached unopened clues New in the detail until their keys open', async () => {
+        const openModel: MysteryNotesView = {
+            total: 1,
+            mysteries: [
+                {
+                    id: 'tunnel',
+                    state: 'open',
+                    title: 'The Endless Tunnel',
+                    icon: 'hourglass',
+                    question: 'Why does this tunnel never end?',
+                    clues: [
+                        {
+                            id: 'elapsed',
+                            text: 'Twenty minutes inside.',
+                            act: 'Act 2',
+                        },
+                        {
+                            id: 'signal',
+                            text: 'No signal at all.',
+                            act: 'Act 2',
+                        },
+                    ],
+                    clueCount: 2,
+                },
+            ],
+        };
+        const { container, rerender } = renderMysteries(openModel, {
+            isNewClue: (mysteryId: string, clueId: string) =>
+                mysteryId === 'tunnel' && clueId === 'signal',
+        });
+        await tick();
+        const detail = container.querySelector<HTMLElement>('.desktop-detail')!;
+        const signalClue = within(detail)
+            .getByText('No signal at all.')
+            .closest('li')!;
+        expect(signalClue).toHaveTextContent('New');
+        const elapsedClue = within(detail)
+            .getByText('Twenty minutes inside.')
+            .closest('li')!;
+        expect(elapsedClue).not.toHaveTextContent('New');
+
+        // Opening the visible detail marks the reached clue keys; once the
+        // signal key is opened its mark disappears.
+        await rerender({
+            model: openModel,
+            locale: 'en',
+            isNewClue: () => false,
+        });
+        await tick();
+        expect(signalClue).not.toHaveTextContent('New');
+    });
+
+    it('re-emits onOpened when a fresh clue arrives while the same detail stays visible', async () => {
+        const baseMystery = {
+            id: 'tunnel',
+            state: 'open' as const,
+            title: 'The Endless Tunnel',
+            icon: 'hourglass' as const,
+            question: 'Why does this tunnel never end?',
+            clues: [] as { id: string; text: string; act: string }[],
+            clueCount: 2,
+        };
+        const onOpened = vi.fn();
+        const { rerender } = renderMysteries(
+            { total: 1, mysteries: [baseMystery] },
+            { onOpened }
+        );
+        await tick();
+        // The desktop detail is visible from mount: clue-first discovery
+        // marks the implied open key immediately.
+        expect(onOpened).toHaveBeenCalledTimes(1);
+        expect(onOpened).toHaveBeenLastCalledWith('tunnel');
+
+        // A cloud progress refresh under the same selection reveals a clue:
+        // the newly rendered clue key must mark opened.
+        const withClue = {
+            ...baseMystery,
+            clues: [
+                { id: 'elapsed', text: 'Twenty minutes inside.', act: 'Act 2' },
+            ],
+        };
+        await rerender({
+            model: { total: 1, mysteries: [withClue] },
+            locale: 'en',
+            onOpened,
+        });
+        await tick();
+        expect(onOpened).toHaveBeenCalledTimes(2);
+        expect(onOpened).toHaveBeenLastCalledWith('tunnel');
+
+        // A fresh model object with identical visible keys does not re-emit.
+        await rerender({
+            model: {
+                total: 1,
+                mysteries: [{ ...withClue, clues: [...withClue.clues] }],
+            },
+            locale: 'en',
+            onOpened,
+        });
+        await tick();
+        expect(onOpened).toHaveBeenCalledTimes(2);
+    });
 });

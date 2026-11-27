@@ -214,7 +214,7 @@ async function expectNoMysteryLeak(
 }
 
 test.describe('story mysteries', () => {
-    test('a story with zero mysteries offers no Mysteries tab and no Mysteries chip', async ({
+    test('a story without wired notes offers no tablist and no Mysteries chip', async ({
         page,
     }) => {
         await page.setViewportSize({ width: 1440, height: 900 });
@@ -692,15 +692,17 @@ const currentLine = async (page: Page) => {
     return (await passage.innerText()).trim();
 };
 
-async function advanceDesktop(page: Page): Promise<void> {
+async function advanceDesktop(page: Page, translations = t): Promise<void> {
     const reader = page.getByTestId('reader-ready');
     const continueButton = reader.getByRole('button', {
-        name: t.reader.continue,
+        name: translations.reader.continue,
     });
     if (await continueButton.count()) {
         await continueButton.click();
     } else {
-        await reader.getByRole('button', { name: t.reader.nextScene }).click();
+        await reader
+            .getByRole('button', { name: translations.reader.nextScene })
+            .click();
     }
 }
 
@@ -774,6 +776,47 @@ async function rememberReaderNode(page: Page): Promise<void> {
         (window as unknown as { __readerNode?: Element | null }).__readerNode =
             document.querySelector('[data-testid="reader-ready"]');
     });
+}
+
+/** Pin the reader element's audio identity attributes (the shell's audio
+ *  lifecycle seam): View/Close must neither remount the reader nor rewrite
+ *  its audio release identity. */
+async function rememberAudioIdentity(page: Page): Promise<void> {
+    await page.evaluate(() => {
+        const reader = document.querySelector('[data-testid="reader-ready"]');
+        const identity = (suffixes: string[]) =>
+            reader
+                ? suffixes
+                      .map(suffix =>
+                          reader.getAttribute(`data-audio-${suffix}`)
+                      )
+                      .join('|')
+                : null;
+        (
+            window as unknown as { __audioIdentity?: string | null }
+        ).__audioIdentity = identity([
+            'environment',
+            'preview-id',
+            'release-id',
+            'manifest-sha256',
+        ]);
+    });
+}
+
+async function expectSameAudioIdentity(page: Page): Promise<void> {
+    const same = await page.evaluate(() => {
+        const state = window as unknown as {
+            __audioIdentity?: string | null;
+        };
+        const reader = document.querySelector('[data-testid="reader-ready"]');
+        const current = reader
+            ? ['environment', 'preview-id', 'release-id', 'manifest-sha256']
+                  .map(suffix => reader.getAttribute(`data-audio-${suffix}`))
+                  .join('|')
+            : null;
+        return state.__audioIdentity === current;
+    });
+    expect(same, 'audio identity must survive View/Close unchanged').toBe(true);
 }
 
 async function expectSameReaderNode(page: Page): Promise<void> {
@@ -1376,6 +1419,42 @@ test.describe('note notifications', () => {
             await expect(sheet).toHaveCount(0);
         });
 
+        test('desktop VN: toast and status pill stay clear of the dialogue at 568x320/125%', async ({
+            page,
+        }) => {
+            // Physical zoom envelope: the compact toast and the status pill
+            // must both stay above the VN dialogue box without covering it.
+            await page.setViewportSize({ width: 568, height: 320 });
+            await seedReaderPrefs(page, 'visual');
+            await seedProgress(page, { [STORY_ID]: NOTE_BOUNDARY });
+            await openReader(page, readerUrl(5));
+            await page.addStyleTag({
+                content: 'html { font-size: 125% !important; }',
+            });
+            // Resolver-less visual runtime: the pilot's missing release is
+            // reported as unavailable, so the status pill is a real state.
+            const pill = page.getByTestId('visual-status');
+            await expect(pill).toBeVisible({ timeout: ASYNC_LOAD_TIMEOUT });
+            await page.clock.pauseAt(new Date(Date.now() + 60_000));
+            await advanceDesktop(page);
+            const toast = page.getByTestId('note-toast');
+            await expect(toast).toHaveCount(1);
+
+            const toastBox = (await toast.boundingBox())!;
+            const pillBox = (await pill.boundingBox())!;
+            const dialogueBox = (await page
+                .locator('.dialogue-box')
+                .boundingBox())!;
+            expect(
+                boxesIntersect(toastBox, dialogueBox),
+                `toast ${JSON.stringify(toastBox)} must not intersect the VN dialogue box ${JSON.stringify(dialogueBox)}`
+            ).toBe(false);
+            expect(
+                boxesIntersect(pillBox, dialogueBox),
+                `status pill ${JSON.stringify(pillBox)} must not intersect the VN dialogue box ${JSON.stringify(dialogueBox)}`
+            ).toBe(false);
+        });
+
         test('desktop text: grouped toast View opens Mysteries at the target and Close restores everything', async ({
             page,
         }) => {
@@ -1390,6 +1469,7 @@ test.describe('note notifications', () => {
                 )
                 .toBe(19);
             await rememberReaderNode(page);
+            await rememberAudioIdentity(page);
 
             await advanceDesktop(page);
             const toast = page.getByTestId('note-toast');
@@ -1428,6 +1508,7 @@ test.describe('note notifications', () => {
             expect(await savedPosition(page)).toEqual(position);
             expect(await currentLine(page)).toBe(line);
             await expectSameReaderNode(page);
+            await expectSameAudioIdentity(page);
         });
 
         test('desktop text: one line revealing a character fact and a mystery clue toasts once as a group', async ({
@@ -1542,6 +1623,307 @@ test.describe('note notifications', () => {
                 ...ageKeys,
                 'train_adventure/c/li_jie/fact/habit',
             ]);
+        });
+
+        test('in-session mode change is silent and keeps notifying', async ({
+            page,
+        }) => {
+            await seedReaderPrefs(page);
+            await seedProgress(page, { [STORY_ID]: NOTE_BOUNDARY });
+            await openReader(page, readerUrl(5));
+            await awaitNotesSeeded(page);
+            await advanceDesktop(page);
+            const toast = page.getByTestId('note-toast');
+            await expect(toast).toHaveCount(1);
+            await page.clock.runFor(4200);
+            await expect(toast).toHaveCount(0);
+            const announcedBefore = await announcedKeys(page);
+
+            // From here on nothing may toast: arm the journal only after the
+            // legitimate age toast above has expired.
+            await armToastJournal(page);
+
+            // Switch to the visual reader through Reading settings: a plain
+            // preference change, never a navigation, so nothing may replay
+            // or announce.
+            await page
+                .getByRole('button', { name: t.reader.openSettings })
+                .click();
+            const settings = page.getByRole('dialog', {
+                name: t.reader.settingsTitle,
+            });
+            await expect(settings).toBeVisible();
+            await settings
+                .getByRole('button', { name: t.reader.visualNovelMode })
+                .click();
+            await expect(settings).toHaveCount(0);
+            // The resolver-less dev runtime reports its real unavailable
+            // state — proof the visual reader itself rendered.
+            await expect(page.getByTestId('visual-status')).toBeVisible({
+                timeout: ASYNC_LOAD_TIMEOUT,
+            });
+            await expect(page.getByTestId('note-toast')).toHaveCount(0);
+            await expectNoToastEver(page);
+            await expectAnnouncedKeys(page, announcedBefore);
+
+            // Ordinary reading continues in the visual reader: the next
+            // fresh key (habit fact, act1 entry 6) still notifies.
+            await advanceDesktop(page);
+            await expect(toast).toHaveCount(1);
+            await expect(toast).toContainText('Li Jie');
+            await page.clock.runFor(4200);
+            await expect(toast).toHaveCount(0);
+            const announcedAfterHabit = [
+                ...announcedBefore,
+                'train_adventure/c/li_jie/fact/habit',
+            ];
+            await expectAnnouncedKeys(page, announcedAfterHabit);
+
+            // And back to text under the same guarantees: re-arm the journal
+            // after the legitimate habit toast above has expired.
+            await armToastJournal(page);
+            await page
+                .getByRole('button', { name: t.reader.openSettings })
+                .click();
+            const settingsAgain = page.getByRole('dialog', {
+                name: t.reader.settingsTitle,
+            });
+            await expect(settingsAgain).toBeVisible();
+            await settingsAgain
+                .getByRole('button', { name: t.reader.textMode })
+                .click();
+            await expect(settingsAgain).toHaveCount(0);
+            await expect(page.getByTestId('visual-status')).toHaveCount(0);
+            await expect(page.getByTestId('note-toast')).toHaveCount(0);
+            await expectNoToastEver(page);
+            await expectAnnouncedKeys(page, announcedAfterHabit);
+        });
+
+        test('locale change does not replay; the next reveal notifies in the new locale', async ({
+            page,
+        }) => {
+            // Two full document loads (en + zh story modules each compile on
+            // first request on a loaded dev host); the default 30s budget is
+            // not enough for both. Per-expect waits keep ASYNC_LOAD_TIMEOUT.
+            test.setTimeout(90_000);
+            await seedReaderPrefs(page);
+            await seedProgress(page, { [STORY_ID]: NOTE_BOUNDARY });
+            await openReader(page, readerUrl(5));
+            await awaitNotesSeeded(page);
+            await advanceDesktop(page);
+            const toast = page.getByTestId('note-toast');
+            await expect(toast).toHaveCount(1);
+            await page.clock.runFor(4200);
+            await expect(toast).toHaveCount(0);
+            const announcedEn = await announcedKeys(page);
+
+            // The locale switch is a document navigation to the zh reader:
+            // the shared per-device record must silence every announced key
+            // and the zh reader must keep notifying with zh labels.
+            await openReader(
+                page,
+                `/zh/reader?story=${STORY_ID}&scene=act1&dialogue=5`
+            );
+            await awaitNotesSeeded(page);
+            await expect(page.getByTestId('note-toast')).toHaveCount(0);
+            await expectAnnouncedKeys(page, announcedEn);
+            // The deep link restores the same act1 entry 4 the en phase
+            // started from.
+            await expect
+                .poll(
+                    async () =>
+                        (await savedPosition(page)).record?.dialogueIndex
+                )
+                .toBe(4);
+
+            // Re-crossing the announced age line (entry 5) stays silent;
+            // the genuinely fresh habit fact (entry 6) notifies with the
+            // zh label.
+            await advanceDesktop(page, getTranslations('zh'));
+            await expect(toast).toHaveCount(0);
+            await expectAnnouncedKeys(page, announcedEn);
+
+            await advanceDesktop(page, getTranslations('zh'));
+            await expect(toast).toHaveCount(1);
+            await expect(toast).toContainText('李杰');
+            await expectAnnouncedKeys(page, [
+                ...announcedEn,
+                'train_adventure/c/li_jie/fact/habit',
+            ]);
+        });
+
+        test('ending replay is silent and never replays announced keys', async ({
+            page,
+        }) => {
+            // The ending dialog opens only on a TERMINAL scene (flow next
+            // null), reached here at the end of the b1a→b2a→b3a→b4a chain.
+            // act48 is 80 entries long; its own events (entries 3 and 10)
+            // are deduped by already-passed ancestors, so seeding the last
+            // entry announces everything the replay could ever re-show and
+            // the replay itself must stay fully silent. The ordinary
+            // reveal-after-a-silent-jump contract is covered by the Story
+            // Map and act drawer tests.
+            const ACT48_FINAL = 'b1a_b2a_b3a_b4a_act48';
+            const ACT48_CHAIN = [
+                'act1',
+                'act2',
+                'act3',
+                'b1a_act4',
+                'b1a_act5',
+                'b1a_act6',
+                'b1a_b2a_act7',
+                'b1a_b2a_act8',
+                'b1a_b2a_b3a_act9',
+                'b1a_b2a_b3a_act10',
+                'b1a_b2a_b3a_act11',
+                'b1a_b2a_b3a_act12',
+                'b1a_b2a_b3a_act13',
+                'b1a_b2a_b3a_act14',
+                'b1a_b2a_b3a_act15',
+                'b1a_b2a_b3a_act16',
+                'b1a_b2a_b3a_act17',
+                'b1a_b2a_b3a_act18',
+                'b1a_b2a_b3a_act19',
+                'b1a_b2a_b3a_act20',
+                'b1a_b2a_b3a_act21',
+                'b1a_b2a_b3a_act22',
+                'b1a_b2a_b3a_act23',
+                'b1a_b2a_b3a_act24',
+                'b1a_b2a_b3a_act25',
+                'b1a_b2a_b3a_act26',
+                'b1a_b2a_b3a_act27',
+                'b1a_b2a_b3a_act28',
+                'b1a_b2a_b3a_act29',
+                'b1a_b2a_b3a_act30',
+                'b1a_b2a_b3a_act31',
+                'b1a_b2a_b3a_act32',
+                'b1a_b2a_b3a_act33',
+                'b1a_b2a_b3a_act34',
+                'b1a_b2a_b3a_act35',
+                'b1a_b2a_b3a_b4a_act36',
+                'b1a_b2a_b3a_b4a_act37',
+                'b1a_b2a_b3a_b4a_act38',
+                'b1a_b2a_b3a_b4a_act39',
+                'b1a_b2a_b3a_b4a_act40',
+                'b1a_b2a_b3a_b4a_act41',
+                'b1a_b2a_b3a_b4a_act42',
+                'b1a_b2a_b3a_b4a_act43',
+                'b1a_b2a_b3a_b4a_act44',
+                'b1a_b2a_b3a_b4a_act45',
+                'b1a_b2a_b3a_b4a_act46',
+                'b1a_b2a_b3a_b4a_act47',
+                ACT48_FINAL,
+            ];
+            await seedReaderPrefs(page);
+            await seedProgress(page, {
+                [STORY_ID]: {
+                    sceneId: ACT48_FINAL,
+                    dialogueIndex: 79,
+                    visited: [...ACT48_CHAIN, ACT48_FINAL],
+                },
+            });
+            await openReader(page, readerUrl(80, ACT48_FINAL));
+            await awaitNotesSeeded(page);
+            await armToastJournal(page);
+            const announcedAtEnd = await announcedKeys(page);
+            expect(announcedAtEnd).toContain('train_adventure/c/li_jie/name');
+
+            // The terminal scene's last entry has no Continue/Next Scene —
+            // the Complete trigger is what opens the ending dialog.
+            await page
+                .getByTestId('reader-ready')
+                .getByRole('button', { name: t.reader.complete })
+                .click();
+            const ending = page.getByRole('dialog', {
+                name: t.reader.storyMap.endingLabel.replace(
+                    '{label}',
+                    'Act 48'
+                ),
+            });
+            await expect(ending).toBeVisible({ timeout: ASYNC_LOAD_TIMEOUT });
+            await expect(page.getByTestId('note-toast')).toHaveCount(0);
+
+            // "Read this ending again" jumps to the scene start through the
+            // silent navigation path: no toast may ever attach, announced
+            // keys stay.
+            await ending
+                .getByRole('button', { name: t.reader.storyMap.jumpToEnding })
+                .click();
+            await expect(ending).toHaveCount(0);
+            await expect(page).toHaveURL(/dialogue=1/);
+            await expect(page.getByTestId('note-toast')).toHaveCount(0);
+            await expectNoToastEver(page);
+            await expectAnnouncedKeys(page, announcedAtEnd);
+        });
+
+        test('ordinary choice landing is silent; fresh keys en route still notify', async ({
+            page,
+        }) => {
+            // act3 (47 entries) ends at the act3 choice. Seeding mid-scene
+            // leaves genuinely fresh keys ahead (Ito Makoto's hologram fact
+            // at entry 13, the deserted_station mystery at entries 30–34),
+            // so the walk to the choice proves ordinary notification. Route A
+            // then lands on b1a_act4 entry 0 — a non-reading jump across a
+            // scene boundary whose cast is fully deduped by the passed acts,
+            // so the landing itself must stay completely silent.
+            await seedReaderPrefs(page);
+            await seedProgress(page, {
+                [STORY_ID]: {
+                    sceneId: 'act3',
+                    dialogueIndex: 12,
+                    visited: ['act1', 'act2', 'act3'],
+                },
+            });
+            await openReader(page, readerUrl(13, 'act3'));
+            await awaitNotesSeeded(page);
+            const announcedBeforeWalk = await announcedKeys(page);
+
+            // Ordinary reading to the choice: the hologram fact (entry 13)
+            // still notifies.
+            await advanceDesktop(page);
+            const toast = page.getByTestId('note-toast');
+            await expect(toast).toHaveCount(1);
+            await expectAnnouncedKeys(page, [
+                ...announcedBeforeWalk,
+                'train_adventure/c/ito_makoto/fact/hologram',
+            ]);
+            await page.clock.runFor(4200);
+            await expect(toast).toHaveCount(0);
+
+            // Walk the rest of act3 to its last entry. Toast expiry is
+            // deferred to one clock run before the choice — announced keys
+            // grow during the walk regardless, so per-step clock runs are
+            // unnecessary host-load in the serial run.
+            for (let index = 13; index < 46; index += 1) {
+                await advanceDesktop(page);
+            }
+            await page.clock.runFor(10_000);
+            await expect(toast).toHaveCount(0);
+            const announcedAtChoice = await announcedKeys(page);
+
+            await page
+                .getByRole('button', { name: 'Choose', exact: true })
+                .click();
+            const dialog = page.getByTestId('crossroads-dialog');
+            await expect(dialog).toBeVisible();
+            await dialog
+                .getByTestId('crossroads-route')
+                .filter({ hasText: 'Route A' })
+                .click();
+            await expect(dialog).toHaveCount(0);
+            await expect(page).toHaveURL(new RegExp('scene=b1a_act4'));
+            await expect(page).toHaveURL(/dialogue=1/);
+            await expect(page.getByTestId('note-toast')).toHaveCount(0);
+            await expectAnnouncedKeys(page, announcedAtChoice);
+
+            // The next ordinary lines on the new route (b1a_act4 entries
+            // 1–4) carry no unannounced keys — every character there was
+            // already met in the passed acts — so they stay silent too.
+            await advanceDesktop(page);
+            await advanceDesktop(page);
+            await advanceDesktop(page);
+            await expect(page.getByTestId('note-toast')).toHaveCount(0);
+            await expectAnnouncedKeys(page, announcedAtChoice);
         });
 
         test('desktop Story Map jump is silent and browser history restores silently', async ({
@@ -1802,6 +2184,7 @@ test.describe('note notifications', () => {
             await openReader(page, readerUrl(20, 'act2'));
             await awaitNotesSeeded(page);
             await rememberReaderNode(page);
+            await rememberAudioIdentity(page);
 
             await advancePhoneText(page);
             const toast = page.getByTestId('note-toast');
@@ -1838,6 +2221,7 @@ test.describe('note notifications', () => {
             expect(await savedPosition(page)).toEqual(position);
             expect(await currentLine(page)).toBe(line);
             await expectSameReaderNode(page);
+            await expectSameAudioIdentity(page);
         });
 
         test('phone VN: grouped toast behaves identically over the visual reader', async ({
@@ -1848,6 +2232,7 @@ test.describe('note notifications', () => {
             await openReader(page, readerUrl(20, 'act2'));
             await awaitNotesSeeded(page);
             await rememberReaderNode(page);
+            await rememberAudioIdentity(page);
 
             await page
                 .getByTestId('reader-ready')
@@ -1881,6 +2266,7 @@ test.describe('note notifications', () => {
             expect(await savedPosition(page)).toEqual(position);
             expect(await currentLine(page)).toBe(line);
             await expectSameReaderNode(page);
+            await expectSameAudioIdentity(page);
         });
 
         test('phone act drawer jump is silent; the next ordinary reveal still notifies', async ({
@@ -2282,6 +2668,14 @@ test.describe('note notifications', () => {
         test('real Svelte solved Mystery model wraps unbroken clue and answer with provenance at 280px', async ({
             page,
         }) => {
+            // Limitation (documented for the final review): this fixture is
+            // written into apps/web/src and imported through the Vite dev
+            // server's on-demand compilation, so it can only run against a
+            // writable checkout served by `bun dev` — never against a
+            // deployed BASE_URL, where the prebuilt bundle cannot compile a
+            // newly written module. The real model rendering is additionally
+            // covered by the committed Mysteries component tests, which run
+            // in any environment.
             const fixtureName = `task6-synthetic-mysteries-${process.pid}-${Date.now()}`;
             const fixturePath = resolve(
                 WEB_SOURCE_DIRECTORY,
@@ -2987,8 +3381,11 @@ test.describe('note notifications', () => {
             // inherent path, then reopen the menu — the Reading settings
             // state survives the replacement (same-scene advances), and the
             // toolbar stays mounted across the replacement toast and its
-            // expiry where the user can do so.
-            await advancePhoneText(page);
+            // expiry where the user can do so. With the toolbar, toast and
+            // 44px passage floor all mounted, the passage text covers the
+            // tap overlay's center; tapping the text itself is the designed
+            // advance path (its onclick forwards to advance()).
+            await page.locator('.reader-scroll').tap();
             await expect(toolbar).toHaveCount(0);
             for (let index = 0; index < 50; index++) {
                 const isInitialToast = await page
@@ -3094,16 +3491,13 @@ test.describe('note notifications', () => {
                 toolbarHeight,
                 `cap must be bounded by the budget, not the wrapped row (${toolbarHeight}px >= row ${rowHeight}px)`
             ).toBeLessThan(rowHeight);
-            // Headline truncation is skipped here: at 430px width/150% the
-            // grouped headline is ellipsis-truncated (165px needed vs 139px
-            // available) — the pre-existing deferred toast limitation, the
-            // same with the toolbar fully expanded, and unrelated to the
-            // toolbar budget under test.
+            // The headline now wraps instead of ellipsizing (plan: no
+            // clipped text), so the full readability contract — including
+            // the headline — is asserted at this envelope too.
             await assertToastReadable(
                 page,
                 '430x320/150% settings open with wrapped capped toolbar',
-                true,
-                false
+                true
             );
 
             // Controls stay reachable through the existing scroll container:
@@ -3159,6 +3553,37 @@ test.describe('note notifications', () => {
                 );
             expect(await savedPosition(page)).toEqual(positionBeforeSettings);
 
+            // One continuously mounted toolbar: a within-breakpoint resize
+            // while scrolled and capped must re-measure the budget, keep at
+            // least one full 44px window target and keep the focused
+            // control reachable — only then may the toast expire.
+            await page.setViewportSize({ width: 500, height: 320 });
+            await expect
+                .poll(() =>
+                    toolbar.evaluate(
+                        element => element.getBoundingClientRect().height
+                    )
+                )
+                .toBeGreaterThan(44);
+            await expect(page.locator('#mobile-reader-toolbar')).toBeVisible();
+            expect(instant, 'focus survives the resize').toBeFocused();
+            const resizedGeometry = await readerToastGeometry(page);
+            const resizedFullyVisible = resizedGeometry.controls.filter(
+                control =>
+                    control &&
+                    Math.abs(control.width - control.visible.width) <= 1 &&
+                    Math.abs(control.height - control.visible.height) <= 1
+            );
+            expect(
+                resizedFullyVisible.length,
+                'resized budget window must still expose a full target'
+            ).toBeGreaterThan(0);
+            for (const control of resizedFullyVisible)
+                expectFullyReachableTarget(
+                    control,
+                    `resized fully-visible control ${control.label}`
+                );
+
             // Cap lifecycle: expiry with the toolbar still mounted releases
             // the cap and restores the uncapped layout.
             await page.clock.runFor(4000);
@@ -3177,6 +3602,94 @@ test.describe('note notifications', () => {
                         .evaluate(element => element.clientHeight)
                 )
                 .toBeGreaterThanOrEqual(44);
+        });
+
+        test('430x270/150% keeps the 44px passage floor and reachable controls while the toast yields', async ({
+            page,
+        }) => {
+            // Physically unsupported envelope (measured in a real browser
+            // 2026-11-27): expanded toolbar (44px window) + toast (87px) +
+            // minimum dialogue (44px passage + chrome) exceed the 270px
+            // viewport, so the toast rides 5px into the dialogue box's top
+            // padding while reading and controls stay intact. The menu
+            // trigger remains the escape route to collapse the chrome.
+            await page.setViewportSize({ width: 430, height: 270 });
+            await seedReaderPrefs(page);
+            await seedProgress(page, { [STORY_ID]: MYSTERY_BOUNDARY });
+            await openReader(page, readerUrl(20, 'act2'));
+            await page.addStyleTag({
+                content: 'html { font-size: 150% !important; }',
+            });
+            await awaitNotesSeeded(page);
+            await page.clock.pauseAt(new Date(Date.now() + 60_000));
+            await advancePhoneText(page);
+            const toast = page.getByTestId('note-toast');
+            await expect(toast).toHaveCount(1);
+            await expect(toast).toContainText('2 new notes');
+            await page.locator('#mobile-reader-menu-trigger').tap();
+            const toolbar = page.locator('#mobile-reader-toolbar');
+            await expect(toolbar).toBeVisible();
+
+            // The measured clearance converges through a few observer hops;
+            // poll for the settled reading surface instead of one-shot reads.
+            await expect
+                .poll(
+                    () =>
+                        page
+                            .locator('.reader-scroll')
+                            .evaluate(element => element.clientHeight),
+                    { timeout: 5_000 }
+                )
+                .toBeGreaterThanOrEqual(44);
+
+            // The reading surface keeps its 44px window; the toolbar stays a
+            // 44px scrollable control window even though the raw budget is
+            // smaller, and the trigger is never covered.
+            const geometry = await readerToastGeometry(page);
+            expect(
+                geometry.readerScroll.clientHeight,
+                `passage window ${JSON.stringify(geometry.readerScroll)}`
+            ).toBeGreaterThanOrEqual(44);
+            expect(
+                await toolbar.evaluate(
+                    element => element.getBoundingClientRect().height
+                )
+            ).toBeGreaterThanOrEqual(44);
+            const toastBox = (await toast.boundingBox())!;
+            const triggerBox = (await page
+                .locator('#mobile-reader-menu-trigger')
+                .boundingBox())!;
+            expect(
+                boxesIntersect(toastBox, triggerBox),
+                'toast must not cover the menu trigger'
+            ).toBe(false);
+            for (const action of geometry.toastActions)
+                expectFullyReachableTarget(action, '430x270 toast action');
+            // Expanded: the toast may overlap only the box's top chrome,
+            // never the passage window itself. (Collapsed, the fixed-anchor
+            // toast unavoidably rides a few px onto the 44px window at this
+            // envelope — the documented physically-unsupported tradeoff.)
+            expect(toastBox.y + toastBox.height).toBeLessThanOrEqual(
+                geometry.readerScroll.y + 2
+            );
+
+            // Collapse escape: with the menu collapsed the toast-active
+            // clearance keeps the 44px window. After expiry the clearance
+            // releases and the passage returns to the toast-less baseline
+            // layout — itself squeezed at this extreme envelope (rem-scaled
+            // caps exceed the 270px viewport), which predates the toast
+            // feature and is out of scope here.
+            await page.locator('#mobile-reader-menu-trigger').tap();
+            await expect(toolbar).toHaveCount(0);
+            await expect
+                .poll(() =>
+                    page
+                        .locator('.reader-scroll')
+                        .evaluate(element => element.clientHeight)
+                )
+                .toBeGreaterThanOrEqual(44);
+            await page.clock.runFor(4000);
+            await expect(toast).toHaveCount(0);
         });
 
         test('150% text keeps the terminal action below the scrollable passage without a toast', async ({

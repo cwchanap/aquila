@@ -30,6 +30,7 @@
   import { itemRevealKeys, revealKeys } from '@/lib/note-notifications';
   import {
     getNoteNotifications,
+    absorbPersistedNoteNotifications,
     markNoteOpened,
     noteOpenedVersion,
   } from '@/lib/note-notifications-store.svelte';
@@ -358,6 +359,7 @@
   let runtimeGeneration = 0;
   let destroyed = false;
   let removeVisibilityListener = () => {};
+  let removePageShowListener = () => {};
   let visualStatusText = $derived(
     readerMode !== 'visual'
       ? null
@@ -744,6 +746,11 @@
   let mobileDetailOpen = $state(false);
   let notesPayload = $state.raw<{ storyId: string; data: StoryNotesPayload } | null>(null);
   let notesFailedStoryId = $state<string | null>(null);
+  let storyMapProgress = $state<StoryProgress | null>(null);
+  // The story/scene/silent-sequence the snapshot was taken for, so the
+  // notification effect waits for the matching refreshed snapshot instead of
+  // diffing an intermediate stale view (never snapshot on every line).
+  let storyMapProgressKey = $state<string | null>(null);
   let notesAvailable = $derived(hasStoryNotes(storyId) && hasActivePayload && activeFlow !== null);
   let notesModel = $derived(
     notesPayload?.storyId === storyId
@@ -768,11 +775,6 @@
     void visualIdentity;
     return runtime ? (characterId: string) => runtime.resolvePortraitUrl(characterId) : undefined;
   });
-  let storyMapProgress = $state<StoryProgress | null>(null);
-  // The story/scene/silent-sequence the snapshot was taken for, so the
-  // notification effect waits for the matching refreshed snapshot instead of
-  // diffing an intermediate stale view (never snapshot on every line).
-  let storyMapProgressKey = $state<string | null>(null);
   let endingTitleElement = $state<HTMLElement | null>(null);
   let endingOpen = $derived(readerState.endingOpen && !isBlocking);
   let endingTitle = $derived.by(() => {
@@ -1000,14 +1002,19 @@
 
   // Cached notes load eagerly once the supported story is ready, so the
   // notification seed/diff has a payload before Notes is ever opened.
-  // Nonblocking; a failed load is retried on the next explicit open.
+  // Nonblocking; a failed load is retried on the next explicit open or on
+  // the story's next ready activation (a new silent-navigation sequence).
   let notesLoadingStoryId: string | null = null;
   // Request ownership: a completion that is not the newest request may
   // neither write payload/error over it nor clear its in-flight marker.
   let notesLoadToken = 0;
+  // The silent-navigation sequence the failure was keyed to, so a same-story
+  // ready activation (new sequence) retries the load without any user open.
+  let notesFailedSeq: number | null = null;
   function requestNotesLoad(id: string): void {
     if (notesLoadingStoryId === id) return;
     notesFailedStoryId = null;
+    notesFailedSeq = null;
     notesLoadingStoryId = id;
     const token = ++notesLoadToken;
     loadStoryNotes(id).then(data => {
@@ -1019,18 +1026,26 @@
       notesLoadingStoryId = null;
       // Failure state is keyed to the current activation: a stale
       // completion cannot flag the story that is active now.
-      if (!destroyed && storyId === id) notesFailedStoryId = id;
+      if (!destroyed && storyId === id) {
+        notesFailedStoryId = id;
+        notesFailedSeq = readerState.silentPositionSeq;
+      }
     });
   }
   $effect(() => {
     if (!notesAvailable) return;
     const id = storyId;
     if (notesPayload?.storyId === id || notesLoadingStoryId === id) return;
+    if (
+      notesFailedStoryId === id &&
+      notesFailedSeq === readerState.silentPositionSeq
+    )
+      return;
     requestNotesLoad(id);
   });
 
   function notesOpenable(): boolean {
-    return notesAvailable && !leafDisabled && !leafOverlayOpen;
+    return notesAvailable && !leafDisabled && !leafOverlayOpen && !isBlocking;
   }
 
   function openNotes(): void {
@@ -1142,6 +1157,26 @@
     return getNoteNotifications().unopened(itemRevealKeys(reached, item)).size > 0;
   }
 
+  /** Per-fact New: the key must be reached AND still unopened. */
+  function notesIsNewFact(characterId: string, factId: string): boolean {
+    void noteOpenedVersion();
+    if (!notesModel || !mysteryModel) return false;
+    const reached = revealKeys(storyId, notesModel, mysteryModel);
+    return getNoteNotifications().unopened(reached).has(
+      `${storyId}/c/${characterId}/fact/${factId}`
+    );
+  }
+
+  /** Per-clue New: the key must be reached AND still unopened. */
+  function notesIsNewClue(mysteryId: string, clueId: string): boolean {
+    void noteOpenedVersion();
+    if (!notesModel || !mysteryModel) return false;
+    const reached = revealKeys(storyId, notesModel, mysteryModel);
+    return getNoteNotifications().unopened(reached).has(
+      `${storyId}/m/${mysteryId}/clue/${clueId}`
+    );
+  }
+
   // The silent-navigation consume marker. Plain lets on purpose: the effect
   // below re-runs on the reactive reads and only compares them to the current
   // sequence. It exists to consume the destination view before diffing, so a
@@ -1194,6 +1229,39 @@
     });
     observer.observe(toolbar);
     return () => observer.disconnect();
+  });
+
+  // Measured clearance the VN dialogue box must leave below the fixed
+  // toast/status stack — the same reservation approach the phone text
+  // reader uses for its toolbar gap, so a short-viewport VN never has the
+  // stack intersecting the dialogue (visual mode only: text modes reserve
+  // their own gaps).
+  let vnAnchorReserve = $state(0);
+  let toastAnchorElement: HTMLElement | null = $state(null);
+  $effect(() => {
+    if (readerMode !== 'visual' || (!activeToast && !visualStatusText)) {
+      vnAnchorReserve = 0;
+      return;
+    }
+    const anchor = toastAnchorElement;
+    if (
+      !anchor ||
+      typeof window === 'undefined' ||
+      typeof window.ResizeObserver === 'undefined'
+    )
+      return;
+    const measure = () => {
+      const height = Math.ceil(anchor.getBoundingClientRect().height);
+      const next = height > 0 ? height + 4 : 0;
+      if (untrack(() => vnAnchorReserve) !== next) vnAnchorReserve = next;
+    };
+    measure();
+    const observer = new window.ResizeObserver(measure);
+    observer.observe(anchor);
+    return () => {
+      observer.disconnect();
+      vnAnchorReserve = 0;
+    };
   });
 
   /** Reveal keys as of the consumed navigation destination: the selectors
@@ -1255,6 +1323,9 @@
     void dialogueIndex;
     void locale;
     void noteOpenedVersion();
+    // A blocking load (async history jump, story switch) supersedes the old
+    // position: the stale toast must not survive it, actionable or not.
+    if (isBlocking && activeToast) dismissNotesToast();
     if (seenSilentSeq !== seq) {
       seenSilentSeq = seq;
       pendingSeedPosition = { sceneId: currentSceneId, dialogueIndex };
@@ -1428,6 +1499,16 @@
   });
 
   onMount(() => {
+    // A page-restore (BFCache) show brings the JS singleton back with its
+    // old in-memory sets while another document (standalone Notes) may have
+    // grown the persisted record: union the persisted sets in so the dot and
+    // New tags reflect the shared per-device state.
+    const handlePageShow = (event: PageTransitionEvent): void => {
+      if (event.persisted) absorbPersistedNoteNotifications();
+    };
+    window.addEventListener('pageshow', handlePageShow);
+    removePageShowListener = () =>
+      window.removeEventListener('pageshow', handlePageShow);
     const handleVisibility = (): void => {
       if (
         document.visibilityState === 'visible' &&
@@ -1479,6 +1560,7 @@
     destroyed = true;
     runtimeGeneration += 1;
     removeVisibilityListener();
+    removePageShowListener();
     const audio = audioRuntime;
     audioRuntime = null;
     audioReleaseIdentity = null;
@@ -1589,6 +1671,7 @@
 {#if visualStatusText || activeToast}
   <div
     id="reader-toast-anchor"
+    bind:this={toastAnchorElement}
     class="pointer-events-none fixed z-[85] flex flex-col items-end gap-2"
     style="{toastAnchorStyle} right: calc(0.75rem + env(safe-area-inset-right));"
   >
@@ -1640,6 +1723,7 @@
     >
       {#if readerMode === 'visual'}
         <VisualNovelReader
+          anchorReserve={vnAnchorReserve}
           {historyLines}
           {historyVoice}
           {typingDelay}
@@ -1778,7 +1862,7 @@
       </div>
       <div class="min-h-0 flex-1 overflow-auto">
         {#if notesModel && mysteryModel}
-          <NotesContent {locale} characterModel={notesModel} {mysteryModel} target={notesTarget} portraitUrl={notesPortraitUrl} onMobileDetailChange={(open) => mobileDetailOpen = open} onOpened={handleNotesOpened} isNew={notesIsNew} />
+          <NotesContent {locale} characterModel={notesModel} {mysteryModel} target={notesTarget} portraitUrl={notesPortraitUrl} onMobileDetailChange={(open) => mobileDetailOpen = open} onOpened={handleNotesOpened} isNew={notesIsNew} isNewFact={notesIsNewFact} isNewClue={notesIsNewClue} />
         {:else if notesFailedStoryId === storyId}
           <p role="alert">{t.notes.error}</p>
         {:else}
@@ -1893,3 +1977,20 @@
     visibleSceneIds={storyMapVisibleIds}
   />
 {/if}
+
+<style>
+  /* Short viewports: keep the fixed toast/status stack small enough that the
+     VN dialogue box keeps its readable floor below it (see the shell's
+     measured --vn-anchor-reserve reservation). */
+  @media (max-height: 520px) and (max-width: 1023px) {
+    #reader-toast-anchor {
+      row-gap: 0.25rem;
+    }
+    #reader-toast-anchor [data-testid='visual-status'] {
+      padding-top: 0.25rem;
+      padding-bottom: 0.25rem;
+      font-size: 0.875rem;
+      line-height: 1rem;
+    }
+  }
+</style>

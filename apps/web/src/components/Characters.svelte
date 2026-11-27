@@ -232,7 +232,7 @@
   .details h3 { margin: 2rem 0 1rem; font-size: .85rem; text-transform: uppercase; letter-spacing: .1em; }
   .facts li { display: flex; align-items: flex-start; gap: .75rem; padding: .75rem; margin-bottom: .5rem; border: 1px solid #ffffff24; border-radius: .75rem; background: #ffffff14; }
   .facts li.fresh { border-color: #fcd34d8c; background: #fcd34d24; }
-  .facts li.fresh::before { background: #fbbf24; }
+  .facts li.fresh:not(.locked)::before { background: #fbbf24; }
   .facts li:not(.locked)::before { content: ''; flex: 0 0 .375rem; width: .375rem; height: .375rem; margin-top: .5rem; border-radius: 50%; background: #67e8f9; }
   .facts p { flex: 1; min-width: 0; line-height: 1.45; }
   .facts small { flex: none; padding: .1rem .45rem; border: 1px solid #ffffff40; border-radius: 999px; }

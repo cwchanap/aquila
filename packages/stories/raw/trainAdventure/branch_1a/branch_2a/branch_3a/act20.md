@@ -62,6 +62,10 @@ inside a small plain canvas tent at 銀月湖, barely two metres wide and low en
 
 **旁白**：李杰小心翼翼地掀開毯子，動作輕得幾乎沒有發出任何聲音。他緩慢地撐起身體，一點一點地挪向帳篷出口。恵美動了動，李杰立刻停下動作，屏住呼吸。但她只是換了個姿勢，並沒有醒來。
 
+```bg
+reuse branch_1a/branch_2a/branch_3a/b1a_b2a_b3a_act19_alone
+```
+
 **旁白**：李杰鬆了一口氣，繼續小心地移動。終於，他成功鑽出了帳篷，站在外面深吸了一口冷冽的空氣。
 
 **旁白**：銀月湖依然平靜美麗，湖面上的發光花朵依然在輕輕搖曳。周圍的精靈們有的已經起來了，有的還在帳篷裡休息。李杰看了看四周，發現精靈們似乎有自己的生物鐘，並不受這永恆黑夜的影響。
@@ -75,6 +79,10 @@ a small plain old canvas tent pitched on soft grass at the edge of 銀月湖 (Si
 **旁白**：麵包有些硬了，但還能吃。李杰坐在湖邊，一邊啃著麵包，一邊看著平靜的湖面。發光的花朵在水面上飄盪，空氣中瀰漫著清新的花香。如果不是因為村莊被燒毀，這裡真的是個世外桃源。
 
 **旁白**：吃完簡單的早餐——雖然他也不確定現在算不算早上——李杰決定去找艾拉如。他需要知道接下來該怎麼辦，怎樣才能回到原來的世界。
+
+```bg hut_door
+the largest of the hunters' huts at 銀月湖 (Silver Moon Lake), seen from outside: a plain, low, practical log hut of dark weathered timber with a mossy shingle roof, a little bigger than the five or six other small hunters' huts scattered along the near shore among a few trees but still plain and rough, nothing like the elegant guest house; a rough plank door in its front wall, shut, and one small window of old glass glowing a dim warm gold, no chimney smoke, no lantern posts, no signs, no fences, no text; the meadow of soft grass tinted silver-blue by the glow around it with a trodden path to the door, the still lake beside it mirroring the two faint thin sickle moons (the large one on the left) and carrying a few floating silver glowing flowers, the clean forest at its edge, no mist. Camera: a medium-wide shot at eye level from the lake side, looking toward the hut's door. At the door stand three elves in simple light grey and green hunters' robes (tall, slender, long hair, pointed ears), talking quietly, the two farther ones small and soft; the nearest, a young male elf guard with long pale-gold hair tied back and a calm, friendly face, turns toward Li Jie with a warm smile and gestures toward the door with an open hand, no weapon. In the lower left, seen from behind and slightly to the side, Li Jie (28-year-old man, short black hair, no glasses, in a simple ankle-length white elf robe of soft linen with a loose cloth belt and a thin line of silver thread at the collar, no jacket, no tie), walks up politely toward them, no backpack, his black dress shoes on his feet. Only the guard and Li Jie in sharp focus. Soft silver-blue palette with deep violet-black shadows and the small warm glow of the window, serene fantasy visual-novel background art with crisp, clean line art, 16:9, no text, no logo
+```
 
 **旁白**：他沿著湖邊走著，很快就找到了艾拉如所在的那座最大的小屋。幾個精靈正在門口交談，看到李杰走過來，都友善地點了點頭。
 
@@ -163,6 +171,10 @@ inside the largest of the hunters' huts at 銀月湖: one big, plain, practical 
 **李杰**：(點點頭) 我明白了。那我先回去告訴清水這個好消息。她一定會很高興的。
 
 **艾拉如**：(微笑) 去吧。有任何需要都可以來找我。
+
+```bg hurry_back
+a small plain old canvas tent pitched on soft grass at the edge of 銀月湖 (Silver Moon Lake): weathered off-white canvas on a simple ridge pole, barely two metres wide, a little crooked and patched, taut guy ropes and wooden pegs, a closed front flap; a few tall straight trees stand close behind it for shelter and the still lake beside it mirrors the two faint thin sickle moons (the large one on the left) and carries a few floating silver glowing flowers; the meadow of soft grass tinted silver-blue by the glow, the clean forest at its edge, no mist; a few other tents and the hunters' huts far along the shore; no fires, no signposts, no fences, no text. Camera: a medium-wide shot at eye level from the front and slightly low, as Li Jie walks briskly along the moonlit lakeshore toward the tent. Li Jie (28-year-old man, short black hair, no glasses, in a simple ankle-length white elf robe of soft linen with a loose cloth belt and a thin line of silver thread at the collar, no jacket, no tie), no backpack, his black dress shoes on his feet, strides quickly with his robe hem swinging and a bright, relieved, hopeful half-smile, his eyes on the tent; behind him the largest of the hunters' huts is small and soft in the distance with its one dim warm window. The small tent stands ahead of him at the right under its few trees, its flap closed, the lake glimmering beside the path with the two moons reflected. Only Li Jie in view. Soft silver-blue palette with deep violet-black shadows, serene fantasy visual-novel background art with crisp, clean line art, 16:9, no text, no logo
+```
 
 **旁白**：李杰向艾拉如鞠了一躬，然後轉身走出小屋。陽光——不，應該說月光，依然柔和地灑在銀月湖上。但此刻，李杰的心情卻像是看到了朝陽一樣明亮。
 

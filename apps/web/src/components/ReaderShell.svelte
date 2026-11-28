@@ -1206,18 +1206,19 @@
     // reactive change; the ResizeObserver effect below bumps this version.
     void toolbarResizeVersion;
     // When the phone text toolbar is expanded, sit below it so controls stay
-    // unobstructed; otherwise just below the fixed 44px Notes trigger
-    // (top 0.75rem + 44px + an 0.5rem gap) — a px-anchored offset so the
-    // stack stays tight against the trigger at high zoom instead of
-    // drifting down with the root font (the VN reserve measures this real
-    // position for the dialogue box's max-height).
+    // unobstructed; otherwise just below the floating Notes/menu trigger.
+    // That trigger is rem-scaled (h-11 = 2.75rem at a 0.75rem top, so its
+    // bottom is 3.5rem at every zoom) — anchoring at 3.5rem keeps the stack
+    // tight against it at high zoom (a fixed px offset would ride up under
+    // the trigger). The VN reserve measures this real position for the
+    // dialogue box's max-height.
     if (activeToast && isMobile && readerMode === 'text' && mobileChromeVisible) {
       const toolbar = typeof document === 'undefined' ? null : document.getElementById('mobile-reader-toolbar');
       if (toolbar) {
         return `top: ${Math.ceil(toolbar.getBoundingClientRect().bottom + 8)}px;`;
       }
     }
-    return 'top: calc(1.25rem + 44px + env(safe-area-inset-top));';
+    return 'top: calc(3.5rem + env(safe-area-inset-top));';
   });
 
   $effect(() => {

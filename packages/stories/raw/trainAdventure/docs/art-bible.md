@@ -566,17 +566,19 @@ Line numbers count every `**X**：` line in the act from 1. Suffix keys with `b1
 | act19_tears (L36) | She finally cries, quietly | close-up, eye level, three-quarter front | Emi sharp with tears, Li Jie's hand on her shoulder |
 | act19_lean_sleep (L41) | "翔...你一定要醒來..."; she falls asleep on his shoulder | medium two-shot, eye level, side-on | Emi's head on Li Jie's shoulder, eyes closed, Li Jie stiff and flustered |
 | act19_carry (L51) | He carries her to the tent | medium-wide, slightly low, from the front | Li Jie carrying the sleeping Emi toward the tent |
-| act19_alone (L56) | He sits alone by the lake with his thoughts (act 20 L1 shows it again) | wide, from behind and slightly above | Li Jie small at the water's edge, the tent behind him |
+| act19_alone (L56) | He sits alone by the lake with his thoughts (act 20 L1 and L23 show it again) | wide, from behind and slightly above | Li Jie small at the water's edge, the tent behind him |
 | act20_peek (L2) | He lifts the flap; the tent is far too small | floor level from the entrance, looking in | Emi asleep on her side, Li Jie's hand on the flap |
 | act20_lies_stiff (L6) | He lies rigid beside her, heart racing | high, from above the foot of the blankets | Emi asleep on her side, Li Jie wide-eyed on his back |
 | act20_wakes (L15) | He wakes; it is still dark, the moons have not moved | close-up from above, at pillow level | Li Jie confused, Emi asleep beside him, soft |
 | act20_breakfast (L25) | Hungry, he eats the hard bread by the lake | medium-wide, eye level, from the lake side | Li Jie with his backpack open, the camp stirring behind him |
+| act20_hut_door (L28) | He walks along the shore to the chief's hut; the guard waves him in | medium-wide, eye level, from the lake side | The young elf guard at the hut door with an open hand, Li Jie from behind at the lower left, two elves soft by the wall |
 | act20_hut_inside (L31) | He steps into the chief's hut; the leaders look up | medium-wide, eye level, from just inside the door | Ailaru at the table with a few elf leaders, Li Jie at the door |
 | act20_good_news (L35) | "有好消息。我已經聯繫上我的兒子了" | medium two-shot, eye level, across the table | Ailaru serious, Li Jie leaning in, the leaders gone |
 | act20_map (L40) | "你需要去一個叫做「終焉祭壇」的地方" | medium, eye level, slightly from the side | Ailaru at the wall map with his finger on the far corner, Li Jie leaning in |
 | act20_tree_rite (L51) | "需要接受一個精靈儀式，讓神樹承認你們"; "不用擔心" | close-up, slightly low, three-quarter front | Ailaru calm and reassuring, hand raised, Li Jie's shoulder soft and wary |
+| act20_hurry_back (L64) | He leaves the hut and hurries back to the tent with the news | medium-wide, eye level, from the front and slightly low | Li Jie striding along the shore, hopeful, the tent ahead of him, the hut small behind |
 
-Shown again with a `reuse` bg block: act 18's trek_line at L32 (the same march goes on for hours), act 18's tent_done on the first line of act 19 (the same moment: they are on the grass by the tent) and act 19's alone on the first line of act 20 (he is still sitting at the lake before he goes back in).
+Shown again with a `reuse` bg block: act 18's trek_line at L32 (the same march goes on for hours), act 18's tent_done on the first line of act 19 (the same moment: they are on the grass by the tent), act 19's alone on the first line of act 20 (he is still sitting at the lake before he goes back in) and again at L23 (he has just crawled out of the tent), and act 20's peek at L54 of act 19 (he lays Emi down in the tent; she is already covered, and the next line covers her).
 
 ### Shot list, branch 1b/2a, acts 9-11
 

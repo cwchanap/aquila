@@ -3,15 +3,15 @@ import type { DialogueEntryIR } from '../ir';
 import type { StoryCompilerConfig } from '../config';
 
 describe('DialogueEntryIR', () => {
-    it('supports backgroundPrompt and expressionKey for raw parsed data', () => {
+    it('supports backgroundId and expressionKey for raw parsed data', () => {
         const entry: DialogueEntryIR = {
             characterId: 'li_jie' as any,
             displayName: '李杰',
             dialogue: 'hello',
-            backgroundPrompt: '月台夜景',
+            backgroundId: '_root/act1_platform',
             expressionKey: 'angry',
         };
-        expect(entry.backgroundPrompt).toBe('月台夜景');
+        expect(entry.backgroundId).toBe('_root/act1_platform');
         expect(entry.expressionKey).toBe('angry');
     });
 

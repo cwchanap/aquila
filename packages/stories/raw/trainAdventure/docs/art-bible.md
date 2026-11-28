@@ -90,7 +90,7 @@ Vary both the camera position and the distance from scene to scene; never run th
 | act3_s4 | The door opens, nobody moves | straight on at the open left door at the door end | Emi, Li Jie, Yamamoto |
 | act3_door_argument | Argument at the open door | three-quarter wide toward the same open left door | Yamamoto, Ito Makoto, Nakamura, the four students (Emi and Li Jie in their seats beside the door) |
 
-The new backgrounds are named on their fence (` ```bg platform_students ` keys `act1_platform_students`) so the original 14 `s<N>` keys never renumber. Shown again with a `reuse` bg block: act1_platform_students when the students go back to their own talk, act1_s0 while Saito fakes scrolling and again during the arrival announcement, act1_s1 in act 2 while the students plan tomorrow, then act2_s0 for Li Jie's next thought, and act3_s4 once the door argument dies down.
+The new backgrounds have a descriptive shot name in their id (`act1_platform_students`) instead of a number, so the original 14 `s<N>` ids never change. Shown again by writing its id in a new cue: act1_platform_students when the students go back to their own talk, act1_s0 while Saito fakes scrolling and again during the arrival announcement, act1_s1 in act 2 while the students plan tomorrow, then act2_s0 for Li Jie's next thought, and act3_s4 once the door argument dies down.
 
 There is no exterior shot: an outside view of the train never matched the interior, so the station is seen through the windows and the open door.
 
@@ -374,7 +374,7 @@ a small natural glade deep in the old-growth forest north of 幽冥之都, far f
 | b1a_act6_map | Li Jie explains the map | detail insert, straight on to the map, torch beam, his finger on 寂海車站, labels readable | Li Jie's hand only |
 | b1a_act6_through_window | The argument outside, watched through the window | inside, behind Li Jie and Emi at a front window | Li Jie, Emi; outside Yamamoto and Saito arguing with the four students on the platform |
 
-Shown again with a `reuse` bg block in branch 1a: act3_s4 while Li Jie makes up his mind at the start of act 4, lijie_stands while he answers them, platform_alone after the door call, platform_pair from Emi's arrival on the platform (through the in-train reaction to her leaving) into the start of act 5, emi_resolve and train_gone as act 5 ends, train_gone again to open act 6, and act 7's b1a_b2a_act7_yamamoto_leaves when Yamamoto comes back in for his bag at the end of act 6. A reuse is only for a moment that is still on screen: the 2026-11-21 review replaced the reuses where the picture showed an earlier moment (students_fear, handshake, to_waiting_room) and added the timetable and map inserts.
+Shown again by writing its id in a new cue in branch 1a: act3_s4 while Li Jie makes up his mind at the start of act 4, lijie_stands while he answers them, platform_alone after the door call, platform_pair from Emi's arrival on the platform (through the in-train reaction to her leaving) into the start of act 5, emi_resolve and train_gone as act 5 ends, train_gone again to open act 6, and act 7's b1a_b2a_act7_yamamoto_leaves when Yamamoto comes back in for his bag at the end of act 6. A reuse is only for a moment that is still on screen: the 2026-11-21 review replaced the reuses where the picture showed an earlier moment (students_fear, handshake, to_waiting_room) and added the timetable and map inserts.
 
 ### Shot list, branch 1b
 
@@ -438,7 +438,7 @@ Shown again in acts 7-8: b1b_act6_lijie_steps_out as act 7 opens, platform when 
 | b1a_b2a_act8_emi_suggests | "清水，妳怎麼看？" | medium two-shot, side-on | Li Jie with the map, Emi looking toward the main path |
 | b1a_b2a_act8_main_path | Following her gaze down the main path | point of view, down the main path | no people |
 
-Shown again with a `reuse` bg block: crossroads for the last lines of act 8, while Li Jie looks over the four ways with Emi beside him (act 9 opens on the same beat).
+Shown again by writing its id in a new cue: crossroads for the last lines of act 8, while Li Jie looks over the four ways with Emi beside him (act 9 opens on the same beat).
 
 ### Shot list, branch 1a/2a/3a, acts 9-11
 
@@ -470,7 +470,7 @@ Shown again with a `reuse` bg block: crossroads for the last lines of act 8, whi
 | b1a_b2a_b3a_act11_glasses | Crushed glasses in the mud | detail insert | the glasses, his shoe |
 | b1a_b2a_b3a_act11_frame_held | He picks up the twisted frame | close, slightly low, three-quarter front | Li Jie crouching with the frame, Emi behind |
 
-Shown again with a `reuse` bg block: b1a_b2a_act8_crossroads for the first four lines of act 9, act10_emi_sleeps when Li Jie comes out of the washroom, and act11_breakfast while they finish eating in silence.
+Shown again by writing its id in a new cue: b1a_b2a_act8_crossroads for the first four lines of act 9, act10_emi_sleeps when Li Jie comes out of the washroom, and act11_breakfast while they finish eating in silence.
 
 ### Shot list, branch 1a/2a/3a acts 12-14
 
@@ -502,7 +502,7 @@ Line numbers count every `**X**：` line in the act from 1.
 | b1a_b2a_b3a_act14_light_ahead (L43) | The fog thins, light and the sound of water | wide, from behind at eye level | Li Jie stopped with an arm out, Emi lifting her face to the glow |
 | b1a_b2a_b3a_act14_stunned (L47) | They step out of the last mist and freeze | extreme wide, low, from behind | both tiny against a blaze of silver-blue light |
 
-Shown again with a `reuse` bg block: act 11's frame_held for the first three lines of act 12 (he is still examining the glasses), act 12's decision for the first three lines of act 13 (the text repeats the same beat), act 12's fork2 when he says "好。我們走左邊。" and they thank each other, and act 13's rest after he pats her shoulder while they talk about gifts and her mother's daifuku (L36-L41).
+Shown again by writing its id in a new cue: act 11's frame_held for the first three lines of act 12 (he is still examining the glasses), act 12's decision for the first three lines of act 13 (the text repeats the same beat), act 12's fork2 when he says "好。我們走左邊。" and they thank each other, and act 13's rest after he pats her shoulder while they talk about gifts and her mother's daifuku (L36-L41).
 
 ### Shot list, branch 1a/2a/3a acts 15-17
 
@@ -539,7 +539,7 @@ Line numbers count every `**X**：` line in the act from 1. Suffix keys with `b1
 | act17_emi_smile (L37) | She is calm; a faint smile | close-up, slightly low, three-quarter front, running | Emi lit orange, Li Jie's shoulder soft |
 | act17_dark_road (L44) | "我會保護妳的", the glow falling behind | wide, from behind and above, long lens | the line of fleeing elves, Li Jie and Emi small among them |
 
-Shown again with a `reuse` bg block: act 15's glade_reveal on its last line (the calm village after the news), and act 15's two_years for the first four lines of act 16 (the same talk goes on).
+Shown again by writing its id in a new cue: act 15's glade_reveal on its last line (the calm village after the news), and act 15's two_years for the first four lines of act 16 (the same talk goes on).
 
 ### Shot list, branch 1a/2a/3a acts 18-20
 
@@ -578,7 +578,7 @@ Line numbers count every `**X**：` line in the act from 1. Suffix keys with `b1
 | act20_tree_rite (L51) | "需要接受一個精靈儀式，讓神樹承認你們"; "不用擔心" | close-up, slightly low, three-quarter front | Ailaru calm and reassuring, hand raised, Li Jie's shoulder soft and wary |
 | act20_hurry_back (L64) | He leaves the hut and hurries back to the tent with the news | medium-wide, eye level, from the front and slightly low | Li Jie striding along the shore, hopeful, the tent ahead of him, the hut small behind |
 
-Shown again with a `reuse` bg block: act 18's trek_line at L32 (the same march goes on for hours), act 18's tent_done on the first line of act 19 (the same moment: they are on the grass by the tent), act 19's alone on the first line of act 20 (he is still sitting at the lake before he goes back in) and again at L23 (he has just crawled out of the tent), and act 20's peek at L54 of act 19 (he lays Emi down in the tent; she is already covered, and the next line covers her).
+Shown again by writing its id in a new cue: act 18's trek_line at L32 (the same march goes on for hours), act 18's tent_done on the first line of act 19 (the same moment: they are on the grass by the tent), act 19's alone on the first line of act 20 (he is still sitting at the lake before he goes back in) and again at L23 (he has just crawled out of the tent), and act 20's peek at L54 of act 19 (he lays Emi down in the tent; she is already covered, and the next line covers her).
 
 ### Shot list, branch 1b/2a, acts 9-11
 

@@ -174,3 +174,88 @@ describe('compileStory', () => {
         expect(existsSync(choicesPath)).toBe(false);
     });
 });
+
+describe('compileStory backgrounds', () => {
+    const bgAct = [
+        '```bg',
+        '_root/act1_gate',
+        '```',
+        '',
+        '**旁白**：Gate.',
+        '',
+        '**旁白**：Still the gate.',
+    ].join('\n');
+    const gateYaml = '_root/act1_gate:\n  prompt: a gate at dusk\n';
+
+    function makeBgFixture(act1: string, yaml?: string): string {
+        const rawDir = makeFixture(act1);
+        if (yaml !== undefined) {
+            mkdirSync(join(rawDir, 'docs', 'backgrounds'), { recursive: true });
+            writeFileSync(
+                join(rawDir, 'docs', 'backgrounds', 'act1.yaml'),
+                yaml
+            );
+        }
+        return rawDir;
+    }
+
+    function compile(rawDir: string) {
+        return compileStory({
+            rawDir,
+            name: 'fixtureStory',
+            outDir: join(rawDir, 'out'),
+            choicesPath: join(rawDir, 'choices.zh.ts'),
+            config,
+            writeOutputs: false,
+        });
+    }
+
+    it('builds the asset manifest from the cue ids and the YAML prompts', () => {
+        const story = compile(makeBgFixture(bgAct, gateYaml));
+        expect(story.assetManifest?.backgrounds).toEqual([
+            {
+                key: '_root/act1_gate',
+                path: 'fixture_story/backgrounds/_root/act1_gate.png',
+                prompt: 'a gate at dusk',
+            },
+        ]);
+        expect(story.scenes[0].entries.map(e => e.background)).toEqual([
+            '_root/act1_gate',
+            '_root/act1_gate',
+        ]);
+    });
+
+    it('fails on a cue whose id has no prompt', () => {
+        const rawDir = makeBgFixture(bgAct);
+        expect(() => compile(rawDir)).toThrow(
+            /act1\.md: bg cue "_root\/act1_gate" has no prompt/
+        );
+    });
+
+    it('fails on a prompt left inside a bg block and says where it goes', () => {
+        const rawDir = makeBgFixture(
+            bgAct.replace('_root/act1_gate', 'a gate at dusk'),
+            gateYaml
+        );
+        expect(() => compile(rawDir)).toThrow(/docs\/backgrounds/);
+    });
+
+    it('warns about a prompt no cue uses and keeps it out of the manifest', () => {
+        const warn = vi.mocked(console.warn);
+        warn.mockClear();
+        const story = compile(
+            makeBgFixture(
+                bgAct,
+                `${gateYaml}_root/act1_stale:\n  prompt: never shown\n`
+            )
+        );
+        expect(story.assetManifest?.backgrounds.map(b => b.key)).toEqual([
+            '_root/act1_gate',
+        ]);
+        expect(warn).toHaveBeenCalledWith(
+            expect.stringContaining(
+                'unused background prompt "_root/act1_stale"'
+            )
+        );
+    });
+});

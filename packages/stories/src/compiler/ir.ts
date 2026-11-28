@@ -24,15 +24,12 @@ export interface DialogueEntryIR {
     unlocks?: NoteUnlockTargetIR[];
     sfx?: string;
     bgm?: string | null;
-    /** Prompt of a ```bg block that starts a new background here. */
-    backgroundPrompt?: string;
-    /** Name given on that block's fence (```bg <name>); keys the background
-     *  `<dir>/<scene>_<name>` instead of the next `_s<N>`. */
-    backgroundName?: string;
-    /** Key of an existing background shown again from here (a ```bg block
-     *  whose body is `reuse <key>`). */
-    backgroundReuse?: string;
+    /** Id of the background a ```bg block shows from here on. Its prompt
+     *  lives in `docs/backgrounds/*.yaml`; the id is also the image's R2 key. */
+    backgroundId?: string;
     expressionKey?: string;
+    /** The background in view for this entry: the last cue's id, carried
+     *  forward to the following lines by the asset resolver. */
     background?: string;
     portrait?: string;
 }

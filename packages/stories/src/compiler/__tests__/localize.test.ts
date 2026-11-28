@@ -33,7 +33,7 @@ const zhAct1 = [
     '# 第一幕：雨',
     '',
     '```bg',
-    'laundromat at night, rain on the glass',
+    '_root/act1_rain',
     '```',
     '',
     '**旁白**：下雨了。',
@@ -83,6 +83,11 @@ function makeFixture(files: Record<string, string>): string {
     const rawDir = mkdtempSync(join(tmpdir(), 'localize-'));
     tempDirs.push(rawDir);
     write(rawDir, 'docs/characters.md', charactersMd);
+    write(
+        rawDir,
+        'docs/backgrounds/act1.yaml',
+        '_root/act1_rain:\n  prompt: laundromat at night, rain on the glass\n'
+    );
     write(rawDir, 'act1.md', zhAct1);
     write(rawDir, 'act2.md', zhAct2);
     for (const [rel, content] of Object.entries(files)) {

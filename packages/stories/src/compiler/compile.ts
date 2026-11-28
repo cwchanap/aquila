@@ -11,11 +11,12 @@ import { emitStory } from './emit';
 import { parseCharacters } from './parse-characters';
 import type { ParsedCharacterDirectory } from './parse-characters';
 import { buildResolveCharacter } from './resolve-character';
+import { buildAssetManifest, resolveSceneAssets } from './resolve-assets';
 import {
-    assertBackgroundReusesResolve,
-    buildAssetManifest,
-    resolveSceneAssets,
-} from './resolve-assets';
+    backgroundManifestOrder,
+    loadBackgroundPrompts,
+    unusedBackgroundWarnings,
+} from './background-prompts';
 import type { SceneAssets } from './resolve-assets';
 import { loadAudioPlan } from '../audio-plan-loader';
 import { collectAudioUsage, validateAudioUsage } from './audio-usage';
@@ -59,6 +60,7 @@ export function compileStory(opts: CompileOptions): StoryIR {
         defaultSpeaker = { id: info.id, displayName: info.name };
     }
 
+    const backgroundPrompts = loadBackgroundPrompts(opts.rawDir);
     const tree = scanStory(opts.rawDir);
     const graph = buildStoryGraph(tree);
     const allSceneAssets: SceneAssets[] = [];
@@ -81,10 +83,10 @@ export function compileStory(opts: CompileOptions): StoryIR {
 
         const sceneAssets = resolveSceneAssets(
             opts.config.storyId,
-            s.id,
             s.sourcePath,
             parsed.entries,
-            portraitMap
+            portraitMap,
+            backgroundPrompts
         );
         allSceneAssets.push(sceneAssets);
 
@@ -101,7 +103,13 @@ export function compileStory(opts: CompileOptions): StoryIR {
         opts.config.storyId,
         allSceneAssets
     );
-    assertBackgroundReusesResolve(scenes, assetManifest);
+    const bgOrder = backgroundManifestOrder(
+        backgroundPrompts,
+        scenes.map(s => s.sourcePath)
+    );
+    assetManifest.backgrounds.sort(
+        (a, b) => bgOrder.get(a.key)! - bgOrder.get(b.key)!
+    );
 
     const story: StoryIR = {
         storyId: opts.config.storyId,
@@ -135,6 +143,10 @@ export function compileStory(opts: CompileOptions): StoryIR {
     const audioPlan = loadAudioPlan(opts.rawDir);
     const audioUsage = collectAudioUsage(story);
     const warnings = [
+        ...unusedBackgroundWarnings(
+            backgroundPrompts,
+            new Set(assetManifest.backgrounds.map(bg => bg.key))
+        ),
         ...validateAudioUsage(audioUsage, audioPlan, 'docs/audio-plan.json'),
         ...validateStory(story, portraitMap),
     ];

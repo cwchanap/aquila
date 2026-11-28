@@ -89,25 +89,25 @@ describe('parseScene', () => {
         ]);
     });
 
-    it('parses ```bg blocks and sets backgroundPrompt on the next entry', () => {
+    it('parses ```bg blocks and sets backgroundId on the next entry', () => {
         const md = [
             '**旁白**：第一段。',
             '',
             '```bg',
-            '月台夜景，冷色調',
+            '_root/act1_platform',
             '```',
             '',
             '**李杰**：第二段。',
         ].join('\n');
         const result = parseScene(md, resolve, 'act1.md');
-        expect(result.entries[0].backgroundPrompt).toBeUndefined();
-        expect(result.entries[1].backgroundPrompt).toBe('月台夜景，冷色調');
+        expect(result.entries[0].backgroundId).toBeUndefined();
+        expect(result.entries[1].backgroundId).toBe('_root/act1_platform');
     });
 
-    it('carries backgroundPrompt to subsequent entries after a bg block', () => {
+    it('sets backgroundId only on the entry the cue precedes', () => {
         const md = [
             '```bg',
-            '月台夜景',
+            '_root/act1_platform',
             '```',
             '',
             '**旁白**：第一段。',
@@ -117,90 +117,63 @@ describe('parseScene', () => {
             '**旁白**：第三段。',
         ].join('\n');
         const result = parseScene(md, resolve, 'act1.md');
-        expect(result.entries[0].backgroundPrompt).toBe('月台夜景');
-        expect(result.entries[1].backgroundPrompt).toBeUndefined();
-        expect(result.entries[2].backgroundPrompt).toBeUndefined();
+        expect(result.entries[0].backgroundId).toBe('_root/act1_platform');
+        expect(result.entries[1].backgroundId).toBeUndefined();
+        expect(result.entries[2].backgroundId).toBeUndefined();
     });
 
-    it('handles multiple bg blocks in one scene', () => {
+    it('handles multiple bg cues in one scene, on narration and dialogue', () => {
         const md = [
             '```bg',
-            '場景一',
+            'branch_1a/b1a_act4_gate',
             '```',
             '',
             '**旁白**：a',
             '',
             '```bg',
-            '場景二',
-            '```',
-            '',
-            '**旁白**：b',
-        ].join('\n');
-        const result = parseScene(md, resolve, 'act1.md');
-        expect(result.entries[0].backgroundPrompt).toBe('場景一');
-        expect(result.entries[1].backgroundPrompt).toBe('場景二');
-    });
-
-    it('handles multi-line bg prompts', () => {
-        const md = [
-            '```bg',
-            '月台夜景',
-            '冷色調',
-            '無人',
-            '```',
-            '',
-            '**旁白**：hello',
-        ].join('\n');
-        const result = parseScene(md, resolve, 'act1.md');
-        expect(result.entries[0].backgroundPrompt).toContain('月台夜景');
-        expect(result.entries[0].backgroundPrompt).toContain('無人');
-    });
-
-    it('reads a name from the bg fence line', () => {
-        const md = [
-            '```bg platform_students',
-            '月台上的四個大學生',
-            '```',
-            '',
-            '**旁白**：a',
-        ].join('\n');
-        const result = parseScene(md, resolve, 'act1.md');
-        expect(result.entries[0].backgroundPrompt).toBe('月台上的四個大學生');
-        expect(result.entries[0].backgroundName).toBe('platform_students');
-    });
-
-    it('parses a reuse bg block without a prompt, on narration and dialogue', () => {
-        const md = [
-            '```bg',
-            'reuse _root/act1_s1',
-            '```',
-            '',
-            '**旁白**：a',
-            '',
-            '```bg',
-            'reuse _root/act2_s0',
+            '_root/act1_s1',
             '```',
             '',
             '**李杰**：b',
         ].join('\n');
-        const result = parseScene(md, resolve, 'act2.md');
-        expect(result.entries[0].backgroundReuse).toBe('_root/act1_s1');
-        expect(result.entries[0].backgroundPrompt).toBeUndefined();
-        expect(result.entries[1].backgroundReuse).toBe('_root/act2_s0');
+        const result = parseScene(md, resolve, 'act4.md');
+        expect(result.entries[0].backgroundId).toBe('branch_1a/b1a_act4_gate');
+        expect(result.entries[1].backgroundId).toBe('_root/act1_s1');
     });
 
-    it('rejects a bad bg name and a named reuse block', () => {
-        const block = (fence: string, body: string) =>
-            ['```bg ' + fence, body, '```', '', '**旁白**：a'].join('\n');
-        expect(() =>
-            parseScene(block('Platform-Students', 'x'), resolve, 'a.md')
-        ).toThrow(/invalid bg name/);
-        expect(() => parseScene(block('s3', 'x'), resolve, 'a.md')).toThrow(
-            /invalid bg name/
+    it('rejects a bg block that holds a prompt or a reuse line', () => {
+        const block = (body: string) =>
+            ['```bg', body, '```', '', '**旁白**：a'].join('\n');
+        for (const body of [
+            '月台夜景，冷色調',
+            'a long prompt about a platform at night',
+            'reuse _root/act1_s0',
+            'line one\nline two',
+            '_root/act1 s0',
+            '/leading_slash',
+            'trailing/',
+            'double//slash',
+        ]) {
+            expect(() => parseScene(block(body), resolve, 'a.md')).toThrow(
+                /a bg block holds one background id.*docs\/backgrounds/
+            );
+        }
+        expect(() => parseScene(block(''), resolve, 'a.md')).toThrow(
+            /invalid bg block; expected ```bg followed by one background id/
         );
-        expect(() =>
-            parseScene(block('extra', 'reuse _root/act1_s0'), resolve, 'a.md')
-        ).toThrow(/cannot also name/);
+    });
+
+    it('rejects a fence name on a bg block', () => {
+        const md = [
+            '```bg platform_students',
+            '_root/act1_platform_students',
+            '```',
+            '',
+            '**旁白**：a',
+        ].join('\n');
+        expect(() => parseScene(md, resolve, 'a.md')).toThrow(
+            /takes no fence name \("bg platform_students"\).*docs\/backgrounds/
+        );
     });
 
     it('rejects a malformed bg fence instead of emitting it as narration', () => {
@@ -242,21 +215,6 @@ describe('parseScene', () => {
         );
     });
 
-    it('rejects a malformed reuse block instead of treating it as a prompt', () => {
-        const block = (body: string) =>
-            ['```bg', body, '```', '', '**旁白**：a'].join('\n');
-        expect(() => parseScene(block('reuse'), resolve, 'a.md')).toThrow(
-            /malformed bg reuse/
-        );
-        expect(() =>
-            parseScene(block('reuse _root/act1_s0 extra'), resolve, 'a.md')
-        ).toThrow(/malformed bg reuse/);
-        expect(
-            parseScene(block('reused tracks at dusk'), resolve, 'a.md')
-                .entries[0].backgroundPrompt
-        ).toBe('reused tracks at dusk');
-    });
-
     it('parses [expression] override tag after speaker name', () => {
         const result = parseScene(
             '**李杰** [angry]：妳做什麼！',
@@ -275,13 +233,13 @@ describe('parseScene', () => {
     it('combines bg block and expression tag', () => {
         const md = [
             '```bg',
-            '月台',
+            '_root/act1_platform',
             '```',
             '',
             '**李杰** [scared]：这是什麼？',
         ].join('\n');
         const result = parseScene(md, resolve, 'x.md');
-        expect(result.entries[0].backgroundPrompt).toBe('月台');
+        expect(result.entries[0].backgroundId).toBe('_root/act1_platform');
         expect(result.entries[0].expressionKey).toBe('scared');
     });
 
@@ -305,7 +263,7 @@ describe('parseScene', () => {
     it('applies pending bg and sfx to the same next entry', () => {
         const md = [
             '```bg',
-            '月台夜景',
+            '_root/act1_platform_night',
             '```',
             '',
             '```sfx',
@@ -318,7 +276,7 @@ describe('parseScene', () => {
         const result = parseScene(md, resolve, 'act1.md');
 
         expect(result.entries[0]).toMatchObject({
-            backgroundPrompt: '月台夜景',
+            backgroundId: '_root/act1_platform_night',
             sfx: 'notification-beep',
         });
     });
@@ -392,7 +350,7 @@ stop
     it('applies pending bg, sfx, and BGM to the same next entry', () => {
         const md = [
             '```bg',
-            '月台夜景',
+            '_root/act1_platform_night',
             '```',
             '',
             '```sfx',
@@ -409,7 +367,7 @@ stop
         const result = parseScene(md, resolve, 'act1.md');
 
         expect(result.entries[0]).toMatchObject({
-            backgroundPrompt: '月台夜景',
+            backgroundId: '_root/act1_platform_night',
             sfx: 'notification-beep',
             bgm: 'tension-pulse',
         });

@@ -1,4 +1,5 @@
 import type { DialogueEntryIR } from './ir';
+import type { BackgroundPrompts } from './background-prompts';
 
 type PortraitPromptMap = Partial<Record<string, Record<string, string>>>;
 
@@ -13,54 +14,40 @@ export interface SceneAssets {
     portraits: AssetManifestEntry[];
 }
 
-function getDirName(sourcePath: string): string {
-    const slashIdx = sourcePath.lastIndexOf('/');
-    if (slashIdx === -1) return '_root';
-    return sourcePath.slice(0, slashIdx);
-}
-
 export function resolveSceneAssets(
     storyId: string,
-    sceneId: string,
     sourcePath: string,
     entries: DialogueEntryIR[],
-    portraitMap: PortraitPromptMap
+    portraitMap: PortraitPromptMap,
+    backgroundPrompts: BackgroundPrompts
 ): SceneAssets {
-    const dirName = getDirName(sourcePath);
     const backgrounds: AssetManifestEntry[] = [];
     const portraits: AssetManifestEntry[] = [];
-    const bgByKey = new Map<string, AssetManifestEntry>();
+    const seenBg = new Set<string>();
     const portraitByKey = new Map<string, AssetManifestEntry>();
 
     let currentBgKey: string | undefined;
-    let sectionIndex = -1;
 
     for (const entry of entries) {
-        if (entry.backgroundPrompt !== undefined) {
-            // Unnamed blocks are numbered in order; named ones keep their
-            // name, so adding a named block never renumbers the others.
-            let bgKey: string;
-            if (entry.backgroundName !== undefined) {
-                bgKey = `${dirName}/${sceneId}_${entry.backgroundName}`;
-            } else {
-                sectionIndex++;
-                bgKey = `${dirName}/${sceneId}_s${sectionIndex}`;
-            }
-            if (bgByKey.has(bgKey)) {
+        if (entry.backgroundId !== undefined) {
+            // The cue id is the image's key. Writing an id again shows that
+            // image again, so only its first use adds a manifest entry.
+            const bgKey = entry.backgroundId;
+            const defined = backgroundPrompts.get(bgKey);
+            if (!defined) {
                 throw new Error(
-                    `[story-compiler] ${sourcePath}: background "${bgKey}" is defined twice; reuse it with a "reuse ${bgKey}" bg block`
+                    `[story-compiler] ${sourcePath}: bg cue "${bgKey}" has no prompt; add it to a YAML file under docs/backgrounds/`
                 );
             }
-            const bgEntry: AssetManifestEntry = {
-                key: bgKey,
-                path: `${storyId}/backgrounds/${bgKey}.png`,
-                prompt: entry.backgroundPrompt,
-            };
-            bgByKey.set(bgKey, bgEntry);
-            backgrounds.push(bgEntry);
+            if (!seenBg.has(bgKey)) {
+                seenBg.add(bgKey);
+                backgrounds.push({
+                    key: bgKey,
+                    path: `${storyId}/backgrounds/${bgKey}.png`,
+                    prompt: defined.prompt,
+                });
+            }
             currentBgKey = bgKey;
-        } else if (entry.backgroundReuse !== undefined) {
-            currentBgKey = entry.backgroundReuse;
         }
 
         if (currentBgKey !== undefined) entry.background = currentBgKey;
@@ -85,26 +72,6 @@ export function resolveSceneAssets(
     }
 
     return { backgrounds, portraits };
-}
-
-/** Every `reuse <key>` bg block must name a background some scene of the
- *  story defines; otherwise the reader would ask for an image that is never
- *  generated or published. */
-export function assertBackgroundReusesResolve(
-    scenes: readonly { sourcePath: string; entries: DialogueEntryIR[] }[],
-    manifest: AssetManifest
-): void {
-    const known = new Set(manifest.backgrounds.map(bg => bg.key));
-    for (const scene of scenes) {
-        for (const entry of scene.entries) {
-            const key = entry.backgroundReuse;
-            if (key !== undefined && !known.has(key)) {
-                throw new Error(
-                    `[story-compiler] ${scene.sourcePath}: bg block reuses "${key}", but no bg block in this story defines it`
-                );
-            }
-        }
-    }
 }
 
 export interface AssetManifest {

@@ -58,11 +58,11 @@ Each `actN.md` file follows this format:
 
 **Important:** The character name in bold must resolve to a character ID or alias defined in `docs/characters.md`. If it doesn't, the compiler will throw an error. Do NOT invent speaker names — if a scene needs a new speaker, flag it to the orchestrator.
 
-**Background image prompts** — a ` ```bg ` fenced block sets the background starting from the next dialogue entry. That background **persists** for all subsequent entries until another `bg` block changes it (standard visual-novel behaviour — you only need a new block when the scene/location shifts):
+**Background cues** — a ` ```bg ` fenced block holds exactly one background id and sets the background starting from the next dialogue entry. The prompt that draws the image is not in the act: it lives in the act's YAML file (below). The background **persists** for all subsequent entries until another `bg` block changes it (standard visual-novel behaviour — you only need a new cue when the scene/location shifts):
 
 ````markdown
 ```bg
-train platform at night, cold blue lighting, empty platform
+branch_1a/b1a_act4_platform_night
 ```
 
 **李杰**：這裡是哪裡？
@@ -70,25 +70,28 @@ train platform at night, cold blue lighting, empty platform
 **旁白**：風很冷。
 
 ```bg
-train interior, warm fluorescent lighting, empty seats
+branch_1a/b1a_act4_train_interior
 ```
 
 **李杰**：車裡好多了。
 ````
 
-- A `bg` block applies starting from the **next** dialogue entry.
-- The background **carries forward** to all following entries — no need to repeat it.
-- Each unnamed `bg` block with a prompt starts a new **section** with its own background image, indexed `s0`, `s1`, `s2`, … in order. Named and `reuse` blocks (below) are the exceptions.
-- **Multi-line prompts** are supported: every line inside the fence becomes part of the prompt.
-- **Show an existing background again** with a block whose body is `reuse <key>`, the key as `image-assets.json` lists it (any scene of the story). It makes no new image:
+The prompts go in `raw/<storyName>/docs/backgrounds/<act path>.yaml`: the act's own path with `.md` changed to `.yaml` (`branch_1a/act4.md` → `docs/backgrounds/branch_1a/act4.yaml`), one entry per id, in the order the act first shows its shots. Each entry has one field, `prompt`, written as a folded block (`>-`), so a long prompt wraps over several lines in the file and reads back as one paragraph:
 
-  ````markdown
-  ```bg
-  reuse _root/act1_s1
-  ```
-  ````
+````yaml
+branch_1a/b1a_act4_platform_night:
+  prompt: >-
+    train platform at night, cold blue lighting, empty platform
 
-- **Name a new background** on the fence line (` ```bg platform_students `, lowercase words joined by `_`) to key it `<dir>/<scene>_platform_students`. Named blocks don't count toward the `s0`, `s1`, … numbering, so adding art to a scene that already has images never renumbers (and silently swaps) the existing ones. Use a name for any background added after a scene's art exists.
+branch_1a/b1a_act4_train_interior:
+  prompt: >-
+    train interior, warm fluorescent lighting, empty seats
+````
+
+- A `bg` cue applies starting from the **next** dialogue entry, and the background **carries forward** to all following entries — no need to repeat it.
+- **An id is `<dir>/<sceneId>_<shot>`.** `<dir>` is the act's folder (`_root` for an act at the story root, otherwise the path, e.g. `branch_1a` or `chapter_1`), `<sceneId>` is the compiled scene id from the table in `orchestrating-stories` (`b1a_act4`, `ch1_act4`), and `<shot>` is a short descriptive name in lowercase words joined by `_` (`platform_night`). Never use an `s<N>` shot name for a new shot. The id is also the image's file name and its key in the R2 release, so **never rename an id once its image exists**.
+- **Show an existing background again** by writing its id in a new cue, from any act of the story. It needs no YAML entry and makes no new image.
+- **Compile errors:** a cue whose id has no entry in any YAML file, a prompt written inside a `bg` block (or a `reuse` line, or a name on the fence), a malformed YAML file, an empty prompt, or an id defined twice. An entry that no cue uses is only a warning.
 
 **Audio cue blocks** — ` ```sfx ` and ` ```bgm ` fenced blocks both attach a cue to the **next** dialogue entry, but behave differently at runtime: an SFX **fires once** at that entry (a one-shot), while BGM playback **persists** from that entry until the next `bgm` block or a `stop`. Each block contains a single lowercase-hyphenated cue key from the story's audio plan; `stop` is reserved for BGM:
 
@@ -135,7 +138,7 @@ Audio rules:
 
 ````markdown
 ```bg
-rooftop at dusk, warm orange light
+_root/act1_rooftop_dusk
 ```
 
 **李杰** [scared]：這是什麼？

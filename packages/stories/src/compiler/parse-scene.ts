@@ -1,13 +1,10 @@
 import type { DialogueEntryIR, NoteUnlockTargetIR } from './ir';
 import type { ResolvedCharacter } from './config';
+import { BACKGROUND_ID_RE } from './background-prompts';
 
 const HEADER_RE = /^\*\*(.+?)\*\*(?:\s*\[([^\]]+)\])?[：:]\s*([\s\S]*)$/;
-// ```bg [name]\n<prompt or "reuse <key>">\n```
+// ```bg\n<background id>\n```: the prompt lives in docs/backgrounds/*.yaml
 const BG_BLOCK_RE = /^```bg(?:[ \t]+(\S+))?[ \t]*\n([\s\S]*?)\n```$/;
-const BG_REUSE_RE = /^reuse[ \t]+(\S+)$/;
-// Lowercase words joined by `_` (they become part of a TS enum member), and
-// never `s<N>`, which is what unnamed blocks are numbered.
-const BG_NAME_RE = /^[a-z0-9]+(?:_[a-z0-9]+)*$/;
 // ```unlock\n<character_id>.<met|name|fact_id>\n```
 const UNLOCK_BLOCK_RE = /^```unlock[ \t]*\n([\s\S]*?)\n```$/;
 const UNLOCK_TARGET_RE = /^([A-Za-z0-9_]+)\.([a-z0-9_]+)$/;
@@ -27,48 +24,32 @@ function parseUnlockBody(body: string, sourcePath: string): NoteUnlockTargetIR {
     return { characterId, kind: 'fact', factId: target };
 }
 
-type PendingBackground = { prompt: string; name?: string } | { reuse: string };
-
 function parseBgBlock(
     name: string | undefined,
     body: string,
     sourcePath: string
-): PendingBackground {
-    const trimmed = body.trim();
-    const reuse = BG_REUSE_RE.exec(trimmed);
-    if (!reuse && /^reuse(\s|$)/.test(trimmed)) {
+): string {
+    const id = body.trim();
+    if (name !== undefined) {
         throw new Error(
-            `[story-compiler] ${sourcePath}: malformed bg reuse block "${trimmed}"; write "reuse <key>" alone on one line`
+            `[story-compiler] ${sourcePath}: a bg block takes no fence name ("bg ${name}"); write \`\`\`bg and the background id alone, and move the prompt to docs/backgrounds/<act path>.yaml`
         );
     }
-    if (reuse) {
-        if (name !== undefined) {
-            throw new Error(
-                `[story-compiler] ${sourcePath}: a bg reuse block cannot also name a background ("${name}")`
-            );
-        }
-        return { reuse: reuse[1] };
-    }
-    if (name === undefined) return { prompt: body.trim() };
-    if (!BG_NAME_RE.test(name) || /^s\d+$/.test(name)) {
+    if (!BACKGROUND_ID_RE.test(id)) {
+        const flat = id.replace(/\s+/g, ' ');
+        const shown = flat.length > 60 ? `${flat.slice(0, 60)}...` : flat;
         throw new Error(
-            `[story-compiler] ${sourcePath}: invalid bg name "${name}"; use lowercase words joined by "_", not s<N>`
+            `[story-compiler] ${sourcePath}: a bg block holds one background id, not "${shown}"; move any prompt to docs/backgrounds/<act path>.yaml and write the id (to show an image again, write its id again)`
         );
     }
-    return { prompt: body.trim(), name };
+    return id;
 }
 
 function applyBackground(
     entry: DialogueEntryIR,
-    bg: PendingBackground | undefined
+    backgroundId: string | undefined
 ): void {
-    if (bg === undefined) return;
-    if ('reuse' in bg) {
-        entry.backgroundReuse = bg.reuse;
-        return;
-    }
-    entry.backgroundPrompt = bg.prompt;
-    if (bg.name !== undefined) entry.backgroundName = bg.name;
+    if (backgroundId !== undefined) entry.backgroundId = backgroundId;
 }
 
 function applyUnlocks(
@@ -102,7 +83,7 @@ export function parseScene(
 
     let title: string | undefined;
     const entries: DialogueEntryIR[] = [];
-    let pendingBg: PendingBackground | undefined;
+    let pendingBg: string | undefined;
     let pendingSfx: string | undefined;
     let pendingBgm: string | null | undefined;
     let pendingUnlocks: NoteUnlockTargetIR[] | undefined;
@@ -135,7 +116,7 @@ export function parseScene(
         }
         if (block.startsWith('```bg') && !block.startsWith('```bgm')) {
             throw new Error(
-                `[story-compiler] ${sourcePath}: invalid bg block; expected \`\`\`bg or \`\`\`bg <name> followed by a prompt or reuse line`
+                `[story-compiler] ${sourcePath}: invalid bg block; expected \`\`\`bg followed by one background id on its own line`
             );
         }
         const sfxMatch = SFX_BLOCK_RE.exec(block);

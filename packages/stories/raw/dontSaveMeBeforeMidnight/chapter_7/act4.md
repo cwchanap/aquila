@@ -1,7 +1,7 @@
 # 第四幕：舞台器材區
 
 ```bg
-stage equipment staging area behind the auditorium, 10:40, seventh loop, open-air covered shed stacked with flight cases, cable reels, lighting trusses and folded chairs, a folding table with stage crew passes and walkie-talkies, rain drumming on the corrugated metal roof, grey overcast light filtering through the open sides, wet concrete floor, anime visual-novel background art, industrial grey palette with cold metallic tones, wide establishing shot
+chapter_7/ch7_act4_s0
 ```
 
 **旁白**：10:40。

@@ -1,7 +1,7 @@
 # 第三幕：兩份表還不是答案
 
 ```bg
-family restaurant near the council building, bright daytime interior, booth seating by window, simple table with water glass and notebook, warm overhead lighting mixing with afternoon sun through glass, casual muted palette with soft yellows and beiges, visual-novel background art, medium shot
+chapter_14/ch14_act3_s0
 ```
 
 ```bgm

@@ -1,7 +1,7 @@
 # 第四幕：千田的名字
 
 ```bg
-archive technical-records area, public query terminal with microfilm reader, rows of metal shelves holding retired public-safety equipment manuals and bound procurement records, faded institutional green walls, afternoon light through high windows casting long pale rectangles on linoleum floor, muted warm-grey palette, visual-novel background art, medium shot
+chapter_15/ch15_act4_s0
 ```
 
 ```bgm

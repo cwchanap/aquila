@@ -1,7 +1,7 @@
 # 第五幕：澪能確認的，與她不能看見的
 
 ```bg
-police station evidence confirmation room, cold white fluorescent lighting, metal desk cleared of most documents, evidence log forms stacked neatly, transparent evidence bag containing a small mirror, scale ruler, institutional claustrophobic atmosphere, evening light nearly gone through frosted window, visual-novel background art, medium shot
+chapter_13/ch13_act5_s0
 ```
 
 ```bgm
@@ -99,7 +99,7 @@ institutional-drone
 **旁白**：19:13。承辦人把紀錄板夾在腋下，帶她走向接待櫃台。
 
 ```bg
-police station reception counter, evening, cold fluorescent lighting, low counter with a sign-in sheet and stamp tray, institutional hallway extending into background, quiet, few people, visual-novel background art, medium shot
+chapter_13/ch13_act5_s1
 ```
 
 **旁白**：接待櫃台。晚間的署裡人少了。走廊的燈光被調暗了一級，像在建築也要省電。

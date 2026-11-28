@@ -1,7 +1,7 @@
 # 第二幕：母親只限制系統可以怎麼變
 
 ```bg
-M-00 external medical area, partitioned observation room with safe video link, monitor showing Sae's bedside and low-burden communication board, clinical equipment humming softly, cool fluorescent lighting, muted desaturated palette, visual-novel background art, wide shot
+chapter_24/ch24_act2_s0
 ```
 
 ```bgm

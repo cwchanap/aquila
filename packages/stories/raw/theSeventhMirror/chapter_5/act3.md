@@ -1,7 +1,7 @@
 # 第三幕：活著的千田浩介
 
 ```bg
-small Tokyo apartment desk, laptop screen glowing in morning light, scattered handwritten notes, a young woman leaning forward typing intently, muted cool palette, moody cinematic visual-novel background art, medium shot
+chapter_5/ch5_act3_s0
 ```
 
 ```bgm
@@ -31,7 +31,7 @@ sleepless-vigil
 ---
 
 ```bg
-close-up of a smartphone screen showing a corporate contact page with a phone number, soft morning light, a young woman's thumb hovering over the call button, muted cool palette, visual-novel background art, close shot
+chapter_5/ch5_act3_s1
 ```
 
 **旁白**：她拿起手機。她猶豫了三秒。她按下去。

@@ -1,7 +1,7 @@
 # 第二幕：七點十二分的訊息
 
 ```bg
-dormitory corridor stairwell, cold concrete steps with water trails, grey morning light filtering from window at end of hall, fluorescent tube flickering overhead, damp walls, scattered rain boots and umbrellas, moody cinematic visual-novel background art, medium shot
+chapter_2/ch2_act2_s0
 ```
 
 **旁白**：他在洗手台前站了一分鐘。水流從下巴滴進水池，聲音很輕，和走廊上的腳步聲混在一起。

@@ -1,7 +1,7 @@
 # 第十二幕：第三次醒來
 
 ```bg
-same student dormitory room at dawn as before, same grey rain outside window and same ceiling crack, but the light feels subtly wrong and too still, an uncanny déjà vu of a déjà vu, phone glowing on pillow with unnerving familiarity, muted desaturated palette with a faint cold blue cast, moody cinematic visual-novel background art, wide shot
+chapter_2/ch2_act12_s0
 ```
 
 **旁白**：胸口。

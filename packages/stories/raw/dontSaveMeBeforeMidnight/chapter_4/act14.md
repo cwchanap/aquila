@@ -1,7 +1,7 @@
 # 第十四幕：害死誰
 
 ```bg
-dark underground maintenance corridor, bare concrete walls with old water stains, flickering fluorescent tubes, narrow passage with exposed pipes overhead, dim institutional lighting creating deep shadows, wet concrete floor reflecting sparse light, cold damp atmosphere, moody cinematic visual-novel background art, medium shot
+chapter_4/ch4_act14_s0
 ```
 
 **旁白**：二十一點二十分。

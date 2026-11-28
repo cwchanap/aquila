@@ -1,7 +1,7 @@
 # 第一幕：校史館側廊
 
 ```bg
-school history exhibit side corridor, early morning 07:25, sixth loop, narrow covered walkway between the main school building and the school history hall side entrance, rain-slicked concrete floor reflecting flat grey overcast light through corrugated translucent roof panels, frosted glass display cases along one wall showing faded old campus photographs, potted evergreen shrubs lined against the opposite brick wall, no other students yet, steady rain drumming on the covered passage, cold humid air, anime visual-novel background art, desaturated blue-grey palette, wide establishing shot
+chapter_6/ch6_act1_s0
 ```
 
 **旁白**：07:25。

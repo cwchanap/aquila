@@ -1,7 +1,7 @@
 # 第四幕：同步測試的錯位
 
 ```bg
-Wangan New Transit car 7 interior at night, overly clean white cold lighting, empty seats, monitor red dot glowing, window showing blurred bridge maintenance zone lights streaking past, visual-novel background art, tense enclosed atmosphere
+chapter_2/ch2_act4_s0
 ```
 
 ```bgm

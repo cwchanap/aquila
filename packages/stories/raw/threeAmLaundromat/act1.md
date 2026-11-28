@@ -1,7 +1,7 @@
 # 第一幕：同一台烘衣機
 
 ```bg
-24-hour self-service laundromat interior at 3 a.m. in a narrow Taiwanese side street, harsh white fluorescent tube lights with one tube flickering, a row of front-loading washing machines and stacked dryers, one dryer window glowing warm amber, row of orange plastic chairs along the wall, a laminated folding table, rain streaking down the large front glass, across the wet street the white glow of a convenience store blurred by rain, scooters parked under a covered arcade, cold teal and fluorescent white palette with a single warm amber accent, moody cinematic visual-novel background art, wide establishing shot
+_root/act1_s0
 ```
 
 **旁白**：凌晨三點零七分。

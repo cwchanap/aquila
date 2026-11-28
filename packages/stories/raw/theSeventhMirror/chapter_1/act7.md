@@ -1,7 +1,7 @@
 # 第七幕：21:17
 
 ```bg
-Wangan New Transit elevated platform at night, cold blue lighting, glass partition walls reflecting Tokyo Bay lights in distance, sparse waiting passengers, electronic departure board glowing, automated driverless train approaching through elevated track, moody cinematic visual-novel background art, wide establishing shot
+chapter_1/ch1_act7_s0
 ```
 
 ```bgm

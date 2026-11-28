@@ -1,7 +1,7 @@
 # 第一幕：第三次星期一
 
 ```bg
-small Tokyo apartment bedroom, predawn darkness thinning to cold grey, desk and bookshelf visible, small hand mirror on desk surface, phone screen glowing in the dark, muted blue-grey palette, visual-novel background art, medium shot
+chapter_17/ch17_act1_s0
 ```
 
 ```bgm
@@ -149,7 +149,7 @@ camera-shutter
 **旁白**：06:38。她開門。走出去。
 
 ```bg
-Tokyo residential street early Monday morning, grey predawn light, narrow lanes between old houses, a 24-hour convenience store sign glowing in the distance, few pedestrians, muted cool palette, visual-novel background art, wide shot
+chapter_17/ch17_act1_s1
 ```
 
 ```bgm

@@ -1,7 +1,7 @@
 # 第十一幕：十八點活過了
 
 ```bg
-south wing infirmary inner room, dusk light fading through typhoon-taped frosted windows, hospital bed with Gu Yan sitting upright staring at phone screen, rain visibly heavier outside streaking glass, fluorescent light casting cold white glow, moody cinematic visual-novel background art, medium shot
+chapter_3/ch3_act11_s0
 ```
 
 **旁白**：18:00。

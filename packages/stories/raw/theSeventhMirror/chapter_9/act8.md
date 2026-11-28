@@ -1,7 +1,7 @@
 # 第八幕：遊戲裡不是遊戲座標
 
 ```bg
-Yuma's bedroom, morning light through curtains, desk with game console still powered on, small monitor glowing, scattered game notes and empty drink cans, visual-novel background art, medium shot
+chapter_9/ch9_act8_s0
 ```
 
 ```bgm

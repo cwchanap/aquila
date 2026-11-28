@@ -1,7 +1,7 @@
 # 第四幕：一線關
 
 ```bg
-same small mountain teahouse interior just before dawn, rain stopped, cold blue-grey light seeping through bamboo blinds, oil lamp burned down to a small flame, embers glowing low in the red clay stove, thin steam rising from a purple clay teapot on a tea tray, a black-sheathed sword lying across a low wooden table, door left ajar onto mist, cold blue and faded amber palette, moody cinematic visual-novel background art, wide establishing shot
+branch_1b/b1b_act4_s0
 ```
 
 **旁白**：她把第一泡倒掉了。
@@ -23,7 +23,7 @@ same small mountain teahouse interior just before dawn, rain stopped, cold blue-
 **小滿**：(內心)給還站著的人。
 
 ```bg
-narrow mountain pass at dawn between two sheer grey cliff walls, only a thin line of sky visible overhead, wet stone path with steps, twisted pines clinging to the rock, a sea of clouds and mist flowing below, first pale gold sunlight breaking through the gap, cold blue and pale gold palette, moody cinematic visual-novel background art, wide establishing shot
+branch_1b/b1b_act4_s1
 ```
 
 **旁白**：一線關。兩面山壁夾著一條路，抬頭只看得見一線天。

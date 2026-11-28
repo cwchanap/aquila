@@ -1,7 +1,7 @@
 # 第三幕：裝卸區
 
 ```bg
-school loading dock area outside security room, overcast rainy morning, white dispatch board visible through open door, stacked black equipment crates under tarp, puddles on concrete ground, staff in rain gear moving crates, temporary stage crew pass holders walking by, cold damp atmosphere with grey sky, moody cinematic visual-novel background art, medium-wide shot
+chapter_3/ch3_act3_s0
 ```
 
 **旁白**：裝卸區在學校側門附近，靠近南翼樓的背面。平時是物流和行政用的通道，校慶當天成了器材集散地。幾個穿雨衣的工作人員正在把黑色塑膠箱從推車上搬進臨時帳篷裡，箱子上貼著「直播組」「攝影組」「行政組」的標籤。

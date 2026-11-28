@@ -1,7 +1,7 @@
 # 第十一幕：十七分鐘
 
 ```bg
-auditorium backstage corridor network, 21:45, centennial celebration night, old surveillance system switching lines, fluorescent corridor lights flickering briefly as power cycles, security cameras with red indicator lights going dark one by one, rain hammering high windows, puddles reflecting emergency exit signs, three figures moving separately through the backstage maze — one pushing a wheeled cart toward the bell tower service path, one slipping from public view into a transitional corridor, one carrying a camera bag toward the live backup line staging area, anime visual-novel background art, cold fluorescent palette with green emergency light bleed, split composition suggesting simultaneous movement
+chapter_8/ch8_act11_s0
 ```
 
 **旁白**：21:45。

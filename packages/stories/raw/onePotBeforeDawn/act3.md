@@ -1,7 +1,7 @@
 # 第三幕：天亮前
 
 ```bg
-same small mountain teahouse interior just before dawn, rain stopped, cold blue-grey light seeping through bamboo blinds, oil lamp burned down to a small flame, embers glowing low in the red clay stove, thin steam rising from a purple clay teapot on a tea tray, a black-sheathed sword lying across a low wooden table, door left ajar onto mist, cold blue and faded amber palette, moody cinematic visual-novel background art, wide establishing shot
+_root/act3_s0
 ```
 
 **旁白**：四更。雨停了。

@@ -1,7 +1,7 @@
 # 第六幕：不知道只是還不知道
 
 ```bg
-small law office, afternoon light through venetian blinds, desk covered with document folders and a laptop showing Public Witness Index, muted warm-grey palette, visual-novel background art, medium shot
+chapter_28/ch28_act6_s0
 ```
 
 ```bgm

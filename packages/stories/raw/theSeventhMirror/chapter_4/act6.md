@@ -1,7 +1,7 @@
 # 第六幕：日下部的警告
 
 ```bg
-Tokyo street corner near a residential area at dusk, narrow sidewalk between apartment buildings and a low concrete wall, sodium streetlight just flickering on, cold grey-blue light, a young woman with a crossbody bag standing still, visual-novel background art, medium shot
+chapter_4/ch4_act6_s0
 ```
 
 ```bgm

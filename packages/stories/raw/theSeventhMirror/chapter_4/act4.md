@@ -1,7 +1,7 @@
 # 第四幕：有明車輛基地
 
 ```bg
-small Tokyo apartment room, late afternoon, desk lamp off, grey daylight through curtains, phone screen glowing on desk among sticky notes, a young woman sitting cross-legged on floor with laptop, visual-novel background art, medium shot
+chapter_4/ch4_act4_s0
 ```
 
 ```bgm
@@ -19,7 +19,7 @@ night-street
 **旁白**：她還是打了電話。
 
 ```bg
-close-up of a smartphone screen showing a customer service hotline number, cold grey daylight, visual-novel background art, tight shot
+chapter_4/ch4_act4_s1
 ```
 
 **旁白**：轉了兩次。等待音是灣岸新交通的企業旋律，電子琴編曲，循環播放。她聽了四分鐘。然後有人接了。
@@ -57,7 +57,7 @@ close-up of a smartphone screen showing a customer service hotline number, cold 
 **旁白**：她看了一眼窗外。天已經完全暗了。她把琴音帶來的深色外套穿上，把斜背包掛上肩。手機在外側口袋。小鏡子留在書桌上——她不帶它出門。悠真的東西不能跟著她進入任何一個流程。她出門了。
 
 ```bg
-Ariake vehicle depot perimeter at night, chain-link fence with privacy mesh, distant warehouse lights, a row of train cars parked behind fence under sodium lamps, cold blue-grey darkness, visual-novel background art, wide shot
+chapter_4/ch4_act4_s2
 ```
 
 **旁白**：有明車輛基地在灣岸線南端。她從最近的車站走過去，沿著一條沒有路燈的步道。步道一邊是水，一邊是鐵絲網。鐵絲網很高，上面掛著遮蔽網，看不穿。但她沿著網走，走到一段遮蔽網比較稀疏的地方，停下來。

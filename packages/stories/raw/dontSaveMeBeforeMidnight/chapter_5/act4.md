@@ -1,7 +1,7 @@
 # 第四幕：雨棚
 
 ```bg
-sports field rain canopy at midday, fifth loop, corrugated metal roof pinging with steady rain, open sides letting in grey humid air, empty concrete bleachers in the distance, puddles reflecting overcast sky on cracked track surface, a few students crossing far end of field under dark umbrellas, moody cinematic visual-novel background art, desaturated cool blue-grey palette, wide shot
+chapter_5/ch5_act4_s0
 ```
 
 **旁白**：12:30。

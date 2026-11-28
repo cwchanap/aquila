@@ -1,7 +1,7 @@
 # 第十九幕：我要看見 22:23
 
 ```bg
-student dormitory room interior at dawn, fifth loop wake-up, grey rain streaking down window glass, dim overcast morning light, messy unmade bed, empty top bunk, phone glowing on pillow edge, sparse furnishings, muted cold grey-blue palette, identical to chapter opening but with subtle sense of exhaustion and resolve, moody cinematic visual-novel background art, wide establishing shot
+chapter_4/ch4_act19_s0
 ```
 
 **旁白**：胸口的重量不見了。

@@ -1,7 +1,7 @@
 # 第四幕：第一個沒有回來的人
 
 ```bg
-police station exit, overcast midday light, concrete steps leading down to a sidewalk, Mio standing outside with phone in hand, tired figure in dark jacket, grey Tokyo sky, visual-novel background art, medium shot
+chapter_10/ch10_act4_s0
 ```
 
 ```bgm
@@ -23,7 +23,7 @@ grey-city
 **旁白**：她沒有在街上開機。她走進旁邊的便利店。買了一罐水。手指在結帳的時候又抖了一下。店員看了她一眼。她把零錢收進口袋。走到店面角落。那裡有一張小桌子。靠窗。窗外是車站的側牆。
 
 ```bg
-convenience store corner seating, small table by window, overcast light through glass, a handheld game device and a bottle of water on the table, tired young woman sitting alone, muted fluorescent lighting, visual-novel background art, close shot
+chapter_10/ch10_act4_s1
 ```
 
 **旁白**：她坐下來。打開掌機。螢幕亮了。遊戲介面跳出來。悠真的帳號。離線八日。她切到 no_moon 給的線索。

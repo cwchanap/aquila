@@ -1,7 +1,7 @@
 # 第二幕：情境，不是地域
 
 ```bg
-local government council archive reading room, Sunday morning, rows of metal shelving with bound documents, a few reading desks with desk lamps, fluorescent ceiling light, institutional grey walls, large windows with pale overcast light, quiet and nearly empty, muted cool palette, visual-novel background art, medium shot
+chapter_16/ch16_act2_s0
 ```
 
 ```bgm

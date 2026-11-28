@@ -1,7 +1,7 @@
 # 第三幕：她還沒有從系統裡出去
 
 ```bg
-Tsukuba research facility M-zone, corridor between system security group and external medical group workstations, late morning, laptops showing receiver dependency status panels with colored indicators, printed assessment forms on folding tables, cold fluorescent lighting, visual-novel background art, wide shot
+chapter_22/ch22_act3_s0
 ```
 
 ```bgm

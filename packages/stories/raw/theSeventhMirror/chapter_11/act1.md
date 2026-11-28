@@ -1,7 +1,7 @@
 # 第一幕：原件不要帶來
 
 ```bg
-small Tokyo apartment room, afternoon light through curtains, cluttered desk with old laptop and notebooks, a small hand mirror lying on white paper beside a plastic ruler, muted warm-grey palette with faint amber from low afternoon sun, visual-novel background art, medium shot
+chapter_11/ch11_act1_s0
 ```
 
 ```bgm

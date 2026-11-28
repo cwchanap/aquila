@@ -1,7 +1,7 @@
 # 第五幕：只剩幾秒的未來
 
 ```bg
-Tsukuba research facility M-zone, system security group workstation area, mid-afternoon, large monitor showing R4 failure envelope diagram with timeline and condition gates, laptops with candidate family summaries, printed risk assessment forms, cold fluorescent lighting, visual-novel background art, wide shot
+chapter_22/ch22_act5_s0
 ```
 
 ```bgm

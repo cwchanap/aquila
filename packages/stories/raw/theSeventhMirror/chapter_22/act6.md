@@ -1,7 +1,7 @@
 # 第六幕：不得預先授權
 
 ```bg
-Tsukuba research facility M-zone, corridor converted into temporary joint safety meeting space, late afternoon, folding tables arranged in U-shape, laptops and printed forms, large monitor showing decision interface with receiver dependency panel, cold fluorescent lighting, visual-novel background art, wide shot
+chapter_22/ch22_act6_s0
 ```
 
 ```bgm

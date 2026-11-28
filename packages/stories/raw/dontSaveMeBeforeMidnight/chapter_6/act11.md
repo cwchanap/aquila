@@ -1,7 +1,7 @@
 # 第十一幕：這次釘住了
 
 ```bg
-auditorium stage wing perimeter, 22:20, crowded semi-public area near backstage access corridor, teachers in lanyards, student volunteers in blue vests, a local TV camera crew setting up tripod, warm amber stage lighting spilling from main hall mixing with cold corridor fluorescents, Lin Zhuren trapped under multiple gazes, rain audible through walls, anime visual-novel background art, warm-cold contrast palette, medium-wide shot
+chapter_6/ch6_act11_s0
 ```
 
 **旁白**：22:20。

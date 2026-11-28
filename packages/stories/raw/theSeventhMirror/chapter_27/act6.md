@@ -1,7 +1,7 @@
 # 第六幕：不要替他們排成答案
 
 ```bg
-KAGAMI command room, center console displaying witness fragment release verification screen, final consent root and release cutoff fields pending, unified preface draft visible in side panel awaiting final go, pre-dawn grey light now clearly dawn light, cold fluorescent mixing with grey dawn, muted cool palette warming slightly, visual-novel background art, close shot on center console
+chapter_27/ch27_act6_s0
 ```
 
 ```bgm

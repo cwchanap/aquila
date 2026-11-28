@@ -1,7 +1,7 @@
 # 第六幕：不是數字
 
 ```bg
-old library room, second floor of east wing, dusty and dim, tall windows with rain streaks letting in grey overcast light, rows of empty wooden reading desks, bookshelves half-cleared for centennial exhibition storage, a few boxes of old documents stacked against walls, a laptop and card reader on one desk connected to a camera memory card, screen glow illuminating two figures, quiet and secluded, moody cinematic visual-novel background art, desaturated cool grey palette with faint blue screen glow, medium shot
+chapter_8/ch8_act6_s0
 ```
 
 **旁白**：十三點整。

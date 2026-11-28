@@ -1,7 +1,7 @@
 # 第十一幕：左側先看
 
 ```bg
-school history hall interior, 19:30, centennial celebration evening, exhibition hall being dismantled, fluorescent lights half-dimmed for closing, display panels along walls being unscrewed by administrative staff in work gloves, the century time-capsule display pedestal in the center of the hall with its base exposed, dust motes in the cold light, rain hammering the tall arched windows, one man in dark grey suit and thin metal-frame glasses crouching beside the pedestal base shining a penlight at the underside, two staff members in rain jackets standing behind him waiting, one guarded boy in school uniform watching through the glass panel of the side entrance door, one girl in photography vest with camera raised beside him, anime visual-novel background art, cold fluorescent grey palette with warm dust tones, wide shot
+chapter_7/ch7_act9_s0
 ```
 
 **旁白**：19:30。

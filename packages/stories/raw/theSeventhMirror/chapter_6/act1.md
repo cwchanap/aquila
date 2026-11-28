@@ -1,7 +1,7 @@
 # 第一幕：門還沒有關上
 
 ```bg
-construction passage interior at night, cold white fluorescent corridor, plastic sheeting draped along walls, reflective safety tape on floor edges, exposed pipes and cable trays overhead, low ventilation hum, sterile industrial atmosphere, visual-novel background art, medium shot looking down the corridor
+chapter_6/ch6_act1_s0
 ```
 
 ```bgm

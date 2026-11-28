@@ -1,7 +1,7 @@
 # 第十九幕：讓鐘樓替我死一次
 
 ```bg
-student dormitory room interior at dawn, eighth loop wake-up, the same grey rain on window and the same ceiling crack from lower-left to upper-right, but the room feels different — not sharper like the seventh loop, not heavier like the sixth, something quieter and more dangerous, a stillness after the worst truth has already landed, phone glowing on pillow edge, notebook open on desk, sense of a mind that has stopped reeling and started building, anime visual-novel background art, muted cold grey palette with a faint cold resolve, wide establishing shot
+chapter_7/ch7_act19_s0
 ```
 
 **旁白**：07:05。

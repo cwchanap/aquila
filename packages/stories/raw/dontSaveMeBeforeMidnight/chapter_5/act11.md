@@ -1,7 +1,7 @@
 # 第十一幕：她的時間線
 
 ```bg
-auditorium outer corridor at night, long dim institutional hallway running along the back of the auditorium, emergency lighting only casting green and red pools on wet linoleum floor, typhoon rain hammering a row of high narrow windows on one side, muffled sounds of stage rehearsal bleeding through the wall, black equipment cases stacked against the other wall, a few staff and student volunteers passing through, cold grey-blue palette with harsh fluorescent patches, tense isolated atmosphere, moody cinematic visual-novel background art
+chapter_5/ch5_act11_s0
 ```
 
 **旁白**：22:30。

@@ -1,7 +1,7 @@
 # 第三幕：十點以前
 
 ```bg
-community center corridor, fluorescent ceiling lights, linoleum floor, morning light from exit door at far end, notice boards with calligraphy class and parenting workshop flyers, quiet, one person standing by the window checking phone, muted cool palette, visual-novel background art, medium shot
+chapter_12/ch12_act3_s0
 ```
 
 ```bgm
@@ -41,7 +41,7 @@ notification-beep
 **旁白**：她把手機螢幕朝下扣在掌心。走回閱覽室。
 
 ```bg
-public community center reading room, morning, long wooden tables with fluorescent ceiling lighting, shelves of local publications, quiet, two people seated at a table with documents, muted cool palette, visual-novel background art, medium shot
+chapter_12/ch12_act3_s1
 ```
 
 **旁白**：09:52。佐伯已經回到座位。飲水機旁邊的紙杯空了。他正在翻自己的筆記。

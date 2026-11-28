@@ -1,7 +1,7 @@
 # 第七幕：最後一個 mirror
 
 ```bg
-continuity monitoring room, multiple screens showing regional HSM status feeds and sealed evidence vault custody map, laptops with redacted evidence logs, cold fluorescent lighting, deep evening shadows, muted cool palette, visual-novel background art, wide shot
+chapter_25/ch25_act7_s0
 ```
 
 ```bgm
@@ -35,7 +35,7 @@ radio-feed
 **朝倉澪** [exhausted]：（內心）排進去了。可是——排進去不等於處理。S7 是離線的。它只在 cutover 的時候才打開更新路徑。23:50 以前——它不收。23:50 以後——它收。可是——它先收什麼？先處理 snapshot？還是先處理我們的撤回？
 
 ```bg
-continuity monitoring room, center screen now showing old BCP document scan with red annotations, side screens showing KAGAMI-01 alert deployment and regional node preposition map, cold fluorescent lighting, muted cool palette, visual-novel background art, wide shot
+chapter_25/ch25_act7_s1
 ```
 
 **旁白**：19:05。千田的聲音從喇叭傳出來。很平。像在讀一份他不想讀的文件。
@@ -65,7 +65,7 @@ continuity monitoring room, center screen now showing old BCP document scan with
 **朝倉澪** [exhausted]：（內心）送了。可是——不保證。custodian 是封緘的。法院能送。不能強制。不能保證有人在那一端讀。
 
 ```bg
-continuity monitoring room, right screen showing Nagihara Yui on secure video feed re-signing emergency-priority revocation, left screen showing KAGAMI-01 bundle/token alert deployment status, cold fluorescent lighting, muted cool palette, visual-novel background art, wide shot
+chapter_25/ch25_act7_s2
 ```
 
 ```sfx
@@ -103,7 +103,7 @@ radio-feed
 **朝倉澪** [exhausted]：（內心）監看部署了。如果 23:50 以後有節點開始預置——我們會看見。會記錄。會知道哪些接受了。哪些拒絕了。哪些不知道。
 
 ```bg
-continuity monitoring room, all three screens active, left showing operations heartbeat PRESENT/DENIED, center showing S7 status OFFLINE/CUTOVER-BOUND with no receipt, right showing official phone +7000ms path monitoring only, cold fluorescent lighting, muted cool palette, visual-novel background art, wide shot
+chapter_25/ch25_act7_s3
 ```
 
 **旁白**：21:00。公共營運方持續發送 heartbeat。螢幕左側。每隔三十秒。一行。

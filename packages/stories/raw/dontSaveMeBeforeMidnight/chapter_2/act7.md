@@ -1,7 +1,7 @@
 # 第七幕：裝卸區
 
 ```bg
-backstage corridor of school auditorium, stacked equipment cases and cable reels along concrete walls, harsh fluorescent lighting mixed with daylight leaking from loading dock doors, damp concrete floor with water trails, centennial event logistics staging area, moody cinematic visual-novel background art, wide establishing shot
+chapter_2/ch2_act7_s0
 ```
 
 **旁白**：十二點半。雨沒有停，只是換了一種節奏——從早晨那種密集的、針一樣的直刺，變成了一種更慢、更沉的、帶著重量的壓迫。雲層壓得很低，低到從禮堂後台的氣窗望出去，幾乎能看見雲底的紋路，像一塊被擰了無數次也擰不乾的灰色抹布。
@@ -31,7 +31,7 @@ backstage corridor of school auditorium, stacked equipment cases and cable reels
 **旁白**：平台上有動靜。幾個穿著反光背心的工作人員正在搬運器材箱，動作比平時急，腳步踩在濕滑的水泥地上，鞋底發出吱嘎的摩擦聲。一個中年男人站在平台邊緣，手裡拿著一張夾在寫字板上的紙，不時低頭看一眼，又抬頭指揮。
 
 ```bg
-loading dock platform at school side gate, half-open concrete bay with corrugated metal awning, rain streaming off awning edge, stacked black hard-shell equipment cases, coiled cables, school van visible in background with rear doors open, overcast grey sky, wet reflective surfaces, moody cinematic visual-novel background art, medium shot
+chapter_2/ch2_act7_s1
 ```
 
 **顧言**：(內心)那輛車。
@@ -123,7 +123,7 @@ loading dock platform at school side gate, half-open concrete bay with corrugate
 **旁白**：顧言把這些細節一個一個收進腦子裡，像往口袋裡塞石頭。每一個都沉，每一個都硌手，但他需要它們——需要重量，需要粗糙的觸感，需要能踩在上面的東西。
 
 ```bg
-dark equipment storage room adjacent to loading dock, rows of black hard-shell cases on metal shelving, dim overhead bulb casting long shadows, narrow aisle between cases, dust motes in single light beam, moody cinematic visual-novel background art, medium shot from corridor doorway
+chapter_2/ch2_act7_s2
 ```
 
 **旁白**：他離開走廊，走進裝卸區旁邊的器材暫存室。這裡比走廊更暗，只有頭頂一盞日光燈管在嗡嗡作響，光線被堆到天花板附近的設備箱切割成零碎的塊面。空氣裡有塑膠和金屬的味道，混著從門縫裡滲進來的潮氣。

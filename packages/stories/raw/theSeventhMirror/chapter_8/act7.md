@@ -1,7 +1,7 @@
 # 第七幕：第二次死亡
 
 ```bg
-hospital ER corridor at night, observation area door now closed, fluorescent lighting dimmed, a few medical staff walking slowly out of the observation area, one person on the phone, heavy quiet atmosphere, visual-novel background art, medium shot
+chapter_8/ch8_act7_s0
 ```
 
 ```bgm
@@ -113,7 +113,7 @@ notification-beep
 **旁白**：她走向出口。
 
 ```bg
-hospital lobby at night, automatic glass doors leading outside, dark sky visible beyond, a few dim ceiling lights, an unobtrusive poster on the wall near the exit, cold empty atrium, visual-novel background art, wide shot
+chapter_8/ch8_act7_s1
 ```
 
 **旁白**：03:20。醫院大廳。
@@ -137,7 +137,7 @@ night-street
 **旁白**：自動門在她身後關上。
 
 ```bg
-hospital exterior at night, empty road leading toward the bay, dark sky with no stars, distant black water surface of Tokyo Bay visible beyond the road, cold wind, a single street lamp casting long shadow, visual-novel background art, wide shot
+chapter_8/ch8_act7_s2
 ```
 
 **旁白**：03:25。醫院外。

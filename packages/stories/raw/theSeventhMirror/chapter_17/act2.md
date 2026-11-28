@@ -1,7 +1,7 @@
 # 第二幕：沒有第四排
 
 ```bg
-24-hour convenience store interior early Monday morning, fluorescent lighting, glass windows showing grey dawn street, a small table by the window with two plastic chairs, shelves of drinks and onigiri in background, muted cool palette with warm fluorescent patches, visual-novel background art, medium shot
+chapter_17/ch17_act2_s0
 ```
 
 ```bgm

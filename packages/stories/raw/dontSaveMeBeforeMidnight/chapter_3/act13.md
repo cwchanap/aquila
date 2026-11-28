@@ -1,7 +1,7 @@
 # 第十三幕：南翼停電
 
 ```bg
-south wing infirmary inner room, dim yellow backup lighting from battery-powered ceiling panels, rain hammering against frosted window covered in grey typhoon tape, half-height typhoon board visible through glass, shadows elongated and warm-toned, ventilation louver near ceiling with plastic sheeting fluttering outside, two hospital beds with white sheets, oppressive humid atmosphere, moody cinematic visual-novel background art, medium shot
+chapter_3/ch3_act13_s0
 ```
 
 **旁白**：二十點三十分。

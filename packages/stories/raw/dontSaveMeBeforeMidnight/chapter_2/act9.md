@@ -1,7 +1,7 @@
 # 第九幕：混入校務車
 
 ```bg
-school side gate loading dock in heavy rain, corrugated metal awning dripping water curtains, concrete platform wet and slick, school van with rear doors wide open, black equipment cases stacked near ramp, workers in reflective vests rushing, dark grey sky, rain bouncing off pavement, moody cinematic visual-novel background art, wide shot
+chapter_2/ch2_act9_s0
 ```
 
 **旁白**：十六點三十五分。雨比三點鐘的時候又大了一層。
@@ -73,7 +73,7 @@ school side gate loading dock in heavy rain, corrugated metal awning dripping wa
 **顧言**：(內心)我已經進來了。
 
 ```bg
-dark interior of school van cargo area, cramped space between stacked black hard-shell equipment cases, faint cold light leaking from rear door, metal walls and floor, elastic straps and nylon ties visible, shadows dense, claustrophobic atmosphere, moody cinematic visual-novel background art, tight enclosed shot
+chapter_2/ch2_act9_s1
 ```
 
 **旁白**：外面傳來工作人員的聲音。最後的箱子被推到位，彈力繩被拉緊時發出「嘎——嘎——」的聲音。有人在車尾拍了兩下車體。

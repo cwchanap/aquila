@@ -1,7 +1,7 @@
 # 第六幕：不是第七車
 
 ```bg
-ambulance loading area outside the station at night, paramedics loading a stretcher into the back of an ambulance, red emergency lights flashing, wet pavement reflecting light, Tokyo waterfront in the far background, cold blue night sky, visual-novel background art, wide shot
+chapter_6/ch6_act6_s0
 ```
 
 ```bgm

@@ -1,7 +1,7 @@
 # 第六幕：簾子的縫
 
 ```bg
-hospital ER treatment area corridor at night, fluorescent lighting, a row of curtained patient bays, one curtain slightly parted showing a narrow gap, oxygen equipment and monitors visible inside, cold clinical atmosphere, visual-novel background art, medium shot
+chapter_7/ch7_act6_s0
 ```
 
 ```bgm

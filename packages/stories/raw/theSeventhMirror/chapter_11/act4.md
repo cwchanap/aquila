@@ -1,7 +1,7 @@
 # 第四幕：資料夾裡的第七曙光
 
 ```bg
-small community center meeting room, evening, fluorescent ceiling lights at normal brightness, blank white projector screen, long table with grey folders face-down, convenience store rice balls and hospital receipts scattered among photocopies, numbered opaque pouches visible in a corner box, muted institutional palette, visual-novel background art, medium shot
+chapter_11/ch11_act4_s0
 ```
 
 ```bgm

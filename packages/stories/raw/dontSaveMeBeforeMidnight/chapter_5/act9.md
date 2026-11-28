@@ -1,7 +1,7 @@
 # 第九幕：等一分鐘
 
 ```bg
-school auditorium interior at night, packed audience hall during centennial closing ceremony rehearsal, bright stage with microphone stands and testing spotlights, rows of parents standing and holding up glowing phones to photograph, crowded aisles, livestream console glowing blue in side aisle, uniformed security guards at side doors, tall arched windows lashed by heavy typhoon rain, distant bell tower a black silhouette through rain-streaked glass, loud humid crowded atmosphere, cool blue-grey palette with warm stage light accents, moody cinematic visual-novel background art, wide shot from back row aisle
+chapter_5/ch5_act9_s0
 ```
 
 **旁白**：22:20。

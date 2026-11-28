@@ -1,7 +1,7 @@
 # 第六幕：地球沒有發出那段訊號
 
 ```bg
-Tsukuba research facility M-zone, designated expert data terminal / temporary command room, deep night, cold fluorescent lighting, multiple monitors showing signal analysis data, folding tables with documents, muted sterile palette, visual-novel background art, wide shot
+chapter_20/ch20_act6_s0
 ```
 
 ```bgm

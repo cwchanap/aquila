@@ -1,7 +1,7 @@
 # 第五幕：租約裡沒有名字
 
 ```bg
-subject continuity bay interior, rack-mounted ledger displays glowing cold blue-white, sealed S42 snapshot frozen on left screen, monotonic merge queue scrolling on center screen, physical endpoint heartbeat map on right screen, cold fluorescent lighting, deep night shadows, muted cool palette, visual-novel background art, wide shot
+chapter_26/ch26_act5_s0
 ```
 
 ```bgm
@@ -35,7 +35,7 @@ mirror-island
 **朝倉澪** [exhausted]：（內心）五個資料來源者。零個有效公共使用同意。HOLD。不是法院按的。不是醫療按的。是——五個人的同意從來不存在。租約用了他們的資料。可是——沒有一個人說過可以用。
 
 ```bg
-subject continuity bay interior, center screen now showing authorized human dependency restoration list, four red-zone names appearing one by one, other four entries showing system codes G07／05, LEGACY／04, ACTIVE／C, ACTIVE／D with consent and stage metadata but no names, cold blue-white glow, deep night shadows, muted cool palette, visual-novel background art, close shot on center screen
+chapter_26/ch26_act5_s1
 ```
 
 ```bgm

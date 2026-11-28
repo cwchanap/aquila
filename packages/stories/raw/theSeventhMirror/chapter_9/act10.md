@@ -1,7 +1,7 @@
 # 第十幕：你不是悠真
 
 ```bg
-game private message interface, a new chat window opening on screen, dim blue-grey UI, single message bubble appearing, Yuma's room in soft morning light behind the monitor, visual-novel background art, close-up on screen
+chapter_9/ch9_act10_s0
 ```
 
 ```bgm

@@ -1,7 +1,7 @@
 # 第八幕：設定檔名稱 TOKYO
 
 ```bg
-small investigation media office at night, cramped room with two desks and a public data terminal, fluorescent ceiling light casting pale greenish glow, terminal screen now showing an archived attachment cache from a local council security committee meeting, older document format with different table structure, window showing dark residential street with fewer lights, deeper night palette with monitor glow dominant, visual-novel background art, medium shot
+chapter_13/ch13_act8_s0
 ```
 
 ```bgm

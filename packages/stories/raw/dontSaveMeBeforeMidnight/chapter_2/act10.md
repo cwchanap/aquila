@@ -1,7 +1,7 @@
 # 第十幕：改道
 
 ```bg
-inside cargo van on narrow back mountain maintenance road, cramped dark compartment stacked with black equipment cases, view through rear door gap showing rain-blurred narrow road and dripping foliage pressing close, claustrophobic confined space, dim grey light, moody cinematic visual-novel background art, tight interior shot
+chapter_2/ch2_act10_s0
 ```
 
 **旁白**：十八點零一分。車在碎石路面上又顛了一下。底盤磕到了什麼，發出一聲沉悶的金屬悶響，震動穿過車廂底板傳上來，震到顧言的牙齒。

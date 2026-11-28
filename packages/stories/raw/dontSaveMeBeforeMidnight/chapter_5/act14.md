@@ -1,7 +1,7 @@
 # 第十四幕：至少這一次，不是我
 
 ```bg
-same narrow backstage-adjacent corridor, 22:59, time stretched thin, hand slammed against a locked side door, blurred silhouette of a crisis seen through rain-streaked narrow glass, emergency light flickering, claustrophobic desperate close composition, anime visual-novel background art, cold tense palette, extreme tension, tight shot on door and glass
+chapter_5/ch5_act14_s0
 ```
 
 **旁白**：他動了。
@@ -81,7 +81,7 @@ same narrow backstage-adjacent corridor, 22:59, time stretched thin, hand slamme
 **顧言** [trembling]：(內心)我進不去。
 
 ```bg
-abstract split composition, left half rain-streaked narrow glass showing distorted backstage crisis, right half auditorium stage seen from far away bathed in warm countdown lights, MC silhouette at microphone, crowd silhouettes, the two worlds divided by a locked door, anime visual-novel background art, cold left vs warm right, tense divided palette, wide split-screen shot
+chapter_5/ch5_act14_s1
 ```
 
 **旁白**：禮堂裡，主持人的聲音響起來了。經過擴音，經過牆壁，傳到這條走廊的時候已經變成一個模糊的、帶著金屬味的影子。但每一個字都還聽得清。
@@ -157,7 +157,7 @@ abstract split composition, left half rain-streaked narrow glass showing distort
 **旁白**：23:00。
 
 ```bg
-pure white flash, total overexposure, world dissolving, rain and applause and bell collapsing into a single point of white light, everything being erased, anime visual-novel background art, stark abstract white void, reset moment, full-frame white
+chapter_5/ch5_act14_s2
 ```
 
 **旁白**：禮堂的掌聲、鐘聲、暴雨，在同一秒裡炸開。

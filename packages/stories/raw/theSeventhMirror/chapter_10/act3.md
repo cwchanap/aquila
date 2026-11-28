@@ -1,7 +1,7 @@
 # 第三幕：官方版本要她分開回答
 
 ```bg
-police station questioning room, fluorescent ceiling light, small table with recording device, two chairs facing each other, grey walls, institutional interior, visual-novel background art, medium shot
+chapter_10/ch10_act3_s0
 ```
 
 ```bgm

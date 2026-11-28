@@ -1,7 +1,7 @@
 # 第二幕：封閉月台與證物袋
 
 ```bg
-sealed maintenance platform at night, overhead industrial lights, transit car 7 door open, railway safety personnel in reflective vests, paramedics with equipment, control center staff with tablets, cold clinical atmosphere, visual-novel background art, medium shot
+chapter_3/ch3_act2_s0
 ```
 
 ```bgm
@@ -49,7 +49,7 @@ institutional-drone
 **旁白**：她被引導著走出車門。腳踩到月台地面的那一刻，感覺和車廂裡完全不同——混凝土，硬的，冷的，沒有車廂地板那種被計算過的減震。她的膝蓋有點軟，但沒有倒。
 
 ```bg
-sealed maintenance platform near transit car 7 door, railway safety personnel guiding a young woman with bloodied hands away from the car, paramedics working inside the car visible through open door, cold industrial lighting, visual-novel background art, medium shot
+chapter_3/ch3_act2_s1
 ```
 
 **旁白**：安全人員沒有碰她。他們保持著一個手臂的距離，用手勢指引她站到月台邊牆的位置。她的雙手還舉著。掌心朝外。血已經開始乾了，在指縫裡變成暗褐色，牽出細絲。

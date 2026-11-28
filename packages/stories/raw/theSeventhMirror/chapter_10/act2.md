@@ -1,7 +1,7 @@
 # 第二幕：兩本筆記
 
 ```bg
-small Tokyo apartment room, morning light, desk cluttered with two notebooks side by side, pen in hand, jacket draped over chair, visual-novel background art, medium shot
+chapter_10/ch10_act2_s0
 ```
 
 ```bgm
@@ -85,7 +85,7 @@ sleepless-vigil
 **旁白**：她把掌機塞回背包。拉上拉鍊。拿起外套。出門。
 
 ```bg
-apartment entrance hallway, shoes being put on, backpack on shoulders, morning light from the door crack, visual-novel background art, narrow shot
+chapter_10/ch10_act2_s1
 ```
 
 **旁白**：11:00。玄關。她穿鞋。鞋帶繫了兩次。第一次打結的時候手指滑了。繩結鬆掉。她蹲在那裡。盯著自己的手。五根手指。都在。只是慢。只是不聽話。
@@ -97,7 +97,7 @@ apartment entrance hallway, shoes being put on, backpack on shoulders, morning l
 **朝倉澪** [exhausted]：（內心）⋯⋯鎖了。走了。
 
 ```bg
-street near a police station, coin lockers lined up outside a small station building, morning overcast light, pedestrians passing, visual-novel background art, medium shot
+chapter_10/ch10_act2_s2
 ```
 
 ```bgm
@@ -119,7 +119,7 @@ grey-city
 **旁白**：她轉身。往灣岸署走。十一分鐘的路。她走得比平常快。但腿有點軟。一夜沒睡的腿。像踩在棉花上。
 
 ```bg
-train interior, morning commute, half-empty seats, fluorescent lighting, notebook open on lap, pen in hand, visual-novel background art, medium shot
+chapter_10/ch10_act2_s3
 ```
 
 ```sfx

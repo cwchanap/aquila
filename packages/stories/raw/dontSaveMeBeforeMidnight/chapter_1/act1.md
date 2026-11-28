@@ -1,7 +1,7 @@
 # 第一幕：七點零五分
 
 ```bg
-student dormitory room interior at dawn, grey rain streaking down window glass, dim overcast morning light, messy unmade bed, empty top bunk, glowing phone screen on pillow edge, sparse furnishings, muted cold grey-blue palette, moody cinematic visual-novel background art, wide establishing shot
+chapter_1/ch1_act1_s0
 ```
 
 **旁白**：手機震動。
@@ -59,7 +59,7 @@ student dormitory room interior at dawn, grey rain streaking down window glass, 
 **旁白**：他搖了搖頭，把這些碎片趕出腦子。夢就是夢，沒有道理可講，越想越亂。
 
 ```bg
-washstand corner of student dormitory, small wall mirror, running cold tap water, dripping faucet, grey rainy window behind, sparse toiletries on shelf, dim cold overcast light, moody cinematic visual-novel background art
+chapter_1/ch1_act1_s1
 ```
 
 **旁白**：腳踩到拖鞋的時候，地板傳來一陣涼意，他哆嗦了一下，起身走到洗手台前。水龍頭打開，冷水淋在手上，那種冰冷的金屬殘留感終於慢慢褪去。

@@ -1,7 +1,7 @@
 # 第五幕：被整理過的供詞
 
 ```bg
-police station temporary interview room at night, cold fluorescent lighting, metal table with laptop and printed forms, two chairs facing each other, one-way observation glass on side wall, institutional claustrophobic atmosphere, visual-novel background art, medium shot
+chapter_3/ch3_act5_s0
 ```
 
 ```bgm

@@ -1,7 +1,7 @@
 # 第八幕：這一次，他活著
 
 ```bg
-M zone research room interior, late afternoon shifting to early evening, medical staff around bed, monitoring equipment, IV stand, police officer at doorway, child guidance worker with tablet, sterile clinical palette, visual-novel background art, medium shot
+chapter_19/ch19_act8_s0
 ```
 
 ```bgm
@@ -53,7 +53,7 @@ institutional-drone
 **朝倉澪** [exhausted]：（內心）⋯⋯不再追問下一份文件了。不再追問同意欄、版本通知、委託方聲明済。不再追問。他活著。他記得鏡子。夠了。這一步——夠了。
 
 ```bg
-M zone white soundproofed corridor exterior, early evening, empty hallway, closed medical-grade door, dim sterile lighting, muted cool palette, visual-novel background art, wide shot
+chapter_19/ch19_act8_s1
 ```
 
 **旁白**：日下部從走廊另一頭走過來。他沒有拿筆記本。沒有拿令狀。沒有拿任何文件。他走到澪身邊，站了一會兒，然後在她旁邊靠著牆，沒有坐下。

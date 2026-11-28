@@ -1,7 +1,7 @@
 # 第七幕：把自己的名字從舊角色裡撤回
 
 ```bg
-subject continuity bay controlled identity room, partitioned area with judicial preservation camera fixed on ceiling, small table with sealed laptop, defense counsel seated beside young woman with long black hair, external doctor and patient rights representative standing along far wall, cold fluorescent lighting, deep night shadows, muted cool palette, visual-novel background art, wide shot
+chapter_26/ch26_act7_s0
 ```
 
 ```bgm
@@ -45,7 +45,7 @@ mirror-island
 **朝倉澪** [exhausted]：（內心）她撤回了。不是暫停。是——撤回。永久。她把自己從那條舊角色裡——拿出來了。她不再是 G07／03 的 holder。continuity 不能再問她。不能再用她的名字——讓美空的安全等價繼續成立。
 
 ```bg
-subject continuity bay controlled identity room, screen now displaying CLINICAL DELEGATION record with STATUS field changing to REVOKED BY HOLDER, judicial preservation camera red light steady, exhausted mother seated across the table with hands clasped, cold fluorescent lighting, deep night shadows, muted cool palette, visual-novel background art, close shot on screen and table
+chapter_26/ch26_act7_s1
 ```
 
 **旁白**：04:58。螢幕上更新。一行一行。

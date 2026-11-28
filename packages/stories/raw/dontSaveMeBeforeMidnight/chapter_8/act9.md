@@ -1,7 +1,7 @@
 # 第九幕：攔截線還在
 
 ```bg
-school loading dock behind the auditorium, 17:40, centennial celebration evening, grey rain falling steadily, white school van parked at the dock with its rear doors open, equipment cases and cable reels visible inside, a security guard with clipboard checking items at the tailgate, stage crew students in rain jackets moving boxes, wet asphalt reflecting cold overcast light, distant auditorium glow behind the building, anime visual-novel background art, muted cold grey-blue palette with faint amber dock light, wide establishing shot from a concealed second-floor walkway
+chapter_8/ch8_act9_s0
 ```
 
 **旁白**：17:40。
@@ -71,7 +71,7 @@ school loading dock behind the auditorium, 17:40, centennial celebration evening
 **旁白**：他跟上去。雨從背後打過來，校服的肩膀又濕了一層。
 
 ```bg
-school history museum interior, 19:30, centennial celebration night, exhibition dismantling in progress, glass display cases being unlocked and emptied by staff in gloves, centennial time capsule display pedestal in the center of the room with its acrylic cover removed, base plate visible at the bottom of the pedestal, fluorescent overhead lighting mixed with warm portable work lights, cables and packing materials on the floor, a few staff members moving display panels, rain hammering the tall arched windows, anime visual-novel background art, mixed cold fluorescent and warm work-light palette, medium-distance shot from behind a stack of dismantled panels
+chapter_8/ch8_act9_s1
 ```
 
 **旁白**：19:30。

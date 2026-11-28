@@ -1,7 +1,7 @@
 # 第三幕：琴音認得的是路徑名字
 
 ```bg
-judicial medical technical assistance room, partitioned space with service manual shelves on far wall, forensic clone workstation with isolated offline terminal, cold fluorescent lighting, deep night shadows, muted cool palette, visual-novel background art, wide shot
+chapter_26/ch26_act3_s0
 ```
 
 ```bgm
@@ -35,7 +35,7 @@ mirror-island
 **朝倉澪** [exhausted]：（內心）她知道。她不是在討價還價。她不是在用美空換什麼。她——只是認得一些東西。一些我們需要、但她不該因為認得就被原諒的東西。
 
 ```bg
-forensic clone workstation, isolated offline terminal screen showing SUBJECT-SVC/G07 service alias and CLINICAL DELEGATION fields, no network connection, read-only indicator lit, cold blue-white screen glow, deep night shadows, muted cool palette, visual-novel background art, close shot on terminal screen
+chapter_26/ch26_act3_s1
 ```
 
 **旁白**：01:22。技術協助室的離線終端。forensic clone。琴音的原裝置已依法保全，不重新交還。clone 是離線的。沒有 production 私鑰。沒有 live acknowledgment 能力。只讀。它只用來找東西。

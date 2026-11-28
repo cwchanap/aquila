@@ -1,7 +1,7 @@
 # 第二幕：暗房
 
 ```bg
-darkroom adjacent to the old library, 08:10, seventh loop, small windowless room used by the photography club, red safety bulb casting dim amber glow over a dry sink and chemical trays, shelves of expired film canisters and dusty lens cases, a single old motion-sensor light fixture dead and covered in tape, no surveillance camera, two school bags and two phones left on the floor outside the closed door, thin strip of corridor light under the door, anime visual-novel background art, warm amber and deep shadow palette, wide establishing shot
+chapter_7/ch7_act2_s0
 ```
 
 **旁白**：08:10。

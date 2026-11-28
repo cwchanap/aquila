@@ -1,7 +1,7 @@
 # 第八幕：看見代價之後
 
 ```bg
-Tsukuba research facility M-zone, M-00 medical area corridor outside observation window, late night, dimmed fluorescent lighting, monitors reflecting off reinforced glass, muted cool palette, visual-novel background art, wide shot
+chapter_21/ch21_act8_s0
 ```
 
 ```bgm
@@ -23,7 +23,7 @@ stop
 **旁白**：不是睡著。不是暈。是什麼東西從很遠的地方撞過來。像白光。但不是白光。比白光更碎。更短。更安靜。
 
 ```bg
-mirror island floor plan, blueprint overlay on dark surface, KAGAMI-01 label in corner, document with R4 notation in margin, Yuma's name circled in red ink as first priority, cold blue-white lighting, visual-novel background art, close shot
+chapter_21/ch21_act8_s1
 ```
 
 **旁白**：她的手按在一張圖上。不是觀察窗。是一張平面圖。鏡島。東京灣人工島。KAGAMI-01 的節點位置在圖上標著。她的手指壓在某一個點上。
@@ -39,7 +39,7 @@ mirror island floor plan, blueprint overlay on dark surface, KAGAMI-01 label in 
 **朝倉澪** [determined]：只留下我必須拒絕它的理由。
 
 ```bg
-Tsukuba research facility M-zone, M-00 medical area corridor outside observation window, late night, dimmed fluorescent lighting, monitors reflecting off reinforced glass, muted cool palette, visual-novel background art, wide shot
+chapter_21/ch21_act8_s2
 ```
 
 **旁白**：21:34。走廊。觀察窗。玻璃。她的手還按在上面。但手心是濕的。額頭也是。

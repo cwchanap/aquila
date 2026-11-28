@@ -1,7 +1,7 @@
 # 第十三幕：這是攔截，還是威脅
 
 ```bg
-narrow semi-public corridor outside backstage at night, 22:58, auditorium lights dimming for closing ceremony prep, only cold emergency exit lights glowing greenish-white along the floor, rain hammering the high windows, blurry warm light and crowd noise bleeding from the auditorium through a single narrow side-door glass panel, equipment cases stacked against walls, claustrophobic and tense, anime visual-novel background art, desaturated cool grey-blue palette with faint amber bleed, wide shot
+chapter_5/ch5_act13_s0
 ```
 
 **旁白**：22:58。禮堂的燈光為閉幕儀式暗下來。
@@ -37,7 +37,7 @@ narrow semi-public corridor outside backstage at night, 22:58, auditorium lights
 **旁白**：許星棠。她站在暫存區深處，靠近直播控制台旁那扇小門。外套濕透了，貼在肩膀上。懷裡護著相機包——那個黑色的、硬殼的、她從校史館方向一路抱回來的包。她的姿勢很緊繃，像在等一個什麼東西。
 
 ```bg
-view through narrow rain-streaked side-door glass, refracted reflection of backstage storage area, dim emergency-lit concrete floor, stacked black equipment cases, silhouette of a girl clutching a camera bag near a control desk door, claustrophobic distorted fishbowl perspective as if seen through a tiny dirty window, cold green-white emergency light with faint warm bleed, anime visual-novel background art, desaturated tense palette, tight claustrophobic shot
+chapter_5/ch5_act13_s1
 ```
 
 **顧言** [determined]：(內心)她在那裡。

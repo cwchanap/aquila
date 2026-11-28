@@ -1,7 +1,7 @@
 # 第十六幕：未裁切的照片
 
 ```bg
-underground old document storage area, semi-enclosed room with exposed concrete walls, water-damaged ceiling with peeling paint and dark stains, old exhibition boards leaning against walls, waterlogged cardboard boxes on metal shelves, unstable fluorescent lighting casting yellow-white pools of light between deep shadows, scattered papers and newspaper proofs, cold damp atmosphere with visible moisture, moody cinematic visual-novel background art, wide atmospheric shot
+chapter_4/ch4_act16_s0
 ```
 
 **旁白**：二十一點五十八分。
@@ -23,7 +23,7 @@ underground old document storage area, semi-enclosed room with exposed concrete 
 **旁白**：牆角有一片焦黑。
 
 ```bg
-close-up of concrete wall corner in underground storage room, dark fire damage marks visible beneath peeling new paint and debris, charred surface texture, water stains layered over burn marks, evidence of old fire partially covered up, dim yellowish light from overhead fluorescent, moody cinematic visual-novel background art, detail shot
+chapter_4/ch4_act16_s1
 ```
 
 **旁白**：不是新的焦痕。不是今天、不是昨天、不是今年的。是很舊的。舊到表面已經被新漆蓋了一層，但漆也開始剝了，露出底下黑色的、碳化的牆面。焦痕的面積不大，大約一個人的手臂展開那麼寬，但很深。像這面牆曾經被火舔過，火舌順著牆角向上竄，在牆面和天花板的交界處留下了一道彎曲的、像河流一樣的黑線。
@@ -39,7 +39,7 @@ close-up of concrete wall corner in underground storage room, dark fire damage m
 **旁白**：然後——不是他想起來的。是畫面自己來的。
 
 ```bg
-fragmentary burning corridor memory, smoke and steam mixing, flames at edges, a man's silhouette crouching with wet jacket covering a child, surreal fragmented quality, orange-red glow, rain falling through broken ceiling, moody cinematic visual-novel background art, surreal atmospheric shot
+chapter_4/ch4_act16_s2
 ```
 
 **旁白**：父親。白襯衫。袖子捲到手肘。濕外套蓋在他頭上。聲音很低。
@@ -97,7 +97,7 @@ fragmentary burning corridor memory, smoke and steam mixing, flames at edges, a 
 **旁白**：他拿起照片。把它拿到唯一一盞還算亮的螢光燈下面。用手把捲曲的邊角壓平。光落在照片上。
 
 ```bg
-close-up of an old water-damaged photograph in dim fluorescent light, the photo shows a group of people at a school safety event, young boy standing next to a man with a recording device, a female staff member with camera and ID badge visible, a young man at the edge near contractors, full background banner text in Chinese, water wrinkles and faded colors, seen through Gu Yan's trembling hands, moody cinematic visual-novel background art, intimate detail shot
+chapter_4/ch4_act16_s3
 ```
 
 **旁白**：他看見了。

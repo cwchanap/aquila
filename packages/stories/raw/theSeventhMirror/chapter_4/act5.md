@@ -1,7 +1,7 @@
 # 第五幕：千田浩介不存在的履歷
 
 ```bg
-small Tokyo apartment room, morning light through curtains, desk covered with sticky notes and open laptop, phone propped against a cup, a young woman typing with one hand and scrolling with the other, visual-novel background art, medium shot
+chapter_4/ch4_act5_s0
 ```
 
 ```bgm
@@ -41,7 +41,7 @@ dawn-apartment
 **旁白**：她拿起手機。她打了一通電話。不是給客服。是給她兼職的那家網路調查媒體的前輩。
 
 ```bg
-small cluttered media office, afternoon light through dusty window, stacks of papers and dual monitors, a phone on speaker mode on desk, visual-novel background art, medium shot
+chapter_4/ch4_act5_s1
 ```
 
 **旁白**：前輩接了。她叫澪直接說。

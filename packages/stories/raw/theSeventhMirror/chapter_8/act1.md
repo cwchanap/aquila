@@ -1,7 +1,7 @@
 # 第一幕：還活著的人
 
 ```bg
-hospital ER waiting area at night, rows of plastic chairs mostly empty, vending machine glow in the corner, fluorescent ceiling light, cold institutional atmosphere, a few people sitting with their heads down, visual-novel background art, wide shot
+chapter_8/ch8_act1_s0
 ```
 
 ```bgm

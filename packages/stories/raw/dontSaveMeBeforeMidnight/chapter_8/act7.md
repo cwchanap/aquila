@@ -1,7 +1,7 @@
 # 第七幕：去看海上的燈
 
 ```bg
-old library room, second floor of east wing, 14:30, laptop screen showing audio waveform and an old uncropped photograph side by side, camera memory card reader connected, headphones on desk, grey rain light from window, dust motes floating in screen glow, two figures seated close at one desk, one with eyes closed, tense and intimate atmosphere, moody cinematic visual-novel background art, desaturated grey palette with warm screen light on faces, medium close shot
+chapter_8/ch8_act7_s0
 ```
 
 **旁白**：十四點三十分。
@@ -39,7 +39,7 @@ old library room, second floor of east wing, 14:30, laptop screen showing audio 
 **旁白**：許星棠按下播放。
 
 ```bg
-abstract dark soundscape visualization, eyes-closed perspective, audio waveform pulsing faintly, suggestion of rain and distant alarm sounds bleeding through darkness, fragmented memory bleeding at edges, warm orange glow pulsing faintly at periphery, moody cinematic visual-novel background art, pure black with faint sound-wave textures, abstract immersive shot
+chapter_8/ch8_act7_s1
 ```
 
 **旁白**：第一秒。雨聲。
@@ -135,7 +135,7 @@ abstract dark soundscape visualization, eyes-closed perspective, audio waveform 
 **旁白**：但他看見的不是這些。
 
 ```bg
-split composition, left half the old library room with screen glow and rain-streaked window, right half a burning corridor memory fragment seen through a child's eyes — wet jacket being pulled over head, orange-red glow through fabric, a man's silhouette crouching close, and beyond the broken ceiling through rain and smoke a distant white light on the dark sea, the two worlds bleeding into each other, moody cinematic visual-novel background art, warm orange vs cool grey split, surreal emotional shot
+chapter_8/ch8_act7_s2
 ```
 
 **旁白**：他看見了。

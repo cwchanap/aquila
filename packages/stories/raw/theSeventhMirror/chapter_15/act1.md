@@ -1,7 +1,7 @@
 # 第一幕：預約到的舊資料
 
 ```bg
-small investigation media office, Saturday morning pale light through a single window, cramped room with two desks and a public data terminal, fluorescent ceiling light mixing with cool grey daylight, neat stacks of documents and a closed laptop, muted cool palette, visual-novel background art, medium shot
+chapter_15/ch15_act1_s0
 ```
 
 ```bgm
@@ -195,7 +195,7 @@ notification-beep
 **旁白**：她開門。走出去。
 
 ```bg
-Tokyo street near a public disaster prevention learning center, Saturday morning, pale overcast light, wide pedestrian walkway with a few weekend visitors, low institutional building with signage visible in the distance, muted grey-blue and concrete palette, visual-novel background art, medium shot
+chapter_15/ch15_act1_s1
 ```
 
 **旁白**：09:25。電車。往東京都防災學習館方向。

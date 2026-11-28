@@ -1,7 +1,7 @@
 # 第五幕：G07
 
 ```bg
-community center reading room, mid-morning light now fully illuminating the table, sun past the rooftop opposite, documents and folders spread out with a PDF printout placed center, two sealed envelopes set aside, warm amber-tinged natural light, muted warm-grey palette, visual-novel background art, medium shot
+chapter_12/ch12_act5_s0
 ```
 
 ```bgm

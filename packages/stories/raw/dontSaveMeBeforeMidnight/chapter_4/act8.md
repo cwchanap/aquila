@@ -1,7 +1,7 @@
 # 第八幕：裝卸區
 
 ```bg
-school loading area behind auditorium, concrete loading dock with metal railings, rows of equipment lockers and storage boxes along walls, rain pooling on wet ground, grey tarp covering stacked crates, a single maintenance light on wall casting warm yellow pool in grey environment, delivery truck parked with open rear doors in distance, overcast sky, cold damp palette, moody cinematic visual-novel background art, medium shot
+chapter_4/ch4_act8_s0
 ```
 
 **旁白**：14:00。

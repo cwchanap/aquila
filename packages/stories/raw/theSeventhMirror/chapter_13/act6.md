@@ -1,7 +1,7 @@
 # 第六幕：群與端
 
 ```bg
-small investigation media office at night, cramped room with two desks and a public data terminal, fluorescent ceiling light casting pale greenish glow, stacks of document folders and printed web archives on every surface, window showing dark residential street with distant elevated train tracks, muted cool palette with faint monitor glow, visual-novel background art, medium shot
+chapter_13/ch13_act6_s0
 ```
 
 ```bgm

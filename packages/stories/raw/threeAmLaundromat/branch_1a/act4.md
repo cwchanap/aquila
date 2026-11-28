@@ -1,7 +1,7 @@
 # 第四幕：回信
 
 ```bg
-24-hour self-service laundromat interior at 3 a.m. in a narrow Taiwanese side street, harsh white fluorescent tube lights with one tube flickering, a row of front-loading washing machines and stacked dryers, one dryer window glowing warm amber, row of orange plastic chairs along the wall, a laminated folding table, rain streaking down the large front glass, across the wet street the white glow of a convenience store blurred by rain, scooters parked under a covered arcade, cold teal and fluorescent white palette with a single warm amber accent, moody cinematic visual-novel background art, wide establishing shot
+branch_1a/b1a_act4_s0
 ```
 
 **旁白**：她把紙條翻到背面。
@@ -45,7 +45,7 @@
 **旁白**：她把那行字看了三遍。外面的雨不知道什麼時候停了。
 
 ```bg
-the same small self-service laundromat interior at dawn, fluorescent tubes now pale against grey-blue morning light, water droplets still beading on the large front glass, rain stopped, across the street the convenience store light looking faint and tired in daylight, orange plastic chairs, a folding table with neatly folded laundry and a folded paper note, soft washed grey-blue and pale peach palette, quiet hopeful atmosphere, moody cinematic visual-novel background art, wide establishing shot
+branch_1a/b1a_act4_s1
 ```
 
 **旁白**：玻璃上還掛著水珠。天從黑變淡，變成那種洗過很多次的灰藍色，對面便利商店的燈在晨光裡忽然顯得很疲倦。
@@ -75,7 +75,7 @@ the same small self-service laundromat interior at dawn, fluorescent tubes now p
 **以寧**：溫的剛好。下班之後喝不了太燙的。
 
 ```bg
-narrow Taiwanese street outside a small laundromat at dawn, wet asphalt reflecting a pale grey-blue sky, covered arcade walkway with tiled pillars, a few scooters parked under the arcade with raincoats draped over the seats, closed metal shutters, a breakfast shop's warm light and rising steam down the block, convenience store sign glowing faintly across the street, soft grey-blue and pale gold palette, quiet melancholic stillness, moody cinematic visual-novel background art, wide establishing shot
+branch_1a/b1a_act4_s2
 ```
 
 **旁白**：他們一起走出去。騎樓下停著兩台機車，她的和他的，中間隔著一台別人的。

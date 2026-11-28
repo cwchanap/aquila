@@ -1,7 +1,7 @@
 # 第三幕：簾子後的手
 
 ```bg
-hospital observation area corridor at night, fluorescent lighting, a wheeled bed being moved past partially drawn curtains, oxygen equipment on a mobile stand, medical staff silhouettes behind fabric dividers, cold clinical atmosphere, visual-novel background art, medium shot
+chapter_8/ch8_act3_s0
 ```
 
 ```bgm

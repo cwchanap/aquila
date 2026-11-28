@@ -1,7 +1,7 @@
 # 第十五幕：白光
 
 ```bg
-south wing infirmary inner room, very dim yellow backup lighting, frosted window with crisscross grey typhoon tape and half-height board outside, rain hammering glass, ventilation louver with plastic sheeting pulsing rhythmically, air feels thick and humid, two hospital beds, shadows deep, moody cinematic visual-novel background art, close atmospheric shot
+chapter_3/ch3_act15_s0
 ```
 
 **旁白**：二十一點三十五分。

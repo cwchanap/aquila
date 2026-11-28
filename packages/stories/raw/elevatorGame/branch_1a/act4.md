@@ -7,7 +7,7 @@
 **旁白**：門慢慢合上，左邊那扇還是慢半拍。走廊的紅光被夾成一條線，然後消失。
 
 ```bg
-cramped interior of an old apartment elevator, scuffed beige metal walls, scratched mirror on the back wall, worn button panel numbered 1 to 12 with faded digits, framed inspection certificate, dull white fluorescent ceiling panel, doors closed, claustrophobic narrow space, muted beige-grey palette, moody cinematic visual-novel background art, wide establishing shot
+branch_1a/b1a_act4_s0
 ```
 
 **旁白**：燈管閃了兩下，變回原本那種病懨懨的白。
@@ -37,7 +37,7 @@ cramped interior of an old apartment elevator, scuffed beige metal walls, scratc
 **旁白**：叮。
 
 ```bg
-ground-floor lobby of an aging Taipei apartment block at 2 a.m., empty security desk with a faded jacket hanging on the chair, small radio on the counter, wall of dented metal mailboxes covered in layered repair-service stickers, one buzzing fluorescent tube half-lit, worn terrazzo floor, glass entrance door showing a dark empty arcade sidewalk, narrow old elevator doors with a red digital floor display, sickly greenish-white light, muted cold palette, moody cinematic visual-novel background art, wide establishing shot
+branch_1a/b1a_act4_s1
 ```
 
 **旁白**：大廳和她離開的時候一樣。燈管嗡嗡響，收音機還在播老歌，管理員的夾克還掛在椅背上。

@@ -1,7 +1,7 @@
 # 第四幕：資產不得離場
 
 ```bg
-Hospital corridor outside formal questioning room, early afternoon, cold fluorescent lighting, closed door with red indicator light above, empty chairs along wall, muted sterile palette, visual-novel background art, wide shot
+chapter_23/ch23_act4_s0
 ```
 
 ```bgm

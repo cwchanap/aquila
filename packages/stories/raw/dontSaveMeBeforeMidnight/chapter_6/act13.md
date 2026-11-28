@@ -1,7 +1,7 @@
 # 第十三幕：通行權限被暫停
 
 ```bg
-backstage side access door corridor, 22:52, fluorescent institutional lighting, centennial celebration crowd noise bleeding through walls from auditorium, rain hammering the outer wall, security checkpoint desk with clipboard and electronic badge scanner, narrow institutional hallway with fire doors, claustrophobic procedural tension, anime visual-novel background art, cold fluorescent palette, medium shot
+chapter_6/ch6_act13_s0
 ```
 
 **旁白**：22:52。

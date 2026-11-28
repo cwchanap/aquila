@@ -1,7 +1,7 @@
 # 第六幕：第四日結束
 
 ```bg
-small investigation media office late at night, same cramped room, desk lamp turned low casting smaller warmer circle of light on open notebook fresh page, fluorescent light off, darker and colder than before, quiet late-night Tokyo street silence outside window, deeper night palette with only lamp glow, visual-novel background art, medium shot
+chapter_16/ch16_act6_s0
 ```
 
 ```bgm
@@ -193,7 +193,7 @@ night-street
 **旁白**：她開門。走出去。鎖上。
 
 ```bg
-Tokyo street late at night, deep darkness, single streetlight casting cold pool of light on empty sidewalk, distant buildings dark, no people, no cars, muted blue-black palette, visual-novel background art, wide shot
+chapter_16/ch16_act6_s1
 ```
 
 **旁白**：外面是星期日的深夜。距星期一 06:13——約七小時四十三分鐘。

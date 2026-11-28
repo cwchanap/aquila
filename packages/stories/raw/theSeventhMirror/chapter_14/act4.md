@@ -1,7 +1,7 @@
 # 第四幕：法務只回答現在
 
 ```bg
-small investigation media office, cramped room with two desks and a public data terminal, early afternoon light through a single window, fluorescent ceiling light mixing with warm desk lamp, documents and notebooks spread across desk, muted cool palette, visual-novel background art, medium shot
+chapter_14/ch14_act4_s0
 ```
 
 ```bgm

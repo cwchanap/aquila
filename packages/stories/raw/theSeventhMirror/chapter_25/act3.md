@@ -1,7 +1,7 @@
 # 第三幕：先準備一個空的根
 
 ```bg
-C2 ward exterior corridor, external clinical sidecar equipment setup, portable HSM hardware on mobile cart, sealed cables, laptop with attestation screen, cold fluorescent lighting, muted cool palette, visual-novel background art, wide shot
+chapter_25/ch25_act3_s0
 ```
 
 ```bgm
@@ -37,7 +37,7 @@ institutional-drone
 **旁白**：09:45。澪站在 sidecar 旁邊。她看著螢幕上的空容器。然後她看向走廊的另一端。
 
 ```bg
-C2 facility continuity enclave, disaster recovery cabinet room, sealed HSM rack with status LEDs, maintenance mode panel, cold blue lighting, dark room with equipment glow, muted cool palette, visual-novel background art, wide shot
+chapter_25/ch25_act3_s1
 ```
 
 **旁白**：在完全不同的地方——C2 facility continuity enclave。災害復舊機櫃。不是病房。不是 sidecar。是一間只有設備的房間。鐵櫃。狀態燈。冷氣的聲音。

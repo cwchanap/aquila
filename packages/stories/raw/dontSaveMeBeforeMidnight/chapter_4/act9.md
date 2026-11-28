@@ -1,7 +1,7 @@
 # 第九幕：地下排水泵
 
 ```bg
-school hallway near the school history hall entrance, afternoon grey light through rain-streaked windows, workers laying anti-slip rubber mats on corridor floor, grey typhoon tape crisscrossing window panes, maintenance staff in rain gear carrying equipment, fluorescent overhead lighting mixed with overcast daylight, muted cool palette, moody cinematic visual-novel background art, medium shot
+chapter_4/ch4_act9_s0
 ```
 
 **旁白**：15:00。廣播響了。不是早上那種百年校慶的溫馨女聲。是行政主任辦公室的男聲，語速快，每個字都帶著事務性的重量。

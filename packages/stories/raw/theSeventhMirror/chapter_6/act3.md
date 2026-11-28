@@ -1,7 +1,7 @@
 # 第三幕：血在車廂之外
 
 ```bg
-construction passage wall corner at night, a man slumped against the wall pressing his ribs, dark jacket visibly dampening, first pool of blood forming on the floor against the wall base, cold white fluorescent light from above, plastic sheeting in background, reflective tape on floor edge, visual-novel background art, close shot
+chapter_6/ch6_act3_s0
 ```
 
 ```bgm

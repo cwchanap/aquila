@@ -1,7 +1,7 @@
 # 第七幕：小鏡子背面不是刮傷
 
 ```bg
-small Tokyo apartment desk, a small cheap plastic hand mirror resting on a notebook page, a phone flashlight beam raking across the mirror's back surface at a low angle, scratches catching the light, morning light dimmed in background, muted cool palette, visual-novel background art, close shot
+chapter_9/ch9_act7_s0
 ```
 
 ```bgm

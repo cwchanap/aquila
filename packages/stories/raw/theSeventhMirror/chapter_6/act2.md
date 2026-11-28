@@ -1,7 +1,7 @@
 # 第二幕：平板上的碎片
 
 ```bg
-construction passage corner at night, plastic sheeting partitions creating a blind corner, cold white fluorescent light flickering slightly, reflective tape strips on floor and equipment, a maintenance toolbox with reflective strips visible, side door with card reader in the far wall, visual-novel background art, medium shot
+chapter_6/ch6_act2_s0
 ```
 
 ```bgm

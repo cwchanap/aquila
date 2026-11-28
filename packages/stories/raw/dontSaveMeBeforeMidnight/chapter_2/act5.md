@@ -1,7 +1,7 @@
 # 第五幕：十點鐘的校門
 
 ```bg
-school main gate security checkpoint, blue-and-white striped canopy tents, metal detector frames, security guards in reflective vests behind folding table, clipboard and sign-in sheets, wet pavement, grey overcast sky pressing low, wind bending small flags, mountain road visible beyond gate disappearing into mist, moody cinematic visual-novel background art, medium-wide shot
+chapter_2/ch2_act5_s0
 ```
 
 **旁白**：校門口比他想像的更忙。

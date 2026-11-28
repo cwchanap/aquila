@@ -1,7 +1,7 @@
 # 第八幕：三個高中生做的東西
 
 ```bg
-old library room, second floor of east wing, 15:00, laptop screen showing decrypted file directory with three folders labeled audio documents images, camera memory card reader still connected, a second laptop opened by Han Yue showing a simple video editing timeline, scattered papers and notes on desk, empty water bottles, grey rain light from window dimming toward afternoon, three figures huddled around two laptops, tense and focused, moody cinematic visual-novel background art, desaturated grey palette with warm screen glow on faces, wide shot
+chapter_8/ch8_act8_s0
 ```
 
 **旁白**：十五點整。
@@ -183,7 +183,7 @@ old library room, second floor of east wing, 15:00, laptop screen showing decryp
 **旁白**：沒有專業設備。沒有後製軟體。沒有時間。
 
 ```bg
-close-up of laptop screen showing a simple video editing timeline, black background with white text title being typed, photo placeholders and audio clips on timeline, rough and unpolished student-made quality, two pairs of hands visible at edges of frame one pointing at screen one operating trackpad, dim screen glow, moody cinematic visual-novel background art, warm screen light in dark room, tight detail shot
+chapter_8/ch8_act8_s1
 ```
 
 **旁白**：短版先做。

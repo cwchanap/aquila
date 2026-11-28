@@ -1,7 +1,7 @@
 # 第五幕：睡眠研究裡的「災害」兩字
 
 ```bg
-small Tokyo apartment desk by window, morning light filtering through thin curtains, scattered handwritten notes and printed forms spread across desk surface, a phone showing calendar screenshots, a cup of cold tea, muted cool palette, visual-novel background art, medium shot
+chapter_9/ch9_act5_s0
 ```
 
 ```bgm

@@ -1,7 +1,7 @@
 # 第十幕：22:23
 
 ```bg
-school auditorium interior at night, bright warm stage lights, microphone testing on stage, parents standing in audience seats taking photos, livestream control console glowing cold-white at the side, a security guard standing at the side door with hands behind back, heavy typhoon rain hammering the tall windows, distant bell tower barely visible as a dark wet silhouette through rain-streaked glass, crowded noisy centennial celebration countdown rehearsal, warm brightness inside contrasting cold blue-black storm outside, desaturated cool grey-blue palette, moody cinematic visual-novel background art, wide shot from the last row
+chapter_5/ch5_act10_s0
 ```
 
 **旁白**：22:22。
@@ -75,7 +75,7 @@ school auditorium interior at night, bright warm stage lights, microphone testin
 **旁白**：第四次重複的時候，他抬起了頭。
 
 ```bg
-same auditorium viewed from the last row toward the back exits and side corridors, the celebration continues on stage but the periphery has thinned out, red emergency exit signs glowing, the backstage side door visible in the distance as a closed dark rectangle, fewer people in the aisles now, cold draft pulling in from the corridor, the stage brightness feels further away and the back rows have grown darker and more isolated, desaturated cool grey-blue palette, moody cinematic visual-novel background art
+chapter_5/ch5_act10_s1
 ```
 
 **旁白**：禮堂最後一排的走道旁，視線越過稀疏的人群，可以看見後台方向的側門。

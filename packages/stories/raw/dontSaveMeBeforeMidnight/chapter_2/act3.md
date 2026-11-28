@@ -1,7 +1,7 @@
 # 第三幕：重複的一天
 
 ```bg
-school cafeteria interior, long rows of folding tables, fluorescent lighting, breakfast service windows with queues of students in uniform, steam rising from food trays, grey rain visible through tall windows, centennial decorations on walls, bustling morning atmosphere, moody cinematic visual-novel background art, wide establishing shot
+chapter_2/ch2_act3_s0
 ```
 
 **旁白**：七點半。食堂。

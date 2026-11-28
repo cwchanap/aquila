@@ -185,7 +185,7 @@ The markdown format, style guide, and character-resolution rules now live in the
 - Act files use `# 第N幕：Title` H1 headers
 - Dialogue is `**SpeakerName**：Text` with full-width colon
 - Narrator is `**旁白**：`; inner thoughts use `(內心)` parentheticals
-- ` ```bg ` blocks set scene backgrounds; `[expression]` tags override portraits
+- ` ```bg ` blocks cue a background by id (its prompt lives in `docs/backgrounds/`); `[expression]` tags override portraits
 - Every `**name**` must resolve to `characters.md`
 
 Full details: `.agents/skills/writing-story-acts/SKILL.md`.
@@ -228,7 +228,7 @@ This discovers all `raw/<story>/compiler.config.ts` entries and generates:
 | `src/generated/<story>/characters.ts` | Per-story `CharacterId` enum, `CharacterInfo` interface, `characterTable`, and `CharacterDirectory` class |
 | `src/generated/<story>/scenes/<sceneId>.ts` | One `DialogueEntry[]` per scene — references `Portrait.*` and `Background.*` enums |
 | `src/generated/<story>/portraits.ts` | `Portrait` enum mapping every `characterId/expression` key to an enum member (emitted when portrait prompts exist) |
-| `src/generated/<story>/backgrounds.ts` | `Background` enum mapping every background key to an enum member (emitted when `bg` blocks exist) |
+| `src/generated/<story>/backgrounds.ts` | `Background` enum mapping every background key to an enum member (emitted when `bg` cues exist) |
 | `src/generated/<story>/dialogue.zh.ts` | `DialogueMap` index importing all scenes |
 | `src/generated/<story>/flow.ts` | `FlowConfig` with scene graph + choice transitions |
 | `src/generated/<story>/choices.todo.zh.ts` | Reference stub showing all choice/option IDs with TODO placeholders |
@@ -427,20 +427,20 @@ bun run lint                      # Lint check
 Visual-novel images are driven end-to-end by the compiler. The flow is:
 
 ```
-Write prompts in markdown + docs/characters.md
-    -> Compile: compiler extracts prompts, assigns asset paths, emits image-assets.json
+Write bg cues in markdown, prompts in docs/backgrounds/*.yaml + docs/characters.md
+    -> Compile: compiler joins cues to prompts, assigns asset paths, emits image-assets.json
     -> Generate: image-generation agent reads the manifest, creates PNGs at the expected paths
     -> Verify: re-run the compiler; asset warnings clear once every referenced asset exists
 ```
 
-1. **Author** — write ` ```bg ` blocks in scene markdown (Step 3) and `### Portrait Prompts` per character in `docs/characters.md` (Step 2).
-2. **Compile** — `bun compile:stories` extracts every background/portrait prompt, dedupes by asset key, assigns a target file path, and writes `src/generated/<story>/image-assets.json` alongside the TypeScript output.
+1. **Author** — write ` ```bg ` cues (one background id each) in scene markdown (Step 3), the matching prompts in `docs/backgrounds/<act path>.yaml`, and `### Portrait Prompts` per character in `docs/characters.md` (Step 2).
+2. **Compile** — `bun compile:stories` reads every cue's prompt from `docs/backgrounds/` plus every portrait prompt, dedupes by asset key, assigns a target file path, and writes `src/generated/<story>/image-assets.json` alongside the TypeScript output.
 3. **Generate** — an image-generation agent reads `image-assets.json` and produces each PNG at its `path` (see asset conventions in Quick Reference).
 4. **Verify** — re-run the compiler. The asset warnings (missing portrait prompts / unknown expressions) guide you toward completeness.
 
 The manifest is a source of truth for both the prompts and where each rendered PNG must land.
 
-For backgrounds that put the cast in the scene (one set, many shots), plan with the `arranging-story-backgrounds` skill before writing `bg` blocks.
+For backgrounds that put the cast in the scene (one set, many shots), plan with the `arranging-story-backgrounds` skill before writing `bg` cues.
 
 ## Quick Reference
 
@@ -461,11 +461,10 @@ For backgrounds that put the cast in the scene (one set, many shots), plan with 
 | What | Pattern | Example |
 |---|---|---|
 | Portrait | `<storyId>/characters/<characterId>/<expression>.png` | `dont_save_me_before_midnight/characters/gu_yan/determined.png` |
-| Background | `<storyId>/backgrounds/<rawDirName>/<sceneId>_s<section>.png` | `dont_save_me_before_midnight/backgrounds/chapter_1/ch1_act4_s0.png` |
+| Background | `<storyId>/backgrounds/<id>.png` | `train_adventure/backgrounds/branch_1a/b1a_act4_lijie_stands.png` |
 
 - Portrait paths use the character's **ID** (snake_case from `characters.md`, e.g. `gu_yan`), **not** the display name. The expression key defaults to `base` when no `[override]` is given.
-- Background paths embed the **raw directory name**: root-level scenes use `_root`, otherwise the source directory (e.g. `chapter_1`, `branch_1a`).
-- `<section>` is a **zero-based** index that increments each time a new unnamed ` ```bg ` block appears in a scene (`s0` for the first, `s1` for the second, ...). A named block (` ```bg <name> `) is keyed `<sceneId>_<name>` instead, and a `reuse <key>` block shows an existing background without adding one (see `writing-story-acts`).
+- A background `<id>` is `<rawDirName>/<sceneId>_<shot>`: root-level scenes use `_root`, otherwise the source directory (e.g. `chapter_1`, `branch_1a`), and `<shot>` is a short lowercase name joined by `_` (older shots are numbered `s0`, `s1`, ...; new ones never are). The act's ` ```bg ` cue writes the id; its prompt is the entry of that id in `raw/<story>/docs/backgrounds/<act path>.yaml`. The id is also the image's R2 key, so it never changes once the image exists. Writing an id in another cue shows the same image again (see `writing-story-acts`).
 - Generated `Portrait` / `Background` enum keys are derived mechanically (each path segment capitalized, joined with `_`). See Step 5 for emit conditions.
 
 ### Key files to touch when adding a story
@@ -475,6 +474,7 @@ For backgrounds that put the cast in the scene (one set, many shots), plan with 
 |---|---|
 | `raw/<story>/docs/characters.md` | Define characters (ID, aliases, portrait prompts) — **required** |
 | `raw/<story>/chapter_<N>/act*.md` | Write markdown dialogue (or `act*.md` at root for chapterless stories) |
+| `raw/<story>/docs/backgrounds/<act path>.yaml` | One file per act that draws new backgrounds: background id → `prompt` (the act's ` ```bg ` cues name the ids) |
 | `raw/<story>/compiler.config.ts` | Create compiler config |
 
 **Scaffold once, then hand-maintain (src/stories/):**

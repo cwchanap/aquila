@@ -1669,6 +1669,215 @@ test.describe('note notifications', () => {
             });
         });
 
+        test('desktop VN: typed text stays readable while typing at 568x320/125% with toast and status', async ({
+            page,
+        }) => {
+            // The bottom-scroll engages whenever speaker+one line cannot fit
+            // (this zoom envelope with the toast+status stack). During normal
+            // typing the hidden full-passage reserve fixes the scrollHeight
+            // while the visible text grows from the top, so a bottom scroll
+            // would push the growing primary passage and its cursor out of
+            // the short scrollport. The typed line must stay readable while
+            // typing (through reserve changes and toast expiry), user
+            // scrolling must not be fought, and completion must still end
+            // readable. Bilingual mode stacks a second line in the reserve.
+            await page.setViewportSize({ width: 568, height: 320 });
+            await seedReaderPrefs(page, 'visual');
+            // Normal typing (30ms/char) — the whole-line acceptance uses
+            // instant text, so only this test exercises the typing overlay.
+            await page.addInitScript(() => {
+                localStorage.setItem('aquila:reader-typing-speed:v1', 'normal');
+                localStorage.setItem('aquila:reader-second-language:v1', 'zh');
+            });
+            await seedProgress(page, { [STORY_ID]: NOTE_BOUNDARY });
+            await openReader(page, readerUrl(5));
+            await page.addStyleTag({
+                content: 'html { font-size: 125% !important; }',
+            });
+            const pill = page.getByTestId('visual-status');
+            await expect(pill).toBeVisible({ timeout: ASYNC_LOAD_TIMEOUT });
+            await advanceDesktop(page);
+            const toast = page.getByTestId('note-toast');
+            await expect(toast).toHaveCount(1);
+
+            // Typing starts for the long age-reveal line. Sample the real
+            // rendered geometry mid-typing several times (the toast expires
+            // partway through, so later samples cover the reserve release).
+            const cursor = page.getByTestId('visual-typewriter-cursor').first();
+            await expect(cursor).toBeAttached();
+            const sample = () =>
+                page.evaluate(() => {
+                    const body = document.querySelector<HTMLElement>(
+                        '[data-testid="visual-dialogue-body"]'
+                    );
+                    const cursor = document.querySelector<HTMLElement>(
+                        '[data-testid="visual-typewriter-cursor"]'
+                    );
+                    const speaker =
+                        document.querySelector<HTMLElement>('.speaker');
+                    const typed = document.querySelector<HTMLElement>(
+                        '.passage-visible .dialogue-text'
+                    );
+                    const continueButton = [
+                        ...document.querySelectorAll<HTMLButtonElement>(
+                            'button'
+                        ),
+                    ].find(button => button.classList.contains('next-control'));
+                    if (!body) return null;
+                    const bodyRect = body.getBoundingClientRect();
+                    const rectOf = (element: Element | null) => {
+                        if (!element) return null;
+                        const { x, y, width, height } =
+                            element.getBoundingClientRect();
+                        return { x, y, width, height };
+                    };
+                    const within = (
+                        inner: ReturnType<typeof rectOf>,
+                        tolerance = 2
+                    ) =>
+                        Boolean(
+                            inner &&
+                            inner.y >= bodyRect.top - tolerance &&
+                            inner.y + inner.height <=
+                                bodyRect.bottom + tolerance
+                        );
+                    // Rendered glyph rects of the typed text inside the
+                    // scrollport (a whole 24px+ line must be in view).
+                    let visibleTypedLine = 0;
+                    if (typed) {
+                        const range = document.createRange();
+                        range.selectNodeContents(typed);
+                        for (const rect of [...range.getClientRects()].filter(
+                            rect => rect.width > 1 && rect.height > 1
+                        )) {
+                            if (
+                                rect.top >= bodyRect.top - 2 &&
+                                rect.bottom <= bodyRect.bottom + 2 &&
+                                rect.height > visibleTypedLine
+                            )
+                                visibleTypedLine = rect.height;
+                        }
+                    }
+                    const hitTest = (element: Element | null) => {
+                        if (!element) return false;
+                        const rect = element.getBoundingClientRect();
+                        const hit = document.elementFromPoint(
+                            rect.x + rect.width / 2,
+                            rect.y + rect.height / 2
+                        );
+                        return Boolean(hit && element.contains(hit));
+                    };
+                    return {
+                        isTyping: Boolean(cursor),
+                        scrollTop: body.scrollTop,
+                        scrollHeight: body.scrollHeight,
+                        clientHeight: body.clientHeight,
+                        cursorInViewport: within(rectOf(cursor)),
+                        visibleTypedLine,
+                        speakerInViewport: within(rectOf(speaker)),
+                        continueHittable: hitTest(continueButton),
+                    };
+                });
+            for (let index = 0; index < 4; index += 1) {
+                const geometry = await sample();
+                expect(
+                    geometry,
+                    `mid-typing sample ${index}: dialogue body missing`
+                ).not.toBeNull();
+                if (!geometry) continue;
+                if (index === 0) {
+                    expect(
+                        geometry.isTyping,
+                        'sampling began after typing already completed — the normal-typing envelope was not exercised'
+                    ).toBe(true);
+                } else if (!geometry.isTyping) {
+                    break; // short remainder finished early
+                }
+                expect(
+                    geometry.cursorInViewport,
+                    `mid-typing sample ${index}: the typing cursor is outside the scrollport (scrollTop ${geometry.scrollTop} / scroll ${geometry.scrollHeight} / client ${geometry.clientHeight}) — the growing passage is not readable while typing`
+                ).toBe(true);
+                expect(
+                    geometry.visibleTypedLine,
+                    `mid-typing sample ${index}: no typed glyph line inside the scrollport`
+                ).toBeGreaterThanOrEqual(10);
+                expect(
+                    geometry.continueHittable,
+                    `mid-typing sample ${index}: Reveal control is intercepted`
+                ).toBe(true);
+                await page.waitForTimeout(400);
+            }
+
+            // User scrolling must not be fought: wheel to the speaker and
+            // the position must hold while typing continues.
+            const cursorDuringUserScroll = page
+                .getByTestId('visual-typewriter-cursor')
+                .first();
+            const stillTyping = await cursorDuringUserScroll
+                .isVisible()
+                .catch(() => false);
+            if (stillTyping) {
+                await page.mouse.move(284, 220);
+                await page.mouse.wheel(0, -600);
+                // The compositor applies the wheel asynchronously — poll
+                // until the manual scroll has landed at the speaker.
+                await expect
+                    .poll(() =>
+                        sample().then(geometry => geometry?.scrollTop ?? -1)
+                    )
+                    .toBe(0);
+                await page.waitForTimeout(400);
+                const afterDelay = await sample();
+                expect(
+                    afterDelay?.scrollTop,
+                    'manual scroll during typing was reset by the reader'
+                ).toBe(0);
+                expect(
+                    afterDelay?.speakerInViewport,
+                    `speaker is not reachable by manual scrolling during typing (scrollTop ${afterDelay?.scrollTop})`
+                ).toBe(true);
+            }
+
+            // Completion through the multi-line passage (the toast may have
+            // expired mid-typing — the reserve release is covered above): the
+            // settled state keeps a whole line readable and the bilingual
+            // second line under it inside the scrollport's reach.
+            // The line is ~230 chars at 30ms/char ≈ 7s; the timeout is a
+            // deterministic animation bound, not a stall budget.
+            await expect(cursor).toHaveCount(0, { timeout: 12_000 });
+            // The real-time toast has expired by completion (4s < the ~7s
+            // typing run); the settled passage must stay readable without it.
+            await assertWholeVnLineReadable(
+                page,
+                '568x320/125% typed completion under toast+status',
+                { expectToast: false }
+            );
+            // Bilingual mode was live throughout: the hidden full-passage
+            // reserve that drove the typing geometry carried the
+            // second-language line, and it is present in the settled
+            // passage below the primary text (reachable by scrolling in
+            // the roomy post-expiry box).
+            const bilingual = await page.evaluate(() => ({
+                reserveSecond: Boolean(
+                    document.querySelector('.passage-reserve .second-text')
+                ),
+                second: Boolean(
+                    document.querySelector('.passage-visible .second-text')
+                ),
+                secondText: document
+                    .querySelector('.passage-visible .second-text')
+                    ?.textContent?.slice(0, 12),
+            }));
+            expect(
+                bilingual.second,
+                'bilingual second-language line missing from the settled passage'
+            ).toBe(true);
+            expect(
+                bilingual.secondText,
+                'second line has no text'
+            ).toBeTruthy();
+        });
+
         test('desktop VN: History suppresses the toast stack above the modal and keeps it inoperable', async ({
             page,
         }) => {
@@ -1696,12 +1905,12 @@ test.describe('note notifications', () => {
             const history = page.locator('.visual-backlog');
             await expect(history).toBeVisible();
 
-            // Nothing may render above the modal: toast and status are
-            // unmounted (which also removes View/Dismiss from pointer and
+            // Nothing may render above the modal: toast and status are fully
+            // suppressed (hidden removes View/Dismiss from pointer and
             // keyboard reach), and the top-right anchor area hit-tests into
             // the modal or the scene beneath — never into a toast control.
-            await expect(toast).toHaveCount(0);
-            await expect(pill).toHaveCount(0);
+            await expect(toast).toBeHidden();
+            await expect(pill).toBeHidden();
             const probe = await page.evaluate(
                 ({ x, y }) => {
                     const hit = document.elementFromPoint(x, y);
@@ -1754,15 +1963,79 @@ test.describe('note notifications', () => {
                 `focus left the History modal while it is open: ${JSON.stringify(keyboardProbe)}`
             ).toBe(true);
 
+            // Holding the modal open must not pause the toast's lifetime:
+            // only its visibility is suppressed. Run PAST the original
+            // 4000ms deadline while History is open.
+            await page.clock.runFor(4200);
+            await expect(toast).toBeHidden();
+
             await page.keyboard.press('Escape');
             await expect(history).toHaveCount(0);
 
-            // Closing History restores the stack with a fresh timer and the
-            // unread state untouched, then ordinary expiry still dismisses.
-            await expect(toast).toHaveCount(1);
-            await expect(pill).toBeVisible();
-            await page.clock.runFor(4200);
+            // The deadline elapsed while suppressed: closing History must
+            // NOT resurrect the toast. The status pill and the untouched
+            // unread state are restored.
             await expect(toast).toHaveCount(0);
+            await expect(pill).toBeVisible();
+            await expect(
+                page
+                    .locator('#reader-notes-trigger')
+                    .getByTestId('reader-notes-dot')
+            ).toBeVisible();
+        });
+
+        test('desktop VN: closing History before the deadline leaves the original toast lifetime', async ({
+            page,
+        }) => {
+            // The suppression hides the stack but must not disturb the
+            // toast's identity or its 4000ms deadline: an early close
+            // reveals the SAME live region (no re-announce) with the
+            // ORIGINAL remaining lifetime, not a restarted one.
+            await page.setViewportSize({ width: 1440, height: 900 });
+            await seedReaderPrefs(page, 'visual');
+            await seedProgress(page, { [STORY_ID]: NOTE_BOUNDARY });
+            await openReader(page, readerUrl(5));
+            const pill = page.getByTestId('visual-status');
+            await expect(pill).toBeVisible({ timeout: ASYNC_LOAD_TIMEOUT });
+            await page.clock.pauseAt(new Date(Date.now() + 60_000));
+            await advanceDesktop(page);
+            const toast = page.getByTestId('note-toast');
+            await expect(toast).toHaveCount(1);
+            // Pin the exact live-region node: re-showing it must not remount
+            // the role="status" element (a remount re-announces).
+            await page.evaluate(() => {
+                document
+                    .querySelector('[data-testid="note-toast"]')
+                    ?.setAttribute('data-e2e-toast-node', 'marked');
+            });
+
+            await page.clock.runFor(1000);
+            await page
+                .getByRole('button', { name: t.reader.openHistory })
+                .click();
+            const history = page.locator('.visual-backlog');
+            await expect(history).toBeVisible();
+            // 3000ms of the 4000ms lifetime spent while History is open.
+            await page.clock.runFor(2000);
+            await expect(toast).toBeHidden();
+
+            await page.keyboard.press('Escape');
+            await expect(history).toHaveCount(0);
+
+            // Same node — no live-region re-insertion, no re-announce —
+            // and the status pill restored beside it.
+            expect(await toast.getAttribute('data-e2e-toast-node')).toBe(
+                'marked'
+            );
+            await expect(toast).toBeVisible();
+            await expect(pill).toBeVisible();
+
+            // Original deadline: gone at exactly 4000ms after the reveal
+            // (1000ms remaining), not 4000ms after the close.
+            await page.clock.runFor(999);
+            await expect(toast).toBeVisible();
+            await page.clock.runFor(1);
+            await expect(toast).toBeHidden();
             await expect(
                 page
                     .locator('#reader-notes-trigger')
@@ -2185,6 +2458,11 @@ test.describe('note notifications', () => {
             // then lands on b1a_act4 entry 0 — a non-reading jump across a
             // scene boundary whose cast is fully deduped by the passed acts,
             // so the landing itself must stay completely silent.
+            // (A browser case with a fresh key AT the landing cannot exist
+            // with real content: every choice destination's early notes
+            // events belong to trunk-met characters or to Li Jie, whose
+            // name is announced at act1 entry 4 — see the component-level
+            // choice-landing test for the fresh-destination fixture.)
             await seedReaderPrefs(page);
             await seedProgress(page, {
                 [STORY_ID]: {
@@ -3830,6 +4108,22 @@ test.describe('note notifications', () => {
                 exact: true,
             });
             await expect(instant).toBeFocused();
+            // Pin the exact DOM node: a locator's toBeFocused re-resolves
+            // each time, so only a node marker proves the SAME control
+            // stays focused through scroll→resize→expiry.
+            await page.evaluate(() => {
+                document.activeElement?.setAttribute(
+                    'data-e2e-focus-node',
+                    'instant-control'
+                );
+            });
+            const focusedNodeIsSame = () =>
+                page.evaluate(
+                    () =>
+                        document.activeElement?.getAttribute(
+                            'data-e2e-focus-node'
+                        ) === 'instant-control'
+                );
             const geometryAfterTab = await readerToastGeometry(page);
             const instantTarget =
                 geometryAfterTab.controls.find(
@@ -3892,6 +4186,10 @@ test.describe('note notifications', () => {
             // settle the reactive layout before judging reachability.
             await settleReactiveLayout(page);
             await expect(instant, 'focus survives the resize').toBeFocused();
+            expect(
+                await focusedNodeIsSame(),
+                'the resize moved focus to a DIFFERENT control (node identity lost)'
+            ).toBe(true);
             const resizedGeometry = await readerToastGeometry(page);
             const resizedInstant =
                 resizedGeometry.controls.find(
@@ -3936,6 +4234,16 @@ test.describe('note notifications', () => {
                 instant,
                 'focus survives the toast expiry'
             ).toBeFocused();
+            expect(
+                await focusedNodeIsSame(),
+                'the toast expiry moved focus to a DIFFERENT control (node identity lost)'
+            ).toBe(true);
+            // The manually scrolled control window must not reset to the
+            // top when the expiry releases the cap (normal typing cannot
+            // reach here: a tap-advance closes the toolbar by design).
+            await expect
+                .poll(() => toolbar.evaluate(element => element.scrollTop))
+                .toBeGreaterThan(0);
             const expiryGeometry = await readerToastGeometry(page);
             const expiryInstant =
                 expiryGeometry.controls.find(

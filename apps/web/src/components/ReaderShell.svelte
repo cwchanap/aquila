@@ -1675,16 +1675,20 @@
   />
 {/if}
 
-{#if (visualStatusText || activeToast) && !leafOverlayOpen}
-  <!-- VN overlays (History, act panel) are aria-modal dialogs stacked BELOW
-       this fixed anchor (z-50 < z-85): while one is open the stack must not
-       render above it, obstruct it, or stay operable (pointer/keyboard).
-       Unmounting pauses the toast's own 4 s timer; it restarts on close. -->
+{#if visualStatusText || activeToast}
+  <!-- VN leaf overlays (History backlog, act panel) open over this fixed
+       anchor: while one is open the stack must not render above it,
+       obstruct it, or stay operable (pointer/keyboard). The anchor stays
+       mounted but visibility-hidden — visibility removes it from hit
+       testing, focus and the accessibility tree while the toast's own 4 s
+       deadline keeps running (unmounting would cancel the timer and
+       resurrect the expired toast on close). A replacement still remounts
+       the NoteToast via {#key} and resets its timer. -->
   <div
     id="reader-toast-anchor"
     bind:this={toastAnchorElement}
     class="pointer-events-none fixed z-[85] flex flex-col items-end gap-2"
-    style="{toastAnchorStyle} right: calc(0.75rem + env(safe-area-inset-right));"
+    style="{toastAnchorStyle} right: calc(0.75rem + env(safe-area-inset-right));{leafOverlayOpen ? ' visibility: hidden;' : ''}"
   >
     {#if activeToast}
       {#key activeToast}

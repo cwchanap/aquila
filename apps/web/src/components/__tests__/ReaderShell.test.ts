@@ -809,6 +809,7 @@ describe('ReaderShell', () => {
             characterId: 'narrator',
             dialogue: 'Line',
             ...(index === 4 ? { bgm: 'dawn-apartment' } : {}),
+            ...(index === 6 ? { bgm: 'night-walk' } : {}),
         }));
         getNoteNotifications().announced.clear();
         getNoteNotifications().opened.clear();
@@ -826,13 +827,18 @@ describe('ReaderShell', () => {
             dispose: vi.fn(),
         };
         const onIndexChange = vi.fn();
-        render(ReaderShell, {
+        // The factories are the shell's real audio-controller seam: wrap
+        // them to catch a recreation across View/Close (a remount would
+        // rebuild the players, dropping playback state).
+        const createBgmPlayer = vi.fn(() => bgm.player);
+        const createVoicePlayer = vi.fn(() => voice);
+        const rendered = render(ReaderShell, {
             props: {
                 createVisualRuntime: () => visual.runtime,
                 createAudioRuntime: () => audio.runtime,
-                createBgmPlayer: () => bgm.player,
+                createBgmPlayer,
                 createSfxPlayer: () => sfx.player,
-                createVoicePlayer: () => voice,
+                createVoicePlayer,
                 getCurrentStoryProgressSnapshot: () =>
                     mapProgress(['act1'], [], readerState.dialogueIndex),
                 onIndexChange,
@@ -875,6 +881,22 @@ describe('ReaderShell', () => {
         expect(voice.stop).not.toHaveBeenCalled();
         expect(voice.dispose).not.toHaveBeenCalled();
         expect(sfx.player.stop).not.toHaveBeenCalled();
+        // Same controllers: View/Close must not recreate the players.
+        expect(createBgmPlayer).toHaveBeenCalledOnce();
+        expect(createVoicePlayer).toHaveBeenCalledOnce();
+
+        // Negative control for the whole seam: a genuine cue change (the
+        // next line carries its own bgm) must move play — proving the
+        // no-replay assertion above would catch a View/Close replay — and
+        // unmount must dispose — proving the lifecycle assertions are live.
+        readerState.dialogueIndex = 6;
+        await tick();
+        await Promise.resolve();
+        expect(bgm.player.play).toHaveBeenCalledWith('night-walk');
+        rendered.unmount();
+        await tick();
+        expect(bgm.player.dispose).toHaveBeenCalledOnce();
+        expect(voice.dispose).toHaveBeenCalledOnce();
     });
 
     it('upgrades safe met portraits when the visual release becomes available', async () => {
@@ -1269,7 +1291,12 @@ describe('ReaderShell', () => {
             // unlike history/Story-Map jumps they never bump the silent
             // sequence — so the destination's own fresh key must toast
             // exactly once, and the OTHER route's key must stay hidden
-            // (never announced, never shown).
+            // (never announced, never shown). The landing is applied through
+            // the shell's real onChoice delegation (reader-manager's
+            // production role, mirrored in the fixture because the manager
+            // itself is not rendered here); the browser-level counterpart
+            // ('ordinary choice landing is silent' in story-mysteries.spec.ts)
+            // drives the real manager click-for-click.
             stubMatchMedia(false);
             resetNoteNotifications();
             const real = await loadStoryNotes('train_adventure');
@@ -1277,7 +1304,10 @@ describe('ReaderShell', () => {
             // the reader's flow must be that same compiled flow (as in
             // production, where the reader-manager applies the payload), and
             // the landing scenes are the real b1a_act4/b1b_act4 routes.
-            readerState.activeFlow = real.flow;
+            // loadStoryNotes types the flow loosely (FlowConfig<string>);
+            // the train_adventure payload really is trainAdventureFlow, a
+            // member of the StoryFlowConfig union the reader state holds.
+            readerState.activeFlow = real.flow as StoryFlowConfig;
             seedReader({
                 sceneId: 'act3',
                 dialogueIndex: 46,
@@ -1364,8 +1394,32 @@ describe('ReaderShell', () => {
                       (asyncActuals.loadStoryNotes!(storyId) as never)
             );
             try {
+                // The landing handler in the reader-manager's production
+                // role (handleChoice → goToScene): apply the destination
+                // scene synchronously — new scene, entry 0, no silent
+                // sequence bump — and refresh the shared snapshot to the
+                // destination. Bound as the REAL onChoice prop so the route
+                // click lands through the shell's actual delegation.
+                const applyLanding = (nextScene: string): void => {
+                    expect(nextScene).toBe('b1a_act4');
+                    currentProgress = mapProgress(
+                        ['act1', 'act2', 'act3', 'b1a_act4'],
+                        [],
+                        0
+                    );
+                    readerState.currentSceneId = 'b1a_act4';
+                    readerState.dialogue = Array.from({ length: 6 }, () => ({
+                        dialogue: 'Branch line.',
+                    }));
+                    readerState.dialogueIndex = 0;
+                    readerState.choice = null;
+                    readerState.canGoNext = false;
+                };
                 render(ReaderShell, {
-                    props: { getCurrentStoryProgressSnapshot: snapshot },
+                    props: {
+                        getCurrentStoryProgressSnapshot: snapshot,
+                        onChoice: applyLanding,
+                    },
                 });
                 await settleNotes();
                 // Seeded silently at the fork: no premature toast.
@@ -1391,22 +1445,10 @@ describe('ReaderShell', () => {
                 await fireEvent.click(
                     within(dialog).getAllByTestId('crossroads-route')[0]
                 );
-                // The shell delegated the route; apply the ordinary landing
-                // exactly as the reader-manager's handleChoice does (new
-                // scene, index 0, destination entered, no silent sequence
-                // bump).
-                currentProgress = mapProgress(
-                    ['act1', 'act2', 'act3', 'b1a_act4'],
-                    [],
-                    0
-                );
-                readerState.currentSceneId = 'b1a_act4';
-                readerState.dialogue = Array.from({ length: 6 }, () => ({
-                    dialogue: 'Branch line.',
-                }));
-                readerState.dialogueIndex = 0;
-                readerState.choice = null;
-                readerState.canGoNext = false;
+                // The shell delegated the route to onChoice, which applied
+                // the ordinary landing exactly as the reader-manager's
+                // handleChoice does (new scene, index 0, destination
+                // entered, no silent sequence bump).
                 await tick();
                 await Promise.resolve();
                 await tick();

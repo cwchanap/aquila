@@ -1,7 +1,7 @@
 # 第三幕：第一段畫面
 
 ```bg
-small station office converted to temporary control room at night, cold white fluorescent lighting, desk with paper cup of water, surveillance monitors showing frozen frames, transit car floor plan on wall, institutional clean atmosphere, visual-novel background art, medium shot
+chapter_3/ch3_act3_s0
 ```
 
 ```bgm
@@ -119,7 +119,7 @@ camera-shutter
 **旁白**：他走到角落的監控螢幕前面，按了幾下。螢幕亮了。
 
 ```bg
-surveillance monitor screen in small office room, showing frozen frame of transit car 7 interior from ceiling camera angle, a young woman standing near a seated man, cold grainy image with timestamp overlay, visual-novel background art, close shot on screen
+chapter_3/ch3_act3_s1
 ```
 
 **旁白**：不是影片。是截圖。定格的。螢幕上出現了幾張畫面，按時間排列，每一張之間有一個時間碼。

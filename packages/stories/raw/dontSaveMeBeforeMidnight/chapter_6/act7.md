@@ -1,7 +1,7 @@
 # 第七幕：後台更好清
 
 ```bg
-school auditorium lobby during centennial celebration mid-afternoon, high ceilings with red anniversary banners, crowded with students and visiting parents seeking shelter from escalating rain, a wall-mounted PA speaker above the main entrance broadcasting an announcement, grey typhoon light flooding through tall windows, wet umbrellas in a dripping rack by the door, three figures standing apart from the crowd near a side corridor — one girl in photography vest, one boy in dust-covered jacket, one guarded boy in school uniform, anxious murmuring ripple through the crowd, anime visual-novel background art, muted cool grey palette with red banner accents, medium wide shot
+chapter_6/ch6_act7_s0
 ```
 
 **旁白**：15:00。

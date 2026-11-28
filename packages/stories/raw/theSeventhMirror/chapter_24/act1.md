@@ -1,7 +1,7 @@
 # 第一幕：第五版不寫一個人的名字
 
 ```bg
-temporary joint security conference room, long table with laptops and sealed evidence binders, wall monitor showing version system prompt with blank AUTHOR field, cold fluorescent lighting, grey morning light through reinforced window, muted sterile palette, visual-novel background art, wide shot
+chapter_24/ch24_act1_s0
 ```
 
 ```bgm

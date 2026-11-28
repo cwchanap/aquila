@@ -1,7 +1,7 @@
 # 第一幕：不要回她
 
 ```bg
-Tsukuba research facility M-zone, temporary command room, early morning, cold fluorescent lighting, folding tables with laptops and sealed evidence folders, dim grey light through reinforced observation window, muted sterile palette, visual-novel background art, wide shot
+chapter_23/ch23_act1_s0
 ```
 
 ```bgm

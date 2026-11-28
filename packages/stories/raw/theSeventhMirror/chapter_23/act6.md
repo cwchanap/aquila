@@ -1,7 +1,7 @@
 # 第六幕：隱藏服務槽
 
 ```bg
-long-term neurorehabilitation medical center, Misora's patient room and adjacent equipment closet, late afternoon, medical bed with sleeping 13-year-old girl, monitoring equipment, hidden service panel behind bedside controller unit, fluorescent lighting, muted clinical palette, visual-novel background art, wide shot
+chapter_23/ch23_act6_s0
 ```
 
 ```bgm

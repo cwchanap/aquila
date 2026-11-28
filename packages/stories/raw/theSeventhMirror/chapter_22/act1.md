@@ -1,7 +1,7 @@
 # 第一幕：第四版沒有正文
 
 ```bg
-Tsukuba research facility M-zone, emergency observation corridor converted to temporary command room, morning, cold fluorescent lighting, folding tables with sealed document envelopes and laptops, reinforced glass observation window in background, muted sterile palette, visual-novel background art, wide shot
+chapter_22/ch22_act1_s0
 ```
 
 ```bgm

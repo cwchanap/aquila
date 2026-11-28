@@ -1,7 +1,7 @@
 # 第四幕：案件裡那些東西
 
 ```bg
-hospital ER waiting area corner at night, vending machine glow casting cold blue-white light on a row of empty plastic chairs, one figure slumped against the wall under bright fluorescent ceiling light, quiet institutional atmosphere, visual-novel background art, medium shot
+chapter_8/ch8_act4_s0
 ```
 
 ```bgm

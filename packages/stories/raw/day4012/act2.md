@@ -1,7 +1,7 @@
 # 第二幕：謊
 
 ```bg
-colony ship cryogenic bay interior, long rows of frosted sleeper pods fading into darkness, faint blue status lights, breath fog in cold air, condensation on metal floor grating, single open pod in foreground, muted cold blue and steel grey palette, moody cinematic visual-novel background art, wide establishing shot
+_root/act2_s0
 ```
 
 **旁白**：三號濾網花了她二十分鐘。不是因為難，是因為手還在抖。

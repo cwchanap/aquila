@@ -1,7 +1,7 @@
 # 第四幕：去筑波的路
 
 ```bg
-highway interior of unmarked police sedan, early morning grey light through windshield, Metropolitan Expressway concrete walls streaming past, dashboard clock glowing 07:40, overcast sky, muted cool grey-blue palette, visual-novel background art, medium shot from passenger seat
+chapter_17/ch17_act4_s0
 ```
 
 ```bgm

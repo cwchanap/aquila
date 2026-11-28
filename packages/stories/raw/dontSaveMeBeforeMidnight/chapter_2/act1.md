@@ -1,7 +1,7 @@
 # 第一幕：再一次的七點零五
 
 ```bg
-student dormitory room interior at dawn, same grey rain on window but colder and subtly uncanny, familiar ceiling crack, dim overcast light with faint blue-grey tint, wet black raincoat draped over chair beside bed in exact same position, glowing phone on pillow, muted desaturated palette, eerie familiar-yet-wrong atmosphere, moody cinematic visual-novel background art, wide shot
+chapter_2/ch2_act1_s0
 ```
 
 **旁白**：顧言坐在床沿。

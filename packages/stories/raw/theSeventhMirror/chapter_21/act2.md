@@ -1,7 +1,7 @@
 # 第二幕：星期日沒有發生
 
 ```bg
-Tsukuba research facility M-zone, M-00 medical room interior, morning, dimmed clinical lighting, long-term life-support bed, ventilator, infusion pumps, neural monitoring leads, eye-tracking device mounted at bedside, letter board on adjustable arm, muted desaturated palette, visual-novel background art, medium shot
+chapter_21/ch21_act2_s0
 ```
 
 ```bgm
@@ -83,7 +83,7 @@ institutional-drone
 **旁白**：呼吸治療師調整了輸注幫浦的流速。紗英的眼睛閉上了。不是失去意識。是疲勞。像一盞燈被調暗了。
 
 ```bg
-Tsukuba research facility M-zone, M-00 medical area corridor outside observation window, morning, cold fluorescent lighting, folding table with laptops and monitoring screens, muted sterile palette, visual-novel background art, medium shot
+chapter_21/ch21_act2_s1
 ```
 
 **旁白**：走廊裡。澪靠著牆。她的腿在發抖。不是冷。
@@ -151,7 +151,7 @@ ventilator-cycle
 **旁白**：她拿著設備箱走向走廊另一端的臨時辦公區。箱子扣上了。喀聲很輕。
 
 ```bg
-Tsukuba research facility M-zone, emergency observation corridor, late morning, cold fluorescent lighting, folding tables with laptops and document boxes, sealed evidence bags, muted sterile palette, visual-novel background art, wide shot
+chapter_21/ch21_act2_s2
 ```
 
 **旁白**：10:10。走廊。

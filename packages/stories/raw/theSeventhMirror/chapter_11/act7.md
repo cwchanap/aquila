@@ -1,7 +1,7 @@
 # 第七幕：先聽聲音，再看文字
 
 ```bg
-small community center meeting room, lights partially dimmed, old projector and low-brightness screen, chairs arranged in a semicircle around a table with an old offline laptop and a single speaker, numbered opaque bags visible in a box at the corner of the table, muted cool-grey palette with faint amber from the dimmed ceiling lights, visual-novel background art, medium shot
+chapter_11/ch11_act7_s0
 ```
 
 ```bgm

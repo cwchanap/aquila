@@ -1,7 +1,7 @@
 # 第三幕：十樓
 
 ```bg
-interior of a cramped old apartment elevator bathed entirely in deep red light, doors standing open onto a silent dark corridor, scratched mirror reflecting only red, button panel unlit and dead except one worn faded button, water droplets on the floor, oppressive stillness, monochrome crimson palette with black shadows, moody cinematic visual-novel background art, wide establishing shot
+_root/act3_s0
 ```
 
 **旁白**：十。

@@ -1,7 +1,7 @@
 # 第十幕：車禍是失控，不是命運
 
 ```bg
-school loading dock, 17:40, centennial celebration late afternoon, concrete platform under corrugated metal awning, rain heavier than morning with wind driving it sideways under the awning edges, two equipment carts parked on the wet asphalt with tarps strapped over them, a few staff members in rain jackets checking cable cases and camera bags on the carts, distant auditorium lights starting to glow through grey rain, no school van in sight, one guarded boy in school uniform standing far back under the awning of the adjacent building watching from a distance, not approaching, anime visual-novel background art, cold dark grey-blue palette with faint warm light from auditorium windows, wide establishing shot
+chapter_7/ch7_act8_s0
 ```
 
 **旁白**：17:40。

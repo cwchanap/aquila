@@ -1,7 +1,7 @@
 # 第六幕：旁觀相符，不是準備切換
 
 ```bg
-offline replay room, multiple monitors showing M-00 node and Misora node data side by side, physiological phase waveforms, EEG traces, sleep transition markers, dim cool lighting, equipment hum, muted clinical palette, visual-novel background art, wide shot
+chapter_24/ch24_act6_s0
 ```
 
 ```bgm

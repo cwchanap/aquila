@@ -1,7 +1,7 @@
 # 第五幕：18:42
 
 ```bg
-neutral protection point near the interview room, institutional waiting area with plain walls, fluorescent lighting, multiple exits, security camera, a few chairs and a low table, evening light fading outside windows, muted cool grey palette, visual-novel background art, medium shot
+chapter_18/ch18_act5_s0
 ```
 
 ```bgm

@@ -1,7 +1,7 @@
 # 第二幕：三場面試
 
 ```bg
-the same vast gothic demon lord's throne room rearranged as a job interview room in bright morning light, the obsidian throne pushed back against the far wall under a white dust sheet, a long plain wooden table in the center with two glasses of water, a neat stack of papers, a pen and a small folded paper placard, a single lonely wooden chair facing the table across a wide stretch of flagstone, pale cool sunlight through tall arched windows, towering black pillars, absurdly formal and empty, muted black, grey and soft gold palette, moody cinematic visual-novel background art, wide establishing shot
+_root/act2_s0
 ```
 
 **旁白**：第二天早上，王座廳變了樣子。

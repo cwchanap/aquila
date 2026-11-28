@@ -1,7 +1,7 @@
 # 第六幕：急變
 
 ```bg
-hospital waiting area at night, rows of empty plastic chairs, vending machine glow in the corner, fluorescent ceiling light dimmed to night mode, a clock on the wall reading past 2 AM, cold institutional silence, visual-novel background art, medium shot
+chapter_8/ch8_act6_s0
 ```
 
 ```bgm

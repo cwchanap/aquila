@@ -1,7 +1,7 @@
 # 第五幕：星期一仍在排程裡
 
 ```bg
-Tsukuba research facility M-zone, temporary command room, afternoon, cold fluorescent lighting, multiple monitors showing configuration data, documents and laptops spread across folding tables, muted sterile palette, visual-novel background art, wide shot
+chapter_21/ch21_act5_s0
 ```
 
 ```bgm

@@ -1,7 +1,7 @@
 # 第十幕：朝倉紗英
 
 ```bg
-Tsukuba research facility M-zone, workstation alcove outside a sealed medical room, evening, cold fluorescent lighting, monitor glow on white walls, muted sterile palette, visual-novel background art, medium shot
+chapter_19/ch19_act10_s0
 ```
 
 ```bgm
@@ -61,7 +61,7 @@ institutional-drone
 **醫護**：依緊急安全程序。M-00 觀察窗。不開門。不進入。只記錄可見狀態。請跟我來。
 
 ```bg
-Tsukuba research facility M-zone, emergency observation corridor, evening, dimmed lighting, reinforced glass observation window, medical monitoring equipment visible through glass, muted cool palette, visual-novel background art, wide shot
+chapter_19/ch19_act10_s1
 ```
 
 ```bgm

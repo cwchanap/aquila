@@ -1,7 +1,7 @@
 # 第四幕：十一點的校門口
 
 ```bg
-school main gate on overcast day, blue-and-white security tents, metal detector gates, security guards in reflective vests, long queue of parents and visitors stretching onto sidewalk, grey low clouds pressing down, wet asphalt, moody cinematic visual-novel background art, wide shot
+chapter_1/ch1_act4_s0
 ```
 
 **旁白**：雨停了，但天空沒有放晴。雲層壓得很低，灰白色的，像一塊洗了太多次的舊布，透不出光也掉不下水。空氣裡全是濕氣，吸進肺裡涼涼的，帶著泥土和瀝青混合的味道。
@@ -261,7 +261,7 @@ school main gate on overcast day, blue-and-white security tents, metal detector 
 **旁白**：口袋裡的手機安靜地躺著。螢幕已經熄滅了，但那條訊息還在。「今晚 22:22，鐘樓會停電。不要上去。不要把相機交給任何大人。」
 
 ```bg
-temporary security command center interior, prefab mobile office unit, folding table with campus map spread out and radios, uniformed officers moving about, monitors and equipment, fluorescent lighting, cramped functional space, moody cinematic visual-novel background art
+chapter_1/ch1_act4_s1
 ```
 
 **旁白**：在指揮室裡，邵啟明坐在桌前，面前的對講機安靜了下來。他拿起對講機，按了一個頻道。

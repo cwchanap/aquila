@@ -1,7 +1,7 @@
 # 第一幕：只一起對時
 
 ```bg
-KAGAMI command room, wall of eight patient node panels transitioning from HOLD to ANNOUNCE status, center console displaying distributed switch clock epoch announcement, pre-dawn grey light bleeding through reinforced window edges, cold fluorescent lighting mixing with faint grey, muted cool palette, visual-novel background art, wide shot
+chapter_27/ch27_act1_s0
 ```
 
 ```bgm
@@ -65,7 +65,7 @@ monitor-beep
 **朝倉澪** [exhausted]：（內心）可是——六個和兩個不一樣。不是同一種 ACK。不是同一種回答。系統沒有把它們壓成同一行。
 
 ```bg
-KAGAMI command room, small secure video panel on upper right corner showing a hospital room with a teenage boy sitting up in bed, pre-dawn grey light from window behind him, cold clinical lighting, muted palette, visual-novel background art, close shot on video panel
+chapter_27/ch27_act1_s1
 ```
 
 **旁白**：05:50:40。右上角的安全視訊亮了。悠真。他坐在床上。不是躺著。他的臉——比上次清楚一點。眼皮還是重的。可是——他在看鏡頭。

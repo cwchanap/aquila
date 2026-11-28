@@ -1,7 +1,7 @@
 # 第七幕：為什麼不能直接去筑波
 
 ```bg
-community center lounge area, vending machines humming along one wall, plastic chairs and low table with convenience store rice balls and bottled tea, afternoon light through frosted windows, muted warm-grey palette, visual-novel background art, medium shot
+chapter_12/ch12_act7_s0
 ```
 
 ```bgm

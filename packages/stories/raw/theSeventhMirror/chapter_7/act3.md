@@ -1,7 +1,7 @@
 # 第三幕：透明袋裡的輪廓
 
 ```bg
-hospital ER corridor at night, bright fluorescent lighting, linoleum floor, vending machine glow at the far end, half-open staff door with a narrow gap, quiet clinical atmosphere, visual-novel background art, medium shot looking down the corridor
+chapter_7/ch7_act3_s0
 ```
 
 ```bgm

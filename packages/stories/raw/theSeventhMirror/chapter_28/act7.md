@@ -1,7 +1,7 @@
 # 第七幕：普通時間
 
 ```bg
-Asakura apartment kitchen, late morning light through small window, ordinary domestic scene, cereal bowls and a carton of milk on the table, a phone charging cable hanging off the counter, muted warm palette with faint cool shadows, visual-novel background art, medium shot
+chapter_28/ch28_act7_s0
 ```
 
 ```bgm
@@ -93,7 +93,7 @@ notification-beep
 **旁白**：她把手機翻過去。螢幕朝下。
 
 ```bg
-Asakura apartment living room, afternoon light shifting to early evening, the small hand mirror sitting on a shelf next to a drawer, soft warm light fading to grey-blue, visual-novel background art, close shot on shelf
+chapter_28/ch28_act7_s1
 ```
 
 **旁白**：下午。客廳。矮櫃上面。小鏡子。

@@ -1,7 +1,7 @@
 # 第一幕：第二次 6:13
 
 ```bg
-small Tokyo apartment bedroom at dawn, dim grey-blue pre-dawn light through thin curtains, unmade single bed, glowing phone screen, cheap electronic wall clock, sparse furnishings, a small hand mirror on a desk next to scattered handwritten notes, muted cold palette, moody cinematic visual-novel background art, wide establishing shot
+chapter_5/ch5_act1_s0
 ```
 
 ```bgm
@@ -63,7 +63,7 @@ mirror-chime
 ---
 
 ```bg
-small Japanese teenager's bedroom, morning light through curtains, unmade bed with school uniform draped on chair, game controller on desk, cheap earbuds, unopened snack bag, half-finished math homework, spare glasses case on desk corner, sneakers in corner, school bag, lived-in but empty, muted warm-cool palette, moody cinematic visual-novel background art
+chapter_5/ch5_act1_s1
 ```
 
 **旁白**：她推開悠真的房門。

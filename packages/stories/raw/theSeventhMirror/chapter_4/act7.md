@@ -1,7 +1,7 @@
 # 第七幕：第一輪倒數
 
 ```bg
-small Tokyo apartment living room at night, dim desk lamp, scattered sticky notes and notebooks on low table, phone face-up on cushion glowing with notifications, muted cold palette, curtains half-drawn, visual-novel background art, wide shot
+chapter_4/ch4_act7_s0
 ```
 
 ```bgm
@@ -127,7 +127,7 @@ phone-vibrate
 **旁白**：她沒有想下去。她太累了。她把手機扣在桌上，躺下來，閉上眼。
 
 ```bg
-dark dreamscape, vast black ocean surface flat as ink stretching to horizon, no sky no stars, faint white shape far away like an inverted crescent moon, oppressive silence, visual-novel background art, wide shot
+chapter_4/ch4_act7_s1
 ```
 
 ```bgm
@@ -145,7 +145,7 @@ stop
 **旁白**：她醒了。
 
 ```bg
-small Tokyo apartment bedroom at pre-dawn, dim grey-blue light, phone on futon edge, headache, visual-novel background art, wide shot
+chapter_4/ch4_act7_s2
 ```
 
 ```bgm

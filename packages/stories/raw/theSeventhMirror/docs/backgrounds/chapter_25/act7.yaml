@@ -1,0 +1,28 @@
+chapter_25/ch25_act7_s0:
+  prompt: >-
+    continuity monitoring room, multiple screens showing regional HSM status
+    feeds and sealed evidence vault custody map, laptops with redacted evidence
+    logs, cold fluorescent lighting, deep evening shadows, muted cool palette,
+    visual-novel background art, wide shot
+
+chapter_25/ch25_act7_s1:
+  prompt: >-
+    continuity monitoring room, center screen now showing old BCP document scan
+    with red annotations, side screens showing KAGAMI-01 alert deployment and
+    regional node preposition map, cold fluorescent lighting, muted cool
+    palette, visual-novel background art, wide shot
+
+chapter_25/ch25_act7_s2:
+  prompt: >-
+    continuity monitoring room, right screen showing Nagihara Yui on secure
+    video feed re-signing emergency-priority revocation, left screen showing
+    KAGAMI-01 bundle/token alert deployment status, cold fluorescent lighting,
+    muted cool palette, visual-novel background art, wide shot
+
+chapter_25/ch25_act7_s3:
+  prompt: >-
+    continuity monitoring room, all three screens active, left showing
+    operations heartbeat PRESENT/DENIED, center showing S7 status
+    OFFLINE/CUTOVER-BOUND with no receipt, right showing official phone +7000ms
+    path monitoring only, cold fluorescent lighting, muted cool palette,
+    visual-novel background art, wide shot

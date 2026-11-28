@@ -1,7 +1,7 @@
 # 第十六幕：門檻上
 
 ```bg
-backstage equipment corridor threshold, 22:58, Shao Qiming in dark raincoat stepping through the corridor entrance toward Xu Xingtang, green emergency lighting from above, Xu Xingtang standing at the doorway threshold with camera held to her chest, one step behind her is the dead-angle corridor where she died in previous loops, one step ahead is the side stage boundary where livestream cameras can capture, Han Yue visible in the far background holding a side door half-open, Gu Yan hidden behind equipment racks in the shadows, rain on high windows, anime visual-novel background art, cold tense palette with green emergency light, tight dramatic composition
+chapter_8/ch8_act16_s0
 ```
 
 **旁白**：22:58。

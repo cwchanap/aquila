@@ -1,7 +1,7 @@
 # 第二幕：誰做了這張紙
 
 ```bg
-public community center reading room, morning, long wooden tables with fluorescent ceiling lighting, shelves of local publications and newspapers, quiet, few elderly people reading, muted cool palette, visual-novel background art, medium shot
+chapter_12/ch12_act2_s0
 ```
 
 ```bgm

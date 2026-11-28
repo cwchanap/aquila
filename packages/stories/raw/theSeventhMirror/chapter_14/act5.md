@@ -1,7 +1,7 @@
 # 第五幕：試驗確實發生過
 
 ```bg
-local council archive reading room, rows of wooden desks with green-shaded lamps, shelves of bound documents behind glass, afternoon light through high windows, quiet institutional atmosphere, muted warm-grey palette, visual-novel background art, medium shot
+chapter_14/ch14_act5_s0
 ```
 
 ```bgm

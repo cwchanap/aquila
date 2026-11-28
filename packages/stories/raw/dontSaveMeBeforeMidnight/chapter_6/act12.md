@@ -1,7 +1,7 @@
 # 第十二幕：不要只⋯⋯
 
 ```bg
-auditorium broadcast control booth, 22:40, cramped room behind main hall, multiple monitors showing countdown graphics and camera feeds, tangle of cables on floor, backup feed switchboard with indicator lights, one monitor connected to a camera memory card showing file directory with locked items marked red, warm monitor glow mixing with cold booth lighting, anime visual-novel background art, tense claustrophobic close composition, blue-amber palette, tight shot
+chapter_6/ch6_act12_s0
 ```
 
 **旁白**：22:40。

@@ -1,7 +1,7 @@
 # 第二幕：誰同意的
 
 ```bg
-Tsukuba central police station video room, morning, plain room with large wall-mounted monitor showing video call interface, table with laptop and documents, overhead fluorescent light, muted cool palette, visual-novel background art, medium shot
+chapter_19/ch19_act2_s0
 ```
 
 ```bgm

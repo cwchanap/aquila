@@ -1,7 +1,7 @@
 # 第一幕：搬送車已經到了
 
 ```bg
-C2 medical facility perimeter at dawn, temporary command post van with monitors glowing, grey pre-dawn sky, cold fluorescent spill from facility windows, white transport vehicle parked at access road, security vehicles, muted cool palette, visual-novel background art, wide shot
+chapter_25/ch25_act1_s0
 ```
 
 ```bgm

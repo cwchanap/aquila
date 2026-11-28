@@ -1,7 +1,7 @@
 # 第十一幕：閉館
 
 ```bg
-school history hall interior at dusk, display cases being covered with white cloth, workers disassembling exhibition ropes and stanchions, heavy wooden pedestal with time capsule visible in the center under spotlights, rain hammering against tall windows, grey typhoon tape on glass, warm exhibition lighting mixed with cold dusk through windows, muted palette with warm amber accent, moody cinematic visual-novel background art, wide shot
+chapter_4/ch4_act11_s0
 ```
 
 **旁白**：十九點三十分。校史館閉館。

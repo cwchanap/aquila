@@ -1,7 +1,7 @@
 # 第五幕：保護流程
 
 ```bg
-temporary command center set up in a school administrative hallway, folding tables with radios and clipboards, large whiteboard covered with handwritten schedules and color-coded zones, police officers and school staff moving between stations, fluorescent lighting, rain-streaked windows in background, organized chaos of a school event security hub, muted grey-green institutional palette, moody cinematic visual-novel background art, medium shot
+chapter_3/ch3_act5_s0
 ```
 
 **旁白**：邵叔沒有讓他進核心區。

@@ -1,7 +1,7 @@
 # 第四幕：他故意選錯分類
 
 ```bg
-public whistleblower support interview room, neutral institutional interior, fluorescent ceiling lighting, plain table and chairs, wall-mounted security camera with green indicator light, two visible exits, muted cool grey palette, visual-novel background art, medium shot
+chapter_18/ch18_act4_s0
 ```
 
 ```bgm

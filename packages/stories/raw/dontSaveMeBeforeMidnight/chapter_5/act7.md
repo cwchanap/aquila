@@ -1,7 +1,7 @@
 # 第七幕：基座拆展
 
 ```bg
-school history exhibition hall public corridor at night, wide hallway outside the closed history museum entrance, fluorescent ceiling strips casting cold flat light, velvet display rope being unhooked from stanchions, stacked cardboard volunteer supply boxes along the wall, tall window at corridor end lashed by heavy typhoon rain with total darkness beyond, deep blue-grey shadows pooling in doorways and stairwell corners, moody desaturated cool palette, cinematic visual-novel background art, wide shot
+chapter_5/ch5_act7_s0
 ```
 
 **旁白**：19:30。

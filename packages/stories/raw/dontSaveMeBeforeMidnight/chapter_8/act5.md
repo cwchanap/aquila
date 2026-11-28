@@ -1,7 +1,7 @@
 # 第五幕：像小時候一樣
 
 ```bg
-covered walkway connecting auditorium to main classroom building, 11:30 am, centennial celebration in full swing, parents and alumni streaming past, rainy overcast light filtering through corrugated roof, puddles on concrete floor reflecting grey sky, potted plants and centennial banners lining the walkway, crowd noise and distant stage rehearsal bleeding through, moody cinematic visual-novel background art, desaturated cool grey palette with warm crowd accents, wide shot
+chapter_8/ch8_act5_s0
 ```
 
 **旁白**：十一點三十分。

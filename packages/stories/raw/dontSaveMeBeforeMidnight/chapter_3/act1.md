@@ -1,7 +1,7 @@
 # 第一幕：第三次醒來
 
 ```bg
-same student dormitory room at dawn, third loop, grey rain outside window and same ceiling crack, but morning light feels flatter and more clinical, no warmth in the grey, phone screen glowing on pillow with mechanical familiarity, bed slightly disheveled from sudden movement, muted cold desaturated palette with steely blue-grey tones, moody cinematic visual-novel background art, wide shot
+chapter_3/ch3_act1_s0
 ```
 
 **旁白**：胸口。

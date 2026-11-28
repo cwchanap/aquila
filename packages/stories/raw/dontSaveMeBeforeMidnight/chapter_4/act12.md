@@ -1,7 +1,7 @@
 # 第十二幕：暫存區
 
 ```bg
-behind the school history hall at night, a narrow concrete staging area between the building's rear wall and a low maintenance corridor, heavy wooden pedestal on roller tracks covered with grey typhoon tarp at the bottom corners, dim service lighting from wall-mounted fixtures, rain streaming down the building's brick wall, puddles on cracked concrete, equipment crates and tarpaulin-covered supplies stacked along the wall, cold blue-grey palette with harsh shadow, moody cinematic visual-novel background art, medium shot
+chapter_4/ch4_act12_s0
 ```
 
 **旁白**：二十點三十分。

@@ -1,7 +1,7 @@
 # 第七幕：一個人不見，安全不能一起失效
 
 ```bg
-temporary joint security conference room, large table with multiple laptops and sealed evidence binders, wall monitor showing R5 signature panel, court and family-representative video feeds on side screens, cold fluorescent lighting, muted cool palette, visual-novel background art, wide shot
+chapter_24/ch24_act7_s0
 ```
 
 ```bgm

@@ -1,7 +1,7 @@
 # 第一幕：喧囂的月台 
 
 ```bg
-the same late-night Shinjuku Chuo Line platform as the reference image: steel canopy roof with lattice girders and rows of white fluorescent tubes, square brushed-steel pillars, glossy light-grey tiled floor, yellow tactile strip along the platform edge, tracks running into a black tunnel mouth at the far end, a black departure board with glowing amber bars and no readable characters, silver metal benches against a low back wall with a steel railing, the Tokyo night city with lit office towers beyond; no advertisements. Camera: a wide establishing shot at standing eye level over Li Jie's shoulder, looking down the platform toward the tunnel. In the left foreground Li Jie (28-year-old man, short black hair, dark suit jacket, a black backpack strap over his shoulder) is seen from behind, standing behind the yellow line. In the middle ground the four university students stand in a loose circle near the yellow line, laughing, from left to right: Kenta (messy light-brown hair, black-and-grey track jacket over a graphic tee), Asuka (high brown ponytail, denim jacket, tight slim-fit light-blue jeans, white sneakers), Misaki (dark chin-length bob, lavender cardigan, lilac floral skirt, cream shoulder bag), Takumi (short black hair, black knit sweater). Saito Ren (young man, short black hair, rimless glasses, navy blazer over a plain white tee, dark trousers) is not part of their circle: he stands alone a few metres further down the platform toward the tunnel, just behind the yellow strip, smaller in the middle distance, with clear empty floor between him and the students, looking down at his phone and glancing sideways at them. On the left, at the end of a silver bench against the low back wall, Emi (young woman, long chestnut hair, beige cotton dress, white wired earphones) sketches alone in a worn sketchbook; just beyond her bench, in the shadow of a square steel pillar, Ling Mo (black hooded sweatshirt, hood pulled low over the face) leans motionless. A few late-night commuters stand far behind, small, out of focus, with no visible faces, never in front of the cast. Muted cold palette, moody cinematic visual-novel background art, 16:9, no text, no logo
+_root/act1_s0
 ```
 
 ```bgm
@@ -30,8 +30,8 @@ li_jie.habit
 
 **旁白**：他輕輕嘆了口氣，呼出的白霧在空氣中浮現又消散。李杰有個習慣，喜歡觀察陌生人。從他們的表情、姿態、衣著的皺褶中，猜測他們的故事。
 
-```bg platform_students
-the same late-night Shinjuku Chuo Line platform as the reference image: steel canopy roof with lattice girders and rows of white fluorescent tubes, square brushed-steel pillars, glossy light-grey tiled floor, yellow tactile strip along the platform edge, tracks running into a black tunnel mouth at the far end, a black departure board with glowing amber bars and no readable characters, silver metal benches against a low back wall with a steel railing, the Tokyo night city with lit office towers beyond; no advertisements. Camera: a medium shot at standing eye level from a three-quarter angle, much closer than the reference: the four university students fill the middle of the frame from the knees up, the platform soft and slightly out of focus behind them, the yellow strip and the platform edge running diagonally across the lower right. The four students stand in a loose circle, laughing hard at a story about an overpriced craft-beer bar. From left to right: Kenta (talkative boy, messy light-brown hair, black-and-grey colour-block track jacket over a white graphic tee, black cargo pants) mid-sentence, laughing, one arm thrown out; Asuka (girl with a high brown ponytail, denim jacket over a white top, tight slim-fit light-blue jeans, white sneakers) laughing with her eyes squeezed shut; Misaki (girl with a dark chin-length bob, lavender cardigan over a cream blouse, lilac floral long skirt, cream shoulder bag) laughing with her hands clasped; Takumi (calm boy, short black hair, black knit sweater, black trousers) smiling quietly, hands in his pockets. Far behind them, small and blurred, a few late-night commuters with no visible faces. Only these four are in focus; nobody else stands near them. Muted cold palette, moody cinematic visual-novel background art, 16:9, no text, no logo
+```bg
+_root/act1_platform_students
 ```
 
 **旁白**：視線掃過月台，首先映入眼簾的是一群朝氣蓬勃的大學生。他們是這片灰色空間裡最鮮豔的色彩——笑聲肆無忌憚，動作誇張。
@@ -76,8 +76,8 @@ sato_takumi.calm
 
 **多話女大生**：啊我知道我知道！是不是那家有超大投影螢幕的？然後還可以點歌的那家？我朋友之前去過說超好玩的！而且聽說他們的雞翅超好吃，一份才五百円！比剛剛那家便宜多了！
 
-```bg platform_saito
-the same late-night Shinjuku Chuo Line platform as the reference image: steel canopy roof with lattice girders and rows of white fluorescent tubes, square brushed-steel pillars, glossy light-grey tiled floor, yellow tactile strip along the platform edge, tracks running into a black tunnel mouth at the far end, a black departure board with glowing amber bars and no readable characters, silver metal benches against a low back wall with a steel railing, the Tokyo night city with lit office towers beyond; no advertisements. Camera: a reverse over-the-shoulder medium shot from the track side, looking across the platform toward the back wall, so the silver benches, the steel railing and the city fill the blurred background and the tracks are behind the camera, not in view. In the near foreground at the lower left and lower right, Asuka (high brown ponytail, denim jacket) and Misaki (dark chin-length bob, lavender cardigan, cream shoulder bag) are seen from behind at shoulder height, slightly out of focus, their heads turned toward each other in profile, exchanging a sideways glance and pressing their lips together to hold back laughter. In the middle of the frame, facing the camera, Saito Ren (young man, short black hair, rimless glasses, navy blazer over a plain white tee, dark trousers) has stepped into the gap of their circle, one hand raised in a stiff, self-important gesture, the other adjusting his glasses, wearing a forced, rigid smile. On the left of the middle ground Kenta (messy light-brown hair, black-and-grey track jacket over a graphic tee) has turned toward him with a blank, polite half-nod, his laugh gone; on the right Takumi (short black hair, black knit sweater) looks at Saito with no expression at all. Far behind them, small and blurred, a few commuters with no visible faces. Only these five are in focus. Muted cold palette, moody cinematic visual-novel background art, 16:9, no text, no logo
+```bg
+_root/act1_platform_saito
 ```
 
 **旁白**：就在這時，一個戴著無框眼鏡、穿著精心搭配休閒西裝的年輕男子悄悄靠近了他們。他刻意咳了兩聲，清了清喉嚨，用一種自以為成熟穩重的語氣插話。
@@ -101,7 +101,7 @@ saito_ren.facade
 **多話女大生**：(小聲)不知道耶，感覺好奇怪喔，突然冒出來⋯⋯而且他那個笑容好僵硬⋯⋯
 
 ```bg
-reuse _root/act1_platform_students
+_root/act1_platform_students
 ```
 
 **旁白**：膽小眼鏡男站在原地，保持著僵硬的微笑，等待著回應。然而幾秒後，四個大學生已經自顧自地聊起了別的話題，完全把他晾在一旁。
@@ -115,7 +115,7 @@ reuse _root/act1_platform_students
 **多話女大生**：我也是我也是！而且我們可以先去吃飯再去喝酒！我知道附近有一家拉麵店超好吃的，他們的叉燒軟到入口即化⋯⋯
 
 ```bg
-reuse _root/act1_s0
+_root/act1_s0
 ```
 
 **旁白**：膽小眼鏡男的笑容逐漸凝固，臉上閃過一絲尷尬與不甘。他假裝若無其事地拿出手機，低頭滑動著螢幕，拇指卻一動不動——顯然什麼也沒在看。他的耳朵微微泛紅，額頭上滲出一層薄汗。
@@ -124,8 +124,8 @@ reuse _root/act1_s0
 
 **李杰**：(內心)不過那個傢伙⋯⋯那種急於表現、渴望被認同的樣子，反而顯得更加淺薄。大概是剛出社會沒多久吧，還保留著想要融入群體的焦慮，卻又不知道該怎麼做。
 
-```bg platform_emi
-the same late-night Shinjuku Chuo Line platform as the reference image: steel canopy roof with lattice girders and rows of white fluorescent tubes, square brushed-steel pillars, glossy light-grey tiled floor, yellow tactile strip along the platform edge, tracks running into a black tunnel mouth at the far end, a black departure board with glowing amber bars and no readable characters, silver metal benches against a low back wall with a steel railing, the Tokyo night city with lit office towers beyond; no advertisements. Camera: a medium close-up from a low side angle at seat height, with a shallow depth of field. Emi (young woman, long straight chestnut hair, beige cotton dress, white wired earphones) sits alone at the end of a silver metal bench against the low back wall, seen in profile facing right, her head bowed over a worn sketchbook open on her lap, drawing with a thin pencil; her long hair falls over her shoulders and catches a faint chestnut sheen under the lights; the white cord of her retro wired earphones hangs down her chest; her lips are softly pressed together and her brows faintly knit in concentration. The bench is an ordinary station bench of normal height, in proportion to her: the seat is at the height of her knees, her thighs rest level on it, her lower legs drop straight down and both clean white canvas sneakers stand flat on the floor, the hem of the dress resting on her knees; the backrest reaches her shoulder blades. The rest of the bench is empty. The platform is wide, as in the opening shot: a broad stretch of empty glossy tiled floor, about ten metres with a row of square steel pillars in the middle of it, lies between her bench and the yellow strip and the tracks, which stay far off to the right and in the distance. Behind her the platform melts into soft bokeh: blurred pillars, fluorescent lights and the city, and a few far-off out-of-focus commuters with no visible faces. A quiet, still mood apart from the noise of the platform. Only Emi is in focus. Muted cold palette, moody cinematic visual-novel background art, 16:9, no text, no logo
+```bg
+_root/act1_platform_emi
 ```
 
 **旁白**：李杰收回目光，視線隨意掃過月台，然後——他的目光停住了。
@@ -154,8 +154,8 @@ shimizu_emi.sketchbook
 
 **李杰**：(內心)在這種地方還能如此專注⋯⋯真是少見。她看起來⋯⋯很特別。那閃亮的頭髮，小巧的側臉，還有那種彷彿活在另一個世界裡的神情⋯⋯有種讓人忍不住想保護的感覺。我在想什麼啊⋯⋯
 
-```bg platform_lingmo
-the same late-night Shinjuku Chuo Line platform as the reference image: steel canopy roof with lattice girders and rows of white fluorescent tubes, square brushed-steel pillars, glossy light-grey tiled floor, yellow tactile strip along the platform edge, tracks running into a black tunnel mouth at the far end, a black departure board with glowing amber bars and no readable characters, silver metal benches against a low back wall with a steel railing, the Tokyo night city with lit office towers beyond; no advertisements. Camera: a long-lens medium shot from across the platform at a slightly low angle. At the left and right edges of the foreground, out-of-focus late-night commuters walk past as dark motion-blurred shapes with no visible faces. In the middle of the frame stands a square brushed-steel pillar, and in the deep shadow on its far side Ling Mo (a man in a black hooded sweatshirt with the hood pulled very low, black trousers, black shoes) leans back against the pillar, perfectly still like a statue, both hands in the pocket of the sweatshirt; his face is hidden in the shadow of the hood apart from the line of his jaw. The fluorescent light falls on the platform all around him, but he stays in the shadow; nobody looks at him. Only Ling Mo is in focus. Muted cold palette, moody cinematic visual-novel background art, 16:9, no text, no logo
+```bg
+_root/act1_platform_lingmo
 ```
 
 ```unlock
@@ -173,7 +173,7 @@ ling_mo.watcher
 **李杰**：(內心)那個人⋯⋯總覺得有點違和感。為什麼要把自己裹得那麼嚴實？而且那個姿勢⋯⋯不像是在等車，更像是在⋯⋯觀察什麼。算了，大概是我想多了。這座城市裡，什麼樣的人都有。
 
 ```bg
-reuse _root/act1_s0
+_root/act1_s0
 ```
 
 ```sfx
@@ -184,8 +184,8 @@ station-chime
 
 **廣播聲**：往高尾方向的末班車即將進站，請各位乘客退到黃線後方等候。
 
-```bg platform_arrival
-the same late-night Shinjuku Chuo Line platform as the reference image: steel canopy roof with lattice girders and rows of white fluorescent tubes, square brushed-steel pillars, glossy light-grey tiled floor, yellow tactile strip along the platform edge, tracks running into a black tunnel mouth at the far end, a black departure board with glowing amber bars and no readable characters, silver metal benches against a low back wall with a steel railing, the Tokyo night city with lit office towers beyond; no advertisements. Camera: low, near the platform edge, looking straight down the length of the tracks and the platform toward the black tunnel mouth at the far end, the yellow tactile strip running away from the camera like a guide line. Inside the darkness of the tunnel mouth, two bright white headlights have just broken through, their glare blooming in a soft halo, light spilling forward along the rails and glinting on the steel; no train body is visible, only the lights in the dark. The departure board glows above. A few late-night commuters far down the platform step back behind the yellow line as small dark silhouettes with no visible faces. No train carriages, no train front. Muted cold palette, moody cinematic visual-novel background art, 16:9, no text, no logo
+```bg
+_root/act1_platform_arrival
 ```
 
 ```sfx
@@ -203,7 +203,7 @@ train-doors-open
 **李杰**：(內心)終於來了⋯⋯回家吧。
 
 ```bg
-the same Chuo Line commuter carriage as the reference image: side-facing navy patterned bench seats split by silver stanchion poles, silver grab rails with white triangular hand straps, flat white LED ceiling panels, large rectangular windows above the benches, light-grey floor; the benches come in seven-seat sections, each ending in a curved grey partition panel, with a sliding door with yellow edging between sections, and no seat ever extends in front of a door; each seven-seat section has exactly two silver stanchion poles rising from the front lip of the seats, one between the 2nd and 3rd seats and one between the 5th and 6th seats counted from either partition, splitting it 2-3-2, plus the grab bar on each partition; no pole is out in the aisle, behind the seats against the windows or in front of the glass; no advertisements. Camera angle A, matching the reference image: standing at the door end looking down the whole length of the carriage toward the connecting door at the far end. Wide shot at standing eye level. Late-night departure just after the doors closed; the windows show the Tokyo night city. At the very left and right edges of the frame stand the near sliding doors, each fully clear with bare floor in front of it; each bench starts just past its door, behind a curved grey partition panel. The passengers sit group by group with empty seats between the groups, like a near-empty last train. Left bench, near to far: Emi (young woman, long chestnut hair, beige cotton dress, white wired earphones) with a worn sketchbook, in the first seat against the partition, and Li Jie (28-year-old man, dark suit jacket, loosened tie, backpack) beside her; a few empty seats; Yamamoto (late-40s man, grey hair, olive-khaki chore jacket worn open over a cream henley, no tie, dark brown chinos, dark brown lace-up shoes) alone; a few empty seats; Ito Makoto (husband, white shirt with rolled sleeves, navy tie) and Ito Nana (wife, grey cardigan) side by side; several empty seats; Ling Mo (black hooded sweatshirt, hood pulled low over his face) alone in the far corner. Right bench, near to far: Saito Ren (rimless glasses, navy blazer over a white tee) alone in the first seat against the partition; at least two empty seats; the four university students side by side (the light-brown-haired boy in a black-and-grey track jacket, the ponytailed girl in a denim jacket, the bob-haired girl in a lavender cardigan, the boy in a black knit sweater); a few empty seats; Nakamura (thin balding man in a crumpled navy suit) alone; a few empty seats; the Kobayashi family side by side (the father in a light jacket and polo, the twelve-year-old girl in pigtails, the mother in a cream cardigan with a low side ponytail, the ten-year-old boy in a navy t-shirt). People further down the carriage are small in the distance. Li Jie glances at Emi, who looks down at her sketchbook; the students laugh together; Saito holds his phone but glances at the students. Only the people named here are in view, with empty seats between groups and no other passengers. Muted cold palette, moody cinematic visual-novel background art, 16:9, no text, no logo
+_root/act1_s1
 ```
 
 **旁白**：李杰隨著人流走進車廂，選了一個靠窗的空位坐下。他放下背包，靠在椅背上，疲憊地閉上眼睛。幾秒後，他睜開眼，不經意地一瞥——那個安靜的女孩也上了同一節車廂，就坐在斜前方不遠處。

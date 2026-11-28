@@ -1,7 +1,7 @@
 # 第八幕：05:49
 
 ```bg
-KAGAMI command room, wall of tiled patient node panels each showing different stage status, center console displaying distributed switch clock package verification, pre-dawn grey light beginning to bleed through reinforced window edges, cold fluorescent lighting mixing with faint grey, deep night shadows receding slightly, muted cool palette, visual-novel background art, wide shot
+chapter_26/ch26_act8_s0
 ```
 
 ```bgm
@@ -19,7 +19,7 @@ mirror-island
 **朝倉澪** [exhausted]：（內心）timing package。不是神經內容。不是悠真的波形。不是統一答案。是——時間。只是時間。七個窗口。告訴每個人的機器——什麼時候輪到它回答。safe pause 已經定義。未準備的人——可以停。不會被強迫。部署已經預置。可是——啟動還在等。等——medical go。
 
 ```bg
-KAGAMI command room, center console now showing patient stage ceilings summary for all eight active dependencies, each node panel displaying its maximum allowed stage, pre-dawn grey light slightly stronger at window edges, cold fluorescent lighting, muted cool palette, visual-novel background art, close shot on center console
+chapter_26/ch26_act8_s1
 ```
 
 **旁白**：05:22。第二份報告。patient stage ceilings。每名患者的最高允許階段。一個一個。很慢。
@@ -47,7 +47,7 @@ KAGAMI command room, center console now showing patient stage ceilings summary f
 **朝倉澪** [exhausted]：（內心）witness path。不是 consensus。不是——壓成同一個版本。是——多聲部。第一人稱。彼此不完全一致的人類經驗 fragments。不進 consensus bundler。不要求同步內容。每個區域 receiver 收到不同的 signed subset。serializer hash 驗過了。regional receivers——部分 ready。public index——pre-staged。可是——activation 還在等。等——患者和醫療的 go。文件真相由 Manifest 提供。人類經驗真相——由 witness fragments 提供。兩條路。分開的。
 
 ```bg
-KAGAMI command room, right console showing official app cancel command status and manual override panel, pre-dawn grey light growing stronger at window edges mixing with cold fluorescent, deep night shadows fading, muted cool palette with faint warm grey, visual-novel background art, wide shot
+chapter_26/ch26_act8_s2
 ```
 
 **旁白**：05:35。第四份報告。official app command。
@@ -77,7 +77,7 @@ radio-feed
 **朝倉澪** [exhausted]：（內心）05:50。不是啟動 TOKYO-7。不是 public fanout。不是 execution commit。是——患者側的準備。protective filter。clinical phase。patient bridge。這些——一直在那裡。只是——現在有了共同的時間框架。七階段時鐘。不是讓他們接收同一個人。是——讓每一個人知道，什麼時候輪到自己的機器回答。
 
 ```bg
-KAGAMI command room, center console now displaying AUTO-PREP 05:50 branch-specific preparation screen, six status lines visible, pre-dawn grey light noticeably stronger at window edges, cold fluorescent mixing with grey dawn light, muted cool palette warming slightly, visual-novel background art, close shot on center console
+chapter_26/ch26_act8_s3
 ```
 
 **旁白**：05:45。螢幕中間。05:50 分支畫面。一行一行。很慢。

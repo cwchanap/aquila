@@ -1,7 +1,7 @@
 # 第二幕：保管紀錄上的時間
 
 ```bg
-hospital security office corridor at night, dim fluorescent lighting, half-open administrative window with a clipboard visible through the glass, security door with narrow wire-glass panel, cold institutional atmosphere, visual-novel background art, medium shot
+chapter_8/ch8_act2_s0
 ```
 
 ```bgm

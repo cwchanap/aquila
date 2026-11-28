@@ -1,7 +1,7 @@
 # 第六幕：黑色海錄音
 
 ```bg
-small Tokyo apartment desk, close shot of a phone screen showing an audio waveform timeline, earbud cable trailing from the phone, a notebook page with handwritten words visible at the edge of frame, dim morning light, muted cool palette, visual-novel background art
+chapter_9/ch9_act6_s0
 ```
 
 ```bgm

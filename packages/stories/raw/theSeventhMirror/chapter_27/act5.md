@@ -1,7 +1,7 @@
 # 第五幕：只有兩個人換手
 
 ```bg
-KAGAMI command room, two patient node panels highlighted — G07/05 and LEGACY/04 — showing Control Quiet Window opening sequence, center console displaying risk comparison graphs, other six panels dimmed to HOLD/SAFE PAUSE/COMPARE status, pre-dawn grey light now clearly visible at window edges, cold fluorescent mixing with grey dawn, muted cool palette, visual-novel background art, wide shot
+chapter_27/ch27_act5_s0
 ```
 
 ```bgm
@@ -21,7 +21,7 @@ stop
 **朝倉澪** [exhausted]：（內心）quiet window。不是新的實驗。是——G07 既有臨床維護功能。平時用於定期降低中央輸入、讓本地根接管。只是——從來沒有在 06:13 峰值前用過。現在用。因為——留在中央的風險更高。不是為了證明什麼。是——醫療判斷。
 
 ```bg
-KAGAMI command room, G07/05 patient node panel enlarged showing consent verification display, prior assent and proxy consent fields visible, external medical telemetry stream alongside, pre-dawn grey light at window edges, cold fluorescent, muted cool palette, visual-novel background art, close shot on G07/05 panel
+chapter_27/ch27_act5_s1
 ```
 
 **旁白**：06:04:30。G07／05 的窗格放大了。同意狀態欄。一行一行。
@@ -43,7 +43,7 @@ KAGAMI command room, G07/05 patient node panel enlarged showing consent verifica
 **朝倉澪** [exhausted]：（內心）零。中央輸入——零。本地控制——primary。可是——hot standby 還在。沒有切斷。沒有——永久分離。是——本地接管了。中央退到備用。如果本地出問題——中央隨時回來。隨時。
 
 ```bg
-KAGAMI command room, LEGACY/04 patient node panel enlarged showing limited self-consent verification and handoff slope adjustment, external medical telemetry showing brief reversible fluctuation marker, pre-dawn grey light stronger at window edges, cold fluorescent mixing with grey, muted cool palette, visual-novel background art, close shot on LEGACY/04 panel
+chapter_27/ch27_act5_s2
 ```
 
 **旁白**：06:06:30。LEGACY／04 的窗格。同意狀態欄。
@@ -71,7 +71,7 @@ KAGAMI command room, LEGACY/04 patient node panel enlarged showing limited self-
 **朝倉澪** [exhausted]：（內心）兩個人。都過去了。本地接管。中央退到備用。hot standby 保留。可是——這只是急性窗口。三分鐘的 settle。不是——長期分離。不是——痊癒。是——急性窗口完成了。本地在這三分鐘裡撐住了。三分鐘以後呢？不知道。延遲風險——沒有排除。
 
 ```bg
-KAGAMI command room, center console displaying SETTLE stage summary for all eight active dependencies, two panels showing LOCAL CONTROL PRIMARY, six panels showing HOLD/SAFE PAUSE/COMPARE status, pre-dawn grey light now clearly dawn light at window edges, cold fluorescent mixing with grey dawn, muted cool palette warming slightly, visual-novel background art, wide shot
+chapter_27/ch27_act5_s3
 ```
 
 ```bgm

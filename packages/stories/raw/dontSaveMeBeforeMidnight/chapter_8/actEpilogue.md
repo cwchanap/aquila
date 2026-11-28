@@ -1,7 +1,7 @@
 # 尾聲：海上的燈
 
 ```bg
-backstage equipment corridor, 23:59, green emergency lighting, corridor mostly emptied, auditorium chaos absorbed by external police and parents, Gu Yan and Xu Xingtang sitting against the wall, Han Yue slumped nearby possibly asleep, a digital clock on the wall showing 23:59, rain lighter against high windows, anime visual-novel background art, cold green palette, quiet still composition
+chapter_8/ch8_actEpilogue_s0
 ```
 
 **旁白**：23:59。
@@ -51,7 +51,7 @@ backstage equipment corridor, 23:59, green emergency lighting, corridor mostly e
 **旁白**：——
 
 ```bg
-school rooftop at dawn, 05:47, rain has stopped, grey-blue sky brightening toward the horizon, wet concrete reflecting early light, distant ocean visible past the town rooftops, a lighthouse far offshore faint against the brightening sky, two figures standing at the roof railing looking east, school buildings quiet below, no crowds no chaos just the morning after, anime visual-novel background art, cool grey-blue palette warming at the horizon, wide contemplative composition
+chapter_8/ch8_actEpilogue_s1
 ```
 
 **旁白**：05:47。
@@ -75,7 +75,7 @@ school rooftop at dawn, 05:47, rain has stopped, grey-blue sky brightening towar
 **旁白**：他需要確認——天會亮。
 
 ```bg
-school rooftop at dawn, 05:50, sky brightening, Gu Yan alone at the railing, wet concrete underfoot, distant ocean and lighthouse, town rooftops in mist, quiet and empty, anime visual-novel background art, cool palette warming toward the east, solitary contemplative composition
+chapter_8/ch8_actEpilogue_s2
 ```
 
 **旁白**：他靠在欄杆上。欄杆是濕的。他的校服肩膀靠上去的時候，涼意透進來。他沒有動。
@@ -199,7 +199,7 @@ school rooftop at dawn, 05:50, sky brightening, Gu Yan alone at the railing, wet
 **旁白**：站在明天的前面。
 
 ```bg
-school rooftop at dawn, 05:55, full sunrise, golden light flooding the scene, wet concrete drying, ocean and lighthouse visible in clear morning light, two figures at the railing no longer silhouettes but lit by warm sun, the school below beginning to stir with distant voices, anime visual-novel background art, warm golden palette replacing the cold grey of the night, wide hopeful composition
+chapter_8/ch8_actEpilogue_s3
 ```
 
 **旁白**：05:55。
@@ -303,7 +303,7 @@ school rooftop at dawn, 05:55, full sunrise, golden light flooding the scene, we
 **旁白**：是下一分鐘。
 
 ```bg
-school rooftop at dawn, 06:00, full morning light, the two figures turning to leave the rooftop, the railing behind them, the ocean and town spread out below in clear warm light, the school beginning to wake with distant voices and footsteps, anime visual-novel background art, warm golden palette, final composition — two figures walking toward the stairwell door, light ahead of them, the sky wide and open and no longer grey
+chapter_8/ch8_actEpilogue_s4
 ```
 
 **旁白**：06:00。
@@ -357,7 +357,7 @@ school rooftop at dawn, 06:00, full morning light, the two figures turning to le
 **旁白**：——
 
 ```bg
-school ground floor near the building exit, 07:12, full morning light, a few early staff and parents in the distance, Gu Yan standing with his phone in hand, Xu Xingtang nearby, the school slowly waking, anime visual-novel background art, warm morning palette, quiet everyday composition
+chapter_8/ch8_actEpilogue_s5
 ```
 
 **旁白**：07:12。

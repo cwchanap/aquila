@@ -1,7 +1,7 @@
 # 第五幕：颱風升級
 
 ```bg
-school interior corridor at 15:00, fifth loop, grey afternoon daylight dimmed by heavy storm clouds, rain sheeting diagonally against tall corridor windows, distant staff folding outdoor booths and carrying awnings under cover, fluorescent ceiling lights humming on despite the hour, wet footprints and puddles near entrance mats, moody cinematic visual-novel background art, desaturated cool blue-grey palette with faint institutional green, wide shot
+chapter_5/ch5_act5_s0
 ```
 
 **旁白**：15:00。

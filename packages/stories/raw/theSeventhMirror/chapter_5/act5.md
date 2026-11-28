@@ -1,7 +1,7 @@
 # 第五幕：不走原路
 
 ```bg
-small Tokyo apartment desk in afternoon light, notebook open with handwritten lists and crossed-out options, a pen, a small hand mirror nearby, a young woman leaning over the page with focused expression, muted warm-cool palette, moody cinematic visual-novel background art, medium shot
+chapter_5/ch5_act5_s0
 ```
 
 ```bgm
@@ -61,7 +61,7 @@ sleepless-vigil
 ---
 
 ```bg
-close-up of a notebook page with a handwritten option list, five crossed-out lines and one underlined line, a pen resting on the page, soft afternoon light, muted cool palette, visual-novel background art, close shot
+chapter_5/ch5_act5_s1
 ```
 
 **旁白**：她翻到下一頁。她在上面寫「第一輪——第七車——時間線」。
@@ -99,7 +99,7 @@ close-up of a notebook page with a handwritten option list, five crossed-out lin
 ---
 
 ```bg
-small Tokyo apartment desk, a young woman's hand placing a small hand mirror into the inner pouch of a crossbody bag, soft afternoon light, muted cool palette, visual-novel background art, close shot
+chapter_5/ch5_act5_s2
 ```
 
 **旁白**：她站起來。她從衣架上拿下斜背包。她從書桌上拿起小鏡子。

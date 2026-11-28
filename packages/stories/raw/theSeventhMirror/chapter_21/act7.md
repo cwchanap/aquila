@@ -1,7 +1,7 @@
 # 第七幕：不存在的第四版
 
 ```bg
-Tsukuba research facility M-zone, M-00 medical area, night, dimmed clinical lighting, ventilator and infusion pumps humming, eye-tracking letter board mounted on adjustable arm beside bed, muted desaturated palette, visual-novel background art, medium shot
+chapter_21/ch21_act7_s0
 ```
 
 ```bgm

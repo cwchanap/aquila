@@ -1,7 +1,7 @@
 # 第四幕：醒著
 
 ```bg
-colony ship AI core chamber, tall cylindrical column of dark glass server stacks, warm amber light pulsing unevenly inside, several dead black sections, thin frost on cooling pipes, narrow catwalk ring, deep shadows, amber and charcoal palette, moody cinematic visual-novel background art, wide establishing shot
+branch_1b/b1b_act4_s0
 ```
 
 **以寧**：我留下來。
@@ -25,7 +25,7 @@ colony ship AI core chamber, tall cylindrical column of dark glass server stacks
 **守望**：這也是一種好。
 
 ```bg
-colony ship observation deck, wide curved window onto deep space, dense field of stars, one star brighter than the rest near center, two worn chairs facing the glass, small potted plant under grow light, quiet dim cabin light, deep navy and silver palette, moody cinematic visual-novel background art, wide establishing shot
+branch_1b/b1b_act4_s1
 ```
 
 **旁白**：第三年，她把一張椅子拖到觀景窗前，又從種子庫裡偷了一包地瓜葉。

@@ -1,7 +1,7 @@
 # 第五幕：安全保管流程
 
 ```bg
-hospital ER corridor at night, fluorescent lighting, a nurse pushing a cart with an opaque storage box, a security officer in uniform waiting by a staff elevator, institutional blue-grey tones, visual-novel background art, medium shot
+chapter_7/ch7_act5_s0
 ```
 
 ```bgm

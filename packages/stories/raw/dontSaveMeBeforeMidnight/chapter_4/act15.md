@@ -1,7 +1,7 @@
 # 第十五幕：十七分鐘
 
 ```bg
-underground maintenance corridor junction, concrete walls and ceiling with exposed pipes, three-way split: left passage going up with faint light from above, right passage descending into darkness, straight passage leading deeper with flickering lights, wet floor with standing water, emergency exit signs casting red glow, institutional atmosphere, moody cinematic visual-novel background art, wide shot
+chapter_4/ch4_act15_s0
 ```
 
 **旁白**：二十一點四十五分。
@@ -63,7 +63,7 @@ underground maintenance corridor junction, concrete walls and ceiling with expos
 **旁白**：門後是一段向下的階梯。比剛才的更窄。更陡。兩邊的牆壁離他肩膀不到一個手臂的距離。空氣更冷。更濕。帶著一股陳年的、像地下室特有的霉味。螢光燈在頭頂，但只亮了三分之一。其他的燈管已經壞了，掛在那裡像死了的昆蟲。
 
 ```bg
-underground passage below school history museum, steep narrow concrete stairs descending, walls close to shoulders, broken fluorescent tubes overhead, deep shadows between sparse working lights, water stains on walls and ceiling, old paint peeling in patches, cold damp air, moody cinematic visual-novel background art, downward perspective shot
+chapter_4/ch4_act15_s1
 ```
 
 **旁白**：他往下走了。一級。兩級。三級。每一步的腳步聲都被狹窄的空間吸收了，變成一種悶悶的、貼著牆壁走遠的低音。

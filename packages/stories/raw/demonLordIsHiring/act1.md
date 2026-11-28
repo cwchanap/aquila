@@ -1,7 +1,7 @@
 # 第一幕：辭職信
 
 ```bg
-vast gothic throne room of a demon lord's castle at dusk, towering black stone pillars, tall narrow arched windows letting in long slanted amber sunset light, a single high-backed obsidian throne on a raised dais, long pillar shadows striping the empty flagstone floor, faded red banners, dust motes in the air, quiet and cavernous, muted black, deep red and amber palette, moody cinematic visual-novel background art, wide establishing shot
+_root/act1_s0
 ```
 
 **旁白**：信是週二早上送到的。

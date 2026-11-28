@@ -1,7 +1,7 @@
 # 第七幕：禮堂側廊
 
 ```bg
-auditorium side corridor, concrete walls with exposed pipes, dim fluorescent lighting, rain sounds muffled through walls, folding chairs stacked against wall, a single emergency exit sign glowing green, two figures visible at corridor end in hushed conversation, cold industrial palette, moody cinematic visual-novel background art, medium shot with depth
+chapter_4/ch4_act7_s0
 ```
 
 **旁白**：12:30。

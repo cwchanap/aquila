@@ -1,7 +1,7 @@
 # 第八幕：6:13 的白光
 
 ```bg
-Tokyo Bay waterfront promenade at pre-dawn, concrete walkway overlooking dark water, distant artificial island silhouette, cold blue-grey light, empty sky, a young woman alone leaning on railing with crossbody bag, visual-novel background art, wide establishing shot
+chapter_4/ch4_act8_s0
 ```
 
 ```bgm
@@ -87,7 +87,7 @@ stop
 ---
 
 ```bg
-small Tokyo apartment bedroom at dawn, dim grey-blue pre-dawn light through thin curtains, unmade single bed, glowing phone screen on futon edge, cheap electronic wall clock, sparse furnishings, muted cold palette, moody cinematic visual-novel background art, wide establishing shot
+chapter_4/ch4_act8_s1
 ```
 
 ```bgm
@@ -147,7 +147,7 @@ door-open
 **旁白**：她走出房間。推開悠真的房門。
 
 ```bg
-small Japanese teenager's bedroom, morning light through curtains, unmade bed with school uniform draped on chair, game controller on desk, cheap earbuds, unopened snack bag, half-finished math homework, spare glasses case on desk corner, sneakers in corner, school bag, lived-in but empty, muted warm-cool palette, moody cinematic visual-novel background art
+chapter_4/ch4_act8_s2
 ```
 
 **旁白**：校服掛在椅背上。遊戲手把丟在桌上。那包未拆的零食還在。算式停在倒數第二步。

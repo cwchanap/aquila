@@ -1,7 +1,7 @@
 # 第七幕：公開場所的接頭
 
 ```bg
-public community center rest area, afternoon light through large windows, vending machines humming along one wall, small children's reading corner with low bookshelves, elderly men playing chess at a corner table, bulletin board with disaster preparedness lecture poster, a blue umbrella leaning against a table, muted warm-grey palette, visual-novel background art, wide shot
+chapter_10/ch10_act7_s0
 ```
 
 ```bgm

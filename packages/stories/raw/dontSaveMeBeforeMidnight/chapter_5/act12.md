@@ -1,7 +1,7 @@
 # 第十二幕：截止
 
 ```bg
-narrow semi-public passage along the side of the auditorium at night, barely wide enough for two people, stacked black equipment cases lining one wall creating gaps and deep shadows, a single narrow wired-glass window set in a heavy metal door revealing only a sliver of the backstage staging area, red emergency exit signs casting low glow, rain visible through a high ventilation slit, wet reflections and refractions on linoleum floor, very dark and tense, cold blue-black palette with harsh accent lights, claustrophobic moody cinematic visual-novel background art
+chapter_5/ch5_act12_s0
 ```
 
 **旁白**：22:50。

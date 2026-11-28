@@ -1,7 +1,7 @@
 # 第三幕：基座仍是核心
 
 ```bg
-school corridor near the history museum entrance, 10:30 AM, overcast light through tall windows, polished floor reflecting grey sky, volunteer water station with stacked paper-cup trays at corridor end, history museum glass doors visible ahead, muted desaturated cool palette, moody cinematic visual-novel background art, wide shot
+chapter_5/ch5_act3_s0
 ```
 
 **旁白**：10:30。

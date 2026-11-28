@@ -1,7 +1,7 @@
 # 第八幕：三點鐘的廣播
 
 ```bg
-school campus central plaza under darkening typhoon sky, heavy grey cloud ceiling pressing low, rain intensifying, puddles reflecting dull light on pavement, students and staff moving with purpose between buildings, tarpaulin-covered equipment stacks, wet flags and centennial banners sagging, moody cinematic visual-novel background art, wide shot from elevated position
+chapter_2/ch2_act8_s0
 ```
 
 **旁白**：十五點整。廣播響了。
@@ -29,7 +29,7 @@ school campus central plaza under darkening typhoon sky, heavy grey cloud ceilin
 **旁白**：禮堂方向，幾個老師拿著名冊在入口處點名，學生排成不太整齊的隊伍，有人抱怨雨太大，有人在手機上打字。媒體人員被引導進了禮堂一樓的接待區，扛著攝影機和腳架，鏡頭被防雨套裹著，只露出黑色的前端，像一排沉默的炮口。
 
 ```bg
-school plaza ground level, teachers with clipboards checking student attendance near auditorium entrance, workers in identical black raincoats moving equipment, wet pavement, low grey sky, rain intensifying, reflective patches glinting on raincoat chests, moody cinematic visual-novel background art, medium shot
+chapter_2/ch2_act8_s1
 ```
 
 **顧言**：(內心)雨衣。

@@ -1,7 +1,7 @@
 # 第二幕：刻意正常
 
 ```bg
-school canteen interior, 09:00 AM, overcast morning light through tall windows, long tables with students eating breakfast, volunteer sign-in table near entrance with clipboard and blue lanyards, muted desaturated palette with cold fluorescent tones, moody cinematic visual-novel background art, wide shot
+chapter_5/ch5_act2_s0
 ```
 
 **旁白**：09:00。餐廳。
@@ -81,7 +81,7 @@ school canteen interior, 09:00 AM, overcast morning light through tall windows, 
 **旁白**：他轉身，走回志工集合點。排進隊裡。和所有人一起，等下一個任務。
 
 ```bg
-school campus central courtyard, mid-morning, overcast grey sky, light drizzle, students in uniforms crossing between buildings, centennial banners hanging across pathways, muted cool palette, moody cinematic visual-novel background art, wide shot
+chapter_5/ch5_act2_s1
 ```
 
 **旁白**：09:30。他被分到搬運組。任務很簡單——把一箱箱礦泉水從禮堂側門搬到各個服務點。

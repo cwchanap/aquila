@@ -1,7 +1,7 @@
 # 第十六幕：不抓人，測人
 
 ```bg
-student dormitory room interior at dawn, seventh loop wake-up, the same grey rain on window and the same ceiling crack from lower-left to upper-right, but the room feels different — not heavier, not colder, but sharper, like a desk after a strategy session, phone glowing on pillow edge, notebook open and waiting, sense of a mind that has stopped grieving and started calculating, anime visual-novel background art, muted cool grey palette with a note of cold clarity, wide establishing shot
+chapter_6/ch6_act16_s0
 ```
 
 **旁白**：07:05。

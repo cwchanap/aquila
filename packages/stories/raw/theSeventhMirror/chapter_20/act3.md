@@ -1,7 +1,7 @@
 # 第三幕：七十二小時
 
 ```bg
-Tsukuba research facility M-zone, temporary command room in emergency observation corridor, late evening, cold fluorescent lighting, folding tables with document boxes and laptops, reinforced glass observation window in background with dim green monitor glow, muted sterile palette, visual-novel background art, wide shot
+chapter_20/ch20_act3_s0
 ```
 
 ```bgm

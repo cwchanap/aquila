@@ -1,7 +1,7 @@
 # 第二幕：自願確認，不是交出去
 
 ```bg
-small police station interview room, fluorescent ceiling lighting, plain table with two chairs, institutional grey walls, a camera tripod in the corner, muted cool palette, visual-novel background art, medium shot
+chapter_13/ch13_act2_s0
 ```
 
 ```bgm

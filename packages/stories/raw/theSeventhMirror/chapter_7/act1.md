@@ -1,7 +1,7 @@
 # 第一幕：目擊者的自由
 
 ```bg
-station safety area corridor at night, fluorescent ceiling light, plastic chairs along the wall, small desk with incident report forms and a paper cup, wet wipes packet, cold institutional atmosphere, visual-novel background art, medium shot
+chapter_7/ch7_act1_s0
 ```
 
 ```bgm
@@ -103,7 +103,7 @@ camera-shutter
 **朝倉澪** [base]：（內心）⋯⋯但每一步都像踩在未來的問話紀錄上。
 
 ```bg
-station platform at night, seen from the staff exit corridor, platform 7 still operating, a train quietly docked with doors open, a few passengers boarding, normal fluorescent lighting, no police tape, no封锁, eerie normalcy, visual-novel background art, wide shot
+chapter_7/ch7_act1_s1
 ```
 
 **旁白**：她經過月台。

@@ -1,7 +1,7 @@
 # 第四幕：我們找到她仍在系統裡的位置
 
 ```bg
-secured judicial preservation room with multiple monitors, Patient-Root Location Index terminal, evidence binders on table, cold fluorescent lighting, muted cool palette, visual-novel background art, wide shot
+chapter_24/ch24_act4_s0
 ```
 
 ```bgm
@@ -169,7 +169,7 @@ PATIENT ROOT      UNSUPPORTED／ADAPTER REQUIRED
 **朝倉澪** [exhausted]：（內心）不能由我通知。不能由我打電話。不能由我說「葵還活著」。因為——如果是我說的，佳乃會先懷疑。她會想：這是不是另一個利用她的人。另一個拿她女兒的名字換東西的人。通知必須由正式程序的人做。由兒少保護。由外部醫療。由司法保全。由家屬支援。不是我。
 
 ```bg
-family notification room, small table with two chairs, soft lighting, tissue box on table, muted warm-grey palette, observation camera in corner, visual-novel background art, wide shot
+chapter_24/ch24_act4_s1
 ```
 
 **旁白**：13:00。右邊的螢幕亮了。家屬通知室。門開了。水瀨佳乃走進來。

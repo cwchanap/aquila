@@ -1,7 +1,7 @@
 # 第一幕：不能拔掉她
 
 ```bg
-Tsukuba research facility M-zone, emergency observation corridor converted to temporary command room, evening, cold fluorescent lighting, folding tables with laptops and document boxes, reinforced glass observation window in background, muted sterile palette, visual-novel background art, wide shot
+chapter_20/ch20_act1_s0
 ```
 
 ```bgm

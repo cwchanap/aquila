@@ -1,7 +1,7 @@
 # 第四幕：日下部的用詞
 
 ```bg
-small station office or temporary police interview room at night, cold white fluorescent lighting, metal desk with scattered documents and evidence bags, monitor showing transit car schematic, paper cup of water, institutional claustrophobic atmosphere, visual-novel background art, medium shot
+chapter_3/ch3_act4_s0
 ```
 
 ```bgm

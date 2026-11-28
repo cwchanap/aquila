@@ -1,7 +1,7 @@
 # 第十三幕：鐘樓替我死一次
 
 ```bg
-clock tower back side, low-level maintenance platform, 22:22, total blackout, rain hammering down in sheets, darkness so complete only the faint glow of a phone screen inside a backpack provides any light, black raincoat draped over a humanoid stage prop secured to the platform railing, wind howling through the tower's open framework, distant auditorium lights visible across the campus but not here, claustrophobic darkness, anime visual-novel background art, near-total black with cold blue rain streaks, tight claustrophobic shot
+chapter_8/ch8_act13_s0
 ```
 
 **旁白**：22:22。
@@ -119,7 +119,7 @@ clock tower back side, low-level maintenance platform, 22:22, total blackout, ra
 **旁白**：他已經轉身了。
 
 ```bg
-clock tower interior maintenance stairwell, 22:24, pitch black except for faint grey light from high windows, rain streaming down the open framework, metal stairs wet and slippery, Gu Yan descending rapidly, hand on railing for balance, the stairwell echoing with rain and footsteps, claustrophobic and dark, anime visual-novel background art, near-black palette with cold grey highlights, tight descending shot
+chapter_8/ch8_act13_s1
 ```
 
 **旁白**：22:24。

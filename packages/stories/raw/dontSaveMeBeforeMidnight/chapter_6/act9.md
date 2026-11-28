@@ -1,7 +1,7 @@
 # 第九幕：提前保護展品
 
 ```bg
-school history museum exterior at dusk, 19:30, heavy typhoon rain hammering the covered walkway, yellow tarps being unrolled over outdoor exhibits, staff in rain ponchos hauling ropes and stanchions, fluorescent spill from museum interior, grey-blue storm palette, anime visual-novel background art, wide establishing shot
+chapter_6/ch6_act9_s0
 ```
 
 **旁白**：19:30。
@@ -57,7 +57,7 @@ school history museum exterior at dusk, 19:30, heavy typhoon rain hammering the 
 **旁白**：快門聲很輕，被雨蓋住了。
 
 ```bg
-school history museum interior corridor viewed through rain-streaked side window, 19:50, Lin Zhuren silhouette visible through glass doors pressed against a pillar talking on phone, hand cupped over ear, overhead fluorescent flickering, exhibits covered in grey tarps behind him, claustrophobic voyeuristic angle through wet glass, anime visual-novel background art, tense muted palette, medium shot
+chapter_6/ch6_act9_s1
 ```
 
 **旁白**：19:50。

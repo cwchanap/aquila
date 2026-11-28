@@ -1,7 +1,7 @@
 # 第四幕：她知道那是母親
 
 ```bg
-Tsukuba research facility M-zone, corridor between sealed candidate storage and future-data group workstation, early afternoon, laptops showing sealed candidate folders with timestamp locks, printed metadata sheets in transparent evidence sleeves, cold fluorescent lighting, visual-novel background art, wide shot
+chapter_22/ch22_act4_s0
 ```
 
 ```bgm

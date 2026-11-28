@@ -1,7 +1,7 @@
 # 第五幕：十二點半的長廊
 
 ```bg
-old red brick arched corridor on school campus, overgrown vines overhead with rain-washed leaves, wet stone paved floor with reflections, clock tower visible at far end through arches, diffuse grey overcast light filtering through, echoes of footsteps, moody cinematic visual-novel background art, perspective shot into distance
+chapter_1/ch1_act5_s0
 ```
 
 **旁白**：校園長廊是鳴海高中最安靜的地方之一。走廊兩側是紅磚拱柱，頂上爬滿了老藤，葉子被上午的雨洗得發亮，陽光還沒有出來，但天空比上午亮了一些，灰白色裡透出一點淡淡的藍。走在這裡，腳步聲會被拱頂回彈，產生一種輕微的共鳴，像有人在旁邊跟著你走。

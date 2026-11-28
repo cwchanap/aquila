@@ -1,7 +1,7 @@
 # 第七幕：妳把她從世界上刪掉了
 
 ```bg
-Tsukuba research facility M-zone, temporary command room, deep night, cold fluorescent lighting, monitors and documents spread across folding tables, muted sterile palette, visual-novel background art, wide shot
+chapter_20/ch20_act7_s0
 ```
 
 ```bgm

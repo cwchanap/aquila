@@ -1,7 +1,7 @@
 # 第六幕：如果裡面只有一箱硬碟
 
 ```bg
-same public roadside parking area outside Tsukuba research support building, overcast morning light, rear service gate now closed after vehicle entered underground ramp, tension in still air, muted cool grey-green palette, visual-novel background art, medium shot from passenger seat
+chapter_17/ch17_act6_s0
 ```
 
 ```bgm

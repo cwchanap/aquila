@@ -1,7 +1,7 @@
 # 第六幕：東京的舊版本
 
 ```bg
-small investigation media office at night, cramped room with two desks and a public data terminal, fluorescent ceiling light casting pale greenish glow, terminal screen off, desk lamp providing warm focused light on notebook and documents, window showing dark residential street, deeper night palette with lamp glow dominant, visual-novel background art, medium shot
+chapter_14/ch14_act6_s0
 ```
 
 ```bgm

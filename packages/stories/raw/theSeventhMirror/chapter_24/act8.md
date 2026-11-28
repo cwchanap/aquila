@@ -1,7 +1,7 @@
 # 第八幕：23:50
 
 ```bg
-sealed audit room, secure video terminals showing regulatory authority feeds, wall monitor displaying continuity authority trace diagram, laptops and sealed evidence logs, cold fluorescent lighting, muted cool palette, visual-novel background art, wide shot
+chapter_24/ch24_act8_s0
 ```
 
 ```bgm
@@ -261,7 +261,7 @@ stop
 **旁白**：23:00。主管機關安全視訊切斷。凪原和內閣法律顧問的畫面消失。螢幕暗了。
 
 ```bg
-sealed audit room, wall monitor now displaying R5 provisional status registration panel, single laptop active, cold fluorescent lighting, muted cool palette, visual-novel background art, wide shot
+chapter_24/ch24_act8_s1
 ```
 
 **旁白**：23:05。封緘稽核室。只剩核心人員。澪。日下部。獨立系統安全人員。千田的音訊連線還在。

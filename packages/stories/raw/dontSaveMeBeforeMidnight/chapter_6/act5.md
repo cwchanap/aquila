@@ -1,7 +1,7 @@
 # 第五幕：不是這個
 
 ```bg
-school loading dock at midday during centennial celebration, concrete platform under a corrugated metal awning, stacked equipment cases and cable reels along the wall, distant rain-soaked campus rooftops under grey overcast sky, a black hard-shell camera case sitting on the platform edge with a strip of tape labeled "直播備份線材" in marker, three figures at the corners of the awning — one boy in dust-covered jacket with stage crew pass, one girl in photography vest with camera around her neck, one guarded boy in school uniform standing slightly apart, wet asphalt reflecting cold light, anime visual-novel background art, muted cool grey-green palette, medium wide shot
+chapter_6/ch6_act5_s0
 ```
 
 **旁白**：12:28。

@@ -1,7 +1,7 @@
 # 第十三幕：還能走嗎
 
 ```bg
-auditorium side corridor, 22:15, narrow passage along the outer wall of the main hall, muffled applause and closing ceremony music bleeding through the thick auditorium doors, warm amber light leaking from under the door frames mixing with cold blue-grey emergency lighting in the corridor, rain hammering the windows on the opposite wall, no one else in the corridor, Gu Yan slumped against the cinderblock wall, anime visual-novel background art, desaturated palette with a sliver of warm light from the auditorium, medium shot
+chapter_7/ch7_act13_s0
 ```
 
 **旁白**：22:15。

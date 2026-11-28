@@ -1,7 +1,7 @@
 # 第十五幕：清場
 
 ```bg
-auditorium backstage corridor junction, 22:50, warm fluorescent backstage lighting, Lin Zhuren visible at the corridor junction holding phone to ear, his hand trembling slightly, crowd noise from main auditorium growing louder as closing ceremony approaches, rain hammering the outer walls, electronic door lock panels with indicator lights, sense of institutional control tightening, anime visual-novel background art, warm fluorescent palette with cold shadows, medium-wide shot from Gu Yan's hidden position
+chapter_8/ch8_act15_s0
 ```
 
 **旁白**：22:50。
@@ -77,7 +77,7 @@ auditorium backstage corridor junction, 22:50, warm fluorescent backstage lighti
 **顧言** [determined]：（內心）和計畫一樣。
 
 ```bg
-backstage corridor near equipment room entrance, 22:55, Lin Zhuren standing at junction with phone in hand, grey complexion under fluorescent light, glasses slightly askew, sweating, his hand hovering over the access card reader but not swiping, Shao Qiming's voice audible from phone speaker, rain on outer walls, distant closing ceremony countdown preparation, anime visual-novel background art, harsh fluorescent palette with cold sweat detail, medium shot on Lin's hand and card reader
+chapter_8/ch8_act15_s1
 ```
 
 **旁白**：22:55。

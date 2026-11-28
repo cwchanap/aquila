@@ -1,7 +1,7 @@
 # 第六幕：第三版
 
 ```bg
-Tsukuba research facility M-zone, temporary command room, early evening, cold fluorescent lighting, whiteboard covered with configuration data and version lineage notes, documents spread across tables, muted sterile palette, visual-novel background art, wide shot
+chapter_21/ch21_act6_s0
 ```
 
 ```bgm
@@ -69,7 +69,7 @@ institutional-drone
 **旁白**：18:15。M-00 醫療區。澪站在觀察窗外。日下部在裡面。外部醫師在旁邊監測。呼吸治療師確認發聲閥參數。
 
 ```bg
-Tsukuba research facility M-zone, M-00 medical area corridor, evening, dimmed lighting, reinforced glass observation window, medical monitoring equipment visible through glass, muted cool palette, visual-novel background art, medium shot
+chapter_21/ch21_act6_s1
 ```
 
 **旁白**：紗英的眼睛半開著。和凌晨一樣。呼吸迴路的聲音很慢。
@@ -123,7 +123,7 @@ ventilator-cycle
 **朝倉澪** [determined]：（內心）⋯⋯兩條通道。⋯⋯一條是七日經歷回送。我記得自己剛生活過的七天。相對完整。有人物、對話、文件、連續敘事。R3 不限制這條。⋯⋯另一條是額外記憶託管回聲。來源不是上一輪。是下一個回聲窗可涵蓋的未來。只留下安全錨點。不能把完整答案塞回來。⋯⋯這解釋了——為什麼我完整記得第一輪和第二輪。也解釋了——為什麼我對某些還沒生活過的東西有模糊熟悉。
 
 ```bg
-Tsukuba research facility M-zone, temporary command room, early evening, cold fluorescent lighting, whiteboard covered with version lineage notes and two parallel lines, documents spread across tables, muted sterile palette, visual-novel background art, wide shot
+chapter_21/ch21_act6_s2
 ```
 
 **旁白**：回到指揮室。18:35。指定專家在白板上畫了兩條線。

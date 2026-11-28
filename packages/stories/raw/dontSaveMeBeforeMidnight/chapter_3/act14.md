@@ -1,7 +1,7 @@
 # 第十四幕：指揮室說
 
 ```bg
-south wing infirmary outer room, dim yellow backup lighting from battery panels, health teacher's desk with scattered papers and a desk phone, frosted glass window in the wooden door showing dark corridor beyond, rain sounds muffled but persistent, heavy oppressive atmosphere, moody cinematic visual-novel background art, medium shot
+chapter_3/ch3_act14_s0
 ```
 
 **旁白**：二十一點十分。

@@ -1,7 +1,7 @@
 # 第二幕：搬送公司看不到名字
 
 ```bg
-Tsukuba central police station, slightly larger meeting room with long table, overhead fluorescent light, frosted windows facing interior corridor, chairs arranged for formal inquiry, documents and a recording device on table, muted cool grey palette, visual-novel background art, medium shot
+chapter_18/ch18_act2_s0
 ```
 
 ```bgm

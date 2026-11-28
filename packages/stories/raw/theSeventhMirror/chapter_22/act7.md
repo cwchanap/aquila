@@ -1,7 +1,7 @@
 # 第七幕：銀色外殼
 
 ```bg
-Tsukuba research facility M-zone, small conference room converted into technical evidence workspace, night, single large monitor showing KAGAMI hardware registry and attestation logs, laptops and sealed evidence bags on table, cold fluorescent lighting, muted cool palette, visual-novel background art, wide shot
+chapter_22/ch22_act7_s0
 ```
 
 ```bgm

@@ -1,7 +1,7 @@
 # 第一幕：不是怎麼救千田，是為什麼他不能醒
 
 ```bg
-small Tokyo apartment room before dawn, desk lamp casting weak yellow circle on a cluttered table, notebook open with handwritten columns, pen lying across the page, window showing deep blue-black sky with no light yet, faint smell of antiseptic and rain clinging to a jacket draped over the chair, visual-novel background art, medium shot
+chapter_9/ch9_act1_s0
 ```
 
 ```bgm

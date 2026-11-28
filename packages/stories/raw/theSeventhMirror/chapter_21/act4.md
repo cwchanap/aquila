@@ -1,7 +1,7 @@
 # 第四幕：大家會收到同一個版本
 
 ```bg
-Tsukuba research facility, child-friendly interview room, afternoon, soft natural light through frosted windows, low table with drawing paper and colored pencils, muted warm palette, visual-novel background art, wide shot
+chapter_21/ch21_act4_s0
 ```
 
 ```bgm

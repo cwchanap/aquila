@@ -1,7 +1,7 @@
 # 第七幕：改變了死亡現場
 
 ```bg
-station safety room at night, small windowless office with fluorescent ceiling light, metal desk with incident report forms, plastic chair, security monitor showing frozen camera feeds on the wall, visual-novel background art, medium shot
+chapter_6/ch6_act7_s0
 ```
 
 ```bgm

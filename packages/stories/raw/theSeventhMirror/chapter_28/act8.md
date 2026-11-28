@@ -1,7 +1,7 @@
 # 第八幕：七十年
 
 ```bg
-Asakura apartment living room at night, dim warm lamp light, a wideband analog comparison receiver built into an old shortwave radio chassis sitting on a shelf, white frequency marking line visible on the dial, external antenna cable leading to window, a laptop on the low table showing Prior-Source Open Monitoring Network dashboard, quiet domestic interior, muted cool palette with warm lamp accent, visual-novel background art, wide shot
+chapter_28/ch28_act8_s0
 ```
 
 ```bgm
@@ -107,7 +107,7 @@ train-hum
 **旁白**：她等著。客廳很安靜。機器的喇叭靜了。只有——筆電風扇在轉。只有——窗外遠處的電車。只有——普通的夜晚。
 
 ```bg
-Asakura apartment living room, weeks later, laptop screen now showing expanded public monitoring results page with multiple analysis panels, evening light, same warm lamp, visual-novel background art, close shot on laptop screen
+chapter_28/ch28_act8_s1
 ```
 
 **旁白**：其後數週。多點獨立接收。安全審查。逐步資料開放。

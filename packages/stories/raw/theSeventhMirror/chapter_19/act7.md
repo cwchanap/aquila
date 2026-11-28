@@ -1,7 +1,7 @@
 # 第七幕：鏡子還在嗎
 
 ```bg
-M zone research room interior, late afternoon, white soundproofed walls, single research bed with thin mattress, IV stand, sensor cables to monitoring equipment, soft ambient light shielding on windows, sterile clinical palette, no restraints, visual-novel background art, medium shot
+chapter_19/ch19_act7_s0
 ```
 
 ```bgm

@@ -1,7 +1,7 @@
 # 第九幕：第七組
 
 ```bg
-outside public library, stone steps and low concrete wall beside the entrance, afternoon light slanting across a quiet residential street, distant elevated train tracks, muted warm-grey palette with faint amber from low sun, visual-novel background art, medium shot
+chapter_12/ch12_act9_s0
 ```
 
 ```bgm

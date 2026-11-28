@@ -1,7 +1,7 @@
 # 第六幕：裝卸區
 
 ```bg
-public corridor overlooking the school loading area at 17:40, fifth loop, viewed through rain-streaked windows from a distance, grey afternoon dimming toward dusk, a white school van parked in the concrete loading bay under sodium floodlights, small figures in rain gear moving around it, black hard-shell cases on wet ground, moody cinematic visual-novel background art, desaturated cool blue-grey palette, wide shot through glass
+chapter_5/ch5_act6_s0
 ```
 
 **旁白**：17:40。

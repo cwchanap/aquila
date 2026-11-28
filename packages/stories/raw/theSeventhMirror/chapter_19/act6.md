@@ -1,7 +1,7 @@
 # 第六幕：跨過一道法人門
 
 ```bg
-Tsukuba research facility B2 underground floor, controlled waiting area, plain bench, fluorescent lighting, security door with access indicator lights, radio on table, muted sterile palette, visual-novel background art, medium shot
+chapter_19/ch19_act6_s0
 ```
 
 ```bgm

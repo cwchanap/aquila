@@ -1,7 +1,7 @@
 # 第十四幕：空窗
 
 ```bg
-auditorium backstage side area near old equipment storage, 22:28, dim fluorescent light leaking under the loading dock door, Gu Yan sitting in the dark among stacked stage equipment and rolled carpets, rain muffled by corrugated metal walls, distant closing ceremony preparation sounds bleeding through — music check, microphone test, stage crew voices — Han Yue's footsteps returning from the auditorium side, anime visual-novel background art, dark interior palette with thin strip of warm light under door, claustrophobic waiting composition
+chapter_8/ch8_act14_s0
 ```
 
 **旁白**：22:28。
@@ -107,7 +107,7 @@ auditorium backstage side area near old equipment storage, 22:28, dim fluorescen
 **旁白**：顧言一個人坐在舊器材倉裡。
 
 ```bg
-old equipment storage room interior, 22:30-22:45, complete darkness, stacked stage equipment silhouettes barely visible, rolled red carpet Gu Yan is leaning against, rain drumming on corrugated metal roof, distant auditorium sounds muffled through walls — faint closing ceremony music, microphone checks, crowd murmur, a thin strip of light under the loading dock door, anime visual-novel background art, near-black palette with faint warm light strip, solitary waiting composition
+chapter_8/ch8_act14_s1
 ```
 
 **旁白**：22:30。

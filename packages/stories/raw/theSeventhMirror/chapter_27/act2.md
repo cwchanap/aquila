@@ -1,7 +1,7 @@
 # 第二幕：有人先停下
 
 ```bg
-KAGAMI command room, eight patient node panels now showing SAMPLE stage with varying data streams, some panels displaying EEG waveforms and autonomic telemetry, others showing guardian console status, pre-dawn grey light growing at window edges, cold fluorescent lighting, muted cool palette, visual-novel background art, wide shot
+chapter_27/ch27_act2_s0
 ```
 
 ```bgm
@@ -37,7 +37,7 @@ institutional-drone
 **朝倉澪** [exhausted]：（內心）不部署未經驗證的 adapter。不假裝有相容 root。就——停在那裡。安全地停著。
 
 ```bg
-KAGAMI command room, three patient node panels highlighted showing HOLD status — G07/08, LEGACY/02, ACTIVE/D — while other panels continue SAMPLE data streams, pre-dawn grey light noticeably stronger, cold fluorescent mixing with grey, muted cool palette, visual-novel background art, close shot on three HOLD panels
+chapter_27/ch27_act2_s1
 ```
 
 **旁白**：05:54:20。HOLD。螢幕上三個窗格同時變色。像三盞燈同時從白轉藍。

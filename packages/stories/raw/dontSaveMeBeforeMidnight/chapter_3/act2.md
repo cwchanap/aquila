@@ -1,7 +1,7 @@
 # 第二幕：訊息與推演
 
 ```bg
-school cafeteria interior during early morning, fluorescent lights buzzing softly, sparse students eating breakfast, rain visible through tall windows, trays clattering, muted morning noise, institutional grey-blue tables, warm but slightly melancholic atmosphere, moody cinematic visual-novel background art, medium shot
+chapter_3/ch3_act2_s0
 ```
 
 **旁白**：食堂。

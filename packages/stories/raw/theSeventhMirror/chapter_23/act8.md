@@ -1,7 +1,7 @@
 # 第八幕：不能答應她會醒
 
 ```bg
-long-term neurorehabilitation medical center, corridor outside Misora's room and controlled meeting room, late night, fluorescent lighting, sealed equipment panel visible through observation window, muted cool palette, visual-novel background art, wide shot
+chapter_23/ch23_act8_s0
 ```
 
 ```bgm

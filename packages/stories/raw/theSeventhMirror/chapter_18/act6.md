@@ -1,7 +1,7 @@
 # 第六幕：21:04 沒有千田
 
 ```bg
-neutral protection point interior, night, fluorescent lighting, plain waiting area with chairs and low table, window showing dark sky, security camera red light, muted cool grey palette, visual-novel background art, medium shot
+chapter_18/ch18_act6_s0
 ```
 
 ```bgm

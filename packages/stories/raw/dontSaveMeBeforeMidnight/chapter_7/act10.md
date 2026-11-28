@@ -1,7 +1,7 @@
 # 第十二幕：這樣你滿意了？
 
 ```bg
-school campus path near the old clock tower, 20:40, centennial celebration night, heavy rain and wind, the old stone clock tower silhouette barely visible through rain fog, a yellow temporary maintenance sign on the tower base reading electrical maintenance 22:00-22:30, yellow caution tape across the tower entrance, no additional security personnel or new barriers near the antenna room access door on the tower's east side, wet asphalt path with puddles reflecting dim campus lights, one guarded boy in school uniform standing under the eaves of the adjacent building observing from a distance, anime visual-novel background art, dark cold blue-grey palette with faint yellow from distant campus lights, wide shot
+chapter_7/ch7_act10_s0
 ```
 
 **旁白**：20:40。

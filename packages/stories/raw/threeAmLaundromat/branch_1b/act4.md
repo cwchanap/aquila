@@ -1,7 +1,7 @@
 # 第四幕：留在桌上
 
 ```bg
-24-hour self-service laundromat interior at 3 a.m. in a narrow Taiwanese side street, harsh white fluorescent tube lights with one tube flickering, a row of front-loading washing machines and stacked dryers, one dryer window glowing warm amber, row of orange plastic chairs along the wall, a laminated folding table, rain streaking down the large front glass, across the wet street the white glow of a convenience store blurred by rain, scooters parked under a covered arcade, cold teal and fluorescent white palette with a single warm amber accent, moody cinematic visual-novel background art, wide establishing shot
+branch_1b/b1b_act4_s0
 ```
 
 **旁白**：她把紙條照原本的折痕折回去。四折，對齊，像把一張交班單夾回護理站的板夾。
@@ -21,7 +21,7 @@
 **旁白**：她很確定，那個背影也沒有轉過來。
 
 ```bg
-narrow Taiwanese street outside a small laundromat at dawn, wet asphalt reflecting a pale grey-blue sky, covered arcade walkway with tiled pillars, a few scooters parked under the arcade with raincoats draped over the seats, closed metal shutters, a breakfast shop's warm light and rising steam down the block, convenience store sign glowing faintly across the street, soft grey-blue and pale gold palette, quiet melancholic stillness, moody cinematic visual-novel background art, wide establishing shot
+branch_1b/b1b_act4_s1
 ```
 
 **旁白**：回家的路上，天開始泛灰。整條街的鐵捲門都還拉著，只有早餐店亮著燈，蒸籠冒出白煙，像這座城市在打一個很長的呵欠。
@@ -31,7 +31,7 @@ narrow Taiwanese street outside a small laundromat at dawn, wet asphalt reflecti
 **以寧**：(內心)照舊也很好。
 
 ```bg
-24-hour self-service laundromat interior at 3 a.m. in a narrow Taiwanese side street, harsh white fluorescent tube lights with one tube flickering, a row of front-loading washing machines and stacked dryers, one dryer window glowing warm amber, row of orange plastic chairs along the wall, a laminated folding table, rain streaking down the large front glass, across the wet street the white glow of a convenience store blurred by rain, scooters parked under a covered arcade, cold teal and fluorescent white palette with a single warm amber accent, moody cinematic visual-novel background art, wide establishing shot
+branch_1b/b1b_act4_s2
 ```
 
 **旁白**：下一個星期四，第二張椅子是空的。

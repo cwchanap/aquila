@@ -1,7 +1,7 @@
 # 第一幕：B2 不只是入口號碼
 
 ```bg
-Tsukuba central police station, small administrative office room, overcast midday light through frosted windows, desk with stacked binders and a desktop monitor showing building records, fluorescent ceiling light, muted cool grey palette, visual-novel background art, medium shot
+chapter_18/ch18_act1_s0
 ```
 
 ```bgm

@@ -1,7 +1,7 @@
 # 第八幕：你弟弟也畫了海嗎？
 
 ```bg
-public community center rest area, afternoon light shifting to early evening, vending machines humming, chess game still in progress at the corner table, two women sitting across from each other at a window table, a blue umbrella leaning against the table leg, muted warm-grey palette with faint amber from low sun through glass, visual-novel background art, medium shot
+chapter_10/ch10_act8_s0
 ```
 
 ```bgm

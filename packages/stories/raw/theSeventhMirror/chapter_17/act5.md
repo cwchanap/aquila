@@ -1,7 +1,7 @@
 # 第五幕：普通研究設施
 
 ```bg
-public roadside parking area outside Tsukuba research support building, overcast morning light, low grey institutional buildings behind chain-link fence and hedge, public walkway with legal sightline to rear service gate, muted cool grey-green palette, visual-novel background art, wide shot
+chapter_17/ch17_act5_s0
 ```
 
 ```bgm

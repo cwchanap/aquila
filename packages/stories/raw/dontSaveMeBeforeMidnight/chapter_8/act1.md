@@ -1,7 +1,7 @@
 # 第一幕：妳沒有告訴任何人的東西
 
 ```bg
-school history museum side corridor, 07:25, centennial celebration morning, grey rain outside the tall arched windows, display cases with old photographs visible through the corridor, cold fluorescent lighting mixing with overcast daylight, empty corridor except for a boy in school uniform standing against the wall near a fire extinguisher alcove, a girl in photography vest approaching from the far end with camera around neck, anime visual-novel background art, muted cold grey palette with faint blue from the display cases, medium shot
+chapter_8/ch8_act1_s0
 ```
 
 **旁白**：07:25。

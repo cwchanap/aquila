@@ -1,7 +1,7 @@
 # 第四幕：同一個時間，不同答案
 
 ```bg
-KAGAMI command room, five patient node panels showing COMPARE stage with envelope comparison data, three panels showing HOLD/SAFE PAUSE status, center console displaying Patient Safety Envelope and Network Transition Envelope comparison matrix, pre-dawn grey light growing stronger, cold fluorescent mixing with grey dawn, muted cool palette, visual-novel background art, wide shot
+chapter_27/ch27_act4_s0
 ```
 
 ```bgm
@@ -61,7 +61,7 @@ institutional-drone
 **朝倉澪** [exhausted]：（內心）ACTIVE／C。數據在邊界內。可是——不夠。Stage-0。沒有完整 settle history。不能 handoff。不能——因為別人成功就被自動推進。SAFE PAUSE。安全地停。
 
 ```bg
-KAGAMI command room, all eight patient node panels showing ACKNOWLEDGE stage results, each panel displaying its own legal answer — CONTINUE, SAFE PAUSE, HOLD — no shared YES visible, center console showing aggregate summary, pre-dawn grey light now clearly dawn, cold fluorescent mixing with warmer grey, muted cool palette warming slightly, visual-novel background art, wide shot
+chapter_27/ch27_act4_s1
 ```
 
 ```sfx

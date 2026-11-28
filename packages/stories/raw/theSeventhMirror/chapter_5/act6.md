@@ -1,7 +1,7 @@
 # 第六幕：同一封邀請
 
 ```bg
-Tokyo street at dusk, young woman walking alone on a sidewalk under sodium streetlights, crossbody bag, phone vibrating in hand, distant elevated railway and station lights, cold blue-grey evening palette, visual-novel background art, wide shot
+chapter_5/ch5_act6_s0
 ```
 
 ```bgm
@@ -55,7 +55,7 @@ notification-beep
 ---
 
 ```bg
-entrance of a modern Tokyo waterfront transit station at evening, glass and steel architecture, scattered commuters, automated ticket gates glowing, station signage, disaster-sync test notice poster on a pillar, cold blue evening light mixed with warm interior lighting, visual-novel background art, wide establishing shot
+chapter_5/ch5_act6_s1
 ```
 
 ```bgm

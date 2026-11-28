@@ -1,7 +1,7 @@
 # 第七幕：門上寫的字
 
 ```bg
-exterior of the school history hall, a traditional building facade with sealed wooden double doors, a freshly printed A4 notice taped to the door surface, rain dripping from the eaves, grey overcast sky, wet stone steps leading up to the entrance, dim muted lighting, moody cinematic visual-novel background art, medium establishing shot
+chapter_3/ch3_act7_s0
 ```
 
 **旁白**：校史館在鐘樓和南翼之間，一棟兩層的老建築，外牆的灰白色石磚在雨裡變成更深的顏色，像一塊被泡久了的海綿。正門是兩扇沉重的木門，平常校慶日會大開，門兩側擺著盆栽和百年校慶的歡迎立牌。

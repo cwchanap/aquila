@@ -1,7 +1,7 @@
 # 第二幕：她還在這裡
 
 ```bg
-C2 clinical isolation ward interior, long corridor with sealed doors, medical monitoring equipment visible through observation window, cold fluorescent lighting, sterile white walls, muted cool palette, visual-novel background art, wide shot
+chapter_25/ch25_act2_s0
 ```
 
 ```bgm

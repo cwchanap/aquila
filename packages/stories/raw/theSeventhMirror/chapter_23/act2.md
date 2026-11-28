@@ -1,7 +1,7 @@
 # 第二幕：母親的同意
 
 ```bg
-Long-term neurorehabilitation medical center in northwest Chiba, patient ward corridor, morning, soft natural light from large windows, medical equipment hum, white walls with pale blue handrails, bed-side controller unit visible through observation window, muted clinical palette, visual-novel background art, wide shot
+chapter_23/ch23_act2_s0
 ```
 
 ```bgm

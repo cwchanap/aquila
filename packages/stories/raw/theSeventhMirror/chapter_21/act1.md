@@ -1,7 +1,7 @@
 # 第一幕：答案先封起來
 
 ```bg
-Tsukuba research facility M-zone, emergency observation corridor converted to temporary command room, morning, cold fluorescent lighting, folding tables with sealed document envelopes and evidence bags, reinforced glass observation window in background, muted sterile palette, visual-novel background art, wide shot
+chapter_21/ch21_act1_s0
 ```
 
 ```bgm

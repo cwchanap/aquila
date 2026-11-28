@@ -1,7 +1,7 @@
 # 第十三幕：交錯的足跡
 
-```bg footprints
-a primitive two-storey log cabin standing alone in a small clearing of rough grass and bare earth in the forest north of 幽冥之都: hand-built walls of rough-hewn, unpainted dark logs laid horizontally, knotty and uneven, notched at the corners with the log ends sticking out, the gaps chinked with clay and moss; a steep pointed roof of rough hand-split wooden shakes (uneven boards, no neat shingles) with a crude chimney of stacked fieldstone and clay rising from the ridge; a small rough porch of unplaned planks across the front with three log steps up to a plain heavy plank door; two small square windows on the ground floor, one either side of the door, and two small ones upstairs, each a rough framed opening with small old glass panes, all dark, no light inside and no smoke; sound and swept clean but plainly home-made, with no paint, no carving, no trim, no fence, no sign, no lamp and no other building; the dense forest stands behind it like a black wall; above the clearing a patch of open black sky shows two thin violet crescent moons in the black sky, the large one on the left and the small one on the right, their discs dark; cold violet moonlight on the roof and the ground. Camera: medium-wide, low, three-quarter from the foot of the porch steps looking along the ground, the plank porch and the three log steps at the left edge of the frame. Li Jie (28-year-old man, short black hair, dark suit jacket, loosened navy tie, white shirt, black backpack on one shoulder) crouches on the trodden bare earth of the clearing at the foot of the steps, the sword (a long straight sword, its blade pitted with red-brown rust and dull along the edge, a plain iron crossguard, the grip wrapped in old rotting cloth strips) laid across his knee, his face lowered, studying the ground: the soft dirt in front of him is printed with four rows of footprints coming up to the porch (a man's shoes, a woman's shoes and two sets of small children's shoes) and one extra row of slim, shallow woman's shoe prints leading away from the porch steps toward the edge of the clearing, with no small prints beside it; patches of cold violet moonlight on the earth. Only Li Jie in view. Muted cold palette, moody cinematic visual-novel background art, 16:9, no text, no logo
+```bg
+branch_1b/branch_2a/b1b_b2a_act13_footprints
 ```
 
 **旁白**：李杰走出小屋,站在門外的空地上。紫月的光芒從樹葉間隙灑落,在地面上投下斑駁的光影。
@@ -20,8 +20,8 @@ a primitive two-storey log cabin standing alone in a small clearing of rough gra
 
 **李杰**：(內心)小林女士一個人出來了⋯⋯
 
-```bg bush
-the edge of the small clearing around a primitive log cabin in the old-growth forest north of 幽冥之都: rough grass and bare dark earth in the foreground giving way to a dense thicket of bushes and ferns under huge gnarled mossy trunks; the log cabin is only a small dark shape far behind, out of focus; patches of cold violet moonlight on the ground; no mist and no fog; no lamps, no signposts, no fences. Camera: medium, side-on, eye level, slightly low. Li Jie (28-year-old man, short black hair, dark suit jacket, loosened navy tie, white shirt, black backpack on one shoulder) crouches beside a dense thicket of bushes, the sword (a long straight sword, its blade pitted with red-brown rust and dull along the edge, a plain iron crossguard, the grip wrapped in old rotting cloth strips) laid on the ground beside him, looking closely at the ground: two rows of footprints: the larger, deeper row comes out of the thicket right where he crouches, and the slim, shallow row runs beside it, and from there the two run away together side by side into the dark trees; at the thicket the grass and ferns are pressed flat in a patch as if someone stood there a long time, a few twigs snapped and hanging. His face is wary and puzzled. Only Li Jie in view. Muted cold palette, moody cinematic visual-novel background art, 16:9, no text, no logo
+```bg
+branch_1b/branch_2a/b1b_b2a_act13_bush
 ```
 
 **旁白**：他順著這行腳印往前追蹤。走了大約十步遠,他發現了第二行腳印。
@@ -44,8 +44,8 @@ the edge of the small clearing around a primitive log cabin in the old-growth fo
 
 **李杰**：(內心)她是自願跟這個人走的⋯⋯但為什麼?
 
-```bg suspects
-the old-growth forest north of the station of 幽冥之都, far from any trail: there is no path at all, only bare dark earth and leaf mould between huge gnarled mossy trunks, some leaning, some fallen and rotting, with tangled roots, hanging vines, thick ferns and dense undergrowth pressing in; the branches meet overhead in a dense canopy that hides the sky and the two moons; only thin threads and scattered patches of cold violet moonlight slip through gaps in the leaves, dappling the ground with light and long soft shadows; the forest is deeper and darker here than along the trail; no mist and no fog; no lamps, no buildings, no signposts, no markers, no fences. Camera: close-up, slightly low, three-quarter, chest up. Li Jie (28-year-old man, short black hair, dark suit jacket, loosened navy tie, white shirt, black backpack on one shoulder) stands among the trunks with his chin lowered and his eyes narrowed, one hand rubbing at his jaw as he thinks hard, his face lit by a thin patch of cold violet moonlight; below him, soft and out of focus, the two rows of footprints run on across the leaf mould; the dark forest behind him is soft. Only Li Jie in view. Muted cold palette, moody cinematic visual-novel background art, 16:9, no text, no logo
+```bg
+branch_1b/branch_2a/b1b_b2a_act13_suspects
 ```
 
 **旁白**：他開始思考那個人的身份。
@@ -64,8 +64,8 @@ the old-growth forest north of the station of 幽冥之都, far from any trail: 
 
 **李杰**：(內心)還有⋯⋯在「寂海」站,我看到的那個走向森林的模糊人影。那個人是誰?
 
-```bg unease
-the old-growth forest north of the station of 幽冥之都, far from any trail: there is no path at all, only bare dark earth and leaf mould between huge gnarled mossy trunks, some leaning, some fallen and rotting, with tangled roots, hanging vines, thick ferns and dense undergrowth pressing in; the branches meet overhead in a dense canopy that hides the sky and the two moons; only thin threads and scattered patches of cold violet moonlight slip through gaps in the leaves, dappling the ground with light and long soft shadows; the forest is deeper and darker here than along the trail; no mist and no fog; no lamps, no buildings, no signposts, no markers, no fences. Camera: wide, low, from behind and to the left. At the left of the frame, small, Li Jie (28-year-old man, short black hair, dark suit jacket, loosened navy tie, white shirt, black backpack on one shoulder) stands still with the sword (a long straight sword, its blade pitted with red-brown rust and dull along the edge, a plain iron crossguard, the grip wrapped in old rotting cloth strips) hanging in his hand, staring ahead into the black forest with his shoulders tense; the two rows of footprints run ahead of him into darkness between the distant trunks. Nothing and nobody stands in the distance: only dark trunks and thin threads of moonlight. Only Li Jie in view. Muted cold palette, moody cinematic visual-novel background art, 16:9, no text, no logo
+```bg
+branch_1b/branch_2a/b1b_b2a_act13_unease
 ```
 
 **旁白**：還有一個更不安的可能性。
@@ -82,8 +82,8 @@ the old-growth forest north of the station of 幽冥之都, far from any trail: 
 
 **旁白**：他決定不再原地空想。最直接的辦法,就是跟著這兩行詭異的腳印走下去。
 
-```bg following
-the old-growth forest north of the station of 幽冥之都, far from any trail: there is no path at all, only bare dark earth and leaf mould between huge gnarled mossy trunks, some leaning, some fallen and rotting, with tangled roots, hanging vines, thick ferns and dense undergrowth pressing in; the branches meet overhead in a dense canopy that hides the sky and the two moons; only thin threads and scattered patches of cold violet moonlight slip through gaps in the leaves, dappling the ground with light and long soft shadows; the forest is deeper and darker here than along the trail; no mist and no fog; no lamps, no buildings, no signposts, no markers, no fences. Camera: wide, high, from behind and above. Small in the lower part of the frame, Li Jie (28-year-old man, short black hair, dark suit jacket, loosened navy tie, white shirt, black backpack on one shoulder) walks away from the camera with the sword (a long straight sword, its blade pitted with red-brown rust and dull along the edge, a plain iron crossguard, the grip wrapped in old rotting cloth strips) gripped in his right hand, following two faint rows of footprints (one slim and shallow, one larger and deeper) pressed into the leaf mould and winding between the huge trunks; the trunks stand closer together and the dark grows thicker toward the far end of the frame. Only Li Jie in view. Muted cold palette, moody cinematic visual-novel background art, 16:9, no text, no logo
+```bg
+branch_1b/branch_2a/b1b_b2a_act13_following
 ```
 
 **旁白**：李杰握緊手中的劍,順著足跡前進。紫月在樹冠間移動,光影在地面上緩緩流轉。
@@ -92,8 +92,8 @@ the old-growth forest north of the station of 幽冥之都, far from any trail: 
 
 **旁白**：周圍的樹木越來越茂密,光線越來越暗。空氣中飄散著潮濕泥土和腐朽樹葉的氣味。
 
-```bg chaotic
-a small natural glade deep in the old-growth forest north of 幽冥之都, far from the trail and the cabin: a rough oval of leaf mould, dark bare earth and tussocks of tall grass about ten metres across, ringed by huge gnarled mossy trunks, tangled roots, hanging vines, thick ferns and dense undergrowth; a gap in the canopy overhead lets a pool of cold violet moonlight fall on the middle of the glade (the moons themselves are not in view) and the rest lies in deep shadow; no path, no mist, no fog, no lamps, no buildings, no markers, nothing built. Camera: medium close, high, from above and behind Li Jie's shoulder. Li Jie (28-year-old man, short black hair, dark suit jacket, loosened navy tie, white shirt, black backpack on one shoulder) crouches at the left with one hand hovering over the ground, the sword (a long straight sword, its blade pitted with red-brown rust and dull along the edge, a plain iron crossguard, the grip wrapped in old rotting cloth strips) gripped in his other hand, his face tight and alert. In front of him the two rows of footprints run into a trampled patch where they turn chaotic: deep heel gouges, long furrows where something was dragged, leaf litter flung and heaped up to show the black soil beneath, snapped twigs scattered; beyond the churned earth a tussock of tall grass. Nobody else is in view and nothing lies on the ground but the churned earth. Only Li Jie in view. Muted cold palette, moody cinematic visual-novel background art, 16:9, no text, no logo
+```bg
+branch_1b/branch_2a/b1b_b2a_act13_chaotic
 ```
 
 **旁白**：忽然,前方的腳印開始變得凌亂。
@@ -116,8 +116,8 @@ a small natural glade deep in the old-growth forest north of 幽冥之都, far f
 
 **旁白**：他衝了過去,跪在那人身邊。伸手想要扶起她——
 
-```bg asuka
-a small natural glade deep in the old-growth forest north of 幽冥之都, far from the trail and the cabin: a rough oval of leaf mould, dark bare earth and tussocks of tall grass about ten metres across, ringed by huge gnarled mossy trunks, tangled roots, hanging vines, thick ferns and dense undergrowth; a gap in the canopy overhead lets a pool of cold violet moonlight fall on the middle of the glade (the moons themselves are not in view) and the rest lies in deep shadow; no path, no mist, no fog, no lamps, no buildings, no markers, nothing built. Camera: medium close, high angle, three-quarter from above and slightly behind Li Jie's shoulder. At the left Li Jie (28-year-old man, short black hair, dark suit jacket, loosened navy tie, white shirt, black backpack on one shoulder) kneels on the leaf mould beside the girl, one hand stopped in mid-air above her shoulder, the sword (a long straight sword, its blade pitted with red-brown rust and dull along the edge, a plain iron crossguard, the grip wrapped in old rotting cloth strips) laid on the ground behind him, his face frozen in shock, eyes wide. Lying on her back on the dark earth beside a tussock of tall grass, Asuka (20-year-old Japanese university girl, light-brown hair in a high ponytail come loose, denim jacket over a white top, tight slim-fit light-blue jeans (skinny cut, snug from hip to ankle, no flare), white sneakers caked with mud): her face pale and still, eyes half open and blank, lips slightly parted, her loosened ponytail spread on the ground; a dark flat stain on the earth beneath her and on the front of her white top, partly hidden by the open denim jacket. Nothing graphic: no open wound, no gore, no spatter. Only these two people in view. Muted cold palette, moody cinematic visual-novel background art, 16:9, no text, no logo
+```bg
+branch_1b/branch_2a/b1b_b2a_act13_asuka
 ```
 
 **旁白**：但當他看清那人的臉時,動作驟然停住。
@@ -140,8 +140,8 @@ a small natural glade deep in the old-growth forest north of 幽冥之都, far f
 
 **旁白**：她的胸口有一個可怕的傷口,鮮血早已凝固。
 
-```bg breath
-a small natural glade deep in the old-growth forest north of 幽冥之都, far from the trail and the cabin: a rough oval of leaf mould, dark bare earth and tussocks of tall grass about ten metres across, ringed by huge gnarled mossy trunks, tangled roots, hanging vines, thick ferns and dense undergrowth; a gap in the canopy overhead lets a pool of cold violet moonlight fall on the middle of the glade (the moons themselves are not in view) and the rest lies in deep shadow; no path, no mist, no fog, no lamps, no buildings, no markers, nothing built. Camera: close-up detail, low, side-on from ground level. Asuka's pale face in profile on the dark earth, eyes half open and blank, lips parted, her loosened light-brown ponytail spread on the leaves; above her, Li Jie (28-year-old man, short black hair, dark suit jacket, loosened navy tie, white shirt, black backpack on one shoulder)'s hand reaches in from the edge of the frame with two fingers held under her nose, his shirt cuff and the dark jacket sleeve in view, his face soft and out of focus above. Nothing graphic: no wound or blood visible. Only these two in view. Muted cold palette, moody cinematic visual-novel background art, 16:9, no text, no logo
+```bg
+branch_1b/branch_2a/b1b_b2a_act13_breath
 ```
 
 **李杰**：(伸手,探向她的鼻息)⋯⋯
@@ -158,8 +158,8 @@ a small natural glade deep in the old-growth forest north of 幽冥之都, far f
 
 **李杰**：(內心)小林女士呢?那兩行腳印明明通向這裡⋯⋯但這裡只有這個女孩的屍體。
 
-```bg stand_look
-a small natural glade deep in the old-growth forest north of 幽冥之都, far from the trail and the cabin: a rough oval of leaf mould, dark bare earth and tussocks of tall grass about ten metres across, ringed by huge gnarled mossy trunks, tangled roots, hanging vines, thick ferns and dense undergrowth; a gap in the canopy overhead lets a pool of cold violet moonlight fall on the middle of the glade (the moons themselves are not in view) and the rest lies in deep shadow; no path, no mist, no fog, no lamps, no buildings, no markers, nothing built. Camera: wide, low, from behind and to the side. In the pool of moonlight at the middle of the glade, small, Li Jie (28-year-old man, short black hair, dark suit jacket, loosened navy tie, white shirt, black backpack on one shoulder) stands with his shoulders tense, the sword (a long straight sword, its blade pitted with red-brown rust and dull along the edge, a plain iron crossguard, the grip wrapped in old rotting cloth strips) in his right hand, turning his head to look around at the black wall of the forest; at his feet, soft and small, the girl lies flat on her back on the grass, head to the left, face turned slightly away, arms at her sides, legs straight in slim light-blue jeans with the toes of her white mud-caked sneakers pointing up, only the shape of her denim jacket and legs visible. Nothing graphic. Nobody else in view; the forest around is empty and black. Muted cold palette, moody cinematic visual-novel background art, 16:9, no text, no logo
+```bg
+branch_1b/branch_2a/b1b_b2a_act13_stand_look
 ```
 
 **旁白**：他站起身,環顧四周。森林一片漆黑,只有風吹過樹葉的聲音。

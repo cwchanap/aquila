@@ -1,7 +1,7 @@
 # 第四幕：供應商想看什麼
 
 ```bg
-police station evidence confirmation room, cold white fluorescent lighting, metal desk with evidence log forms and a transparent evidence bag, scale ruler and measuring tools, institutional claustrophobic atmosphere, late afternoon light filtered through frosted window, visual-novel background art, medium shot
+chapter_13/ch13_act4_s0
 ```
 
 ```bgm

@@ -1,7 +1,7 @@
 # 第二幕：尚未發生的證據
 
 ```bg
-small Tokyo apartment living room, early morning grey light, low table with notebook and pen, television on low volume showing disaster-sync test news, a young woman sitting on the floor hunched over paper notes, muted cold palette, moody cinematic visual-novel background art, wide shot
+chapter_5/ch5_act2_s0
 ```
 
 ```bgm
@@ -71,7 +71,7 @@ pa-announcement
 ---
 
 ```bg
-close-up of handwritten notes on a low table, three small sticky notes with traditional Chinese characters, a pen, soft grey morning light, a young woman's hand resting on the table edge, muted cool palette, visual-novel background art, close shot
+chapter_5/ch5_act2_s1
 ```
 
 **朝倉澪** [determined]：（內心）千田⋯⋯還活著。

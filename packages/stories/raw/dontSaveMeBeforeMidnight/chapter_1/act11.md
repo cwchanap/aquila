@@ -1,7 +1,7 @@
 # 第十一幕：07:05，再一次醒來
 
 ```bg
-student dormitory room interior at dawn, same grey rain outside window and same ceiling crack as before but subtly colder and more surreal emotional lighting, uncanny familiar-yet-wrong atmosphere, phone glowing on pillow, muted desaturated palette, moody cinematic visual-novel background art, wide shot
+chapter_1/ch1_act11_s0
 ```
 
 **旁白**：顧言的眼睛猛地睜開。不是緩緩清醒，不是迷迷糊糊地從夢裡浮上來——是像溺水的人突然被拉出水面，粗暴的，尖銳的。

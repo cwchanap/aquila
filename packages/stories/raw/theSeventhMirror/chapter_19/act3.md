@@ -1,7 +1,7 @@
 # 第三幕：本人不在本法人
 
 ```bg
-Tsukuba public research building conference room, morning, institutional meeting room with long table, overhead projector showing document pages, plain white walls, fluorescent lighting, muted cool-grey palette, visual-novel background art, wide shot
+chapter_19/ch19_act3_s0
 ```
 
 ```bgm

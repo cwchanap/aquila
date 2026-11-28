@@ -1,7 +1,7 @@
 # 第十幕：白板上的時間表
 
 ```bg
-temporary command center exterior, plastic-sheeted doorway with security tape, whiteboard visible through gap in partition wall showing handwritten schedules and maps, student volunteers carrying supply boxes passing by, fluorescent corridor lighting, rain-streaked windows in background, stacks of bottled water and equipment crates, muted cool palette with harsh institutional lighting, moody cinematic visual-novel background art, medium shot
+chapter_4/ch4_act10_s0
 ```
 
 **旁白**：十六點三十分。臨時指揮室在行政樓一樓的會議室，門口拉了一道藍白色警戒帶，旁邊堆著成箱的瓶裝水和應急物資。門半開。裡面有說話聲、對講機的沙沙聲、還有筆在白板上摩擦的聲音。

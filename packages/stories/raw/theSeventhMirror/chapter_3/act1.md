@@ -1,7 +1,7 @@
 # 第一幕：放下尖銳物
 
 ```bg
-Wangan New Transit car 7 interior at night, train stopped at sealed maintenance platform, cold white lighting, a man slumped unconscious in seat with dark blood spreading on seat and floor, a young woman standing with bloodied hands, one hand holding a silver metal object, monitor red dot glowing steadily, closed doors, oppressive surveillance atmosphere, visual-novel background art
+chapter_3/ch3_act1_s0
 ```
 
 ```bgm

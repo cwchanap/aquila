@@ -1,7 +1,7 @@
 # 第二幕：三段訊息
 
 ```bg
-same student dormitory room, close-up view of a phone screen lighting up on a desk next to hand-drawn campus map and notes, grey morning light from window, paper with death map and table visible under pen, cold blue-grey palette, moody cinematic visual-novel background art, medium shot
+chapter_4/ch4_act2_s0
 ```
 
 **旁白**：07:12。

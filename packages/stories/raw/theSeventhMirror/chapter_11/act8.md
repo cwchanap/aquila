@@ -1,7 +1,7 @@
 # 第八幕：沒有教主的散場
 
 ```bg
-small community center meeting room, lights returning to normal brightness, people gathering folders and bags, numbered phone bags being retrieved from the corner box, ordinary clutter of rice balls and paper schedules and hospital receipts on the table, muted warm-grey palette, visual-novel background art, medium shot
+chapter_11/ch11_act8_s0
 ```
 
 ```bgm
@@ -73,7 +73,7 @@ institutional-drone
 **旁白**：水瀨佳乃在門口等她。兩個人一起走進走廊。
 
 ```bg
-community center corridor, fluorescent ceiling lights, linoleum floor, notice boards with calligraphy class and parenting workshop flyers, evening quiet, two women walking toward the exit, muted cool palette, visual-novel background art, medium shot
+chapter_11/ch11_act8_s1
 ```
 
 **旁白**：走廊的日光燈嗡嗡響。牆上貼著書法班和育兒相談的海報。地板是老舊的塑膠磚。很普通。普通到讓人覺得剛才那間半暗房間裡發生的事不可能是真的。

@@ -1,7 +1,7 @@
 # 第十六幕：權限重整
 
 ```bg
-backstage side access door corridor, 22:52, fluorescent institutional lighting, centennial celebration crowd noise bleeding through walls from auditorium, rain hammering the outer wall, security checkpoint desk with clipboard and electronic badge scanner, narrow institutional hallway with fire doors, electronic lock panel with red indicator light, Han Yue standing at the scanner with blue stage crew pass in hand, anime visual-novel background art, cold fluorescent palette, claustrophobic procedural tension, medium shot
+chapter_7/ch7_act16_s0
 ```
 
 **旁白**：22:52。

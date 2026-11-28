@@ -1,7 +1,7 @@
 # 第八幕：九點半的禮堂
 
 ```bg
-school auditorium interior at night, bright fluorescent ceiling lights combined with warm stage spotlights, crowded seats with students and parents, large screen testing live broadcast feed, camera tripods, humid warm atmosphere, moody cinematic visual-novel background art, wide shot from back row
+chapter_1/ch1_act8_s0
 ```
 
 **旁白**：二十一點三十分。禮堂的燈全部亮著，白色的日光燈管和暖黃色的舞台聚光燈同時運作，把整個空間照得沒有一絲陰影。座位區坐了大約七成滿——大部分是學生和留校過夜的家長，少數是穿著反光背心的志工和幾個扛著攝影設備的媒體人員。空氣裡混著潮濕的外套味道和幾百個人的體溫蒸出來的悶熱，悶而暖，像一個被塞了太多人的罐頭。
@@ -321,7 +321,7 @@ school auditorium interior at night, bright fluorescent ceiling lights combined 
 **旁白**：他開始往走道方向移動。身體先於大腦做出了決定——他還沒有在腦子裡完整地說出「我要去鐘樓」這句話，但他的腳已經開始往走道上邁了。走到側門口的時候，他看到了一個畫面。
 
 ```bg
-side corridor backstage of auditorium, half-open iron door at far end, rain slanting in through the gap, darkness and rain visible outside, wet floor with water trail, dim emergency lighting, moody cinematic visual-novel background art
+chapter_1/ch1_act8_s1
 ```
 
 **旁白**：側門外面是一段狹窄的走廊，走廊兩邊是後台的休息室和設備間。走廊盡頭有一扇通往外面的鐵門，鐵門是半開的，雨水從門縫裡斜斜地打進來，在地面上畫出一道濕痕。

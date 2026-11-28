@@ -1,7 +1,7 @@
 # 第二幕：四、二、六、二、十
 
 ```bg
-cramped interior of an old apartment elevator, scuffed beige metal walls, scratched mirror on the back wall, worn button panel numbered 1 to 12 with faded digits, framed inspection certificate, dull white fluorescent ceiling panel, doors closed, claustrophobic narrow space, muted beige-grey palette, moody cinematic visual-novel background art, wide establishing shot
+_root/act2_s0
 ```
 
 **旁白**：電梯很小。標示寫著限載九人，九個人站進來大概要互相抱著。後牆的鏡子被刮花了好幾道，檢驗合格證上的日期是三年前。
@@ -41,7 +41,7 @@ cramped interior of an old apartment elevator, scuffed beige metal walls, scratc
 **旁白**：往上爬的時間比她記得的長。紅色數字每跳一格，都猶豫得更久一點。
 
 ```bg
-the same cramped old apartment elevator interior, fluorescent ceiling panel stuttering mid-flicker, half the cabin plunged into shadow, harsh strobing white light catching the scratched mirror, button panel glowing faintly orange, dust in the air, cold sickly contrast, moody cinematic visual-novel background art, wide establishing shot
+_root/act2_s1
 ```
 
 **旁白**：到了八，頭頂的燈管閃了一下。九，又閃兩下，暗下去，再撐亮。

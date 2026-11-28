@@ -1,7 +1,7 @@
 # 第七幕：09:35
 
 ```bg
-public parking area on the outskirts of Tsukuba research district, late morning overcast light, grey asphalt, low concrete boundary wall, distant grey-white research buildings behind a perimeter fence, a few parked cars, muted cool grey-blue palette, visual-novel background art, medium shot
+chapter_17/ch17_act7_s0
 ```
 
 ```bgm

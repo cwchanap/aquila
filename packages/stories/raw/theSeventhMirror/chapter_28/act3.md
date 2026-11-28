@@ -1,7 +1,7 @@
 # 第三幕：這一輪能證明的事
 
 ```bg
-Mirror Island judicial preservation zone, secure interview room with reinforced walls, two chairs facing each other across a metal table, one-way observation window, cold overhead lighting, judicial preservation officer at door, defense counsel seated beside one chair, muted cool palette with sterile institutional feel, visual-novel background art, wide shot
+chapter_28/ch28_act3_s0
 ```
 
 ```bgm
@@ -75,7 +75,7 @@ institutional-drone
 **旁白**：辯護人確認陳述範圍。司法保全記錄。琴音——表示不反對檢察／法院依法採取的必要限制。是否拘束、交保或限制住居——由證據與司法程序決定。不由——琴音自己選擇刑罰。
 
 ```bg
-Mirror Island judicial preservation zone, evidence handoff room adjacent to interview room, multiple sealed evidence containers on table, judicial preservation officer and another authorized police officer signing receipt documents, Kusakube standing across table handing over sealed packages, cold overhead lighting, muted cool palette, visual-novel background art, wide shot
+chapter_28/ch28_act3_s1
 ```
 
 **旁白**：10:00。司法保全區。另一個房間。證據移交。

@@ -1,7 +1,7 @@
 # 第十二幕：等待
 
 ```bg
-south wing infirmary inner room, evening, natural light completely gone, only harsh fluorescent ceiling light illuminating the space, frosted windows now dark panels with grey tape visible against blackness outside, rain audible as constant heavy drumming, hospital bed untouched, Gu Yan pacing the narrow floor between beds, moody cinematic visual-novel background art, wide shot
+chapter_3/ch3_act12_s0
 ```
 
 **旁白**：20:29。30秒。31秒。

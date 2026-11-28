@@ -1,7 +1,7 @@
 # 第三幕：核心
 
 ```bg
-colony ship AI core chamber, tall cylindrical column of dark glass server stacks, warm amber light pulsing unevenly inside, several dead black sections, thin frost on cooling pipes, narrow catwalk ring, deep shadows, amber and charcoal palette, moody cinematic visual-novel background art, wide establishing shot
+_root/act3_s0
 ```
 
 **旁白**：核心室比她記得的暗。

@@ -1,7 +1,7 @@
 # 第六幕：十七分鐘
 
 ```bg
-small windowless monitoring room with rows of old CRT and LCD screens showing grainy surveillance feeds, tangled cables on floor, fluorescent light buzzing overhead, a technician at a cluttered desk typing on an outdated keyboard, screens flickering with static and rain interference, cold blue-grey palette, moody cinematic visual-novel background art, medium shot
+chapter_3/ch3_act6_s0
 ```
 
 **旁白**：監控室在行政樓地下半層，要往下走一段很窄的樓梯。牆壁上的油漆剝落了大半，露出底下灰色的水泥。空氣裡有一種潮濕的電子設備味——塑膠外殼受熱之後散發的那種微甜的焦味，混著地下水的霉。

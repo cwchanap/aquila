@@ -1,7 +1,7 @@
 # 第二幕：中性的門牌
 
 ```bg
-community center third floor corridor, fluorescent ceiling lights, linoleum floor, bulletin boards with flyers for calligraphy class and parenting consultation, ordinary municipal building interior, neutral institutional lighting, muted cool-grey palette, visual-novel background art, medium shot
+chapter_11/ch11_act2_s0
 ```
 
 ```bgm
@@ -55,7 +55,7 @@ notification-beep
 **旁白**：水瀨佳乃沒有等她回答。她轉身，走進門裡。澪跟在後面。
 
 ```bg
-small municipal meeting room, fluorescent lights at normal brightness, folding tables arranged in a loose rectangle, chairs with metal legs, a cardboard box on the corner table with numbered opaque ziplock bags inside, blank projector screen, folders lying face-down on tables, ordinary tired community-center interior, neutral institutional lighting, muted cool-grey palette, visual-novel background art, wide shot
+chapter_11/ch11_act2_s1
 ```
 
 **旁白**：會議室不大。折疊桌排成不規則的長方形。椅子十來張。金屬腳。坐墊很薄。

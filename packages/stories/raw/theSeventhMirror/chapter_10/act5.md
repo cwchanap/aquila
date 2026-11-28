@@ -1,7 +1,7 @@
 # 第五幕：no_moon 的第二次測試
 
 ```bg
-station corner bench, overcast afternoon, concrete platform with metal railing, a small handheld game device glowing in Mio's lap, tired young woman sitting alone, grey Tokyo sky, visual-novel background art, medium shot
+chapter_10/ch10_act5_s0
 ```
 
 ```bgm

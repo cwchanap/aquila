@@ -1,7 +1,7 @@
 # 第七幕：第七車之前
 
 ```bg
-modern Tokyo waterfront transit station interior at night, wide concourse with multiple platforms, scattered commuters, escalators, internal connecting bridge overhead, construction zone with plastic sheeting and reflective tape to one side, station signage, surveillance camera red dots, convenience store glow in the distance, cold blue-white fluorescent lighting mixed with warm accent lights, visual-novel background art, wide establishing shot
+chapter_5/ch5_act7_s0
 ```
 
 ```bgm
@@ -37,7 +37,7 @@ tension-pulse
 ---
 
 ```bg
-view from behind a pillar in a Tokyo station concourse at night, partial view of a construction passage entrance with plastic sheeting and a warning sign, scattered commuters in the background, surveillance camera red dot visible overhead, cold fluorescent lighting, visual-novel background art, medium shot
+chapter_5/ch5_act7_s1
 ```
 
 **旁白**：她等了二十幾分鐘。她看著人來人往。她看著一個上班族走過。她看著一對情侶走過。她看著一個推著嬰兒車的女人走過。車站很正常。廣播在播進站提示。便利店的燈在遠處亮著。

@@ -1,7 +1,7 @@
 # 第八幕：拒絕被寫成失聯
 
 ```bg
-continuity monitoring room, all three screens active, left showing operations heartbeat PRESENT/DENIED, center showing S7 cutover countdown, right showing court emergency video frozen on hold request, cold fluorescent lighting, deep night shadows, muted cool palette, visual-novel background art, wide shot
+chapter_25/ch25_act8_s0
 ```
 
 ```bgm
@@ -27,7 +27,7 @@ tension-pulse
 **千田浩介**：S7 不需要看見人類世界。它只看見自己的狀態機。
 
 ```bg
-continuity monitoring room, center screen now showing S7 science escrow HSM cutover sequence beginning, cold blue glow on screen, all other screens dimmed, deep night shadows, muted cool palette, visual-novel background art, close shot on center screen
+chapter_25/ch25_act8_s1
 ```
 
 **旁白**：23:45。螢幕中間。S7。變了。
@@ -63,7 +63,7 @@ continuity monitoring room, center screen now showing S7 science escrow HSM cuto
 **朝倉澪** [exhausted]：（內心）沒有第三個隱形簽署者。不是 governance 偷簽了一份。是——兩個獨立的 token 被裝進同一個封套。封套不簽。封套只攜帶。可是——兩個 token 都有效。兩個 token 都綁定同一個 bundle。兩個 token 的時間窗一致。epoch 一致。接受節點驗證——會通過。因為——它們是真的。
 
 ```bg
-continuity monitoring room, center screen now displaying CUTOVER AUTH LEASE assembly, both token serials visible, bundle hash TOKYO-7, issued timestamp SUN 23:50, valid until MON 06:20, cold blue-white glow, deep night shadows, muted cool palette, visual-novel background art, close shot on center screen
+chapter_25/ch25_act8_s2
 ```
 
 **旁白**：23:50。螢幕中間。兩個 token 被組裝。
@@ -91,7 +91,7 @@ stop
 **朝倉澪** [exhausted]：（內心）白天就看見了。CUTOVER EPOCH SNAPSHOT。MAINTENANCE QUEUE APPLY。POST-SNAPSHOT。被預告過的最壞分支。不是意外。不是最後一刻新增規則。是——舊韌體一直就是這樣設計的。先 snapshot。再處理 queue。snapshot 的時候——capsule 有效。token 產生。queue 裡的撤回——排在後面。處理了。生效了。在下一個 epoch。可是——當輪的已經出去了。
 
 ```bg
-continuity monitoring room, left screen showing package preposition status split into continuity-controlled STARTED and normal operations HELD, center screen showing CUTOVER AUTH LEASE still active, right screen showing Evidence Vault multi-source attestation trigger, cold fluorescent lighting, deep night shadows, muted cool palette, visual-novel background art, wide shot
+chapter_25/ch25_act8_s3
 ```
 
 **旁白**：23:51。另一個螢幕。套件預置狀態。分裂了。

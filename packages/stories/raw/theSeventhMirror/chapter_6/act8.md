@@ -1,7 +1,7 @@
 # 第八幕：沒有回答的訊息
 
 ```bg
-outside the station at night, Tokyo waterfront, empty sidewalk with wet pavement, distant city lights reflected on the bay, cold blue night sky, ambulance tail lights already gone, quiet urban stillness, visual-novel background art, wide shot
+chapter_6/ch6_act8_s0
 ```
 
 ```bgm

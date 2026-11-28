@@ -1,7 +1,7 @@
 # 第三幕：把死亡拆成兩條線
 
 ```bg
-unmarked police car interior, early Monday morning, grey dashboard, windshield showing convenience store parking lot and grey dawn sky, two figures in front seats, muted cool palette, visual-novel background art, medium shot
+chapter_17/ch17_act3_s0
 ```
 
 ```bgm
@@ -51,7 +51,7 @@ sleepless-vigil
 **旁白**：07:19。日下部先發了一封簡訊給茨城縣警聯絡窗口——預告身分、跨縣外圍請求、不搜查不緊急。然後他下車。07:20。站在停車格旁邊。撥第一通語音電話。
 
 ```bg
-convenience store parking lot early Monday morning, grey dawn light brightening, a man in dark suit standing beside parked car making a phone call, store sign glowing softly, muted cool palette, visual-novel background art, wide shot
+chapter_17/ch17_act3_s1
 ```
 
 **旁白**：澪從車窗看著他。聽不見通話內容。只看見他的背。肩膀繃著。左手插在口袋裡。右手拿手機。說話的時間不長。大概兩分鐘。他掛了。又撥了一通。這通更短。不到一分鐘。掛了。再撥第三通。

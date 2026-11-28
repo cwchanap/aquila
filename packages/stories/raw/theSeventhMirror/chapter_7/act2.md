@@ -1,7 +1,7 @@
 # 第二幕：灣岸中央
 
 ```bg
-Tokyo waterfront road at night, seen from inside a moving taxi, wet asphalt reflecting traffic lights, distant high-rise buildings with scattered lit windows, cold blue night sky, quiet urban landscape, visual-novel background art, wide shot
+chapter_7/ch7_act2_s0
 ```
 
 ```bgm
@@ -31,7 +31,7 @@ night-street
 **旁白**：她把紙摺起來，塞回內袋。窗外的建築越來越密。灣岸中央急救醫療中心的方向。
 
 ```bg
-hospital emergency reception area at night, bright fluorescent lighting, white tiled floor, reception counter with acrylic partition, waiting chairs along the wall, a few people sitting quietly, nurses moving efficiently in the background, clean clinical atmosphere, visual-novel background art, medium shot
+chapter_7/ch7_act2_s1
 ```
 
 ```bgm

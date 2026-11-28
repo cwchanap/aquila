@@ -1,7 +1,7 @@
 # 第三幕：校史館
 
 ```bg
-school history hall interior, 09:30, seventh loop, centennial exhibition hall with tall frosted display cases along the walls, the sealed centennial time-capsule display base on a low platform in the center of the room, faded old campus photographs and alumni panels, fluorescent ceiling lights casting flat white glare, a few students and parents browsing exhibits, rain visible through tall arched windows, anime visual-novel background art, sterile fluorescent palette with cold overcast daylight mixing at the edges, wide establishing shot
+chapter_7/ch7_act3_s0
 ```
 
 **旁白**：09:30。

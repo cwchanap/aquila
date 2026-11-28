@@ -1,7 +1,7 @@
 # 第七幕：舊銀錶
 
 ```bg
-auditorium side corridor, 11:30, centennial celebration daytime, covered walkway alongside the main auditorium building, grey concrete floor still damp from morning rain, corrugated awning overhead dripping at intervals, a few uniformed police officers and school security guards visible at the far end near the backstage loading entrance, stacked folding chairs and cable drums along the wall, flat overcast light filtering through translucent panels, muted grey-blue palette with a faint warm tone from emergency exit signs, anime visual-novel background art, medium wide shot
+chapter_7/ch7_act5_s0
 ```
 
 **旁白**：11:30。

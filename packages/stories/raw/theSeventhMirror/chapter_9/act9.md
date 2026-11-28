@@ -1,7 +1,7 @@
 # 第九幕：共同圖像的模糊跡象
 
 ```bg
-game interface, private message folder view, small thumbnails in a grid, some locked with key icons, dim blue-grey UI, text labels barely legible, visual-novel background art, close-up on screen
+chapter_9/ch9_act9_s0
 ```
 
 ```bgm

@@ -1,7 +1,7 @@
 # 第十五幕：23:00
 
 ```bg
-backstage passage, 23:00 approaching, Gu Yan half-kneeling on concrete floor with ringing ears, looming equipment rack above, cold white harsh light flooding from the open fire door, black raincoat silhouette reaching toward Xu Xingtang who is curled protectively around her camera bag in the corner, MC countdown bleeding through auditorium walls, anime visual-novel background art, cold harsh overexposed palette, close composition on the crisis
+chapter_6/ch6_act15_s0
 ```
 
 **旁白**：主持人的聲音從牆壁另一邊傳過來。經過擴音，經過水泥，傳到這裡的時候已經不成句子了。但每一個數字都還聽得清。
@@ -101,7 +101,7 @@ backstage passage, 23:00 approaching, Gu Yan half-kneeling on concrete floor wit
 **旁白**：23:00。
 
 ```bg
-pure white flash, total overexposure, world dissolving, the echo of a camera hitting concrete floor ringing in white void, countdown frozen mid-syllable, rain and applause collapsing into absolute silence, everything being erased, anime visual-novel background art, stark abstract white void, reset moment, full-frame white
+chapter_6/ch6_act15_s1
 ```
 
 **旁白**：倒數聲斷了。

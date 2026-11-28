@@ -1,7 +1,7 @@
 # 第六幕：十一點的警告
 
 ```bg
-side entrance of school auditorium, grey concrete wall and metal fire door propped open, overcast sky with low clouds, wet ground with puddles reflecting dim light, few students passing in distance, school history hall facade visible across a narrow courtyard, wind moving treetops, moody cinematic visual-novel background art, medium shot
+chapter_2/ch2_act6_s0
 ```
 
 **旁白**：十一點。風又大了一點。

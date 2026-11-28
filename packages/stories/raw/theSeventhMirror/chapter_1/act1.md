@@ -1,7 +1,7 @@
 # 第一幕：六點十三分
 
 ```bg
-small Tokyo apartment bedroom at dawn, dim grey-blue pre-dawn light through thin curtains, unmade single bed, glowing phone screen on futon edge, cheap electronic wall clock, sparse furnishings, muted cold palette, moody cinematic visual-novel background art, wide establishing shot
+chapter_1/ch1_act1_s0
 ```
 
 ```bgm
@@ -63,7 +63,7 @@ impact
 **旁白**：什麼都沒有。
 
 ```bg
-small Japanese teenager's bedroom, morning light through curtains, unmade bed with school uniform draped on chair, game controller on desk, cheap earbuds, unopened snack bag, half-finished math homework, spare glasses case on desk corner, sneakers in corner, school bag, lived-in but empty, muted warm-cool palette, moody cinematic visual-novel background art
+chapter_1/ch1_act1_s1
 ```
 
 ```sfx

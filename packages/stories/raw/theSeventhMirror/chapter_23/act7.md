@@ -1,7 +1,7 @@
 # 第七幕：它也能讓她有自己的節奏
 
 ```bg
-long-term neurorehabilitation medical center, clinical safety terminal room, evening, large monitor showing cartridge domain status panel, laptops and sealed evidence logs on table, cold fluorescent lighting, muted cool palette, visual-novel background art, wide shot
+chapter_23/ch23_act7_s0
 ```
 
 ```bgm

@@ -1,7 +1,7 @@
 # 第六幕：校史館
 
 ```bg
-school history exhibition hall interior, high ceiling with wooden beams, display cases along walls showing old uniforms and newspaper clippings, a thick wooden pedestal with glass enclosure in center displaying a sealed time capsule, fluorescent and spot lighting mixed with grey ambient light from high windows, rain streaking on glass, somber museum atmosphere, muted warm wood tones with cold light accents, moody cinematic visual-novel background art, wide establishing shot
+chapter_4/ch4_act6_s0
 ```
 
 **旁白**：11:20。

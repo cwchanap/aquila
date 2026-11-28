@@ -1,7 +1,7 @@
 # 第十八幕：下一分鐘
 
 ```bg
-backstage equipment corridor threshold near livestream console, 23:00:05, the evidence package still glowing on the monitor, green emergency lighting dimmed low, rain steady on high windows, Xu Xingtang turning away from the screen toward Gu Yan, her phone in her hand, the corridor quiet except for distant auditorium chaos bleeding through walls, Shao Qiming standing frozen three steps away, Han Yue still guarding the backup cable, anime visual-novel background art, cold intimate palette with green and white light, close quiet composition
+chapter_8/ch8_act18_s0
 ```
 
 **旁白**：大螢幕上的畫面停在最後一幀。
@@ -119,7 +119,7 @@ backstage equipment corridor threshold near livestream console, 23:00:05, the ev
 **旁白**：23:01。
 
 ```bg
-backstage equipment corridor threshold, 23:01, time has moved forward, the green emergency light unchanged, rain unchanged, but something fundamental has shifted — the air feels different, lighter, like a held breath finally released, Xu Xingtang's phone screen glowing 23:01 between two faces, Gu Yan and Xu Xingtang looking at the same screen together, the number simple and small and world-changing, anime visual-novel background art, cold palette with a faint warmth creeping in from the screen glow, intimate close composition on two people and a phone
+chapter_8/ch8_act18_s1
 ```
 
 **旁白**：23:01。

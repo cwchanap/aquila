@@ -1,7 +1,7 @@
 # 第八幕：不進死角
 
 ```bg
-school auditorium side entrance exterior corridor at night, overhead fluorescent tubes mid-flicker with brief brownout dimming, wide concrete walkway running alongside auditorium wall, parent rest area visible through glass partition with folding chairs and seated adults, temporary livestream camera on tripod in corner with steady red recording light, two student volunteers carrying folding chairs, heavy typhoon rain hammering tall windows at corridor end, total storm darkness outside, cold blue-grey palette with pale flickering interior light, moody desaturated cool palette, cinematic visual-novel background art, wide shot
+chapter_5/ch5_act8_s0
 ```
 
 **旁白**：21:45。

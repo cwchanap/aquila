@@ -1,7 +1,7 @@
 # 第五幕：法人邊界不是出口
 
 ```bg
-Tsukuba central police station, plain office room, laptop and documents on table, phone set to speakerphone, fluorescent lighting, muted cool palette, visual-novel background art, medium shot
+chapter_19/ch19_act5_s0
 ```
 
 ```bgm

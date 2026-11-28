@@ -1,7 +1,7 @@
 # 第一幕：把原件帶出去
 
 ```bg
-small Tokyo apartment interior, late afternoon light through a single window, cluttered desk with notebooks and a closed drawer, muted warm-grey palette with thin amber from low sun, visual-novel background art, medium shot
+chapter_13/ch13_act1_s0
 ```
 
 ```bgm

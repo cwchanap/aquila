@@ -1,7 +1,7 @@
 # 第二幕：扭蛋機的鏡子
 
 ```bg
-small Japanese teenager's bedroom, morning light through curtains, unmade bed with school uniform draped on chair, game controller on desk, cheap earbuds, unopened snack bag, half-finished math homework, spare glasses case on desk corner, sneakers in corner, school bag, lived-in but empty, muted warm-cool palette, moody cinematic visual-novel background art
+chapter_1/ch1_act2_s0
 ```
 
 ```bgm
@@ -29,7 +29,7 @@ dawn-apartment
 **旁白**：他賭對了。澪後來還是把鏡子拿走了。
 
 ```bg
-small Tokyo apartment bedroom, desk by window, morning light, cheap small plastic mirror on desk surface among notebooks and phone, sparse furnishings, muted cold palette, moody cinematic visual-novel background art
+chapter_1/ch1_act2_s1
 ```
 
 **旁白**：現在那面鏡子放在澪自己的桌上。

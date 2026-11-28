@@ -1,7 +1,7 @@
 # 第八幕：TKS
 
 ```bg
-public library reference area, rows of data terminals with beige monitors, shelves of bound government bulletins and corporate registry volumes, fluorescent ceiling lighting, quiet afternoon atmosphere, muted cool palette, visual-novel background art, medium shot
+chapter_12/ch12_act8_s0
 ```
 
 ```bgm

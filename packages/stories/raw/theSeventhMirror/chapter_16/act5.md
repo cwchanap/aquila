@@ -1,7 +1,7 @@
 # 第五幕：界線
 
 ```bg
-small investigation media office, Sunday evening, desk lamp casting warm circle of light on open notebook and three printed pages, fluorescent light off, darker than afternoon, quiet evening Tokyo street silence outside window, muted warm and cool palette, visual-novel background art, medium shot
+chapter_16/ch16_act5_s0
 ```
 
 ```bgm

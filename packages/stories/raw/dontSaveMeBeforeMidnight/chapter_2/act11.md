@@ -1,7 +1,7 @@
 # 第十一幕：山路
 
 ```bg
-back mountain maintenance road in heavy typhoon rain, extremely narrow single-lane road carved into hillside, low rusted guardrail on one side, deep muddy drainage ditch below, dense dripping foliage pressing from both sides, headlight beams cutting through curtain of rain, moody cinematic visual-novel background art, low angle wide shot
+chapter_2/ch2_act11_s0
 ```
 
 **旁白**：十八點十一分。雨變了。

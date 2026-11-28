@@ -1,7 +1,7 @@
 # 第一幕：一夜沒有人出去
 
 ```bg
-Tsukuba central police station, early morning, plain office room with overhead fluorescent light, monitors showing perimeter camera feeds, documents and thermos on desk, cold blue-grey dawn light through window blinds, muted cool palette, visual-novel background art, medium shot
+chapter_19/ch19_act1_s0
 ```
 
 ```bgm

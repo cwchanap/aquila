@@ -1,7 +1,7 @@
 # 第一幕：死亡地圖
 
 ```bg
-same student dormitory room at dawn, fourth loop, grey rain streaking windowpane, ceiling crack now familiar like an old scar, cold morning light diffused through overcast sky, desk cleared except for pen and paper, phone face-down on mattress, sparse and orderly room, muted desaturated palette with cold blue-grey steel tones, moody cinematic visual-novel background art, wide shot
+chapter_4/ch4_act1_s0
 ```
 
 **旁白**：07:05。

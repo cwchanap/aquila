@@ -1,7 +1,7 @@
 # 第八幕：沒有人被迫收到同一個答案
 
 ```bg
-KAGAMI command room, all screens simultaneously updating as echo peak hits, wall of patient node panels showing protective filter active status, center console displaying TOKYO-7 consensus output none and mobile follow-up cancelled, blinding white light beginning to bleed through reinforced window edges overwhelming cold fluorescent and dawn light, muted cool palette dissolving into white, visual-novel background art, wide shot
+chapter_27/ch27_act8_s0
 ```
 
 ```bgm
@@ -27,7 +27,7 @@ stop
 **朝倉澪** [exhausted]：（內心）none。consensus output——none。沒有——統一神經輸出。沒有——高相干可編排的東西。filter 擋住了。不是——什麼都沒有。是——沒有統一的那一個。白光還在。低強度 echo 還在。可是——沒有被編排成同一份。
 
 ```bg
-KAGAMI command room, right console showing regional receiver unlock logs and Public Witness Index opt-in notice, white light from windows now mixing with screen glow, some video panels showing people pausing or covering eyes, muted cool palette dissolving into white and grey, visual-novel background art, close shot on right console
+chapter_27/ch27_act8_s1
 ```
 
 **旁白**：06:13:00。螢幕右側。regional receiver unlock logs。一行一行。很快。

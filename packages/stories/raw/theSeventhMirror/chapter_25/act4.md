@@ -1,7 +1,7 @@
 # 第四幕：六張回執
 
 ```bg
-C2 security conference room, long table with laptops and sealed binders, wall monitor showing EAST-METRO parallel connection feed, cold fluorescent lighting, grey midday light through reinforced window, muted sterile palette, visual-novel background art, wide shot
+chapter_25/ch25_act4_s0
 ```
 
 ```bgm

@@ -1,7 +1,7 @@
 # 第九幕：基準母體
 
 ```bg
-Tsukuba research facility M-zone, workstation alcove outside a sealed medical room, evening, cold fluorescent lighting, monitor glow on white walls, muted sterile palette, visual-novel background art, medium shot
+chapter_19/ch19_act9_s0
 ```
 
 ```bgm

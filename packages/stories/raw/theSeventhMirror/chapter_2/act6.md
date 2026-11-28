@@ -1,7 +1,7 @@
 # 第六幕：請放下尖銳物
 
 ```bg
-Wangan New Transit car 7 interior at night, cold white lighting, single passenger standing pressed against wall near emergency call button, a man slumped unconscious in seat, dark blood visible on seat and floor, monitor red dot glowing steadily, train beginning emergency deceleration, visual-novel background art, oppressive surveillance atmosphere
+chapter_2/ch2_act6_s0
 ```
 
 ```bgm

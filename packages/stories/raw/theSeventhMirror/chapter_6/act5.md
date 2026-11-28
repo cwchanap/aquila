@@ -1,7 +1,7 @@
 # 第五幕：維修門禁
 
 ```bg
-construction passage entrance at night, station staff and security guards rushing in through the plastic curtain gap, cold white fluorescent light, reflective tape on floor edges, emergency alert panel glowing red on the wall, visual-novel background art, medium shot
+chapter_6/ch6_act5_s0
 ```
 
 ```bgm

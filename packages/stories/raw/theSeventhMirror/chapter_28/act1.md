@@ -1,7 +1,7 @@
 # 第一幕：下一秒
 
 ```bg
-KAGAMI command room, white light from windows beginning to thin and dissolve back into pre-dawn grey, wall of eight patient node panels still active, center console showing protective filter winding down, cold fluorescent lighting slowly reasserting over residual white glow, muted cool palette returning, visual-novel background art, wide shot
+chapter_28/ch28_act1_s0
 ```
 
 ```bgm
@@ -47,7 +47,7 @@ stop
 **朝倉澪** [exhausted]：（內心）我不知道——循環是不是真的停了。我不知道——是不是永久停了。我不知道——為什麼停了。我只知道——我沒有在下一秒醒回那間房。我只知道——這一秒。這一秒——沒有被拿走。
 
 ```bg
-KAGAMI command room, white light now fully dissolved into pre-dawn grey, patient node panels transitioning from active monitoring to acute status overview, center console displaying eight-patient summary grid, cold fluorescent lighting stable, muted cool palette, visual-novel background art, medium shot on center console
+chapter_28/ch28_act1_s1
 ```
 
 **旁白**：06:14:00。
@@ -148,7 +148,7 @@ CAUSAL ATTRIBUTION                      NOT ESTABLISHED
 **朝倉澪** [exhausted]：（內心）三個字。我還在。不是——「我沒事」。不是——「成功了」。只是——我還在。
 
 ```bg
-KAGAMI command room, right-side medical evaluation area partitioned by portable screen, external doctor on video panel conducting preliminary neurological check, Mio sitting on stool near console with penlight and basic reflex test, cold fluorescent lighting, muted cool palette, visual-novel background art, close shot on medical evaluation area
+chapter_28/ch28_act1_s2
 ```
 
 **旁白**：06:15。外部醫師透過視訊。不是——看患者。是——看澪。
@@ -190,7 +190,7 @@ KAGAMI command room, right-side medical evaluation area partitioned by portable 
 **朝倉澪** [exhausted]：（內心）我記得。可是——我記得的——不能代替證據。不能——替法庭回答。不能——變成別人的判決依據。它們是我的。只是——我的。
 
 ```bg
-KAGAMI command room, center console now displaying CUTOVER AUTH LEASE countdown approaching expiry, wall clock showing 06:19, patient panels in background maintaining stable status, cold fluorescent lighting, muted cool palette with faint residual grey dawn light from windows, visual-novel background art, close shot on center console lease display
+chapter_28/ch28_act1_s3
 ```
 
 **旁白**：06:19。螢幕中間。lease。

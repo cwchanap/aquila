@@ -1,7 +1,7 @@
 # 第四幕：函館夜潮
 
 ```bg
-Tsukuba research facility M-zone, controlled incident archive room, night, cold fluorescent lighting, long table with sealed document boxes and terminal screens, muted sterile palette, visual-novel background art, wide shot
+chapter_20/ch20_act4_s0
 ```
 
 ```bgm

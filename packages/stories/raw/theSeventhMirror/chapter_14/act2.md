@@ -1,7 +1,7 @@
 # 第二幕：紙沒有被更新
 
 ```bg
-local council archive reading room, rows of wooden tables with green banker's lamps, shelves of bound documents behind glass doors, quiet institutional atmosphere, cool fluorescent overhead lighting with warm lamp accents, muted beige and grey-green palette, visual-novel background art, medium shot
+chapter_14/ch14_act2_s0
 ```
 
 ```bgm

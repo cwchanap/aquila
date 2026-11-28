@@ -1,7 +1,7 @@
 # 第八幕：被保護的人
 
 ```bg
-auditorium side corridor, wide hallway with glass-panelled walls overlooking the main hall, rain-streaked windows, distant stage lights and crowd noise, a girl with a camera standing near the glass taking photos of people in the adjacent command center hallway, overcast light filtering through windows, muted cool palette, moody cinematic visual-novel background art, medium shot
+chapter_3/ch3_act8_s0
 ```
 
 **旁白**：禮堂側廊是一條很長的走廊，一側是透明的玻璃隔牆，能看見禮堂內部的舞台和正在佈置的學生。另一側是通往行政區的通道，臨時指揮區就在走廊盡頭轉角過去不遠。

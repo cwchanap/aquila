@@ -1,7 +1,7 @@
 # 第五幕：第一次走到她身邊
 
 ```bg
-C2 hospital isolation ward, single bed with medical monitoring equipment, 14-year-old girl unconscious with closed eyes, IV lines and biometric sensors, soft clinical lighting, muted cool palette with faint warm afternoon light through blinds, visual-novel background art, medium shot
+chapter_25/ch25_act5_s0
 ```
 
 ```bgm

@@ -1,7 +1,7 @@
 # 第三幕：父親的第一版
 
 ```bg
-Tsukuba research facility M-zone, emergency observation corridor converted to temporary command room, late morning, cold fluorescent lighting, folding tables with document boxes and sealed evidence files, laptops displaying case management systems, reinforced glass observation window in background, muted sterile palette, visual-novel background art, wide shot
+chapter_21/ch21_act3_s0
 ```
 
 ```bgm

@@ -1,7 +1,7 @@
 # 第十七幕：泵房
 
 ```bg
-underground drainage pump room, low ceiling with exposed pipes and rusted conduits, dim emergency lighting casting yellowish pools on concrete floor, iron ladder descending into a half-person-height inspection pit, water already pooling at the bottom, old machinery humming faintly then going silent, claustrophobic and oppressive atmosphere, moody cinematic visual-novel background art, wide shot
+chapter_4/ch4_act17_s0
 ```
 
 **旁白**：二十二點零五分。他往外走。

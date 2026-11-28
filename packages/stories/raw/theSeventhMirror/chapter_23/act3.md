@@ -1,7 +1,7 @@
 # 第三幕：一張家屬請求，怎麼變成施工門禁
 
 ```bg
-Hospital safety conference room, morning, long table with laptops and printed evidence folders, large monitor showing work order chain diagrams, cold fluorescent lighting, muted institutional palette, visual-novel background art, wide shot
+chapter_23/ch23_act3_s0
 ```
 
 ```bgm
@@ -99,7 +99,7 @@ door-latch
 **旁白**：11:10。正式詢問室。門關上了。澪站在走廊裡。她看不見裡面。她聽不見內容。只有門上方的一盞小燈亮著——紅色。表示詢問進行中。
 
 ```bg
-Hospital corridor outside formal questioning room, late morning, cold fluorescent lighting, closed door with red indicator light above, empty chairs along wall, muted sterile palette, visual-novel background art, wide shot
+chapter_23/ch23_act3_s1
 ```
 
 **朝倉澪** [exhausted]：（內心）她在裡面。琴音在裡面。辯護人在她旁邊。日下部在對面。我在外面。

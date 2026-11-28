@@ -1,7 +1,7 @@
 # 第九幕：最安全的房間
 
 ```bg
-south wing corridor of a coastal school, cream-colored walls with typhoon preparation notices, grey emergency lighting strips along floor, rain streaking down tall windows on one side, distant murmur of centennial celebration activities, muted grey-blue palette with fluorescent overhead tint, moody cinematic visual-novel background art, wide establishing shot
+chapter_3/ch3_act9_s0
 ```
 
 **旁白**：邵叔走在前面，腳步不快不慢，像帶自家小孩去診所看病。顧言跟在後面，兩手插在校服口袋裡，沒有說話。南翼走廊比主樓安靜很多。牆壁上貼著防颱須知和緊急疏散路線圖，每隔幾步就有一盞應急燈。
@@ -17,7 +17,7 @@ south wing corridor of a coastal school, cream-colored walls with typhoon prepar
 **旁白**：邵叔推開門，回頭看了他一眼。那個眼神裡有點什麼，不是擔心，比較像確認——確認他沒有跑掉的念頭。
 
 ```bg
-south wing infirmary outer room, health teacher's desk with log book and telephone, white medicine cabinet against wall, fluorescent ceiling light, pale green walls, rain audible through sealed windows, calm clinical atmosphere, moody cinematic visual-novel background art, medium shot
+chapter_3/ch3_act9_s1
 ```
 
 **旁白**：外間不大。一張辦公桌，桌上攤著登記簿和一支黑色原子筆。桌角有一台舊式電話，聽筒擱在座上，燈亮著。左手邊牆上釘著白色藥櫃，櫃門上貼了分類標籤。右手邊是一張折疊椅和一個不銹鋼污物桶。
@@ -31,7 +31,7 @@ south wing infirmary outer room, health teacher's desk with log book and telepho
 **旁白**：保健老師三十出頭，頭髮紮成低低的髻，護士服上別著校徽。她的表情溫和而疲倦，像今天已經接待過太多人。她從桌後走出來，推開了通往內間的門。
 
 ```bg
-south wing infirmary inner room, two hospital beds with white sheets, frosted glass windows on far wall with grey typhoon tape cross-pattern, ventilation louvers near ceiling, dim rain-filtered light, sterile quiet atmosphere, moody cinematic visual-novel background art, wide shot
+chapter_3/ch3_act9_s2
 ```
 
 **旁白**：內間比外間更安靜。兩張病床並排放著，床單雪白，枕頭整整齊齊。遠端的牆上有兩扇磨砂玻璃窗，窗面上貼著灰色的防颱膠帶，從左上到右下、左下到右上，交疊成一個歪歪的十字。窗外側加了半高的防颱板，把視線攔腰截斷，只剩上方一小截透出灰白的天光。

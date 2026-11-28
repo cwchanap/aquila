@@ -1,7 +1,7 @@
 # 第七幕：不是一箱硬碟
 
 ```bg
-neutral protection site interior, night, plain meeting room with overhead fluorescent light, laptop and documents on table, video call screen glowing, muted cool palette, visual-novel background art, medium shot
+chapter_18/ch18_act7_s0
 ```
 
 ```bgm

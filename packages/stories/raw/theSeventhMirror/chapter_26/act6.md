@@ -1,7 +1,7 @@
 # 第六幕：有效，但不適用
 
 ```bg
-KAGAMI commit-gate verification room, reinforced booth with local trust chain display, cold blue-white screen glow on operator console, remote patient node feeds visible as small tiled panels along the upper wall, deep night shadows, muted cool palette, visual-novel background art, wide shot
+chapter_26/ch26_act6_s0
 ```
 
 ```bgm
@@ -55,7 +55,7 @@ radio-feed
 **千田浩介**：continuity 還有兩條 fallback。第一條——formal rebind。重新把租約綁定到 S43。
 
 ```bg
-KAGAMI commit-gate verification room, center panel now showing CONTINUITY ROUTE A formal rebind request, S43 dependency hash displayed alongside old S42 hash, A18 science escrow status panel glowing red on lower right, cold blue-white glow, deep night shadows, muted cool palette, visual-novel background art, close shot on center panel
+chapter_26/ch26_act6_s1
 ```
 
 **旁白**：04:35。螢幕中間。Continuity Route A。正式 rebind。
@@ -91,7 +91,7 @@ KAGAMI commit-gate verification room, center panel now showing CONTINUITY ROUTE 
 **朝倉澪** [exhausted]：（內心）Route B。不重簽。不改 hash。聲稱——S43 雖然有行政更新，可是——在 BCP 執行意義上，跟 S42 一樣安全。所以——舊租約可以繼續用。不需要新的 science token。不需要 A18。只需要——一份等價證明。可是——這份證明需要所有 unresolved case 的 acknowledgment。需要——每一個還掛在線上的人說——我同意，我跟以前一樣安全。
 
 ```bg
-KAGAMI commit-gate verification room, upper wall of remote patient node panels now showing parallel background activity, left panel displaying seven-stage timing package offline simulation progress, right panel showing Witness Echo Sideband carrier integrity verification, one node panel flashing quarantine status, cold blue-white glow, deep night shadows, muted cool palette, visual-novel background art, wide shot
+chapter_26/ch26_act6_s2
 ```
 
 **旁白**：04:42。背景團隊的畫面也在跑。不是前景。是平行。一直在跑。

@@ -1,7 +1,7 @@
 # 第三幕：九點半的校史館
 
 ```bg
-school history exhibition hall interior, warm yellow lamp light like old desk lamps, vintage black-and-white photos and documents on wood-paneled walls, centennial display panels with gold lettering, old wooden floors, smell of old paper and mothballs, ivy-covered building exterior visible through windows, moody cinematic visual-novel background art
+chapter_1/ch1_act3_s0
 ```
 
 **旁白**：校史館在鳴海高中最北邊，一棟獨立的三層老樓，外牆爬滿了深綠色的藤蔓，看起來像一塊被苔蘚覆蓋的石碑。雨天的時候，藤蔓會變得更深、更濕，像活的東西在呼吸。
@@ -15,7 +15,7 @@ school history exhibition hall interior, warm yellow lamp light like old desk la
 **旁白**：一樓展廳裡只有三三兩兩的參觀者，大部分是外校來的家長，戴著胸牌，在手機上對著展板拍照。展板是新的，白底黑字，上面用燙金字體印著「百年鳴海，世紀同行」，每個字都經過精心設計，連感嘆號的角度都統一過。
 
 ```bg
-back preparation staging area behind exhibition hall, harsh white fluorescent tube lighting, archive boxes on metal shelves, cluttered with props and display boards, time capsule pedestal with heavy metal lock, flat clinical atmosphere, moody cinematic visual-novel background art
+chapter_1/ch1_act3_s1
 ```
 
 **旁白**：顧言沒有看展板。他穿過展廳，走到後方的準備區入口。門上貼著一張手寫的紙條：「志工請先簽到，箱子搬到B區架子。」

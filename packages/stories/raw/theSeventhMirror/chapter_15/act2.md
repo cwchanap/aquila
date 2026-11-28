@@ -1,7 +1,7 @@
 # 第二幕：沒有公開的名字
 
 ```bg
-public disaster prevention learning center archive room, shelves of boxed CD-ROMs and bound binders behind glass doors, paper catalog drawers along one wall, fluorescent ceiling light, school-group murmur audible from the floor below, neutral institutional beige and grey-green palette, reading table with two archival boxes and a notebook, visual-novel background art, medium shot
+chapter_15/ch15_act2_s0
 ```
 
 ```bgm

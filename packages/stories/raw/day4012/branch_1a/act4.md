@@ -1,7 +1,7 @@
 # 第四幕：熄燈
 
 ```bg
-colony ship AI core chamber, tall cylindrical column of dark glass server stacks, warm amber light pulsing unevenly inside, several dead black sections, thin frost on cooling pipes, narrow catwalk ring, deep shadows, amber and charcoal palette, moody cinematic visual-novel background art, wide establishing shot
+branch_1a/b1a_act4_s0
 ```
 
 **以寧**：我想回去睡。
@@ -55,7 +55,7 @@ colony ship AI core chamber, tall cylindrical column of dark glass server stacks
 **以寧**：(內心)大部分的時候。
 
 ```bg
-colony ship cryogenic bay interior, long rows of frosted sleeper pods fading into darkness, faint blue status lights, breath fog in cold air, condensation on metal floor grating, single open pod in foreground, muted cold blue and steel grey palette, moody cinematic visual-novel background art, wide establishing shot
+branch_1a/b1a_act4_s1
 ```
 
 **旁白**：回冬眠區的路，她走了很久。

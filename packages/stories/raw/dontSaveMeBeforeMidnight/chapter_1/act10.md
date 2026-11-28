@@ -1,7 +1,7 @@
 # 第十幕：二十二點二十二分
 
 ```bg
-clock face maintenance platform at top of clock tower, giant mechanical gears and clock numerals looming overhead, rain pouring through gaps in the clock face, phone screen showing 22:22 glowing in the darkness, narrow metal walkway less than one meter wide, moody cinematic visual-novel background art
+chapter_1/ch1_act10_s0
 ```
 
 **旁白**：22:22。
@@ -63,7 +63,7 @@ clock face maintenance platform at top of clock tower, giant mechanical gears an
 **旁白**：聲音從上面傳下來。很近。就在他剛才站的位置。那個成年男人的聲音，平靜得像在陳述一個氣象預報。不帶感情。不帶惡意。只是一個事實。
 
 ```bg
-total blackout void, only faint phone screen glow falling through pure darkness, abstract falling sensation, rain streaks barely visible streaking past, vertigo and weightlessness, surreal dark abstract visual-novel background art
+chapter_1/ch1_act10_s1
 ```
 
 **旁白**：然後他在墜落。

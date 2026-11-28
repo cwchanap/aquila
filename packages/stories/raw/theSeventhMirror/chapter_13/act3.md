@@ -1,7 +1,7 @@
 # 第三幕：如果照我們的系統讀
 
 ```bg
-police station technical briefing room, fluorescent lighting, long table with a laptop and printed documents, projector screen showing a de-identified cropped image, institutional grey walls, muted cool palette, visual-novel background art, medium shot
+chapter_13/ch13_act3_s0
 ```
 
 ```bgm

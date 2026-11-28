@@ -1,7 +1,7 @@
 # 第四幕：還在灣岸中央嗎
 
 ```bg
-hospital ER waiting area at night, rows of plastic chairs under bright fluorescent light, a vending machine glowing in the corner, phone screen light reflected on a tired face, quiet institutional atmosphere, visual-novel background art, medium shot
+chapter_7/ch7_act4_s0
 ```
 
 ```bgm

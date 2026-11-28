@@ -1,7 +1,7 @@
 # 第十三幕：後門卡
 
 ```bg
-school history museum rear corridor at night, dim emergency lighting, rain hammering windows, wet footprints on tile floor, display pedestal visible in adjacent staging area covered with grey tarp, institutional corridor with metal doors and conduits along ceiling, overcast dark sky through windows, cold blue-grey palette, moody cinematic visual-novel background art, wide shot
+chapter_4/ch4_act13_s0
 ```
 
 **旁白**：二十點四十分。
@@ -89,7 +89,7 @@ school history museum rear corridor at night, dim emergency lighting, rain hamme
 **旁白**：他走向那扇金屬門。腳步比剛才快。不再壓著地面。門縫還在——自動閉門器的液壓阻尼很慢，門還沒有完全合上。他側身。擠了進去。
 
 ```bg
-dark maintenance corridor behind school history museum, bare concrete walls with water stains, exposed conduits and pipes along ceiling, flickering fluorescent tubes casting intermittent yellow-white light, wet floor with puddles reflecting overhead lights, narrow passage descending slightly, institutional cold atmosphere, moody cinematic visual-novel background art, medium shot
+chapter_4/ch4_act13_s1
 ```
 
 **旁白**：門在身後合上。嗒。金屬碰金屬的聲音。很輕。但很結實。

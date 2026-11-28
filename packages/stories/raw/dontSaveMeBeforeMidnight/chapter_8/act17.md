@@ -1,7 +1,7 @@
 # 第十七幕：沒有人看見
 
 ```bg
-auditorium main hall, 23:00, centennial closing ceremony livestream switching to final segment, massive projection screen above stage replacing the celebratory montage with a black title card, cold white text glowing in darkness, audience seats filled with parents and media, stage lights dimmed for closing video, rain hammering the auditorium windows, MC stepping back from microphone, anime visual-novel background art, cold dramatic palette with screen glow casting white light across hundreds of faces, wide establishing shot
+chapter_8/ch8_act17_s0
 ```
 
 **旁白**：閉幕直播進入最後切換。
@@ -65,7 +65,7 @@ auditorium main hall, 23:00, centennial closing ceremony livestream switching to
 **旁白**：完整版開始了。
 
 ```bg
-auditorium main hall, 23:00:15, full evidence package playing on massive screen, decade-old photos of south wing renovation, engineering payment records with red annotations, Gu Ze and Xu mother's investigation photos, audio waveform visualization with subtitles, audience members standing and raising phones, media cameras redirecting toward screen, cold white screen glow illuminating rows of shocked faces, anime visual-novel background art, dramatic cold palette, wide shot of the hall in crisis
+chapter_8/ch8_act17_s1
 ```
 
 **旁白**：十年前的南翼整修資料。承包商名單。材料更換單。驗收簽核欄位上的簽名——其中一個，屬於現在站在後台通道裡的那個人。
@@ -99,7 +99,7 @@ auditorium main hall, 23:00:15, full evidence package playing on massive screen,
 **旁白**：這是幾百雙眼睛。
 
 ```bg
-backstage equipment corridor threshold, 23:00:20, Shao Qiming in dark raincoat frozen mid-reach toward camera, green emergency lighting, Xu Xingtang standing firm at the doorway with camera held to her chest, Gu Yan emerging from the side-stage shadows behind Shao, Han Yue holding the stage side door half-open, the livestream control console glowing nearby with evidence package playing on its monitor, rain and distant audience noise bleeding through walls, anime visual-novel background art, cold tense palette with green emergency light and white screen bleed, tight dramatic composition
+chapter_8/ch8_act17_s2
 ```
 
 **旁白**：邵叔動了。

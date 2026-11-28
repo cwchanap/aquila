@@ -1,7 +1,7 @@
 # 第四幕：已經清空的 B2
 
 ```bg
-Tsukuba research facility underground floor B2, common research support area, cleaned workstations, plain medical-grade walls, fluorescent lighting, wheelchair-accessible corridor, no windows, muted sterile palette, visual-novel background art, wide shot
+chapter_19/ch19_act4_s0
 ```
 
 ```bgm

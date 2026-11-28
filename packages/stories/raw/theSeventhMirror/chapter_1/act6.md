@@ -1,7 +1,7 @@
 # 第六幕：出發以前
 
 ```bg
-Tokyo street at evening dusk, convenience store exterior with warm fluorescent glow spilling onto sidewalk, vending machine light, sparse pedestrians, sky deep indigo fading to black, cold blue ambient light, moody cinematic visual-novel background art, wide establishing shot
+chapter_1/ch1_act6_s0
 ```
 
 ```bgm

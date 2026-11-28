@@ -1,7 +1,7 @@
 # 第八幕：誰同意的
 
 ```bg
-neutral protection site interior, night, plain meeting room with overhead fluorescent light, phone on table set to speakerphone, documents spread out, muted cool palette, visual-novel background art, medium shot
+chapter_18/ch18_act8_s0
 ```
 
 ```bgm
@@ -115,7 +115,7 @@ institutional-drone
 **旁白**：同一時間——
 
 ```bg
-Tsukuba research facility interior, deep underground corridor, cold fluorescent lighting, sealed doors, no windows, muted sterile palette, visual-novel background art, wide shot
+chapter_18/ch18_act8_s1
 ```
 
 ```bgm
@@ -135,7 +135,7 @@ passage-hum
 **旁白**：壓力開始向千田與律師那一端施加。
 
 ```bg
-neutral protection site interior, night, plain meeting room with overhead fluorescent light, phone and documents on table, muted cool palette, visual-novel background art, medium shot
+chapter_18/ch18_act8_s2
 ```
 
 ```bgm

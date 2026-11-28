@@ -1,7 +1,7 @@
 # 第四幕：六點十三分是孩子，還是系統？
 
 ```bg
-community center reading room, late morning light through large windows growing warmer, long table covered with printed documents and highlighters, four folder colors neatly separated, quiet weekday morning, muted warm-grey palette with increasing amber tones, visual-novel background art, medium shot
+chapter_12/ch12_act4_s0
 ```
 
 ```bgm

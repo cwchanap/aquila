@@ -1,7 +1,7 @@
 # 第一幕：第七車內
 
 ```bg
-interior of driverless transit car 7 at night, stark white cold fluorescent lighting, rows of empty seats, polished floor reflecting light, Tokyo Bay lights streaking past dark windows, small red monitor dot glowing near ceiling, clinical sterile atmosphere, visual-novel background art, wide shot
+chapter_2/ch2_act1_s0
 ```
 
 ```bgm

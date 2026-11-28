@@ -1,7 +1,7 @@
 # 第二幕：她自己的版本
 
 ```bg
-small Tokyo apartment room at night, desk lamp the only light, scattered sticky notes and notebooks, a small hand mirror on the desk near a missing-person timeline, cold blue light from window, visual-novel background art, medium shot
+chapter_4/ch4_act2_s0
 ```
 
 ```bgm

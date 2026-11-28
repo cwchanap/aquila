@@ -1,7 +1,7 @@
 # 第二幕：兩條線還沒有分開
 
 ```bg
-Tsukuba research facility M-zone, system security group workstation, mid-morning, multiple laptop screens showing KAGAMI-01 topology diagrams and dependency graphs, cold blue-white monitor glow, folding table covered with printed schematics, visual-novel background art, medium shot
+chapter_22/ch22_act2_s0
 ```
 
 ```bgm

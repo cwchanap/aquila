@@ -1,7 +1,7 @@
 # 第五幕：三種沒有回來
 
 ```bg
-small community center meeting room, evening, fluorescent ceiling lights at normal brightness, blank white projector screen, long table covered with de-identified case cards arranged in rows, grey folder open at center, convenience store wrappers and hospital receipts pushed to one side, muted institutional palette, visual-novel background art, medium shot
+chapter_11/ch11_act5_s0
 ```
 
 ```bgm

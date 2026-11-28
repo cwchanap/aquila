@@ -1,7 +1,7 @@
 # 第六幕：營運方沒有失聯
 
 ```bg
-public operations security room, multiple video terminals showing court, medical alliance and media safe-room feeds, wall monitor displaying Public Deny Manifest draft, laptops and sealed evidence binders, cold fluorescent lighting, late afternoon grey light through reinforced window, muted cool palette, visual-novel background art, wide shot
+chapter_25/ch25_act6_s0
 ```
 
 ```bgm

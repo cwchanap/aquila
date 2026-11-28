@@ -1,7 +1,7 @@
 # 第六幕：誰把家屬逼成這樣
 
 ```bg
-Tokyo sidewalk under overcast sky, afternoon, Mio walking past low residential buildings, tired figure with bag strap held tight, grey light, visual-novel background art, medium shot
+chapter_10/ch10_act6_s0
 ```
 
 ```bgm
@@ -17,7 +17,7 @@ grey-city
 **旁白**：她在路上找了一家咖啡店。不是連鎖的。很小的。角落有一張桌子。插座在牆上。她點了一杯最便宜的。坐下來。打開手機。不是掌機。是手機。用行動數據。不連店裡的網路。
 
 ```bg
-small quiet coffee shop corner table, afternoon, a cup of coffee on the table, phone screen glowing with a simple webpage, tired young woman hunched over the screen, muted warm lighting from overhead lamp, visual-novel background art, close shot
+chapter_10/ch10_act6_s1
 ```
 
 **朝倉澪** [determined]：（內心）⋯⋯水瀨葵的尋人頁。再看一次。這次不是看內容。是看結構。看更新頻率。看留言。看轉發。
@@ -189,7 +189,7 @@ small quiet coffee shop corner table, afternoon, a cup of coffee on the table, p
 **旁白**：她看著手機。14:55。還有一個半小時。她站起來。把杯子拿到櫃台。走出咖啡店。
 
 ```bg
-Tokyo sidewalk, afternoon, overcast grey sky, Mio walking with purpose, bag strap held tight, residential street with power lines overhead, visual-novel background art, medium shot
+chapter_10/ch10_act6_s2
 ```
 
 **旁白**：外面的光還是灰的。但她的腳步比來的時候快了一點。不是急。是決定了。

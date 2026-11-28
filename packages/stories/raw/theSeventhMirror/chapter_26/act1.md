@@ -1,7 +1,7 @@
 # 第一幕：不是把它弄壞
 
 ```bg
-mirror island external security command post, prefab container room with rack monitors glowing cold blue, KAGAMI local verification booth visible through reinforced window, deep night black outside, cold fluorescent lighting, muted cool palette, visual-novel background art, wide shot
+chapter_26/ch26_act1_s0
 ```
 
 ```bgm

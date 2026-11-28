@@ -1,7 +1,7 @@
 # 第三幕：不拿走任何人的模型
 
 ```bg
-Misora's node offline safety room, adjacent to long-term neurorehabilitation center, sealed equipment panels and independent sensing setup, wall monitor showing local shadow status, laptops with validation logs, cold fluorescent lighting, muted cool palette, visual-novel background art, wide shot
+chapter_24/ch24_act3_s0
 ```
 
 ```bgm

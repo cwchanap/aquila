@@ -1,7 +1,7 @@
 # 第五幕：公共鑰匙離開病人
 
 ```bg
-controlled meeting room adjacent to Misora's patient room, observation window showing medical bed with sleeping 13-year-old girl, bedside controller unit with sealed panel, test bench with same-model retired cartridge and manufacturer service simulator, cold fluorescent lighting, muted clinical palette, visual-novel background art, wide shot
+chapter_24/ch24_act5_s0
 ```
 
 ```bgm

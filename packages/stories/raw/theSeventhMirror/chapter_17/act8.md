@@ -1,7 +1,7 @@
 # 第八幕：一個人與一個編號
 
 ```bg
-same public parking area on the outskirts of Tsukuba research district, late morning turning toward midday, overcast light slightly brighter, grey asphalt, low concrete wall, distant research buildings behind perimeter fence, muted cool grey-blue palette, visual-novel background art, medium shot
+chapter_17/ch17_act8_s0
 ```
 
 ```bgm

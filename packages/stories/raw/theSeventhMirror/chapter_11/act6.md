@@ -1,7 +1,7 @@
 # 第六幕：另一件東西的背面
 
 ```bg
-small community center meeting room, evening, fluorescent ceiling lights at normal brightness, blank white projector screen, three de-identified case cards arranged in a row at center, grey folder open nearby, an unopened envelope placed at the table edge, document sleeves and label tape set aside, muted institutional palette, visual-novel background art, medium shot
+chapter_11/ch11_act6_s0
 ```
 
 ```bgm

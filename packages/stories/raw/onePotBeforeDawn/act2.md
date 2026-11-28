@@ -1,7 +1,7 @@
 # 第二幕：第二位客人
 
 ```bg
-small mountain teahouse interior at night in heavy rain, single oil lamp on a low wooden counter, red clay charcoal stove glowing with a clay kettle steaming on it, low wooden tables and stools, bamboo blinds rattling against rain-dark windows, wooden doorframe with three carved height marks, warm amber lamplight against blue-black rain outside, moody cinematic visual-novel background art, wide establishing shot
+_root/act2_s0
 ```
 
 **旁白**：子時過了，師父要去睡。臨走前他把爐火撥小。

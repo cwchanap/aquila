@@ -1,7 +1,7 @@
 # 第五幕：活人與具體決定
 
 ```bg
-public hearing room, wide rows of seats, media cameras at back, witness stand with microphone, large display screens showing evidence documents, fluorescent institutional lighting, muted neutral palette, visual-novel background art, wide shot
+chapter_28/ch28_act5_s0
 ```
 
 ```bgm
@@ -15,7 +15,7 @@ institutional-drone
 **朝倉澪** [exhausted]：（內心）三個月了。聽證。法院。媒體。三條線。同時——在跑。我——在旁聽席。在螢幕前。在文件裡。不是——當事人。不是——律師。只是——看見的人。
 
 ```bg
-public hearing room, witness stand, large screen displaying silver shell material analysis and train footage frame interpolation diagram, Chida Kosuke at microphone wearing casual jacket, media cameras recording, fluorescent lighting, muted cool palette, visual-novel background art, medium shot on witness stand
+chapter_28/ch28_act5_s1
 ```
 
 ```sfx
@@ -81,7 +81,7 @@ AUTHOR TRUTH   CONSTRUCTION PASSAGE
 **朝倉澪** [exhausted]：（內心）他——沒有替我冒充。他可以——說「我知道是施工通道」。他可以——把我的記憶變成他的證詞。可是——他沒有。他說——不能由他證明。因為——他不在場。前兩輪——他死了。我的記憶——是我的。不是——法庭事實。不是——證據。只是——我知道。我知道。可是——法律上。不能成立。他——守住了這條線。
 
 ```bg
-public hearing room, different session, large screen displaying continuity governance document tree with specific decision nodes highlighted, Nagihara Yui at witness stand in lab coat, cabinet legal advisor seated behind her, media cameras recording, cool clinical lighting, visual-novel background art, medium shot
+chapter_28/ch28_act5_s2
 ```
 
 **旁白**：第二條線。凪原。與 continuity governance。
@@ -128,7 +128,7 @@ STATUS    公開審理中／判決未定
 **朝倉澪** [exhausted]：（內心）判決——未定。三個月不夠。她進入了程序。程序還沒走完。她可能一生都認為自己的風險判斷大致正確。這正是她仍不可原諒之處。可是——我不需要再跟她辯論了。
 
 ```bg
-courthouse corridor, bench near window, Kusakube Satoru sitting without police badge or suit jacket, plain clothes, afternoon light, Asakura Mio standing nearby, muted warm-grey palette, visual-novel background art, medium shot
+chapter_28/ch28_act5_s3
 ```
 
 **旁白**：第三條線。日下部。與琴音。

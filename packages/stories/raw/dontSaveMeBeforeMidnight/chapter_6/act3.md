@@ -1,7 +1,7 @@
 # 第三幕：第一件
 
 ```bg
-school history exhibit hall interior, 09:30 AM, sixth loop, large high-ceilinged room with old wooden display panels and glass cases along the walls, rows of archival photographs in faded frames, a section of old campus photos near the back wall partially covered by cloth tarps, fluorescent ceiling lights casting flat sterile white across the polished floor, a few exhibit ropes on rolling stands stacked near the entrance, no visitors yet, rain visible through tall arched windows at the far end, cold institutional atmosphere, anime visual-novel background art, desaturated palette with stark fluorescent whites, wide shot from near the entrance looking into the hall
+chapter_6/ch6_act3_s0
 ```
 
 **旁白**：09:28。

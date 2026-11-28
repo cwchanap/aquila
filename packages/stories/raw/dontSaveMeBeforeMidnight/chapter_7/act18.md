@@ -1,7 +1,7 @@
 # 第十八幕：你爸當年也是這樣
 
 ```bg
-backstage equipment corridor interior, 22:59, Gu Yan sprinting around stacked equipment cases toward the black raincoat figure, cold green-white emergency lighting flickering, rain hammering high windows, distant auditorium countdown bleeding through walls, claustrophobic tight space between equipment racks and concrete walls, anime visual-novel background art, cold harsh palette with amber bleed from auditorium, dynamic motion shot
+chapter_7/ch7_act18_s0
 ```
 
 **旁白**：顧言繞過最後一排器材箱的時候，鞋底在積水上打了一下滑。
@@ -95,7 +95,7 @@ backstage equipment corridor interior, 22:59, Gu Yan sprinting around stacked eq
 **旁白**：邵叔把他的手從袖子上撥開。動作很小。像撥開一根樹枝。
 
 ```bg
-backstage dark corner near equipment rack, 22:59:40, Xu Xingtang fallen against the sharp metal edge of a equipment case, camera bag sliding from her arms, cold emergency light catching her pale face, black raincoat silhouette turning away from Gu Yan toward her, MC countdown muffled through walls, anime visual-novel background art, cold harsh overexposed palette, close composition on the crisis
+chapter_7/ch7_act18_s1
 ```
 
 **旁白**：邵叔轉向許星棠。
@@ -217,7 +217,7 @@ backstage dark corner near equipment rack, 22:59:40, Xu Xingtang fallen against 
 **旁白**：23:00。
 
 ```bg
-pure white flash, total overexposure, world dissolving, the echo of a camera hitting concrete floor ringing in white void, countdown frozen mid-syllable, rain and applause collapsing into absolute silence, a hand reaching toward Gu Yan frozen in white light, everything being erased, anime visual-novel background art, stark abstract white void, reset moment, full-frame white
+chapter_7/ch7_act18_s2
 ```
 
 **旁白**：倒數聲斷了。

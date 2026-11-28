@@ -1,7 +1,7 @@
 # 第二幕：只有租約載入後才看得見
 
 ```bg
-KAGAMI BCP service monitor room, wall-mounted status screens showing SUBJECT LEDGER and BCP SERVICE MOUNT fields, court secure connection terminal on right side with encrypted channel indicator, cold blue-white screen glow, deep night shadows, muted cool palette, visual-novel background art, wide shot
+chapter_26/ch26_act2_s0
 ```
 
 ```bgm
@@ -63,7 +63,7 @@ mirror-island
 **朝倉澪** [exhausted]：（內心）最後一台。不是最強的。是——最後的。在它之前——兩個 token 已經產生了。bundle 已經預置了。package 已經開始了。所有東西都在往 06:13 走。鏡島是最後一個會說「等一下」的地方。如果它說不——execution anchor 不簽。commit-gate 不過。public fanout 不能走。不是租約被刪掉。是——租約有效，但不能在這裡用。
 
 ```bg
-KAGAMI BCP service monitor room, center screen now showing continuity overlay low-intensity field expansion, CENTRALLY MANAGED arrow transitioning to MANAGED-EQUIVALENT/BCP, cold blue-white glow on field names, court secure connection terminal dimmed on right, deep night shadows, muted cool palette, visual-novel background art, close shot on center screen
+chapter_26/ch26_act2_s1
 ```
 
 **旁白**：01:00。螢幕中間。continuity overlay 的低強度欄位被展開。系統安全人員在面板上把它拉出來。一行一行。

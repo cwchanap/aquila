@@ -1,0 +1,30 @@
+chapter_25/ch25_act8_s0:
+  prompt: >-
+    continuity monitoring room, all three screens active, left showing
+    operations heartbeat PRESENT/DENIED, center showing S7 cutover countdown,
+    right showing court emergency video frozen on hold request, cold fluorescent
+    lighting, deep night shadows, muted cool palette, visual-novel background
+    art, wide shot
+
+chapter_25/ch25_act8_s1:
+  prompt: >-
+    continuity monitoring room, center screen now showing S7 science escrow HSM
+    cutover sequence beginning, cold blue glow on screen, all other screens
+    dimmed, deep night shadows, muted cool palette, visual-novel background art,
+    close shot on center screen
+
+chapter_25/ch25_act8_s2:
+  prompt: >-
+    continuity monitoring room, center screen now displaying CUTOVER AUTH LEASE
+    assembly, both token serials visible, bundle hash TOKYO-7, issued timestamp
+    SUN 23:50, valid until MON 06:20, cold blue-white glow, deep night shadows,
+    muted cool palette, visual-novel background art, close shot on center screen
+
+chapter_25/ch25_act8_s3:
+  prompt: >-
+    continuity monitoring room, left screen showing package preposition status
+    split into continuity-controlled STARTED and normal operations HELD, center
+    screen showing CUTOVER AUTH LEASE still active, right screen showing
+    Evidence Vault multi-source attestation trigger, cold fluorescent lighting,
+    deep night shadows, muted cool palette, visual-novel background art, wide
+    shot

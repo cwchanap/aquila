@@ -1,7 +1,7 @@
 # 第十四幕：把相機交出來
 
 ```bg
-backstage semi-closed passage, 22:56, narrow corridor behind auditorium stage, equipment racks with coiled cables, folding table with laptop and backup broadcast server, status LEDs glowing green and amber, emergency lighting strips along the floor, rain hammering the outer wall, a heavy fire door with electronic lock at the far end, cold industrial palette with harsh white emergency light, anime visual-novel background art, tense claustrophobic atmosphere, medium shot
+chapter_6/ch6_act14_s0
 ```
 
 **旁白**：22:56。
@@ -43,7 +43,7 @@ backstage semi-closed passage, 22:56, narrow corridor behind auditorium stage, e
 **旁白**：顧言轉過身。
 
 ```bg
-backstage semi-closed passage, focus on the heavy fire door at the far end, electronic lock panel with red indicator light, green emergency exit sign casting sickly glow, rain audible beyond the door, harsh fluorescent light bleeding from under the door frame from the other side, anime visual-novel background art, cold tense palette, building dread, medium-distance shot
+chapter_6/ch6_act14_s1
 ```
 
 **旁白**：那是一道半封閉通道的門。後台清場之後，這道門應該是鎖死的。電子鎖。只有三類權限能開——舞台總控、行政組、校慶安全負責人或更高。

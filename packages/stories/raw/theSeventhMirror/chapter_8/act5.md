@@ -1,7 +1,7 @@
 # 第五幕：交通案件關聯物
 
 ```bg
-hospital administrative corridor at night, fluorescent ceiling light, polished linoleum floor reflecting overhead tubes, a security office door half-visible at the far end, an opaque storage box on a wheeled cart being pushed along the corridor, cold clinical atmosphere, visual-novel background art, medium shot
+chapter_8/ch8_act5_s0
 ```
 
 ```bgm

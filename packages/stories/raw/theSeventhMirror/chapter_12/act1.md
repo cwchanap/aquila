@@ -1,7 +1,7 @@
 # 第一幕：先描線，再看答案
 
 ```bg
-Japanese family restaurant interior, early morning, booths by large windows, soft overcast light from left, nearly empty restaurant, paper menus and salt shakers on tables, muted warm-grey palette, visual-novel background art, medium shot
+chapter_12/ch12_act1_s0
 ```
 
 ```bgm

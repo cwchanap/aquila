@@ -1,7 +1,7 @@
 # 第二幕：只能一次
 
 ```bg
-old library darkroom, 08:10, centennial celebration morning, small windowless room with red safelight casting dim warm glow, developing trays and drying racks along one wall, old photographic enlarger in the corner, chemical smell of fixer and stop bath, a single door with a faded darkroom occupied sign, three teenagers gathered inside — a boy in school uniform leaning against the enlarger table, a girl in photography vest standing near the door, another boy in dust-covered jacket with stage crew pass just entering, anime visual-novel background art, red-tinted dark palette with cold grey leakage from the door crack, medium shot
+chapter_8/ch8_act2_s0
 ```
 
 **旁白**：08:10。

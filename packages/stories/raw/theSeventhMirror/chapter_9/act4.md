@@ -1,7 +1,7 @@
 # 第四幕：「冷靜幾天」不是悠真的語氣
 
 ```bg
-teenager's bedroom desk close-up, morning light, a printed screenshot of a text message lying on the desk surface, pen and notebook beside it, three sorted piles of papers visible at the edges of the frame, visual-novel background art, close shot
+chapter_9/ch9_act4_s0
 ```
 
 ```bgm

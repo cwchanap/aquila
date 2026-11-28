@@ -1,7 +1,7 @@
 # 第三幕：禮貌的牆壁
 
 ```bg
-Japanese police station reception counter, morning, fluorescent lighting, institutional form racks, plastic chairs, muted cool palette, moody cinematic visual-novel background art
+chapter_1/ch1_act3_s0
 ```
 
 ```bgm

@@ -1,7 +1,7 @@
 # 第三幕：21:19 的已讀
 
 ```bg
-small Tokyo apartment living room, morning light through curtains, a table with convenience store food containers and a folded jacket, two young women sitting across from each other, visual-novel background art, medium shot
+chapter_4/ch4_act3_s0
 ```
 
 ```bgm

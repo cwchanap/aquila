@@ -1,7 +1,7 @@
 # 第十五幕：下一輪，先救她
 
 ```bg
-student dormitory room interior at dawn, sixth loop wake-up, identical grey rain on window and identical ceiling crack but the light feels heavier and colder than before, the room is the same but the person in it is not, phone glowing on pillow edge, notebook open on desk, subtle sense of grief settling over the familiar scene, anime visual-novel background art, muted cold grey-blue palette leaning colder than previous loops, wide establishing shot
+chapter_5/ch5_act15_s0
 ```
 
 **旁白**：07:05。

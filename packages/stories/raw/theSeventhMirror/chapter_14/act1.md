@@ -1,7 +1,7 @@
 # 第一幕：問那一夜
 
 ```bg
-small Tokyo apartment interior, early morning grey light through a single window, cluttered desk with open notebook and scattered printouts, muted cold blue palette with faint warmth from desk lamp, visual-novel background art, medium shot
+chapter_14/ch14_act1_s0
 ```
 
 ```bgm
@@ -61,7 +61,7 @@ sleepless-vigil
 **旁白**：07:10。她出門。
 
 ```bg
-small investigation media office, cramped room with two desks and a public data terminal, morning light through a single window mixing with fluorescent ceiling light, neat stacks of documents and reference binders, muted cool palette with warm desk lamp, visual-novel background art, medium shot
+chapter_14/ch14_act1_s1
 ```
 
 **旁白**：07:55。澪兼職的調查媒體小辦公室。

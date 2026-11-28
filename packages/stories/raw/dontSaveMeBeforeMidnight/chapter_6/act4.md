@@ -1,7 +1,7 @@
 # 第四幕：第二件
 
 ```bg
-administrative office corridor exterior, 10:15 AM, sixth loop, hallway outside the school administrative office on the second floor of the main building, frosted glass door with a brass nameplate partially visible, linoleum floor reflecting overhead fluorescent strips, a wooden counter visible through the door's window where a staff member sits with a ledger and key box, stairwell at the far end of the hall, rain still audible against the windows, no other students in the hallway, institutional cold atmosphere, anime visual-novel background art, desaturated palette with stark fluorescent whites and faint warm wood tones, medium shot from down the hallway looking toward the office door
+chapter_6/ch6_act4_s0
 ```
 
 **旁白**：10:12。

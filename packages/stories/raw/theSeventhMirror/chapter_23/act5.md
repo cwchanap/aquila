@@ -1,7 +1,7 @@
 # 第五幕：如果床上的是悠真
 
 ```bg
-long-term neurorehabilitation medical center, controlled family meeting room, afternoon, reinforced glass partition, small table with four chairs, fluorescent lighting, muted clinical palette, observation camera in corner, visual-novel background art, wide shot
+chapter_23/ch23_act5_s0
 ```
 
 ```bgm

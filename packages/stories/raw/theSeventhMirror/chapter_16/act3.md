@@ -1,7 +1,7 @@
 # 第三幕：東京不指涉地名
 
 ```bg
-decommissioned equipment declassification reading area, same government building different floor, dimmer institutional lighting, rows of archived technical manuals in protective sleeves, reading desk with adjustable lamp, grey walls, small high windows, quiet and cold, muted desaturated palette, visual-novel background art, medium shot
+chapter_16/ch16_act3_s0
 ```
 
 ```bgm
@@ -145,7 +145,7 @@ camera-shutter
 **旁白**：她走下樓梯。走出建築。
 
 ```bg
-Tokyo street on Sunday afternoon, pale overcast light, quiet weekend pedestrian walkway between two institutional buildings, muted grey-blue and concrete palette, visual-novel background art, medium shot
+chapter_16/ch16_act3_s1
 ```
 
 ```bgm

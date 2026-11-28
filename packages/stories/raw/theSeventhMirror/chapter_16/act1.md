@@ -1,7 +1,7 @@
 # 第一幕：最後一個白天
 
 ```bg
-small investigation media office, Sunday morning pale grey light through a single window, cramped room with two desks and a public data terminal, fluorescent ceiling light off, cool daylight mixing with screen glow, neat stacks of documents and a closed laptop, muted cool palette, visual-novel background art, medium shot
+chapter_16/ch16_act1_s0
 ```
 
 ```bgm
@@ -93,7 +93,7 @@ sleepless-vigil
 **旁白**：她開門。走出去。
 
 ```bg
-Tokyo street on Sunday morning, pale overcast light, quiet weekend pedestrian walkway, low institutional buildings in the distance, muted grey-blue and concrete palette, visual-novel background art, medium shot
+chapter_16/ch16_act1_s1
 ```
 
 **旁白**：08:25。電車。往地方議會方向。

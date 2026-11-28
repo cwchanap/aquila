@@ -1,7 +1,7 @@
 # 第三幕：早餐
 
 ```bg
-school cafeteria and breakfast area during centennial celebration morning, long tables with simple breakfast trays, students in uniforms eating casually, overcast grey light from tall windows, rain visible outside, warm fluorescent interior lighting mixed with cold daylight, muted palette, moody cinematic visual-novel background art, wide shot
+chapter_4/ch4_act3_s0
 ```
 
 **旁白**：07:30。

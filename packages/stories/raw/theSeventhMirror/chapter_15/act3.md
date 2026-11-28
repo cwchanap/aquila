@@ -1,7 +1,7 @@
 # 第三幕：不像武器的東西
 
 ```bg
-same archive retired-hardware viewing area, display cases of retired emergency communication equipment along one wall, fluorescent ceiling light, reading table with an open manual and an archival box, muted institutional palette with grey-green and beige tones, visual-novel background art, medium shot
+chapter_15/ch15_act3_s0
 ```
 
 ```bgm

@@ -1,7 +1,7 @@
 # 第一幕：公開區域觀察計畫
 
 ```bg
-same student dormitory room, 07:30 AM fifth loop, stronger grey morning light through rain-streaked window glass, desk now spread with three sheets of paper — hand-drawn photo map, death-time table, and a fresh blank page, pen in hand, muted cold grey-blue palette, moody cinematic visual-novel background art, medium side shot
+chapter_5/ch5_act1_s0
 ```
 
 **旁白**：07:30。

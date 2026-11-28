@@ -1,7 +1,7 @@
 # 第四幕：琴音的安全港
 
 ```bg
-small cafe near university campus at early afternoon, warm soft light through large windows, wooden tables, whiteboard with colorful sticky notes on one wall, laptop open on table, half-eaten bento boxes and a teapot, cozy cluttered investigative-media workspace vibe, muted warm palette, moody cinematic visual-novel background art, medium shot
+chapter_1/ch1_act4_s0
 ```
 
 ```bgm

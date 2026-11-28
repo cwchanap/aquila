@@ -1,7 +1,7 @@
 # 第十幕：十七分鐘
 
 ```bg
-behind the school history museum, 21:45, typhoon night, torrential rain as vertical streaks under a single emergency floodlight, wet concrete staging area with covered exhibit crates, dark corridor leading to auditorium backstage, three teenagers positioned in a loose triangle, water streaming off awnings, deep shadows, anime visual-novel background art, cold blue-black storm palette with harsh white floodlight, tense wide shot
+chapter_6/ch6_act10_s0
 ```
 
 **旁白**：21:43。

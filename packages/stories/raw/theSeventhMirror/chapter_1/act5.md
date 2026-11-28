@@ -1,7 +1,7 @@
 # 第五幕：睡眠支援計畫
 
 ```bg
-bright clinical waiting area of a sleep research clinic, automatic glass doors, clean white walls, free sleep hygiene posters, rows of plastic chairs, a parent and child filling out questionnaires at a low table, reception counter with polite smiling staff, fluorescent lighting, pale blue accents, calm institutional atmosphere, moody cinematic visual-novel background art, wide shot
+chapter_1/ch1_act5_s0
 ```
 
 ```bgm

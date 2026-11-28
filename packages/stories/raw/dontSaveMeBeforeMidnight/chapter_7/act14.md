@@ -1,7 +1,7 @@
 # 第十四幕：回頭前，聽見的那句話
 
 ```bg
-backstage broadcast backup line area, 22:35, narrow equipment corridor behind auditorium stage, folding table with laptop and backup broadcast server, tangle of cables on floor, status LEDs glowing green and amber, one monitor connected to a camera memory card reader showing file directory with locked items marked red, emergency lighting strips along floor, rain hammering outer wall, warm monitor glow mixing with cold booth lighting, anime visual-novel background art, tense claustrophobic blue-amber palette, tight shot
+chapter_7/ch7_act14_s0
 ```
 
 **旁白**：22:35。

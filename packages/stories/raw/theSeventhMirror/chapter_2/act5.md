@@ -1,7 +1,7 @@
 # 第五幕：不要救東京
 
 ```bg
-Wangan New Transit car 7 interior at night, white cold lighting restored but dimmer, single passenger slumping forward in seat, dark wet stain spreading on seat edge, monitor red dot steadily glowing, visual-novel background art, suffocating enclosed atmosphere
+chapter_2/ch2_act5_s0
 ```
 
 ```bgm

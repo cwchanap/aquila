@@ -1,7 +1,7 @@
 # 第一幕：暗號
 
 ```bg
-hallway outside a boy's bedroom door, morning light filtering through a window at the end of the corridor, dust motes suspended in grey air, the door just closed, visual-novel background art, narrow shot
+chapter_10/ch10_act1_s0
 ```
 
 ```bgm
@@ -47,7 +47,7 @@ door-latch
 **旁白**：她轉身。推開門。門扣又響了一聲。
 
 ```bg
-Yuma's room, morning light through curtain gap, desk with gaming monitor dark, old game device on the desk, chair pushed back, visual-novel background art, medium shot
+chapter_10/ch10_act1_s1
 ```
 
 **旁白**：10:43。悠真的房間。螢幕是暗的。她剛才關掉了。

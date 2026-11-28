@@ -1,7 +1,7 @@
 # 第六幕：監視器裡的兇手
 
 ```bg
-police station corridor at night, long fluorescent-lit hallway, reflective floor, doors with small windows along both sides, cold institutional lighting, a young woman in a thin grey jacket walking alone with a crossbody bag, visual-novel background art, wide shot
+chapter_3/ch3_act6_s0
 ```
 
 ```bgm
@@ -35,7 +35,7 @@ institutional-drone
 **旁白**：她透過半開的門看那面螢幕。
 
 ```bg
-frozen surveillance camera frame on a wall-mounted monitor, transit car 7 interior from ceiling angle, a man slumped against seat and window, a young woman standing beside him holding a silver metal object in her left hand, broken edge catching cold light like a blade, her hands covered in dark blood, cold blue-white monitor glow, visual-novel background art, close shot
+chapter_3/ch3_act6_s1
 ```
 
 **旁白**：第七車。監視器角度。從車廂頂部往下拍。

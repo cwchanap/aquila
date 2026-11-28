@@ -1,7 +1,7 @@
 # 第十六幕：我到底看見了誰
 
 ```bg
-south wing infirmary inner room at night, nearly pitch black except for faint amber glow from backup battery light, rain hammering window, generator drone vibrating through walls, plastic sheeting at ventilation louver pulsing rhythmically, Gu Yan collapsed on floor against bed frame, air thick and suffocating, shadows eating the room, moody cinematic visual-novel background art, extreme close atmosphere shot
+chapter_3/ch3_act16_s0
 ```
 
 **旁白**：二十一點四十五分。
@@ -73,7 +73,7 @@ south wing infirmary inner room at night, nearly pitch black except for faint am
 **旁白**：不是他想起來的。是畫面自己來的。
 
 ```bg
-black void with faint orange-red glow, burning building corridor, smoke and steam mixing, flames visible at the edges, a man's silhouette crouching, heavy rain falling through broken ceiling, fragments of fire and water coexisting, surreal nightmarish quality, moody cinematic visual-novel background art
+chapter_3/ch3_act16_s1
 ```
 
 **旁白**：第一個碎片。
@@ -99,7 +99,7 @@ black void with faint orange-red glow, burning building corridor, smoke and stea
 **顧言** [shocked]：(內心)爸——你——你在說什麼——
 
 ```bg
-same burning corridor, different angle, a woman figure visible through smoke, silhouetted against fire, holding something against her chest, rain mixing with smoke, surreal fragmented quality, moody cinematic visual-novel background art
+chapter_3/ch3_act16_s2
 ```
 
 **旁白**：第二個碎片。
@@ -117,7 +117,7 @@ same burning corridor, different angle, a woman figure visible through smoke, si
 **旁白**：碎片斷了。
 
 ```bg
-close up of smoke-filled darkness, a man's voice emanating from unseen source, no visible face, only the suggestion of tall figure standing beyond the fire, rain and smoke blurring everything, oppressive and threatening atmosphere, moody cinematic visual-novel background art
+chapter_3/ch3_act16_s3
 ```
 
 **旁白**：第三個碎片。

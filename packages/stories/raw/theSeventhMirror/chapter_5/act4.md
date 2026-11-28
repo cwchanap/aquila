@@ -1,7 +1,7 @@
 # 第四幕：不能告訴琴音的事
 
 ```bg
-cozy Japanese cafe near a university campus, lunchtime, warm ambient lighting, wooden tables, a few students with laptops, two young women sitting across from each other with drinks and a sandwich, muted warm palette, moody cinematic visual-novel background art, medium shot
+chapter_5/ch5_act4_s0
 ```
 
 ```bgm

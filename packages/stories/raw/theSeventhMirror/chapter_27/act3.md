@@ -1,7 +1,7 @@
 # 第三幕：我在這裡，我拒絕
 
 ```bg
-KAGAMI command room, center console flashing a new alert panel — PHYSICAL BREAK-GLASS REQUEST — while patient node panels continue SAMPLE stage in background, pre-dawn grey light at window edges, cold fluorescent lighting, muted cool palette with red alert indicator, visual-novel background art, close shot on center console
+chapter_27/ch27_act3_s0
 ```
 
 ```bgm
@@ -57,7 +57,7 @@ stop
 **朝倉澪** [exhausted]：（內心）他說——我還在線上。我在這裡，我拒絕這個要求。不是遠端按鈕。不是匿名拒絕。是——一個實際在場的人。對著 audit。說——我在這裡。我拒絕。
 
 ```bg
-KAGAMI command room, center console showing break-glass panel with all three shares DENIED, a secondary panel showing continuity field officer's attempted outer seal action, patient node panels continuing SAMPLE in background, pre-dawn grey light, cold fluorescent, muted cool palette, visual-novel background art, close shot on break-glass panel
+chapter_27/ch27_act3_s1
 ```
 
 **旁白**：05:52:15。另一條連線。continuity 現場服務人員的聲音。制式。帶著對自身角色合法性的信念。

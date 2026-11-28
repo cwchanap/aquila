@@ -1,7 +1,7 @@
 # 第四幕：控制式揭露
 
 ```bg
-temporary command post area under military green tent, rainy morning, multiple staff in uniform and rain gear, radios crackling, whiteboard with campus map and schedules visible, Shao Qiming in police uniform at center directing personnel, nervous admin staff nearby, chaotic but organized security operation, cold damp grey atmosphere, moody cinematic visual-novel background art, medium shot
+chapter_3/ch3_act4_s0
 ```
 
 **旁白**：臨時指揮區設在操場邊的軍綠色大帳篷裡。雨打在帳篷頂上，聲音密集而沉悶。帳篷裡擺了幾張摺疊桌，桌上攤著校園地圖、人員配置表、車輛調度紀錄。對講機的聲音此起彼伏。三個校安在整理名牌。一個技術人員蹲在角落修監視器線路。

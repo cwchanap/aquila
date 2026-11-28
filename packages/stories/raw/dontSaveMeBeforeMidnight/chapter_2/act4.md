@@ -1,7 +1,7 @@
 # 第四幕：九點鐘的迴避
 
 ```bg
-campus main road near temporary security command center, prefab mobile office unit with sign, overcast morning with low grey clouds, wet asphalt reflecting dim light, scattered security staff and volunteers in reflective vests walking, wind tugging at bunting and flags, moody cinematic visual-novel background art, wide shot
+chapter_2/ch2_act4_s0
 ```
 
 **旁白**：九點整。天沒有放晴的意思。雲層比早上又低了一截，像有人把天花板往下壓了半米，壓得整座校園都矮了一截。風從海面上斜斜地刮過來，帶著一股鹹濕的腥味，把主道兩側的校慶旗幟吹得啪啪作響。

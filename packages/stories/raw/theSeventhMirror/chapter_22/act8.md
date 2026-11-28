@@ -1,7 +1,7 @@
 # 第八幕：系統把名字還回來
 
 ```bg
-Tsukuba research facility M-zone, small conference room converted into technical evidence workspace, night, large monitor showing G07 remote clinical dependency panel with receiver status columns, laptops and sealed evidence bags on table, cold fluorescent lighting, muted cool palette, visual-novel background art, wide shot
+chapter_22/ch22_act8_s0
 ```
 
 ```bgm

@@ -1,7 +1,7 @@
 # 第四幕：受試者區域
 
 ```bg
-KAGAMI-01 clinical service side corridor, reinforced door with SUBJECT CONTINUITY BAY placard, local technician at service panel, system security and judicial preservation officers flanking, cold fluorescent lighting, deep night shadows, muted cool palette, visual-novel background art, wide shot
+chapter_26/ch26_act4_s0
 ```
 
 ```bgm
@@ -25,7 +25,7 @@ mirror-island
 **朝倉澪** [exhausted]：（內心）開了。不是破門。是——受控掛載。多方在場。每一步進 audit。不可改寫。門開了。裡面——
 
 ```bg
-SUBJECT CONTINUITY BAY interior service view, wall-mounted screens showing subject ledger and signed-update queue, physical endpoint heartbeat map on center display, no beds no patients visible only server racks and service terminals, cold blue-white screen glow, deep night shadows, muted cool palette, visual-novel background art, wide shot
+chapter_26/ch26_act4_s1
 ```
 
 **旁白**：02:45。沒有病床。沒有新患者。沒有睡眠艙。沒有另一座秘密研究中心。沒有患者完整記憶資料庫。
@@ -73,7 +73,7 @@ SUBJECT CONTINUITY BAY interior service view, wall-mounted screens showing subje
 **司法保全**：掛載記錄封存。S42 封存證據編號已登錄。S43 形成時間戳已記錄。immutable audit——完整。
 
 ```bg
-SUBJECT CONTINUITY BAY interior service view, background team workstations on far wall showing historical handshake analysis and witness buffer verification, center screen showing SUBJECT LEDGER S43 result, cold blue-white screen glow, deep night shadows, muted cool palette, visual-novel background art, wide shot
+chapter_26/ch26_act4_s2
 ```
 
 **旁白**：03:10。Bay 的後方。背景團隊開始工作。兩組。

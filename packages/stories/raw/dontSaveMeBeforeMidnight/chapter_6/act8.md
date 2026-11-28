@@ -1,7 +1,7 @@
 # 第八幕：他們不是找學生
 
 ```bg
-school van departure point below the loading dock, late afternoon during escalating typhoon rain, a white school minivan parked at the curb with its rear loading doors open showing stacked equipment cases inside, wet asphalt and grey puddles, rain blurring the tree line in the background, three figures observing from a covered walkway one level above and thirty meters away — barely visible behind a concrete pillar, distant security guard in raincoat at the vehicle, cold grey-blue dusk light, anime visual-novel background art, muted cool palette with rain streaks, medium wide shot
+chapter_6/ch6_act8_s0
 ```
 
 **旁白**：17:38。

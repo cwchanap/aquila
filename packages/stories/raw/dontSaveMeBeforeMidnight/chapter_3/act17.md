@@ -1,7 +1,7 @@
 # 第十七幕：指揮室
 
 ```bg
-same student dormitory room at dawn, grey rain outside window, ceiling crack visible, morning light filtered through overcast sky, phone glowing on pillow, clean unchanged bed, sparse furnishings, muted desaturated palette with cold blue-grey cast, moody cinematic visual-novel background art, wide shot
+chapter_3/ch3_act17_s0
 ```
 
 **旁白**：窗。

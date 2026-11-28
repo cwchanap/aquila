@@ -1,7 +1,7 @@
 # 第三幕：悠真的房間不是證物庫，是她最後的安全地帶
 
 ```bg
-teenager's bedroom in a small Tokyo apartment, morning light filtering through half-closed curtains, desk cluttered with sports drink bottle, highlighters, game controller, cheap earphones, a printed sheet about a sleep study, snack wrapper peeking from under the bed, wall corner with a dark crayon drawing of a black sea, lived-in but abandoned feeling, visual-novel background art, wide shot
+chapter_9/ch9_act3_s0
 ```
 
 ```bgm

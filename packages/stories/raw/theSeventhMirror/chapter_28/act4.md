@@ -1,7 +1,7 @@
 # 第四幕：母親只是患者
 
 ```bg
-external neuro medical ward, quiet corridor with multiple patient room doors, soft daylight through frosted windows, update screen mounted on wall showing downstream dependency count, muted clinical palette, visual-novel background art, wide shot
+chapter_28/ch28_act4_s0
 ```
 
 ```bgm
@@ -43,7 +43,7 @@ CARE NOT CONDITIONED ON    CONFIDENTIALITY／WITHDRAWAL／SETTLEMENT
 **朝倉澪** [exhausted]：（內心）Trust。法院監督。不等待政府互相推責、承包商否認、外國機構爭議、最終判決。醫療——先走。第八天上午就建立的。現在——還在。
 
 ```bg
-different patient node room, quieter, lower light, bedside monitor showing patient-bound root initialization, external doctor reviewing tablet, muted cool palette, visual-novel background art, medium shot
+chapter_28/ch28_act4_s1
 ```
 
 **旁白**：第二週初。ACTIVE／D。
@@ -107,7 +107,7 @@ NEXT SAFETY MILESTONE      LEGACY／02 — BEDSIDE ADAPTER
 **朝倉澪** [exhausted]：（內心）二——變一。葵。沒有醒。不宣稱——能辨認母親。佳乃——不會因為第八天出現就要求再試一次。她——只是等。等——葵自己的醫療時間。最後一個。LEGACY／02。
 
 ```bg
-legacy patient ward, sealed-name room, bedside adapter console showing timing mismatch abort, clinical staff reviewing rollback log, dim protective lighting, muted cool palette, visual-novel background art, close shot on console
+chapter_28/ch28_act4_s2
 ```
 
 **旁白**：第四週初。LEGACY／02。姓名封緘。
@@ -133,7 +133,7 @@ NEXT SAFETY MILESTONE      POST-BRIDGE VERIFICATION 24–48H
 **朝倉澪** [exhausted]：（內心）零。downstream——零。五個——都走了。不是——痊癒。不是——全部 local-primary。是——不再需要另一名人類大腦作共同 endpoint。母親——不再被任何人靠著。可是——她還是患者。她——還是需要普通生命支持。現在——要等。二十四到四十八小時。verification。
 
 ```bg
-M-00 external medical area, quiet room, post-bridge verification screen showing downstream zero and retirement review status, soft morning light, clinical staff and patient rights representative present, muted warm-grey palette, visual-novel background art, wide shot
+chapter_28/ch28_act4_s3
 ```
 
 **旁白**：最後 bridge 後。二十四到四十八小時。

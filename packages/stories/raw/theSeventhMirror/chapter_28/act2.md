@@ -1,7 +1,7 @@
 # 第二幕：五名患者不是母親一人的問題
 
 ```bg
-KAGAMI command room, multiple video panels now showing external medical team, judicial preservation officer, and patient rights representative in split-screen layout, center console displaying EMERGENCY EXISTING-PATIENT PRESERVATION framework draft, cold fluorescent lighting with grey dawn light from windows, muted cool palette, visual-novel background art, wide shot
+chapter_28/ch28_act2_s0
 ```
 
 ```bgm
@@ -51,7 +51,7 @@ INITIAL EXPIRY                 08:00
 **朝倉澪** [exhausted]：（內心）三十日。硬期限。不自動續期。如果——替代 bridge 尚未完成。必須——啟動新的、可被司法挑戰的 emergency medical process。不是——沿用舊 consent。不是——自動延期。
 
 ```bg
-KAGAMI command room, small secure video panel showing M-00 patient room with Sae in hospital bed connected to clinical equipment, low-load communication board visible at bedside, patient rights representative on adjacent panel monitoring, soft clinical lighting, muted desaturated palette, visual-novel background art, close shot on M-00 video panel
+chapter_28/ch28_act2_s1
 ```
 
 **旁白**：06:40。螢幕上。M-00 的病房。視訊。紗英——在床上。臨床設備——仍在運作。床邊——一塊低負荷溝通板。
@@ -77,7 +77,7 @@ KAGAMI command room, small secure video panel showing M-00 patient room with Sae
 **旁白**：司法保全確認框架條件。患者權利代表完成決定能力評估——紗英在溝通板上能理解同意範圍、拒絕選項與撤回條件。判定此一清醒窗口具備決定能力。第二段反向確認完成。
 
 ```bg
-M-00 patient room, Sae in hospital bed with low-load communication board at bedside, patient rights representative visible on small wall monitor, clinical equipment showing vital signs, soft morning light filtering through curtain, muted desaturated palette with faint warm tones, visual-novel background art, close shot on communication board
+chapter_28/ch28_act2_s2
 ```
 
 **旁白**：08:00。紗英。溝通板。兩段普通語言確認。獨立患者權利代表在場。反向確認——完成。

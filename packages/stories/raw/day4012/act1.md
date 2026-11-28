@@ -1,7 +1,7 @@
 # 第一幕：例行維護
 
 ```bg
-colony ship cryogenic bay interior, long rows of frosted sleeper pods fading into darkness, faint blue status lights, breath fog in cold air, condensation on metal floor grating, single open pod in foreground, muted cold blue and steel grey palette, moody cinematic visual-novel background art, wide establishing shot
+_root/act1_s0
 ```
 
 **旁白**：冷。

@@ -1,7 +1,7 @@
 # 第一幕：臨時外套
 
 ```bg
-late night Tokyo residential streets, empty sidewalks under sodium streetlights, cold blue-black sky, distant elevated highway, a young woman in an oversized thin grey jacket walking alone with a crossbody bag, visual-novel background art, wide shot
+chapter_4/ch4_act1_s0
 ```
 
 ```bgm
@@ -45,7 +45,7 @@ night-street
 **旁白**：她把訊息列表往下滑。推播通知在更下面。
 
 ```bg
-close-up of a smartphone screen in the dark, news push notification glowing cold blue-white, a young woman's hand holding the phone, blurred night street background, visual-novel background art, close shot
+chapter_4/ch4_act1_s1
 ```
 
 **旁白**：一則新聞推播。三分鐘前跳的。標題很短，像還沒寫完。

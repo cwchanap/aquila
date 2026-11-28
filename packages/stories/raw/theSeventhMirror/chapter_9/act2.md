@@ -1,7 +1,7 @@
 # 第二幕：警察要筆錄，澪要時間
 
 ```bg
-small Tokyo apartment room at early morning, pale grey-blue light through window, desk lamp still on but dimmer against the growing daylight, phone face-down on the desk next to the closed notebook, jacket still on the chair, visual-novel background art, medium shot
+chapter_9/ch9_act2_s0
 ```
 
 ```bgm

@@ -1,7 +1,7 @@
 # 第十幕：所有路線都停了
 
 ```bg
-south wing infirmary inner room, afternoon light dimmed by typhoon tape and boards on frosted windows, hospital bed with Gu Yan sitting on edge, rain heavier outside, grey light filtering through cross-taped glass, moody cinematic visual-novel background art, medium shot
+chapter_3/ch3_act10_s0
 ```
 
 **旁白**：15:00。

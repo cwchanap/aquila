@@ -1,7 +1,7 @@
 # 第十五幕：後台清場
 
 ```bg
-auditorium command area near side stage, 22:50, temporary security command post with radio equipment and clipboard on folding table, uniformed police officer and Shao Qiming in dark blue police uniform, auditorium crowd visible through open doors in background, warm stage lighting bleeding from the hall, cold fluorescent corridor light, rain visible through high windows, anime visual-novel background art, mixed warm-cold palette, medium-distance shot from Gu Yan's hidden perspective
+chapter_7/ch7_act15_s0
 ```
 
 **旁白**：22:50。

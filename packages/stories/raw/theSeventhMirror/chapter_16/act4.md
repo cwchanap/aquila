@@ -1,7 +1,7 @@
 # 第四幕：兩個名字
 
 ```bg
-supervisory committee public reference catalog terminal room, Sunday afternoon, small institutional room with a few query terminals against the wall, pale fluorescent light, grey walls, no windows, quiet and cold, muted cool palette, visual-novel background art, medium shot
+chapter_16/ch16_act4_s0
 ```
 
 ```bgm
@@ -109,7 +109,7 @@ camera-shutter
 **旁白**：16:20。她站起來。走出終端室。
 
 ```bg
-Tokyo street on Sunday late afternoon, low overcast light starting to dim, quiet weekend pedestrian walkway, institutional buildings, muted grey-blue palette, visual-novel background art, medium shot
+chapter_16/ch16_act4_s1
 ```
 
 ```bgm

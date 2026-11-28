@@ -1,7 +1,7 @@
 # 第十九幕：照顧與看守
 
 ```bg
-backstage equipment corridor and auditorium side area, 23:01-23:05, chaos expanding outward from the auditorium through the backstage corridor, parents and media pushing toward the stage, teachers trying to maintain order, students crying and filming, police officers from the external security perimeter entering through the side doors, Shao Qiming still standing at the equipment corridor threshold but his authority visibly draining, Lin Zhuren visible at the far end of the corridor near the access-controlled door with his hand on his key card, green emergency lighting mixed with white spill from the auditorium, anime visual-novel background art, cold chaotic palette, wide composition showing the collapse of control
+chapter_8/ch8_act19_s0
 ```
 
 **旁白**：23:01 之後，禮堂裡的混亂開始往後台蔓延。
@@ -47,7 +47,7 @@ backstage equipment corridor and auditorium side area, 23:01-23:05, chaos expand
 **旁白**：他第一次發現，自己的命令在這棟建築裡不再自動生效了。
 
 ```bg
-backstage corridor far end near access-controlled door, 23:02, Lin Zhuren standing at the card reader panel, hand hovering over his access card but not swiping, his face grey under fluorescent light, sweat on his forehead, glasses slightly askew, Shao Qiming visible down the corridor shouting toward him, the door behind Lin still open from earlier, anime visual-novel background art, harsh fluorescent palette with cold sweat detail, medium shot on Lin's hand and card
+chapter_8/ch8_act19_s1
 ```
 
 **旁白**：走廊另一頭。
@@ -115,7 +115,7 @@ backstage corridor far end near access-controlled door, 23:02, Lin Zhuren standi
 **旁白**：走廊裡只剩下他們了。許星棠退到了直播控制台旁邊，韓越擋在她前面。外部警員的家長和媒體的聲音從禮堂那邊傳過來，越來越近。但這一刻，在這三步的距離裡，只有邵叔和顧言。
 
 ```bg
-backstage equipment corridor, 23:03, Shao Qiming and Gu Yan facing each other three steps apart, green emergency lighting from above, rain on high windows, the corridor empty except for the two of them, Xu Xingtang and Han Yue visible in the far background near the console, distant chaos from the auditorium bleeding through walls, Shao's raincoat dripping, Gu Yan standing still with his hands at his sides, anime visual-novel background art, cold tense palette with green emergency light, tight two-shot composition
+chapter_8/ch8_act19_s2
 ```
 
 **旁白**：邵叔看著顧言。

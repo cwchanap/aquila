@@ -1,7 +1,7 @@
 # 第八幕：第三次了嗎
 
 ```bg
-Tsukuba research facility M-zone, M-00 medical area corridor, pre-dawn, dimmed lighting, reinforced glass observation window, medical monitoring equipment visible through glass, muted cool palette, visual-novel background art, wide shot
+chapter_20/ch20_act8_s0
 ```
 
 ```bgm
@@ -35,7 +35,7 @@ institutional-drone
 **旁白**：04:05。門開了。
 
 ```bg
-Tsukuba research facility M-zone, M-00 medical room interior, pre-dawn, dimmed clinical lighting, long-term life-support bed, ventilator, infusion pumps, neural monitoring leads, muted desaturated palette, visual-novel background art, medium shot
+chapter_20/ch20_act8_s1
 ```
 
 ```sfx

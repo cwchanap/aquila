@@ -1,7 +1,7 @@
 # 第八幕：死者尚未上車
 
 ```bg
-Tokyo waterfront transit station concourse at night, view through crowd and pillars toward a construction passage entrance, a middle-aged man in a dark jacket visible among commuters, cold fluorescent lighting mixed with warm accent lights, scattered passengers, surveillance camera red dots, visual-novel background art, medium shot
+chapter_5/ch5_act8_s0
 ```
 
 ```bgm
@@ -35,7 +35,7 @@ tension-pulse
 ---
 
 ```bg
-Tokyo waterfront transit station, closer view of a construction passage entrance from behind a pillar, a middle-aged man in a dark jacket standing near a maintenance worker in uniform with mask and hat, scattered commuters passing in the background, cold fluorescent lighting, visual-novel background art, medium shot
+chapter_5/ch5_act8_s1
 ```
 
 **旁白**：21:02。
@@ -107,7 +107,7 @@ pa-announcement
 ---
 
 ```bg
-Tokyo waterfront transit station construction passage entrance at night, heavy door closed, plastic curtain and a low equipment cart leaving a narrow gap, reflective tape, warning sign reading "maintenance personnel only", a young woman's hand reaching toward the gap, cold fluorescent lighting from inside the passage, dark corridor beyond, visual-novel background art, close shot
+chapter_5/ch5_act8_s2
 ```
 
 **旁白**：她離開柱子。她穿過人群。她往施工通道的方向走。她沒有跑——跑會被看見。她用最快的走路速度。她繞過一個推行李箱的人。她繞過一個低頭看手機的學生。

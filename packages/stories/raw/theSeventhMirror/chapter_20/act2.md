@@ -1,7 +1,7 @@
 # 第二幕：兩種不能斷開
 
 ```bg
-Tsukuba research facility M-zone, medical workstation alcove outside M-00 room, evening, cold fluorescent lighting, monitoring screens showing respiratory and neural waveforms, medical equipment readouts, muted sterile palette, visual-novel background art, medium shot
+chapter_20/ch20_act2_s0
 ```
 
 ```bgm

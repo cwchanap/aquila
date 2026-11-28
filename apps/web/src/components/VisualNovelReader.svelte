@@ -170,23 +170,21 @@
   let lastDialogueRef: DialogueEntry[] | undefined;
   let lastIndex = dialogueIndex;
   let selfAdvanceTarget: number | null = null;
+  // Set by a manual scroll (wheel/touch/scroll keys) on the dialogue body;
+  // the typing follower pauses until the next line starts typing.
+  let typingFollowSuspended = false;
 
-  $effect(() => {
-    void storyId;
-    void currentSceneId;
-    void dialogueIndex;
-    // The toast/status stack can shrink the box AFTER the line changed
-    // (the reserve is measured once the stack mounts), so the geometry
-    // props re-run this decision too.
-    void anchorReserve;
-    void anchorTop;
+  /** Whole-line readability scroll for the dialogue body (visual mode only;
+   *  text modes reserve their own gaps). Roomy scrollports never overflow
+   *  (scrollTop 0 is a no-op). A cramped scrollport shows the whole current
+   *  line; while typing, it follows the cursor instead — the hidden full
+   *  passage reserve fixes scrollHeight while the visible text grows from
+   *  the top, so the old bottom scroll pushed the growing line out of the
+   *  short scrollport. */
+  function scrollForReadability(): void {
     const body = dialogueBody;
     if (!body) return;
-    // Top-first reading: the speaker label leads. But when the scrollport
-    // is too short for the speaker label PLUS one whole passage line (e.g.
-    // 568x320/125% with the toast and status stack above), the top scroll
-    // would show only the speaker — prioritise the whole current line
-    // instead. Roomy scrollports are unchanged (no overflow: both are 0).
+    // Top-first reading: the speaker label leads.
     const passage = body.querySelector('.dialogue-text');
     const speaker = body.querySelector('.speaker');
     const passageStyle = passage ? window.getComputedStyle(passage) : null;
@@ -197,11 +195,87 @@
         ? speaker.getBoundingClientRect().height +
           Number.parseFloat(window.getComputedStyle(speaker).marginBottom || '0')
         : 0;
-    body.scrollTop =
-        Number.isFinite(lineHeight) &&
-        body.clientHeight < speakerHeight + lineHeight
-            ? body.scrollHeight
-            : 0;
+    if (
+        !Number.isFinite(lineHeight) ||
+        body.clientHeight >= speakerHeight + lineHeight
+    ) {
+        body.scrollTop = 0;
+        return;
+    }
+    // A manual scroll during typing positions the reader; don't fight it
+    // until the next line starts typing.
+    if (typingFollowSuspended) return;
+    const cursor = isTyping
+        ? body.querySelector('[data-testid="visual-typewriter-cursor"]')
+        : null;
+    if (cursor) {
+        const bodyRect = body.getBoundingClientRect();
+        const cursorBottom =
+            cursor.getBoundingClientRect().bottom -
+            bodyRect.top +
+            body.scrollTop;
+        body.scrollTop = Math.max(
+            0,
+            Math.min(
+                cursorBottom - body.clientHeight,
+                body.scrollHeight - body.clientHeight
+            )
+        );
+        return;
+    }
+    body.scrollTop = body.scrollHeight;
+  }
+
+  $effect(() => {
+    void storyId;
+    void currentSceneId;
+    void dialogueIndex;
+    // The toast/status stack can shrink the box AFTER the line changed
+    // (the reserve is measured once the stack mounts), so the geometry
+    // props re-run this decision too.
+    void anchorReserve;
+    void anchorTop;
+    scrollForReadability();
+  });
+
+  $effect(() => {
+    // Keep the growing typed line readable on every glyph tick, and settle
+    // the whole current line once typing completes (same rule as instant
+    // text). Completion flips isTyping, which re-runs this exactly once.
+    void typingText;
+    void isTyping;
+    scrollForReadability();
+  });
+
+  // A manual scroll during typing pauses the follower (see
+  // typingFollowSuspended); wheel/touch cover pointer input, the scroll-key
+  // set mirrors the native-scroll branch of handleKeydown.
+  $effect(() => {
+    const body = dialogueBody;
+    if (!body) return;
+    const suspend = () => {
+        typingFollowSuspended = true;
+    };
+    const scrollKeys = [
+        ' ',
+        'PageDown',
+        'PageUp',
+        'ArrowDown',
+        'ArrowUp',
+        'Home',
+        'End',
+    ];
+    const suspendIfScrollKey = (event: KeyboardEvent) => {
+        if (event.target === body && scrollKeys.includes(event.key)) suspend();
+    };
+    body.addEventListener('wheel', suspend, { passive: true });
+    body.addEventListener('touchmove', suspend, { passive: true });
+    body.addEventListener('keydown', suspendIfScrollKey);
+    return () => {
+        body.removeEventListener('wheel', suspend);
+        body.removeEventListener('touchmove', suspend);
+        body.removeEventListener('keydown', suspendIfScrollKey);
+    };
   });
 
   $effect(() => {
@@ -276,6 +350,7 @@
     typingText = '';
     isTyping = true;
     skipTyping = false;
+    typingFollowSuspended = false;
     const version = sceneVersion;
     // The current delay must not become a dependency of the scene effect.
     const result = await untrack(() => typeText({

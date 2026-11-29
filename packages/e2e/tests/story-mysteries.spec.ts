@@ -987,6 +987,54 @@ function expectFullyReachableTarget(
     ).toBeLessThanOrEqual(1);
 }
 
+/** Keyboard reachability proof for the expanded toolbar: focusing EVERY
+ *  rendered control must scroll it fully into the toolbar window. A
+ *  control taller than the window can never pass — the browser cannot
+ *  expose more than clientHeight — which is exactly the failure mode the
+ *  window sizing must be measured against. Uses the same visible-button
+ *  filter and order as readerToastGeometry so index-based focusing
+ *  matches the measured control list. */
+async function expectEveryControlFullyReachableByFocus(
+    page: Page,
+    state: string
+): Promise<void> {
+    const geometry = await readerToastGeometry(page);
+    expect(
+        geometry.controls.length,
+        `${state}: no toolbar controls measured`
+    ).toBeGreaterThan(0);
+    for (let index = 0; index < geometry.controls.length; index++) {
+        await page.evaluate(focusIndex => {
+            const toolbar = document.getElementById('mobile-reader-toolbar');
+            const controls = [
+                ...(toolbar?.querySelectorAll('button, a') ?? []),
+            ].filter(element => {
+                const style = getComputedStyle(element);
+                return (
+                    style.display !== 'none' && style.visibility !== 'hidden'
+                );
+            });
+            (controls[focusIndex] as HTMLElement | undefined)?.focus();
+        }, index);
+        const label = geometry.controls[index]?.label ?? `control ${index}`;
+        await expect
+            .poll(async () => {
+                const focused = await readerToastGeometry(page);
+                const target = focused.controls[index] ?? null;
+                return target
+                    ? Math.abs(target.height - target.visible.height) <= 1 &&
+                          Math.abs(target.width - target.visible.width) <= 1
+                    : false;
+            }, `${state}: focusing "${label}" never fully exposed it in the toolbar window`)
+            .toBe(true);
+        const focused = await readerToastGeometry(page);
+        expectFullyReachableTarget(
+            focused.controls[index] ?? null,
+            `${state}: focused ${label}`
+        );
+    }
+}
+
 function boxesIntersect(
     a: { x: number; y: number; width: number; height: number },
     b: { x: number; y: number; width: number; height: number }
@@ -2589,16 +2637,27 @@ test.describe('note notifications', () => {
             // end-to-end here, and the history return to the choice
             // position must be silent (no replay).
             //
-            // Acceptance boundary, audited (verification/logs/final/
+            // Acceptance boundary, audited (supersedes the flawed v2
+            // 0/189 count, which compared landings against the complete
+            // terminal route including the landing, counted repeat route
+            // visits, and derived keys from raw event kinds instead of the
+            // shipped views; v3: verification/logs/polish/
             // choice-entry0-audit.mjs): NO choice destination in production
-            // content holds a first-ever reveal key at its entry 0 — 0 of
-            // 189 choice landings — so a browser test cannot observe a
-            // fresh key ON a choice landing. What is proven here instead:
-            // the landing itself (entry 0, trunk keys only) never flashes a
-            // toast (journal armed BEFORE the choice), and the first fresh
-            // keys arrive as ordinary next-line reveals on the destination
-            // scene. The code path is shared: handleChoice calls goToScene
-            // with no options, which never bumps the silent-jump marker
+            // content holds a first-ever VIEW-DERIVED reveal key at its
+            // entry 0 — 0 of 58 reachable choice options (deduplicated by
+            // choice+option, compared against the preceding scene chain
+            // with character met/name/fact and mystery open/clue/answer
+            // keys) — so a browser test cannot observe a fresh key ON a
+            // choice landing. What is proven here instead: the landing
+            // itself (entry 0, trunk keys only) never flashes a toast
+            // (journal armed BEFORE the choice), and the first fresh keys
+            // arrive as ordinary next-line reveals on the destination
+            // scene. What remains browser-unproven: a fresh key at a
+            // choice landing AFTER an in-session silent jump — production
+            // content offers no such landing (audited), so only the
+            // component coverage proves the announce path there. The code
+            // path is shared: handleChoice calls goToScene with no
+            // options, which never bumps the silent-jump marker
             // (silentPositionSeq), so a landing entry holding a fresh key
             // would run the ordinary announce path — component-covered,
             // not browser-covered; recorded as the remaining acceptance
@@ -4099,6 +4158,28 @@ test.describe('note notifications', () => {
             await settleReactiveLayout(page);
             await assertClearGeometry(600, 'expanded');
 
+            // Open Reading settings: the focus walk below must cover the
+            // panel's controls too, and the panel stays open across the
+            // boundary resizes so the capped-window contract holds with the
+            // taller scrollHeight as well.
+            const settings = page.getByRole('button', {
+                name: t.reader.readingSettings,
+            });
+            await settings.click();
+            await expect(settings).toBeFocused();
+            await expect(
+                page.getByRole('group', { name: t.reader.typingSpeed })
+            ).toBeVisible();
+            // Every rendered toolbar control must be fully reachable by
+            // native focus in each state below: focusing scrolls a control
+            // into the (possibly capped) window, and a control taller than
+            // the window can never pass — exactly the failure mode the
+            // window sizing must be measured against.
+            await expectEveryControlFullyReachableByFocus(
+                page,
+                'expanded at 600'
+            );
+
             // Exactly at the tall/short media boundary and just below it,
             // the same live toast must stay clear (no reload, no new state).
             // At 521 expanded the tall block's 242px passage floor cannot fit
@@ -4110,9 +4191,33 @@ test.describe('note notifications', () => {
             await page.setViewportSize({ width: 390, height: 521 });
             await settleReactiveLayout(page);
             await assertClearGeometry(521, 'expanded boundary', 30);
+            await expectEveryControlFullyReachableByFocus(
+                page,
+                'expanded boundary at 521'
+            );
+
+            // The collapsed state must hold at the boundary too, not only
+            // at 600: the same clamp pins the toast to the menu line while
+            // the box keeps its floor.
+            await page.locator('#mobile-reader-menu-trigger').tap();
+            await expect(page.locator('#mobile-reader-toolbar')).toHaveCount(0);
+            await settleReactiveLayout(page);
+            await assertClearGeometry(521, 'collapsed boundary', 30);
+
+            await page.locator('#mobile-reader-menu-trigger').tap();
+            await expect(page.locator('#mobile-reader-toolbar')).toBeVisible();
             await page.setViewportSize({ width: 390, height: 520 });
             await settleReactiveLayout(page);
             await assertClearGeometry(520, 'expanded short side');
+            await expectEveryControlFullyReachableByFocus(
+                page,
+                'expanded short side at 520'
+            );
+
+            await page.locator('#mobile-reader-menu-trigger').tap();
+            await expect(page.locator('#mobile-reader-toolbar')).toHaveCount(0);
+            await settleReactiveLayout(page);
+            await assertClearGeometry(520, 'collapsed short side');
 
             // The shared 520.5px threshold closes the fractional gap:
             // before it, a fractional height between 520 and 521 hit
@@ -4126,7 +4231,11 @@ test.describe('note notifications', () => {
             // which partitions every viewport height into exactly one
             // block's media range.
             const thresholds = await page.evaluate(() => {
-                const found: { min?: number; max?: number }[] = [];
+                const found: {
+                    min?: number;
+                    max?: number;
+                    landscape: boolean;
+                }[] = [];
                 const scan = (rules: CSSRuleList) => {
                     for (const rule of rules) {
                         if (rule instanceof CSSMediaRule) {
@@ -4147,6 +4256,9 @@ test.describe('note notifications', () => {
                                         max !== undefined
                                             ? Number(max)
                                             : undefined,
+                                    landscape: /orientation:\s*landscape/.test(
+                                        text
+                                    ),
                                 });
                             continue;
                         }
@@ -4163,14 +4275,27 @@ test.describe('note notifications', () => {
                 }
                 return found;
             });
+            // Target the INTENDED rules, not any short query: the tall
+            // block must be the only min-height rule and sit at 520.5px,
+            // and BOTH short rules — the base block and the landscape cap —
+            // must carry 520.5px, so no fractional height can fall between
+            // the blocks in either orientation.
             const tallThresholds = thresholds
                 .filter(rule => rule.min !== undefined)
                 .map(rule => rule.min);
-            const shortThresholds = thresholds
-                .filter(rule => rule.max !== undefined)
-                .map(rule => rule.max);
             expect(tallThresholds).toEqual([520.5]);
-            expect(shortThresholds).toContain(520.5);
+            const shortAtBoundary = thresholds.filter(
+                rule => rule.max === 520.5
+            );
+            expect(shortAtBoundary).toHaveLength(2);
+            expect(
+                shortAtBoundary.filter(rule => rule.landscape),
+                'the landscape short/landscape cap rule is missing at 520.5px'
+            ).toHaveLength(1);
+            expect(
+                shortAtBoundary.filter(rule => !rule.landscape),
+                'the base short rule is missing at 520.5px'
+            ).toHaveLength(1);
         });
 
         test('phone grouped toast at 390x550/150% expanded keeps the previous-line control reachable within the toolbar budget', async ({
@@ -4297,10 +4422,13 @@ test.describe('note notifications', () => {
             // line still fit, so the per-glyph readability effect used to
             // reset scrollTop to 0 on every glyph tick — undoing the user's
             // manual wheel scroll mid-typing. Suspension must hold the
-            // manual position until the next line starts.
+            // manual position until the next line starts. Fast typing
+            // (10ms/glyph) exercises the identical suspension mechanics at
+            // a tighter tick rate while keeping the original 30s budget
+            // room for the typing-completion assertions below.
             await seedReaderPrefs(page, 'visual');
             await page.addInitScript(() => {
-                localStorage.setItem('aquila:reader-typing-speed:v1', 'normal');
+                localStorage.setItem('aquila:reader-typing-speed:v1', 'fast');
                 localStorage.setItem('aquila:reader-second-language:v1', 'zh');
             });
             // Act 1 entry 31 is one of the story's longest lines (349
@@ -4378,7 +4506,7 @@ test.describe('note notifications', () => {
             ).toBeGreaterThan(10);
             expect(
                 samples.some(sample => sample.isTyping),
-                'the manual-scroll window finished typing — the normal-typing envelope was not exercised'
+                'the manual-scroll window finished typing — the typing envelope was not exercised'
             ).toBe(true);
             const firstScrolled = samples.findIndex(
                 sample => sample.scrollTop > 0
@@ -4398,27 +4526,51 @@ test.describe('note notifications', () => {
                 `manual scroll during typing was reset by the reader (sample ${reset} of ${JSON.stringify(samples.slice(firstScrolled, reset + 1))})`
             ).toBe(-1);
 
-            // The suspension is per line: the next line start must re-engage
-            // the follower (top-first readability), not inherit the stale
-            // manual position forever. Neutral taps: first tap skips the
-            // typed line, second advances to entry 31.
-            await page.touchscreen.tap(195, 200); // skip typing of entry 31
-            // Settle the skip before advancing: two rapid taps raced (the
-            // second landed while the skip was still processing and was
-            // swallowed as a second skip), leaving the test on entry 31.
+            // Typing completes on the SAME line: the held manual offset must
+            // survive completion — the follower only re-engages when the
+            // NEXT line starts typing, so a completion-time reset to top
+            // would silently undo the user's scroll the moment the glyph
+            // loop ends (a regression the sampler above cannot see, since
+            // it only checks resets while isTyping is true).
             await expect
                 .poll(
                     () =>
-                        page.evaluate(() =>
-                            Boolean(
-                                document.querySelector(
+                        page.evaluate(
+                            () =>
+                                !document.querySelector(
                                     '[data-testid="visual-typewriter-cursor"]'
                                 )
-                            )
                         ),
-                    { timeout: 5_000 }
+                    { timeout: 15_000 }
                 )
-                .toBe(false);
+                .toBe(true);
+            const heldOffset = await page.evaluate(() => {
+                const body = document.querySelector<HTMLElement>(
+                    '[data-testid="visual-dialogue-body"]'
+                );
+                return body ? body.scrollTop : -1;
+            });
+            expect(
+                heldOffset,
+                `the manual scroll offset did not survive typing completion: scrollTop ${heldOffset}`
+            ).toBeGreaterThan(0);
+            // The translated second-language line of the SAME entry must
+            // actually render once typing completes (it mounts only after
+            // typing) — text and a real laid-out box, not merely a set
+            // preference and an overflowing body.
+            const secondLine = page.getByTestId('second-line');
+            await expect(secondLine).toContainText('膽小眼鏡男的笑容逐漸凝固');
+            const secondRect = (await secondLine.boundingBox())!;
+            expect(
+                secondRect.width,
+                `second-language line rendered without layout: ${JSON.stringify(secondRect)}`
+            ).toBeGreaterThan(0);
+            expect(secondRect.height).toBeGreaterThan(0);
+
+            // The suspension is per line: the next line start must re-engage
+            // the follower (top-first readability), not inherit the stale
+            // manual position forever. Typing already completed above, so
+            // one neutral tap advances straight to entry 32.
             await page.touchscreen.tap(195, 200); // advance to entry 32
             await expect(cursor).toBeAttached();
             await expect(
@@ -4815,12 +4967,21 @@ test.describe('note notifications', () => {
                         '[data-testid="note-toast"]'
                     );
                     if (!toastElement)
-                        return { mounted: false, inToast: false };
+                        return {
+                            mounted: false,
+                            isMarked: false,
+                            viewPresent: false,
+                            dismissPresent: false,
+                            inToast: false,
+                        };
                     // Hit-test the toast's OWN action buttons: only they are
                     // pointer-events-auto (the card is transparent to
                     // pointers), so their centers are the only points where
                     // a real interception could happen — a card-center probe
-                    // reports the element underneath either way.
+                    // reports the element underneath either way. BOTH
+                    // actions must exist on the MARKED toast node: a
+                    // replacement toast or a half-rendered card must not
+                    // satisfy the probe.
                     const hitAt = (action: Element) => {
                         const rect = action.getBoundingClientRect();
                         const hit = document.elementFromPoint(
@@ -4829,18 +4990,32 @@ test.describe('note notifications', () => {
                         );
                         return Boolean(hit && toastElement.contains(hit));
                     };
-                    const actions = [
-                        toastElement.querySelector('.toast-view'),
-                        toastElement.querySelector('.toast-dismiss'),
-                    ].filter((node): node is Element => node !== null);
+                    const view = toastElement.querySelector('.toast-view');
+                    const dismiss =
+                        toastElement.querySelector('.toast-dismiss');
                     return {
                         mounted: true,
-                        inToast: actions.some(action => hitAt(action)),
+                        isMarked:
+                            toastElement.getAttribute('data-e2e-toast-node') ===
+                            'marked',
+                        viewPresent: view !== null,
+                        dismissPresent: dismiss !== null,
+                        inToast: Boolean(
+                            (view && hitAt(view)) || (dismiss && hitAt(dismiss))
+                        ),
                     };
                 });
                 expect(
                     probe.mounted,
                     'the toast must stay mounted under the sheet: its original deadline keeps running there'
+                ).toBe(true);
+                expect(
+                    probe.isMarked,
+                    'the mounted toast is not the marked node — a replacement toast must not satisfy the probe'
+                ).toBe(true);
+                expect(
+                    probe.viewPresent && probe.dismissPresent,
+                    'both .toast-view and .toast-dismiss must exist on the marked toast for the pointer probe to mean anything'
                 ).toBe(true);
                 expect(
                     probe.inToast,

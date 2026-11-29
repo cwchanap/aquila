@@ -1741,12 +1741,15 @@ test.describe('note notifications', () => {
                             inner.y + inner.height <=
                                 bodyRect.bottom + tolerance
                         );
-                    // Rendered glyph rects of the typed text inside the
-                    // scrollport (a whole 24px+ line must be in view).
+                    // Rendered glyph rects of the typed TEXT inside the
+                    // scrollport (a whole 24px+ line must be in view). The
+                    // range targets the text node only: the typing cursor
+                    // span shares this element and its rect must never
+                    // satisfy the visible-glyph assertion.
                     let visibleTypedLine = 0;
-                    if (typed) {
+                    if (typed?.firstChild) {
                         const range = document.createRange();
-                        range.selectNodeContents(typed);
+                        range.selectNodeContents(typed.firstChild);
                         for (const rect of [...range.getClientRects()].filter(
                             rect => rect.width > 1 && rect.height > 1
                         )) {
@@ -2459,10 +2462,18 @@ test.describe('note notifications', () => {
             // scene boundary whose cast is fully deduped by the passed acts,
             // so the landing itself must stay completely silent.
             // (A browser case with a fresh key AT the landing cannot exist
-            // with real content: every choice destination's early notes
-            // events belong to trunk-met characters or to Li Jie, whose
-            // name is announced at act1 entry 4 — see the component-level
-            // choice-landing test for the fresh-destination fixture.)
+            // with real content — audited 2026-11-28 over the generated
+            // data: all 29 choices × every option × its destination's
+            // entries 0–8 hold only characters whose story-wide first note
+            // event lies in a strictly shallower scene (0 fresh
+            // candidates), i.e. trunk-met before the choice is reachable.
+            // The fresh-destination logic stays covered by the
+            // component-level choice-landing fixture, which mounts the real
+            // shell notification effect over a synthetic payload; the real
+            // ReaderManager handleChoice→goToScene route (no silent bump)
+            // is pinned by reader-manager unit tests. Explicitly left
+            // open: a browser fresh-key choice landing requires test-only
+            // story content the production app cannot load.)
             await seedReaderPrefs(page);
             await seedProgress(page, {
                 [STORY_ID]: {
@@ -3700,6 +3711,349 @@ test.describe('note notifications', () => {
                     .locator('.reader-scroll')
                     .evaluate(element => element.clientHeight)
             ).toBeGreaterThanOrEqual(44);
+        });
+
+        test('phone grouped toast at 390x844/150% keeps the previous-line control unobscured while collapsed', async ({
+            page,
+        }) => {
+            await page.setViewportSize({ width: 390, height: 844 });
+            await seedReaderPrefs(page);
+            await seedProgress(page, { [STORY_ID]: MYSTERY_BOUNDARY });
+            await openReader(page, readerUrl(20, 'act2'));
+            await page.addStyleTag({
+                content: 'html { font-size: 150% !important; }',
+            });
+            await awaitNotesSeeded(page);
+            await page.clock.pauseAt(new Date(Date.now() + 60_000));
+            // At 150% the passage text covers the tap overlay's center; tapping
+            // the text itself is the designed advance path (its onclick
+            // forwards to advance()).
+            await page.locator('.reader-scroll').tap();
+
+            const toast = page.getByTestId('note-toast');
+            await expect(toast).toContainText('2 new notes');
+            await settleReactiveLayout(page);
+            const geometry = await readerToastGeometry(page);
+            expect(geometry.toast).not.toBeNull();
+            expect(geometry.previousLine).not.toBeNull();
+            // Plan: keep controls unobscured — physical non-overlap, not just
+            // a hit-test pass through the toast's rounded corner.
+            expect(
+                boxesIntersect(geometry.toast!, geometry.previousLine!),
+                `toast obscures the previous-line control: ${JSON.stringify(geometry)}`
+            ).toBe(false);
+            expect(
+                boxesIntersect(geometry.toast!, geometry.dialogue!),
+                `toast overlaps the dialogue box: ${JSON.stringify(geometry)}`
+            ).toBe(false);
+        });
+
+        test('phone grouped toast at 390x844/150% stays clear of the dialogue when the toolbar expands', async ({
+            page,
+        }) => {
+            await page.setViewportSize({ width: 390, height: 844 });
+            await seedReaderPrefs(page);
+            await seedProgress(page, { [STORY_ID]: MYSTERY_BOUNDARY });
+            await openReader(page, readerUrl(20, 'act2'));
+            await page.addStyleTag({
+                content: 'html { font-size: 150% !important; }',
+            });
+            await awaitNotesSeeded(page);
+            await page.clock.pauseAt(new Date(Date.now() + 60_000));
+            // At 150% the passage text covers the tap overlay's center; tapping
+            // the text itself is the designed advance path (its onclick
+            // forwards to advance()).
+            await page.locator('.reader-scroll').tap();
+
+            const toast = page.getByTestId('note-toast');
+            await expect(toast).toContainText('2 new notes');
+            await page.locator('#mobile-reader-menu-trigger').tap();
+            await expect(page.locator('#mobile-reader-toolbar')).toBeVisible();
+            await settleReactiveLayout(page);
+            const geometry = await readerToastGeometry(page);
+            expect(geometry.toast).not.toBeNull();
+            expect(geometry.dialogue).not.toBeNull();
+            expect(geometry.readerScroll).not.toBeNull();
+            expect(geometry.toolbar).not.toBeNull();
+            // The toast must re-seat below the expanded toolbar AND the
+            // dialogue box must re-cap for the toast's new position at every
+            // phone height — not only the <=520px short-height media query.
+            expect(
+                boxesIntersect(geometry.toast!, geometry.dialogue!),
+                `toast overlaps dialogue after toolbar expand: ${JSON.stringify(geometry)}`
+            ).toBe(false);
+            expect(
+                boxesIntersect(geometry.toast!, geometry.readerScroll!),
+                `toast overlaps passage after toolbar expand: ${JSON.stringify(geometry)}`
+            ).toBe(false);
+            for (const control of geometry.controls) {
+                if (!control) continue;
+                expect(
+                    boxesIntersect(geometry.toast!, control),
+                    `toast overlaps expanded toolbar control: ${JSON.stringify({ toast: geometry.toast, control })}`
+                ).toBe(false);
+                expectFullyReachableTarget(control, 'expanded toolbar control');
+            }
+            expect(
+                geometry.readerScroll!.clientHeight,
+                `passage below 44px floor: ${JSON.stringify(geometry.readerScroll)}`
+            ).toBeGreaterThanOrEqual(44);
+        });
+
+        test('phone VN: manual wheel scroll during typing holds until the next line', async ({
+            page,
+        }) => {
+            // The roomy-overflow envelope: a phone VN box with a long
+            // bilingual line overflows the dialogue body while speaker + one
+            // line still fit, so the per-glyph readability effect used to
+            // reset scrollTop to 0 on every glyph tick — undoing the user's
+            // manual wheel scroll mid-typing. Suspension must hold the
+            // manual position until the next line starts.
+            await seedReaderPrefs(page, 'visual');
+            await page.addInitScript(() => {
+                localStorage.setItem('aquila:reader-typing-speed:v1', 'normal');
+                localStorage.setItem('aquila:reader-second-language:v1', 'zh');
+            });
+            // Act 1 entry 31 is one of the story's longest lines (349
+            // chars); entry 30 is an ordinary already-announced line. The
+            // reader URL dialogue param is 1-based, so readerUrl(31) opens
+            // at index 30 and the tap advances to index 31.
+            await seedProgress(page, {
+                [STORY_ID]: {
+                    sceneId: 'act1',
+                    dialogueIndex: 30,
+                    visited: ['act1'],
+                },
+            });
+            await openReader(page, readerUrl(31));
+            // One neutral touchscreen tap (scene area, no control under
+            // it) — exactly one advance to the long line. Mouse clicks are
+            // deliberately avoided: on the touch-emulated phone context the
+            // mouse path synthesizes extra pointer pairs, and the landing
+            // assertion below fails loudly if more than one advance lands.
+            await page.evaluate(() => {
+                const win = window as unknown as { __scrollSamples: unknown[] };
+                win.__scrollSamples = [];
+                const body = document.querySelector<HTMLElement>(
+                    '[data-testid="visual-dialogue-body"]'
+                );
+                if (!body) return;
+                const started = performance.now();
+                const tick = () => {
+                    win.__scrollSamples.push({
+                        t: Math.round(performance.now() - started),
+                        scrollTop: body.scrollTop,
+                        isTyping: Boolean(
+                            document.querySelector(
+                                '[data-testid="visual-typewriter-cursor"]'
+                            )
+                        ),
+                    });
+                    if (performance.now() - started < 2500)
+                        requestAnimationFrame(tick);
+                };
+                requestAnimationFrame(tick);
+            });
+            await page.touchscreen.tap(195, 200);
+            const cursor = page.getByTestId('visual-typewriter-cursor').first();
+            await expect(cursor).toBeAttached();
+            // Defensive landing check: the long line must be the one typing.
+            await expect(
+                page.locator('.passage-visible .dialogue-text')
+            ).toContainText("The man's smile", { timeout: 5_000 });
+            const bodyBox = (await page
+                .locator('[data-testid="visual-dialogue-body"]')
+                .boundingBox())!;
+            await page.mouse.move(
+                bodyBox.x + bodyBox.width / 2,
+                bodyBox.y + bodyBox.height / 2
+            );
+            await page.mouse.wheel(0, 600);
+            await page.waitForTimeout(2600);
+
+            const samples = await page.evaluate(
+                () =>
+                    (
+                        window as unknown as {
+                            __scrollSamples?: Array<{
+                                t: number;
+                                scrollTop: number;
+                                isTyping: boolean;
+                            }>;
+                        }
+                    ).__scrollSamples ?? []
+            );
+            expect(
+                samples.length,
+                'sampler produced no frames'
+            ).toBeGreaterThan(10);
+            expect(
+                samples.some(sample => sample.isTyping),
+                'the manual-scroll window finished typing — the normal-typing envelope was not exercised'
+            ).toBe(true);
+            const firstScrolled = samples.findIndex(
+                sample => sample.scrollTop > 0
+            );
+            expect(
+                firstScrolled,
+                'the manual wheel scroll never moved the dialogue body'
+            ).toBeGreaterThanOrEqual(0);
+            const reset = samples.findIndex(
+                (sample, index) =>
+                    index > firstScrolled &&
+                    sample.isTyping &&
+                    sample.scrollTop === 0
+            );
+            expect(
+                reset,
+                `manual scroll during typing was reset by the reader (sample ${reset} of ${JSON.stringify(samples.slice(firstScrolled, reset + 1))})`
+            ).toBe(-1);
+
+            // The suspension is per line: the next line start must re-engage
+            // the follower (top-first readability), not inherit the stale
+            // manual position forever. Neutral taps: first tap skips the
+            // typed line, second advances to entry 31.
+            await page.touchscreen.tap(195, 200); // skip typing of entry 31
+            await page.touchscreen.tap(195, 200); // advance to entry 32
+            await expect(cursor).toBeAttached();
+            await expect(
+                page.locator('.passage-visible .dialogue-text')
+            ).toContainText('Must be nice', { timeout: 5_000 });
+            const resumed = await page.evaluate(() => {
+                const body = document.querySelector<HTMLElement>(
+                    '[data-testid="visual-dialogue-body"]'
+                );
+                const cursor = document.querySelector(
+                    '[data-testid="visual-typewriter-cursor"]'
+                );
+                if (!body || !cursor) return null;
+                const bodyRect = body.getBoundingClientRect();
+                const cursorRect = cursor.getBoundingClientRect();
+                return {
+                    scrollTop: body.scrollTop,
+                    cursorInViewport:
+                        cursorRect.top >= bodyRect.top - 2 &&
+                        cursorRect.bottom <= bodyRect.bottom + 2,
+                };
+            });
+            expect(resumed, 'next line missing after advance').not.toBeNull();
+            expect(resumed!.cursorInViewport).toBe(true);
+        });
+
+        test('phone text: History and Acts sheets suppress the live toast stack', async ({
+            page,
+        }) => {
+            // Only the VN leaf reported overlay state, so a phone text
+            // History/Acts sheet left the z-85 toast visible and operable
+            // above the z-40/50 scrim/dialog. The sheets must suppress the
+            // stack (same mechanism as the VN leaf: visibility-hidden while
+            // mounted, original deadline running) and keep it inoperable.
+            await seedReaderPrefs(page);
+            await seedProgress(page, { [STORY_ID]: NOTE_BOUNDARY });
+            await openReader(page, readerUrl(5));
+            await awaitNotesSeeded(page);
+            await page.clock.pauseAt(new Date(Date.now() + 60_000));
+            await advancePhoneText(page);
+            const toast = page.getByTestId('note-toast');
+            await expect(toast).toHaveCount(1);
+            // Pin the exact live-region node: re-showing after an early
+            // close must not remount (a remount would re-announce).
+            await toast.evaluate(element => {
+                element.setAttribute('data-e2e-toast-node', 'marked');
+            });
+            const toastBox = (await toast.boundingBox())!;
+
+            const openSheet = async (
+                buttonName: string,
+                dialogName: string
+            ) => {
+                await page.locator('#mobile-reader-menu-trigger').tap();
+                await expect(
+                    page.locator('#mobile-reader-toolbar')
+                ).toBeVisible();
+                await page.getByRole('button', { name: buttonName }).tap();
+                const dialog = page.getByRole('dialog', { name: dialogName });
+                await expect(dialog).toBeVisible();
+                return dialog;
+            };
+            const assertSuppressed = async (sheet: string) => {
+                // Nothing may render or hit-test above the sheet.
+                await expect(toast).toBeHidden();
+                const probe = await page.evaluate(
+                    ({ x, y }) => {
+                        const hit = document.elementFromPoint(x, y);
+                        return {
+                            inToast: Boolean(
+                                hit?.closest('[data-testid="note-toast"]')
+                            ),
+                        };
+                    },
+                    {
+                        x: toastBox.x + toastBox.width / 2,
+                        y: toastBox.y + toastBox.height / 2,
+                    }
+                );
+                expect(
+                    probe.inToast,
+                    `${sheet}: a toast control is still hit-tested above the open sheet`
+                ).toBe(false);
+                // Keyboard: Tab cycling from inside the sheet stays inside.
+                await page.keyboard.press('Tab');
+                await page.keyboard.press('Tab');
+                const keyboardProbe = await page.evaluate(() => ({
+                    inToast: Boolean(
+                        document.activeElement?.closest(
+                            '[data-testid="note-toast"]'
+                        )
+                    ),
+                    inDialog: Boolean(
+                        document.activeElement?.closest('[role="dialog"]')
+                    ),
+                }));
+                expect(
+                    keyboardProbe.inToast,
+                    `${sheet}: focus escaped to a toast control`
+                ).toBe(false);
+                expect(
+                    keyboardProbe.inDialog,
+                    `${sheet}: focus left the open sheet`
+                ).toBe(true);
+            };
+
+            const history = await openSheet(
+                t.reader.openHistory,
+                t.reader.historyTitle
+            );
+            await assertSuppressed('History');
+            await page.keyboard.press('Escape');
+            await expect(history).toHaveCount(0);
+            // Early close restores the SAME live node (no re-announce).
+            await expect(toast).toBeVisible();
+            await expect(toast).toHaveAttribute(
+                'data-e2e-toast-node',
+                'marked'
+            );
+
+            const acts = await openSheet(
+                t.reader.openActsPanel,
+                t.reader.actPanel
+            );
+            await assertSuppressed('Acts');
+            await page.keyboard.press('Escape');
+            await expect(acts).toHaveCount(0);
+            await expect(toast).toBeVisible();
+
+            // The original deadline ran through both suppression windows:
+            // 3999ms past the reveal it is still live, 1ms later it is not.
+            await page.clock.runFor(3999);
+            await expect(toast).toBeVisible();
+            await page.clock.runFor(1);
+            await expect(toast).toHaveCount(0);
+            await expect(
+                page
+                    .locator('#mobile-reader-menu-trigger')
+                    .locator('[data-testid="mobile-notes-dot"]')
+            ).toBeVisible();
         });
 
         test('expanded grouped toast fallback stays clear at 568x320/125% through replacement', async ({

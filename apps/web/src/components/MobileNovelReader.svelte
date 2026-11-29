@@ -80,6 +80,7 @@
     hasUnreadNotes = false,
     hasActiveToast = false,
     onChromeVisibleChange = () => {},
+    onOverlayChange = () => {},
     historyLines,
   }: {
     flow: StoryFlowConfig;
@@ -125,6 +126,9 @@
     /** A visible toast may need the short-height reader to reserve its measured gap. */
     hasActiveToast?: boolean;
     onChromeVisibleChange?: (visible: boolean) => void;
+    /** A History/Acts leaf overlay is open: the shell must suppress the
+     *  fixed toast stack above it (same contract as the VN leaf). */
+    onOverlayChange?: (open: boolean) => void;
     historyLines?: HistoryLine[];
   } = $props();
 
@@ -282,6 +286,23 @@
       const toastRect = toast.getBoundingClientRect();
       const toolbarRect = toolbar?.getBoundingClientRect();
       const boxRect = dialogueBox.getBoundingClientRect();
+      // The floating previous-line control row sits above the box, between
+      // the box's top edge and the clearance line: include it in the
+      // reserved gap so an active toast never paints over it (passing the
+      // hit test through the toast's rounded corner is not enough — the
+      // controls must stay unobstructed).
+      const controlRow =
+        dialogueBox.previousElementSibling instanceof HTMLElement
+          ? dialogueBox.previousElementSibling
+          : null;
+      const controlRowStyle = controlRow
+        ? window.getComputedStyle(controlRow)
+        : null;
+      const controlBlock = controlRow
+        ? controlRow.getBoundingClientRect().height +
+          px(controlRowStyle?.marginTop) +
+          px(controlRowStyle?.marginBottom)
+        : 0;
       const toastGap = 8;
       // The dialogue must keep its 44px passage floor: when the toast and
       // the expanded toolbar cannot coexist with it (a physically
@@ -290,7 +311,12 @@
       // of collapsing the reading surface.
       const available = Math.max(
         minimumDialogueHeight,
-        Math.floor(boxRect.bottom - Math.max(toastRect.bottom, toolbarRect?.bottom ?? 0) - toastGap)
+        Math.floor(
+          boxRect.bottom -
+            Math.max(toastRect.bottom, toolbarRect?.bottom ?? 0) -
+            toastGap -
+            controlBlock
+        )
       );
       if (untrack(() => toastClearanceHeight) !== available) toastClearanceHeight = available;
 
@@ -397,6 +423,11 @@
   let isLastDialogue = $derived(dialogueIndex >= dialogue.length - 1);
   let currentName = $derived(resolveCharacterName(currentDialogue, t));
   let hasOverlay = $derived(drawerOpen || backlogOpen);
+  // Report leaf-overlay state upward (toast stack suppression in ReaderShell,
+  // mirroring the VN leaf's onOverlayChange contract).
+  $effect(() => {
+    onOverlayChange(hasOverlay);
+  });
   let terminalLabel = $derived(
     getReaderAdvanceLabel(
       {
@@ -984,6 +1015,21 @@
 
   .mobile-dialogue-box {
     max-height: calc(100dvh - 8rem - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  }
+
+  @media (max-width: 1023px) and (min-height: 521px) {
+    .mobile-dialogue-box.toast-clearance {
+      /* The measured clearance must cap the box at taller phone viewports
+         too, not only the <=520px short-height block below: at e.g.
+         390x844/150% the rem-based viewport cap never binds, and an
+         expanded toolbar moves the toast down over the box's top chrome.
+         min() keeps the viewport cap; the short-height block keeps its own
+         tighter caps (it wins by source order inside its media range). */
+      max-height: min(
+        calc(100dvh - 8rem - env(safe-area-inset-top) - env(safe-area-inset-bottom)),
+        var(--toast-clearance-height)
+      );
+    }
   }
 
   .mobile-bottom-panel {

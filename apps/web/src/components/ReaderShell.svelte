@@ -1215,7 +1215,29 @@
     if (activeToast && isMobile && readerMode === 'text' && mobileChromeVisible) {
       const toolbar = typeof document === 'undefined' ? null : document.getElementById('mobile-reader-toolbar');
       if (toolbar) {
-        return `top: ${Math.ceil(toolbar.getBoundingClientRect().bottom + 8)}px;`;
+        // The persistent menu toggle floats above the toolbar's top-left
+        // corner at every zoom (rem-scaled, same 3.5rem line the collapsed
+        // anchor uses): a capped toolbar can end above it, and the toast
+        // must never paint over it. Clamp to the trigger's real bottom —
+        // the same line the collapsed anchor produces — but only when the
+        // toast's horizontal span actually reaches the trigger (wide
+        // landscape viewports keep the right-aligned toast beside it, where
+        // clamping would push it into the dialogue for no reason). The
+        // decision reads only the toast's left/width: both are independent
+        // of this style's own top, so the write cannot feed back into it.
+        const trigger = document.getElementById('mobile-reader-menu-trigger');
+        const menuRect = trigger?.getBoundingClientRect();
+        const toastRect = toastAnchorElement
+          ?.querySelector('[data-testid="note-toast"]')
+          ?.getBoundingClientRect();
+        const clampToMenu =
+          toastRect && menuRect && toastRect.left < menuRect.right
+            ? Math.ceil(menuRect.bottom)
+            : 0;
+        return `top: ${Math.max(
+          Math.ceil(toolbar.getBoundingClientRect().bottom + 8),
+          clampToMenu
+        )}px;`;
       }
     }
     return 'top: calc(3.5rem + env(safe-area-inset-top));';

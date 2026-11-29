@@ -1060,10 +1060,10 @@
     max-height: calc(100dvh - 8rem - env(safe-area-inset-top) - env(safe-area-inset-bottom));
   }
 
-  @media (max-width: 1023px) and (min-height: 521px) {
+  @media (max-width: 1023px) and (min-height: 520.5px) {
     .mobile-dialogue-box.toast-clearance {
       /* The measured clearance must cap the box at taller phone viewports
-         too, not only the <=520px short-height block below: at e.g.
+         too, not only the <=520.5px short-height block below: at e.g.
          390x844/150% the rem-based viewport cap never binds, and an
          expanded toolbar moves the toast down over the box's top chrome.
          min() keeps the viewport cap; the short-height block keeps its own
@@ -1074,7 +1074,10 @@
          max-height in CSS) and keep the box tall enough that the
          previous-line control above it lands inside the toast (e.g.
          390x600/150%, where the clearance still fits the 44px passage
-         floor). Mirrors the short block's min-height yield. */
+         floor). Mirrors the short block's min-height yield. The 520.5px
+         threshold is shared with the short block so fractional viewport
+         heights between 520 and 521 always hit exactly one of the two
+         rules (integer cases are unchanged). */
       max-height: min(
         calc(100dvh - 8rem - env(safe-area-inset-top) - env(safe-area-inset-bottom)),
         var(--toast-clearance-height)
@@ -1095,7 +1098,7 @@
     padding-left: 4rem;
   }
 
-  @media (max-width: 1023px) and (max-height: 520px) {
+  @media (max-width: 1023px) and (max-height: 520.5px) {
     .mobile-dialogue-box {
       --dialogue-viewport-cap: calc(100dvh - 14rem - env(safe-area-inset-top) - env(safe-area-inset-bottom));
       --dialogue-available-cap: var(--dialogue-viewport-cap);
@@ -1162,7 +1165,7 @@
     inset: 0;
   }
 
-  @media (max-width: 1023px) and (max-height: 520px) and (orientation: landscape) {
+  @media (max-width: 1023px) and (max-height: 520.5px) and (orientation: landscape) {
     .mobile-dialogue-box {
       --dialogue-viewport-cap: calc(100dvh - 7.5rem - env(safe-area-inset-top) - env(safe-area-inset-bottom));
     }

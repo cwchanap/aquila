@@ -1812,6 +1812,7 @@
           {hasUnreadNotes}
           hasActiveToast={activeToast !== null}
           onChromeVisibleChange={(visible) => (mobileChromeVisible = visible)}
+          onOverlayChange={handleVisualOverlayChange}
         />
       {:else}
         <NovelReader

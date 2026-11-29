@@ -155,6 +155,37 @@ describe('emitStory', () => {
         expect(backgrounds).toContain('Root_Act1_S0 = "_root/act1_s0"');
     });
 
+    it('fails on two background ids that derive one enum member', () => {
+        const entry = (background: string) => ({
+            characterId: 'narrator',
+            displayName: '旁白',
+            dialogue: 'x',
+            background,
+        });
+        const colliding: StoryIR = {
+            storyId: 'demo_story',
+            name: 'demoStory',
+            start: 'act1',
+            scenes: [
+                {
+                    id: 'act1',
+                    entries: [
+                        entry('_root/act1_gate'),
+                        entry('_root/act1_Gate'),
+                        entry('a/b_c'),
+                        entry('a_b/c'),
+                    ],
+                    next: null,
+                    sourcePath: 'act1.md',
+                },
+            ],
+            choices: [],
+        };
+        expect(() => emitStory(colliding, dir, mockCharDir)).toThrow(
+            /background ID collision.*"Root_Act1_Gate" <- IDs "_root\/act1_Gate", "_root\/act1_gate"; .*"A_B_C" <- IDs "a\/b_c", "a_b\/c"/
+        );
+    });
+
     it('emits sfx only on authored entries', () => {
         const storyWithSfx: StoryIR = {
             storyId: 'demo_story',

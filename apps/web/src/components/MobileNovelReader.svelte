@@ -339,22 +339,49 @@
       // inflates the gap, dips the budget/cap, moves the toast, and produces
       // a cap/uncap cascade that can leave the placement stale.
       const toolbarToastGap = toastGap;
-      // controlBlock is the previous-line row above the box: the budget must
-      // reserve it too, or a capped toolbar + toast leave the row no band of
-      // its own and the toast paints over the control (e.g. 390x600/150% and
-      // 390x550/150% expanded, where the remainder minus the 242px dialogue
-      // minimum fits the toolbar alone). All budget inputs are stable across
-      // cap iterations — the box is bottom-anchored, the toolbar top-anchored —
-      // so reserving the row cannot feed the cap back into itself.
-      const budget = Math.floor(
+      // controlBlock is the previous-line row above the box: where the row
+      // would otherwise sit inside the toast band, the budget reserves it
+      // (e.g. 390x600/150% and 390x550/150% expanded, where the remainder
+      // minus the dialogue minimum fits the toolbar alone). The reservation
+      // applies ONLY where it is what delivers row clearance — everywhere
+      // else the cap stays exactly what it was before the reservation
+      // existed: either the row already clears the toast without it (cap
+      // pinned low by the wrapped row, e.g. 568x320/125%), or the dialogue
+      // minimum pins the box top so no window size could ever uncover the
+      // row (430x320/150%), and shrinking the window there would only clip
+      // focused toolbar controls. All inputs are stable across cap
+      // iterations — the box is bottom-anchored, the toolbar top-anchored —
+      // so this cannot feed the cap back into itself.
+      const budgetNoRow = Math.floor(
         boxRect.bottom -
           toolbarRect.top -
           toastRect.height -
           toolbarToastGap -
           toastGap -
-          minimumDialogueHeight -
-          controlBlock
+          minimumDialogueHeight
       );
+      const unreleasedCap = Math.max(
+        44,
+        Math.min(visibleRowHeight, budgetNoRow)
+      );
+      const rowClearWindow = Math.floor(
+        boxRect.bottom -
+          minimumDialogueHeight -
+          controlBlock -
+          toolbarRect.top -
+          toolbarToastGap -
+          toastRect.height
+      );
+      const reservedCap = Math.max(
+        44,
+        Math.min(visibleRowHeight, budgetNoRow - controlBlock)
+      );
+      const budget =
+        unreleasedCap <= rowClearWindow
+          ? budgetNoRow
+          : reservedCap <= rowClearWindow
+            ? budgetNoRow - controlBlock
+            : budgetNoRow;
       // Keep the toolbar row visible and scroll settings only when their content exceeds the measured budget.
       // The cap must never exceed the budget itself even when the row wraps
       // (e.g. seven 44px controls on a narrow landscape viewport), otherwise

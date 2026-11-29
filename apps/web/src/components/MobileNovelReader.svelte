@@ -339,13 +339,21 @@
       // inflates the gap, dips the budget/cap, moves the toast, and produces
       // a cap/uncap cascade that can leave the placement stale.
       const toolbarToastGap = toastGap;
+      // controlBlock is the previous-line row above the box: the budget must
+      // reserve it too, or a capped toolbar + toast leave the row no band of
+      // its own and the toast paints over the control (e.g. 390x600/150% and
+      // 390x550/150% expanded, where the remainder minus the 242px dialogue
+      // minimum fits the toolbar alone). All budget inputs are stable across
+      // cap iterations — the box is bottom-anchored, the toolbar top-anchored —
+      // so reserving the row cannot feed the cap back into itself.
       const budget = Math.floor(
         boxRect.bottom -
           toolbarRect.top -
           toastRect.height -
           toolbarToastGap -
           toastGap -
-          minimumDialogueHeight
+          minimumDialogueHeight -
+          controlBlock
       );
       // Keep the toolbar row visible and scroll settings only when their content exceeds the measured budget.
       // The cap must never exceed the budget itself even when the row wraps
@@ -441,9 +449,17 @@
   );
 
   // Cancel any in-flight typewriter when the component unmounts so pending
-  // onTick callbacks don't mutate state on a destroyed component.
+  // onTick callbacks don't mutate state on a destroyed component. The
+  // unmount must also clear the reported overlay state: a History/Acts
+  // sheet open when the leaf unmounts (responsive-breakpoint swap) would
+  // otherwise leave the shell's leafOverlayOpen stuck true — the toast
+  // stack stays visibility-hidden and Notes/Settings stay disabled on the
+  // desktop leaf, which never reports overlay state. Mirrors the VN leaf's
+  // onDestroy reset; Svelte destroys the old branch before mounting the
+  // new one, so the reset can never clear a newer leaf's report.
   onDestroy(() => {
     sceneVersion++;
+    onOverlayChange(false);
   });
 
   // Typewriter runner. Captures sceneVersion for cancellation when a new
@@ -1024,11 +1040,19 @@
          390x844/150% the rem-based viewport cap never binds, and an
          expanded toolbar moves the toast down over the box's top chrome.
          min() keeps the viewport cap; the short-height block keeps its own
-         tighter caps (it wins by source order inside its media range). */
+         tighter caps (it wins by source order inside its media range).
+         min-height must yield to the same clearance: the box's own
+         min-h-52 utility (13rem, = 312px at 150% root font) would
+         otherwise override the smaller max-height (min-height wins over
+         max-height in CSS) and keep the box tall enough that the
+         previous-line control above it lands inside the toast (e.g.
+         390x600/150%, where the clearance still fits the 44px passage
+         floor). Mirrors the short block's min-height yield. */
       max-height: min(
         calc(100dvh - 8rem - env(safe-area-inset-top) - env(safe-area-inset-bottom)),
         var(--toast-clearance-height)
       );
+      min-height: min(13rem, var(--toast-clearance-height));
     }
   }
 

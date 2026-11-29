@@ -5,8 +5,11 @@ import { z } from 'zod';
 
 /** A background id is also its R2 key and the name of its PNG
  *  (`<storyId>/backgrounds/<id>.png`): path-like segments of letters, digits
- *  and `_` joined by `/`. */
-export const BACKGROUND_ID_RE = /^[A-Za-z0-9_]+(?:\/[A-Za-z0-9_]+)*$/;
+ *  and `_` joined by `/`. The first letter comes before any digit, so the
+ *  `Background` enum member the emitter derives from the id is a valid
+ *  identifier, and an id is never an integer-like key that a JS object would
+ *  reorder. */
+export const BACKGROUND_ID_RE = /^_*[A-Za-z][A-Za-z0-9_]*(?:\/[A-Za-z0-9_]+)*$/;
 
 export interface BackgroundPromptEntry {
     prompt: string;
@@ -59,7 +62,8 @@ export function loadBackgroundPrompts(rawDir: string): BackgroundPrompts {
         const sourceFile = relative(rawDir, file).split('\\').join('/');
         let doc: unknown;
         try {
-            doc = parseYaml(readFileSync(file, 'utf8'));
+            // stringKeys: `true` and "true" are one key, so a repeat is a duplicate.
+            doc = parseYaml(readFileSync(file, 'utf8'), { stringKeys: true });
         } catch (error) {
             const reason = error instanceof Error ? error.message : error;
             throw new Error(
@@ -74,7 +78,7 @@ export function loadBackgroundPrompts(rawDir: string): BackgroundPrompts {
         for (const [id, value] of Object.entries(doc)) {
             if (!BACKGROUND_ID_RE.test(id)) {
                 throw new Error(
-                    `[story-compiler] ${sourceFile}: invalid background id "${id}"; use path-like segments of letters, digits and "_" joined by "/"`
+                    `[story-compiler] ${sourceFile}: invalid background id "${id}"; use path-like segments of letters, digits and "_" joined by "/", starting with a letter`
                 );
             }
             const entry = entrySchema.safeParse(value);

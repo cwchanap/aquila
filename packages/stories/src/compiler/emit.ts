@@ -331,6 +331,33 @@ function backgroundEnumKey(bgKey: string): string {
         .join('_');
 }
 
+/** Two background ids that differ only in case or in where a `/` sits (`a/b_c`
+ *  and `a_b/c`) derive the same enum member; the asset keys cannot change, so
+ *  fail with both ids instead of emitting a duplicate member. */
+function assertNoBackgroundEnumKeyCollisions(ids: string[]): void {
+    const keyToIds = new Map<string, string[]>();
+    for (const id of ids) {
+        const key = backgroundEnumKey(id);
+        const list = keyToIds.get(key);
+        if (list) list.push(id);
+        else keyToIds.set(key, [id]);
+    }
+    const collisions = [...keyToIds.entries()].filter(
+        ([, list]) => list.length > 1
+    );
+    if (collisions.length > 0) {
+        const details = collisions
+            .map(
+                ([key, list]) =>
+                    `enum key "${key}" <- IDs ${list.map(i => `"${i}"`).join(', ')}`
+            )
+            .join('; ');
+        throw new Error(
+            `[story-compiler] background ID collision after enum-key derivation: ${details}`
+        );
+    }
+}
+
 function buildBackgroundEnum(story: StoryIR): Map<string, string> {
     const keys = new Set<string>();
     for (const scene of story.scenes) {
@@ -338,8 +365,10 @@ function buildBackgroundEnum(story: StoryIR): Map<string, string> {
             if (entry.background) keys.add(entry.background);
         }
     }
+    const sorted = [...keys].sort();
+    assertNoBackgroundEnumKeyCollisions(sorted);
     const map = new Map<string, string>();
-    for (const k of [...keys].sort()) map.set(k, backgroundEnumKey(k));
+    for (const k of sorted) map.set(k, backgroundEnumKey(k));
     return map;
 }
 

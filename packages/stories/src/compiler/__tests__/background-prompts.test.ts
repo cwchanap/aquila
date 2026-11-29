@@ -95,6 +95,26 @@ describe('loadBackgroundPrompts', () => {
             /act1\.yaml: invalid background id "bad id"/,
         ],
         [
+            'an id that starts with a digit',
+            '1/gate:\n  prompt: x\n',
+            /invalid background id "1\/gate"/,
+        ],
+        [
+            'an id of only digits',
+            '"10":\n  prompt: x\n',
+            /invalid background id "10"/,
+        ],
+        [
+            'an id whose first letter follows a digit',
+            '_1gate:\n  prompt: x\n',
+            /invalid background id "_1gate"/,
+        ],
+        [
+            'true and "true" as one key',
+            'true:\n  prompt: x\n"true":\n  prompt: y\n',
+            /act1\.yaml: invalid YAML/,
+        ],
+        [
             'an id with a leading slash',
             '/a:\n  prompt: x\n',
             /invalid background id "\/a"/,

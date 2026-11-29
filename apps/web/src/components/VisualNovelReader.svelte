@@ -195,16 +195,19 @@
         ? speaker.getBoundingClientRect().height +
           Number.parseFloat(window.getComputedStyle(speaker).marginBottom || '0')
         : 0;
-    if (
-        !Number.isFinite(lineHeight) ||
-        body.clientHeight >= speakerHeight + lineHeight
-    ) {
+    if (!Number.isFinite(lineHeight)) {
         body.scrollTop = 0;
         return;
     }
     // A manual scroll during typing positions the reader; don't fight it
-    // until the next line starts typing.
+    // until the next line starts typing — including in a roomy but
+    // overflowing body, where the per-glyph reset below would otherwise
+    // undo the user's wheel/touch/keyboard scroll on every glyph tick.
     if (typingFollowSuspended) return;
+    if (body.clientHeight >= speakerHeight + lineHeight) {
+        body.scrollTop = 0;
+        return;
+    }
     const cursor = isTyping
         ? body.querySelector('[data-testid="visual-typewriter-cursor"]')
         : null;

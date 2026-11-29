@@ -376,12 +376,36 @@
         44,
         Math.min(visibleRowHeight, budgetNoRow - controlBlock)
       );
-      const budget =
+      const anchoredBudget =
         unreleasedCap <= rowClearWindow
           ? budgetNoRow
           : reservedCap <= rowClearWindow
             ? budgetNoRow - controlBlock
             : budgetNoRow;
+      // ReaderShell clamps the toast to the persistent menu line whenever
+      // the toolbar-bottom anchor would ride above it. That clamp fixes
+      // the toast band: the window may then grow to the clamped toast
+      // line, where every toolbar control becomes fully exposable by
+      // focus/scroll even though the anchored budget (which reserves the
+      // toast height between toolbar and box) is smaller than one control
+      // (e.g. 390x521/150% expanded: budget 38 < 66px control). The band
+      // bottom pins the box and the row regardless of the window, so
+      // nothing else moves. An anchored (unclamped) toast fails the
+      // detector and keeps the anchored budget — its toast.top is
+      // toolbar.bottom + 8, so "growing" to toast.top - 8 would only
+      // reproduce the current window.
+      const menuRect = document
+        .getElementById('mobile-reader-menu-trigger')
+        ?.getBoundingClientRect();
+      const budget =
+        menuRect && toastRect.top <= menuRect.bottom + 1
+          ? Math.max(
+                anchoredBudget,
+                Math.floor(
+                    toastRect.top - toolbarRect.top - toolbarToastGap
+                )
+            )
+          : anchoredBudget;
       // Keep the toolbar row visible and scroll settings only when their content exceeds the measured budget.
       // The cap must never exceed the budget itself even when the row wraps
       // (e.g. seven 44px controls on a narrow landscape viewport), otherwise

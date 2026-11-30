@@ -988,9 +988,11 @@ function expectFullyReachableTarget(
 }
 
 /** Keyboard reachability proof for the expanded toolbar: focusing EVERY
- *  rendered control must scroll it fully into the toolbar window. A
- *  control taller than the window can never pass — the browser cannot
- *  expose more than clientHeight — which is exactly the failure mode the
+ *  rendered control must move document.activeElement to it (focus
+ *  identity — a control refusing focus would otherwise pass if already
+ *  exposed) and scroll it fully into the toolbar window. A control
+ *  taller than the window can never pass — the browser cannot expose
+ *  more than clientHeight — which is exactly the failure mode the
  *  window sizing must be measured against. Uses the same visible-button
  *  filter and order as readerToastGeometry so index-based focusing
  *  matches the measured control list. */
@@ -1004,7 +1006,7 @@ async function expectEveryControlFullyReachableByFocus(
         `${state}: no toolbar controls measured`
     ).toBeGreaterThan(0);
     for (let index = 0; index < geometry.controls.length; index++) {
-        await page.evaluate(focusIndex => {
+        const focusMoved = await page.evaluate(focusIndex => {
             const toolbar = document.getElementById('mobile-reader-toolbar');
             const controls = [
                 ...(toolbar?.querySelectorAll('button, a') ?? []),
@@ -1014,9 +1016,15 @@ async function expectEveryControlFullyReachableByFocus(
                     style.display !== 'none' && style.visibility !== 'hidden'
                 );
             });
-            (controls[focusIndex] as HTMLElement | undefined)?.focus();
+            const target = controls[focusIndex] as HTMLElement | undefined;
+            target?.focus();
+            return document.activeElement === target;
         }, index);
         const label = geometry.controls[index]?.label ?? `control ${index}`;
+        expect(
+            focusMoved,
+            `${state}: .focus() did not move document.activeElement to "${label}"`
+        ).toBe(true);
         await expect
             .poll(async () => {
                 const focused = await readerToastGeometry(page);
@@ -1033,6 +1041,77 @@ async function expectEveryControlFullyReachableByFocus(
             `${state}: focused ${label}`
         );
     }
+}
+
+/** Tab-order proof: from the first rendered toolbar control, trusted Tab
+ *  presses must visit every rendered control in DOM order — a control
+ *  with tabindex="-1" passes the .focus() walk above while being skipped
+ *  by the keyboard, so this pass is the actual Tab proof — and each
+ *  visited control must be fully exposed after the native focus scroll.
+ *  The trusted press also fails loudly if any other focusable stops
+ *  between the listed controls (the index sequence would break). */
+async function expectTabOrderVisitsEveryControl(
+    page: Page,
+    state: string
+): Promise<void> {
+    const geometry = await readerToastGeometry(page);
+    expect(
+        geometry.controls.length,
+        `${state}: no toolbar controls measured`
+    ).toBeGreaterThan(0);
+    await page.evaluate(() => {
+        const toolbar = document.getElementById('mobile-reader-toolbar');
+        const controls = [
+            ...(toolbar?.querySelectorAll('button, a') ?? []),
+        ].filter(element => {
+            const style = getComputedStyle(element);
+            return style.display !== 'none' && style.visibility !== 'hidden';
+        });
+        (controls[0] as HTMLElement | undefined)?.focus();
+    });
+    const focusedIndex = () =>
+        page.evaluate(() => {
+            const toolbar = document.getElementById('mobile-reader-toolbar');
+            const controls = [
+                ...(toolbar?.querySelectorAll('button, a') ?? []),
+            ].filter(element => {
+                const style = getComputedStyle(element);
+                return (
+                    style.display !== 'none' && style.visibility !== 'hidden'
+                );
+            });
+            return controls.indexOf(document.activeElement);
+        });
+    for (let index = 0; index < geometry.controls.length; index++) {
+        if (index > 0) await page.keyboard.press('Tab');
+        const label = geometry.controls[index]?.label ?? `control ${index}`;
+        expect(
+            await focusedIndex(),
+            `${state}: Tab order broke at control ${index} ("${label}") — a skipped/extra stop means the toolbar is not Tab-provable in DOM order`
+        ).toBe(index);
+        await expect
+            .poll(async () => {
+                const focused = await readerToastGeometry(page);
+                const target = focused.controls[index] ?? null;
+                return target
+                    ? Math.abs(target.height - target.visible.height) <= 1 &&
+                          Math.abs(target.width - target.visible.width) <= 1
+                    : false;
+            }, `${state}: Tab-focusing "${label}" never fully exposed it in the toolbar window`)
+            .toBe(true);
+        const focused = await readerToastGeometry(page);
+        expectFullyReachableTarget(
+            focused.controls[index] ?? null,
+            `${state}: Tab-focused ${label}`
+        );
+    }
+    // One more Tab must leave the rendered controls: the walk covered
+    // every one of them, none hidden behind the last stop.
+    await page.keyboard.press('Tab');
+    expect(
+        await focusedIndex(),
+        `${state}: a Tab stop remains inside the rendered controls after the last one — the walk did not cover them all`
+    ).toBe(-1);
 }
 
 function boxesIntersect(
@@ -2654,13 +2733,21 @@ test.describe('note notifications', () => {
             // arrive as ordinary next-line reveals on the destination
             // scene. What remains browser-unproven: a fresh key at a
             // choice landing AFTER an in-session silent jump — production
-            // content offers no such landing (audited), so only the
-            // component coverage proves the announce path there. The code
-            // path is shared: handleChoice calls goToScene with no
+            // content offers no such landing (audited). The component
+            // coverage addresses the announce path there only as two
+            // SEPARATE ingredients — ReaderShell.test.ts proves a fresh
+            // ordinary choice landing announcing exactly its destination
+            // key ('an ordinary choice landing toasts exactly its
+            // destination fresh key and hides the other route'), and an
+            // ordinary reveal after a silent jump announcing ('seeds an
+            // unannounced silent destination and still toasts the next
+            // ordinary reveal') — NOT their exact combination (fresh key
+            // at a choice landing after an in-session silent jump). The
+            // code path is shared: handleChoice calls goToScene with no
             // options, which never bumps the silent-jump marker
             // (silentPositionSeq), so a landing entry holding a fresh key
-            // would run the ordinary announce path — component-covered,
-            // not browser-covered; recorded as the remaining acceptance
+            // would run the ordinary announce path — ingredient-covered,
+            // combination-unproven; recorded as the remaining acceptance
             // gap rather than claimed here.
             const CHOICE_SCENE = 'b1b_b2a_b3b_b4a_b5a_act21';
             const FRESH_NAMES = [
@@ -4195,6 +4282,15 @@ test.describe('note notifications', () => {
                 page,
                 'expanded boundary at 521'
             );
+            // The Tab pass at the tightest boundary: trusted Tab presses
+            // must visit every rendered control in DOM order, each fully
+            // exposed after the native focus scroll — the .focus() walk
+            // alone cannot prove keyboard reachability (a tabindex="-1"
+            // control passes it while being skipped by Tab).
+            await expectTabOrderVisitsEveryControl(
+                page,
+                'expanded boundary at 521'
+            );
 
             // The collapsed state must hold at the boundary too, not only
             // at 600: the same clamp pins the toast to the menu line while
@@ -4227,9 +4323,10 @@ test.describe('note notifications', () => {
             // (setViewportSize and CDP device metrics both require
             // integers), so the closure is proven against the browser's
             // own compiled CSSOM: the tall block's min-height threshold and
-            // the short block's max-height threshold must both be 520.5px,
-            // which partitions every viewport height into exactly one
-            // block's media range.
+            // the short block's max-height threshold must both be 520.5px.
+            // (At exactly 520.5 both inclusive ranges match — min-height is
+            // >= and max-height is <= — so 520.5 itself is covered by both
+            // blocks; the pair still closes the formerly open gap.)
             const thresholds = await page.evaluate(() => {
                 const found: {
                     min?: number;
@@ -4296,6 +4393,150 @@ test.describe('note notifications', () => {
                 shortAtBoundary.filter(rule => !rule.landscape),
                 'the base short rule is missing at 520.5px'
             ).toHaveLength(1);
+            // The page-wide threshold scan above cannot tell WHICH rules
+            // carry the thresholds — an unrelated rule could supply the
+            // count after the dialogue rule regresses. Match the dialogue
+            // selectors and their clearance/cap declarations directly:
+            // the tall `.mobile-dialogue-box.toast-clearance` rule with its
+            // max/min clearance declarations, and the plain
+            // `.mobile-dialogue-box` rules in the short base and landscape
+            // blocks with their cap declarations.
+            const dialogueRules = await page.evaluate(() => {
+                const found: {
+                    kind: 'min' | 'max';
+                    threshold: number;
+                    landscape: boolean;
+                    toastClearance: boolean;
+                    plainBox: boolean;
+                    declarations: string;
+                }[] = [];
+                const scan = (rules: CSSRuleList) => {
+                    for (const rule of rules) {
+                        if (rule instanceof CSSMediaRule) {
+                            const text = rule.conditionText ?? '';
+                            const min = /min-height:\s*([0-9.]+)px/.exec(
+                                text
+                            )?.[1];
+                            const max = /max-height:\s*([0-9.]+)px/.exec(
+                                text
+                            )?.[1];
+                            if (min !== undefined || max !== undefined) {
+                                for (const inner of rule.cssRules) {
+                                    if (!(inner instanceof CSSStyleRule))
+                                        continue;
+                                    // Compiled selectors carry Svelte scope
+                                    // classes (.mobile-dialogue-box.svelte-xxx);
+                                    // strip them before matching the authored
+                                    // selectors.
+                                    const selectors = (inner.selectorText ?? '')
+                                        .split(',')
+                                        .map(part =>
+                                            part
+                                                .replace(
+                                                    /\.svelte-[a-zA-Z0-9]+/g,
+                                                    ''
+                                                )
+                                                .trim()
+                                        );
+                                    const toastClearance = selectors.includes(
+                                        '.mobile-dialogue-box.toast-clearance'
+                                    );
+                                    const plainBox = selectors.includes(
+                                        '.mobile-dialogue-box'
+                                    );
+                                    if (!toastClearance && !plainBox) continue;
+                                    found.push({
+                                        kind: min !== undefined ? 'min' : 'max',
+                                        threshold: Number(
+                                            (min ?? max) as string
+                                        ),
+                                        landscape:
+                                            /orientation:\s*landscape/.test(
+                                                text
+                                            ),
+                                        toastClearance,
+                                        plainBox,
+                                        declarations:
+                                            inner.style.cssText.replace(
+                                                /\s+/g,
+                                                ''
+                                            ),
+                                    });
+                                }
+                                continue;
+                            }
+                        }
+                        const nested = (rule as CSSGroupingRule).cssRules;
+                        if (nested) scan(nested);
+                    }
+                };
+                for (const sheet of document.styleSheets) {
+                    try {
+                        scan(sheet.cssRules);
+                    } catch {
+                        // cross-origin sheet: not ours, skip
+                    }
+                }
+                return found;
+            });
+            // The tall clearance rule: exactly one, at min-height 520.5px,
+            // carrying BOTH the measured max-height cap and the min-height
+            // yield bound to the toast clearance variable.
+            const tallClearance = dialogueRules.filter(
+                rule =>
+                    rule.kind === 'min' &&
+                    rule.threshold === 520.5 &&
+                    rule.toastClearance
+            );
+            expect(
+                tallClearance,
+                `expected exactly one tall .mobile-dialogue-box.toast-clearance rule at min-height 520.5px, got ${JSON.stringify(dialogueRules)}`
+            ).toHaveLength(1);
+            expect(tallClearance[0].declarations).toContain('max-height:min(');
+            expect(tallClearance[0].declarations).toContain(
+                'min-height:min(13rem,var(--toast-clearance-height))'
+            );
+            // The short base block: exactly one non-landscape rule at
+            // max-height 520.5px with the dialogue cap variables and its
+            // min-height yield.
+            const shortBase = dialogueRules.filter(
+                rule =>
+                    rule.kind === 'max' &&
+                    rule.threshold === 520.5 &&
+                    !rule.landscape &&
+                    rule.plainBox
+            );
+            expect(
+                shortBase,
+                `expected exactly one short .mobile-dialogue-box rule at max-height 520.5px, got ${JSON.stringify(dialogueRules)}`
+            ).toHaveLength(1);
+            expect(shortBase[0].declarations).toContain(
+                '--dialogue-viewport-cap:calc(100dvh-14rem'
+            );
+            expect(shortBase[0].declarations).toContain(
+                'min-height:min(13rem,var(--dialogue-available-cap))'
+            );
+            expect(shortBase[0].declarations).toContain(
+                'max-height:var(--dialogue-available-cap)'
+            );
+            // The landscape cap block: exactly one landscape rule at
+            // max-height 520.5px overriding the viewport cap var (no
+            // min/max-height of its own).
+            const shortLandscape = dialogueRules.filter(
+                rule =>
+                    rule.kind === 'max' &&
+                    rule.threshold === 520.5 &&
+                    rule.landscape &&
+                    rule.plainBox
+            );
+            expect(
+                shortLandscape,
+                `expected exactly one landscape .mobile-dialogue-box rule at max-height 520.5px, got ${JSON.stringify(dialogueRules)}`
+            ).toHaveLength(1);
+            expect(shortLandscape[0].declarations).toContain(
+                '--dialogue-viewport-cap:calc(100dvh-7.5rem'
+            );
+            expect(shortLandscape[0].declarations).not.toContain('min-height');
         });
 
         test('phone grouped toast at 390x550/150% expanded keeps the previous-line control reachable within the toolbar budget', async ({
@@ -5727,6 +5968,127 @@ test.describe('note notifications', () => {
                 .toBeGreaterThanOrEqual(44);
             await page.clock.runFor(4000);
             await expect(toast).toHaveCount(0);
+        });
+
+        test('landscape toast beside the menu keeps the anchored toolbar cap across the 640x320→640x266 resize', async ({
+            page,
+        }) => {
+            // ReaderShell clamps the toast to the persistent menu line ONLY
+            // when the toast's horizontal span reaches the trigger
+            // (toastRect.left < menuRect.right). On a wide landscape
+            // viewport the right-aligned toast sits BESIDE the menu yet
+            // numerically AT the menu line (anchored at toolbar.bottom + 8
+            // = 72 with the compact single-row toolbar, menu bottom 84 at
+            // 150% root font) — exactly the state the toolbar-window
+            // growth detector must NOT treat as a menu clamp: growing the
+            // window to the toast line retains a 64px toolbar where the
+            // anchored budget caps at 44px, pushing the toast ~20px
+            // farther into the reading area (probe-measured
+            // 2026-11-27, verification/logs/landscape/). The growth must
+            // key off the same horizontal-overlap condition and rounded
+            // menu line as ReaderShell's clamp, not the toast's measured
+            // top. At this squeezed height the fixed state is the
+            // documented physically-unsupported fallback family
+            // (430x270-style): the passage keeps its 44px floor, the box
+            // keeps its minimum, and the toast yields into the reading
+            // chrome — the window just must not grow on a toast
+            // ReaderShell never clamped.
+            await page.setViewportSize({ width: 640, height: 320 });
+            await seedReaderPrefs(page);
+            await seedProgress(page, { [STORY_ID]: MYSTERY_BOUNDARY });
+            await openReader(page, readerUrl(20, 'act2'));
+            await page.addStyleTag({
+                content: 'html { font-size: 150% !important; }',
+            });
+            await awaitNotesSeeded(page);
+            await page.clock.pauseAt(new Date(Date.now() + 60_000));
+            await page.locator('.reader-scroll').tap();
+            const toast = page.getByTestId('note-toast');
+            await expect(toast).toContainText('2 new notes');
+            await page.locator('#mobile-reader-menu-trigger').tap();
+            const toolbar = page.locator('#mobile-reader-toolbar');
+            await expect(toolbar).toBeVisible();
+            await settleReactiveLayout(page);
+
+            const toolbarWindow = () =>
+                toolbar.evaluate(element => ({
+                    clientHeight: element.clientHeight,
+                    scrollHeight: element.scrollHeight,
+                    bottom: element.getBoundingClientRect().bottom,
+                }));
+
+            // Landscape start state: the compact single-row toolbar keeps
+            // its natural (uncapped) window and the toast anchors below it.
+            expect(
+                (await toolbarWindow()).clientHeight,
+                'expected the natural single-row window at 640x320/150%'
+            ).toBeGreaterThan(44);
+
+            await page.setViewportSize({ width: 640, height: 266 });
+            await settleReactiveLayout(page);
+            const geometry = await readerToastGeometry(page);
+            expect(geometry.toast).not.toBeNull();
+            expect(geometry.menu).not.toBeNull();
+            expect(geometry.readerScroll).not.toBeNull();
+            expect(geometry.dialogue).not.toBeNull();
+
+            // Non-vacuous: the toast must sit BESIDE the menu (no
+            // horizontal overlap) — the branch under test, where
+            // ReaderShell never clamps regardless of where the toast's
+            // top lands numerically.
+            expect(
+                geometry.toast!.x,
+                `expected the toast beside the menu, got ${JSON.stringify({ toast: geometry.toast, menu: geometry.menu })}`
+            ).toBeGreaterThanOrEqual(
+                geometry.menu!.x + geometry.menu!.width - 1
+            );
+
+            // The anchored budget caps the window at its 44px floor: the
+            // growth-to-toast-line branch must stay OFF for a toast
+            // ReaderShell never clamped (it measured 64px while the
+            // detector misfired on the numerically at-menu-line toast).
+            const window1 = await toolbarWindow();
+            expect(
+                window1.clientHeight,
+                `toolbar window kept the toast-line growth on a beside-menu toast: ${JSON.stringify(window1)}`
+            ).toBeLessThanOrEqual(45);
+            // The toast anchors 8px below the capped window (its absolute
+            // top must stay near the floor line, not ride to the menu line
+            // at 72) and never covers the menu trigger.
+            expect(
+                geometry.toast!.y,
+                `toast rode toward the menu line instead of anchoring below the capped toolbar: ${JSON.stringify({ toast: geometry.toast, toolbar: geometry.toolbar })}`
+            ).toBeLessThanOrEqual(54);
+            expect(
+                Math.abs(geometry.toast!.y - (window1.bottom + 8)),
+                `toast is not anchored 8px below the toolbar window: ${JSON.stringify({ toast: geometry.toast, toolbar: window1 })}`
+            ).toBeLessThanOrEqual(1);
+            expect(
+                boxesIntersect(geometry.toast!, geometry.menu!),
+                `toast covers the menu: ${JSON.stringify({ toast: geometry.toast, menu: geometry.menu })}`
+            ).toBe(false);
+
+            // Reading-surface fallbacks at this squeezed height: the
+            // passage keeps its 44px floor and the box its minimum.
+            expect(
+                geometry.readerScroll!.clientHeight,
+                `passage below 44px floor: ${JSON.stringify(geometry.readerScroll)}`
+            ).toBeGreaterThanOrEqual(44);
+            expect(
+                geometry.dialogue!.height,
+                `dialogue box lost its minimum height: ${JSON.stringify(geometry.dialogue)}`
+            ).toBeGreaterThanOrEqual(129);
+
+            // No oscillation: the settled state must hold unchanged across
+            // a further settle window.
+            await settleReactiveLayout(page);
+            const geometry2 = await readerToastGeometry(page);
+            const window2 = await toolbarWindow();
+            expect(JSON.stringify(geometry2.toast)).toBe(
+                JSON.stringify(geometry.toast)
+            );
+            expect(window2.clientHeight).toBe(window1.clientHeight);
+            expect(window2.bottom).toBe(window1.bottom);
         });
 
         test('150% text keeps the terminal action below the scrollable passage without a toast', async ({

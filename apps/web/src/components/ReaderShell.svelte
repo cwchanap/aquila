@@ -27,6 +27,7 @@
       type ReachedEvents,
   } from '@/lib/character-notes';
   import { selectMysteryNotes } from '@/lib/mystery-notes';
+  import { toastMenuClampLine } from '@/lib/toast-menu-clamp';
   import { itemRevealKeys, revealKeys } from '@/lib/note-notifications';
   import {
     getNoteNotifications,
@@ -1225,15 +1226,15 @@
         // clamping would push it into the dialogue for no reason). The
         // decision reads only the toast's left/width: both are independent
         // of this style's own top, so the write cannot feed back into it.
+        // The predicate is shared with MobileNovelReader's toolbar-window
+        // budget (toastMenuClampLine), so both decide clamping from the
+        // same horizontal-overlap condition and the same rounded line.
         const trigger = document.getElementById('mobile-reader-menu-trigger');
         const menuRect = trigger?.getBoundingClientRect();
         const toastRect = toastAnchorElement
           ?.querySelector('[data-testid="note-toast"]')
           ?.getBoundingClientRect();
-        const clampToMenu =
-          toastRect && menuRect && toastRect.left < menuRect.right
-            ? Math.ceil(menuRect.bottom)
-            : 0;
+        const clampToMenu = toastMenuClampLine(toastRect, menuRect);
         return `top: ${Math.max(
           Math.ceil(toolbar.getBoundingClientRect().bottom + 8),
           clampToMenu

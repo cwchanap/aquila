@@ -17,6 +17,7 @@
   import { sceneHistoryLines, type HistoryLine } from '@/lib/reader-history';
   import { typeText as runTypewriter } from '@/lib/typewriter';
   import { cn } from '@/lib/utils';
+  import { toastMenuClampLine } from '@/lib/toast-menu-clamp';
   import type { ReaderMode } from '@/lib/reader-mode';
   import {
     getReaderAdvanceDecision,
@@ -382,28 +383,38 @@
           : reservedCap <= rowClearWindow
             ? budgetNoRow - controlBlock
             : budgetNoRow;
-      // ReaderShell clamps the toast to the persistent menu line whenever
-      // the toolbar-bottom anchor would ride above it. That clamp fixes
-      // the toast band: the window may then grow to the clamped toast
-      // line, where every toolbar control becomes fully exposable by
-      // focus/scroll even though the anchored budget (which reserves the
-      // toast height between toolbar and box) is smaller than one control
-      // (e.g. 390x521/150% expanded: budget 38 < 66px control). The band
+      // ReaderShell clamps the toast to the persistent menu line exactly
+      // when toastMenuClampLine says so — the same horizontal-overlap
+      // condition (toast.left < menu.right) and the same rounded menu
+      // line (Math.ceil), imported from the shared helper so the two
+      // components cannot drift. That clamp fixes the toast band: the
+      // window may then grow to the clamped toast line, where every
+      // toolbar control becomes fully exposable by focus/scroll even
+      // though the anchored budget (which reserves the toast height
+      // between toolbar and box) is smaller than one control (e.g.
+      // 390x521/150% expanded: budget 38 < 66px control). The growth
+      // target is the ROUNDED MENU LINE, not the toast's measured top:
+      // the toast's top is an output of the placement and would feed the
+      // cap back into itself; on a wide landscape viewport the
+      // right-aligned toast sits BESIDE the menu (no horizontal overlap)
+      // yet numerically at the menu line, and there the clamp line is 0 —
+      // the anchored budget keeps the window at its cap instead of
+      // pushing the toast ~20px farther into the reading area. The band
       // bottom pins the box and the row regardless of the window, so
-      // nothing else moves. An anchored (unclamped) toast fails the
-      // detector and keeps the anchored budget — its toast.top is
-      // toolbar.bottom + 8, so "growing" to toast.top - 8 would only
-      // reproduce the current window.
+      // nothing else moves. The toast.top ≤ line + 1 check confirms the
+      // clamp actually dominates the placement (toast.top equals the
+      // clamp line when it does); an anchored toast whose toolbar line is
+      // below the menu line keeps the anchored budget — 'growing' there
+      // would only reproduce the current window.
       const menuRect = document
         .getElementById('mobile-reader-menu-trigger')
         ?.getBoundingClientRect();
+      const clampLine = toastMenuClampLine(toastRect, menuRect);
       const budget =
-        menuRect && toastRect.top <= menuRect.bottom + 1
+        clampLine > 0 && toastRect.top <= clampLine + 1
           ? Math.max(
                 anchoredBudget,
-                Math.floor(
-                    toastRect.top - toolbarRect.top - toolbarToastGap
-                )
+                Math.floor(clampLine - toolbarRect.top - toolbarToastGap)
             )
           : anchoredBudget;
       // Keep the toolbar row visible and scroll settings only when their content exceeds the measured budget.

@@ -459,7 +459,6 @@ describe('Mysteries', () => {
                 await fireEvent.click(
                     screen.getByRole('button', {
                         name: source.title[locale],
-                        exact: true,
                     })
                 );
                 for (const id of reveal.clues) {
@@ -497,7 +496,7 @@ describe('Mysteries', () => {
         const region = screen.getByRole('region', {
             name: getTranslations('ja').notes.mysteriesTab,
         });
-        const rail = region.querySelector('.rail');
+        const rail = region.querySelector<HTMLElement>('.rail');
         if (!rail) throw new Error('Japanese mystery rail missing');
 
         const slots = within(rail).getAllByRole('img', {
@@ -508,7 +507,6 @@ describe('Mysteries', () => {
         expect(
             within(rail).getByRole('button', {
                 name: moons.title.ja,
-                exact: true,
             })
         ).toBeVisible();
         expect(

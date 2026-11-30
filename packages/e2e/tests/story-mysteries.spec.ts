@@ -1043,13 +1043,15 @@ async function expectEveryControlFullyReachableByFocus(
     }
 }
 
-/** Tab-order proof: from the first rendered toolbar control, trusted Tab
- *  presses must visit every rendered control in DOM order — a control
- *  with tabindex="-1" passes the .focus() walk above while being skipped
- *  by the keyboard, so this pass is the actual Tab proof — and each
- *  visited control must be fully exposed after the native focus scroll.
- *  The trusted press also fails loudly if any other focusable stops
- *  between the listed controls (the index sequence would break). */
+/** Tab-order proof: starting from the PERSISTENT menu trigger — the
+ *  tabbable element directly preceding the toolbar — a trusted Tab press
+ *  must land INTO the first rendered control and further Tabs visit every
+ *  rendered control in DOM order. Starting from the first control itself
+ *  would silently pass with a tabindex="-1" on it; this entry Tab is the
+ *  actual proof — and each visited control must be fully exposed after
+ *  the native focus scroll. The trusted press also fails loudly if any
+ *  other focusable stops between the listed controls (the index sequence
+ *  would break). */
 async function expectTabOrderVisitsEveryControl(
     page: Page,
     state: string
@@ -1060,14 +1062,11 @@ async function expectTabOrderVisitsEveryControl(
         `${state}: no toolbar controls measured`
     ).toBeGreaterThan(0);
     await page.evaluate(() => {
-        const toolbar = document.getElementById('mobile-reader-toolbar');
-        const controls = [
-            ...(toolbar?.querySelectorAll('button, a') ?? []),
-        ].filter(element => {
-            const style = getComputedStyle(element);
-            return style.display !== 'none' && style.visibility !== 'hidden';
-        });
-        (controls[0] as HTMLElement | undefined)?.focus();
+        (
+            document.getElementById(
+                'mobile-reader-menu-trigger'
+            ) as HTMLElement | null
+        )?.focus();
     });
     const focusedIndex = () =>
         page.evaluate(() => {
@@ -1083,7 +1082,7 @@ async function expectTabOrderVisitsEveryControl(
             return controls.indexOf(document.activeElement);
         });
     for (let index = 0; index < geometry.controls.length; index++) {
-        if (index > 0) await page.keyboard.press('Tab');
+        await page.keyboard.press('Tab');
         const label = geometry.controls[index]?.label ?? `control ${index}`;
         expect(
             await focusedIndex(),
@@ -3122,8 +3121,21 @@ test.describe('note notifications', () => {
                 )
             ).toBeVisible();
 
+            const tile = page.locator('button[data-id="long_tunnel"]');
             await detail.getByRole('button', { name: notesT.back }).click();
             await expect(detail).not.toBeVisible();
+            // Back must restore focus to the selected tile while the outer
+            // sheet is still open: the View click bypassed the tile's own
+            // click handler, so the restore target is resolved by stable ID
+            // at close time.
+            await expect(tile).toBeFocused();
+            // Reopen via the restored tile — Escape closes the detail and
+            // must restore tile focus again, before the outer sheet closes.
+            await tile.tap();
+            await expect(detail).toBeVisible({ timeout: ASYNC_LOAD_TIMEOUT });
+            await page.keyboard.press('Escape');
+            await expect(detail).not.toBeVisible();
+            await expect(tile).toBeFocused();
             await page.keyboard.press('Escape');
             await expect(sheet).toHaveCount(0);
             await page.clock.runFor(600);
@@ -3167,8 +3179,21 @@ test.describe('note notifications', () => {
             await expect(sheet).toBeVisible();
             const detail = page.getByRole('dialog', { name: TUNNEL_TITLE });
             await expect(detail).toBeVisible({ timeout: ASYNC_LOAD_TIMEOUT });
+            const tile = page.locator('button[data-id="long_tunnel"]');
             await detail.getByRole('button', { name: notesT.back }).click();
             await expect(detail).not.toBeVisible();
+            // Back must restore focus to the selected tile while the outer
+            // sheet is still open: the View click bypassed the tile's own
+            // click handler, so the restore target is resolved by stable ID
+            // at close time.
+            await expect(tile).toBeFocused();
+            // Reopen via the restored tile — Escape closes the detail and
+            // must restore tile focus again, before the outer sheet closes.
+            await tile.tap();
+            await expect(detail).toBeVisible({ timeout: ASYNC_LOAD_TIMEOUT });
+            await page.keyboard.press('Escape');
+            await expect(detail).not.toBeVisible();
+            await expect(tile).toBeFocused();
             await page.keyboard.press('Escape');
             await expect(sheet).toHaveCount(0);
             await page.clock.runFor(600);
@@ -4111,8 +4136,10 @@ test.describe('note notifications', () => {
             // an overriding min-height keeps the box tall and pushes the
             // previous-line control up into the toast. 521 pins the integer
             // side of the shared 520.5px boundary where the tall block
-            // starts applying (fractional heights between 520 and 521 hit
-            // exactly one of the two blocks); 520 hands back to the
+            // starts applying (strictly below 520.5 only the short block
+            // applies, strictly above only the tall block — at exactly
+            // 520.5 both inclusive ranges match, min-height is >= and
+            // max-height is <=); 520 hands back to the
             // short-height block with the same physical contract.
             await page.setViewportSize({ width: 390, height: 600 });
             await seedReaderPrefs(page);
@@ -4496,6 +4523,15 @@ test.describe('note notifications', () => {
             expect(tallClearance[0].declarations).toContain(
                 'min-height:min(13rem,var(--toast-clearance-height))'
             );
+            // The measured cap must actually BIND the clearance variable —
+            // a literal px max-height would compile but never track the
+            // measured toast position.
+            expect(
+                tallClearance[0].declarations.match(
+                    /max-height:min\(calc\(100dvh-8rem[^,]*,var\(--toast-clearance-height\)\)/
+                ),
+                `tall max-height does not bind --toast-clearance-height: ${tallClearance[0].declarations}`
+            ).not.toBeNull();
             // The short base block: exactly one non-landscape rule at
             // max-height 520.5px with the dialogue cap variables and its
             // min-height yield.
@@ -4537,6 +4573,14 @@ test.describe('note notifications', () => {
                 '--dialogue-viewport-cap:calc(100dvh-7.5rem'
             );
             expect(shortLandscape[0].declarations).not.toContain('min-height');
+            // The landscape block must only retune the viewport cap var: a
+            // max-height of its own would override the short base block's
+            // var(--dialogue-available-cap) cap regardless of the toast
+            // clearance that var carries.
+            expect(
+                shortLandscape[0].declarations,
+                `landscape short rule adds its own max-height: ${shortLandscape[0].declarations}`
+            ).not.toContain('max-height');
         });
 
         test('phone grouped toast at 390x550/150% expanded keeps the previous-line control reachable within the toolbar budget', async ({
@@ -6089,6 +6133,123 @@ test.describe('note notifications', () => {
             );
             expect(window2.clientHeight).toBe(window1.clientHeight);
             expect(window2.bottom).toBe(window1.bottom);
+        });
+
+        test('focused control stays fully exposed when the toolbar cap shrinks at 640x320→640x266/150%', async ({
+            page,
+        }) => {
+            // measure() used to scroll the focused control in the same
+            // synchronous pass that wrote the new cap — while the OLD
+            // max-height was still on the element — and gated on capChanged,
+            // so a cap SHRINK without a row-height change clipped an
+            // already-focused control and the next measurement saw an
+            // unchanged cap and skipped the scroll. Focus Home at
+            // 640x320/150%, then shrink to 640x266 (cap 64→44, identical
+            // row metrics): the focused control must sit fully inside the
+            // toolbar window after the new cap reaches the DOM.
+            await page.setViewportSize({ width: 640, height: 320 });
+            await seedReaderPrefs(page);
+            await seedProgress(page, { [STORY_ID]: MYSTERY_BOUNDARY });
+            await openReader(page, readerUrl(20, 'act2'));
+            await page.addStyleTag({
+                content: 'html { font-size: 150% !important; }',
+            });
+            await awaitNotesSeeded(page);
+            await page.clock.pauseAt(new Date(Date.now() + 60_000));
+            await page.locator('.reader-scroll').tap();
+            const toast = page.getByTestId('note-toast');
+            await expect(toast).toContainText('2 new notes');
+            await page.locator('#mobile-reader-menu-trigger').tap();
+            const toolbar = page.locator('#mobile-reader-toolbar');
+            await expect(toolbar).toBeVisible();
+            await settleReactiveLayout(page);
+
+            const focusFirstControl = () =>
+                page.evaluate(() => {
+                    const toolbarEl = document.getElementById(
+                        'mobile-reader-toolbar'
+                    );
+                    const controls = [
+                        ...(toolbarEl?.querySelectorAll('button, a') ?? []),
+                    ].filter(element => {
+                        const style = getComputedStyle(element);
+                        return (
+                            style.display !== 'none' &&
+                            style.visibility !== 'hidden'
+                        );
+                    });
+                    (controls[0] as HTMLElement | undefined)?.focus();
+                    return document.activeElement === controls[0];
+                });
+            expect(
+                await focusFirstControl(),
+                'Home did not take focus at 640x320/150%'
+            ).toBe(true);
+
+            const windowState = () =>
+                toolbar.evaluate(element => ({
+                    clientHeight: element.clientHeight,
+                    top: element.getBoundingClientRect().top,
+                }));
+            const naturalWindow = await windowState();
+            expect(
+                naturalWindow.clientHeight,
+                'expected the natural single-row window at 640x320/150%'
+            ).toBeGreaterThan(44);
+
+            await page.setViewportSize({ width: 640, height: 266 });
+            await settleReactiveLayout(page);
+
+            // Non-vacuous: the cap must actually have shrunk (64→44).
+            const cappedWindow = await windowState();
+            expect(
+                cappedWindow.clientHeight,
+                `toolbar window did not shrink: ${JSON.stringify({ naturalWindow, cappedWindow })}`
+            ).toBeLessThanOrEqual(45);
+            expect(cappedWindow.clientHeight).toBeLessThan(
+                naturalWindow.clientHeight
+            );
+
+            // Focus identity: the resize must not have dropped focus.
+            const focusState = await page.evaluate(() => {
+                const toolbarEl = document.getElementById(
+                    'mobile-reader-toolbar'
+                );
+                const focused = document.activeElement;
+                if (
+                    !toolbarEl ||
+                    !(focused instanceof HTMLElement) ||
+                    !toolbarEl.contains(focused)
+                )
+                    return null;
+                const box = focused.getBoundingClientRect();
+                return {
+                    toolbarTop: toolbarEl.getBoundingClientRect().top,
+                    clientHeight: toolbarEl.clientHeight,
+                    control: {
+                        x: box.x,
+                        y: box.y,
+                        width: box.width,
+                        height: box.height,
+                    },
+                };
+            });
+            expect(
+                focusState,
+                'focus left the toolbar across the resize'
+            ).not.toBeNull();
+            // The focused control's rect must sit fully inside the toolbar's
+            // visible scroll window after the shrunk cap is applied.
+            expect(
+                focusState!.control.y,
+                `focused control above the window top: ${JSON.stringify(focusState)}`
+            ).toBeGreaterThanOrEqual(focusState!.toolbarTop - 1);
+            expect(
+                focusState!.control.y + focusState!.control.height,
+                `focused control clipped below the shrunk window: ${JSON.stringify(focusState)}`
+            ).toBeLessThanOrEqual(
+                focusState!.toolbarTop + focusState!.clientHeight + 1
+            );
         });
 
         test('150% text keeps the terminal action below the scrollable passage without a toast', async ({

@@ -8,7 +8,7 @@ const base = {
     locale: 'en',
     onView: vi.fn(),
     onClose: vi.fn(),
-};
+} as const;
 
 describe('NoteToast', () => {
     beforeEach(() => {

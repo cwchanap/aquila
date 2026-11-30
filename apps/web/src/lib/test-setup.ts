@@ -1,4 +1,10 @@
 import { vi, beforeEach } from 'vitest';
+// Wire jest-dom's matchers into vitest's `Assertion` type (and register
+// them on vitest's expect at setup time): every component test asserts
+// with toBeInTheDocument/toHaveAttribute/… — without this module the
+// typecheck is red project-wide with "Property does not exist on type
+// 'Assertion'" for each call site.
+import '@testing-library/jest-dom/vitest';
 import { readerState } from '@/lib/reader-state.svelte';
 
 if (typeof window !== 'undefined' && typeof window.alert !== 'function') {

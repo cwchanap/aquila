@@ -430,26 +430,10 @@
         toolbar.scrollHeight > budget
           ? Math.max(44, Math.min(visibleRowHeight, budget))
           : null;
-      const capChanged =
-        untrack(() => toastToolbarMaxHeight) !== maxHeight ||
-        untrack(() => toastMeasuredRowHeight) !== visibleRowHeight;
       if (untrack(() => toastToolbarMaxHeight) !== maxHeight) {
         toastToolbarMaxHeight = maxHeight;
       }
       toastMeasuredRowHeight = visibleRowHeight;
-      // Only a measured geometry change (row wrap/unwrap, cap/uncap)
-      // reflows the toolbar rows: a control focused before a
-      // within-breakpoint resize can otherwise be left clipped outside
-      // the 44px scroll window. Keep it inside the window. 'nearest' is a
-      // no-op when it is already fully visible. Deliberately NOT run on
-      // unchanged measurements, so it never fights the reader's own
-      // wheel/keyboard scrolling.
-      if (capChanged) {
-        const focused = document.activeElement;
-        if (focused instanceof HTMLElement && toolbar.contains(focused)) {
-          focused.scrollIntoView({ block: 'nearest' });
-        }
-      }
     };
     const scheduleMeasure = () => {
       if (!active || measureQueued) return;
@@ -486,6 +470,31 @@
     void currentSceneId;
     void dialogueIndex;
     if (dialogueBody) dialogueBody.scrollTop = 0;
+  });
+
+  // Keep the focused control inside the toolbar window on a measured
+  // geometry change (row wrap/unwrap, cap/uncap). measure() cannot do this
+  // itself: it writes the cap state while the OLD max-height is still on the
+  // element, so a shrink's 'nearest' scroll ran against the stale window,
+  // and the next measurement — cap now unchanged — skipped, leaving an
+  // already-focused control clipped outside the 44px scroll window. This
+  // effect re-runs only when the applied cap or measured row height
+  // actually changed, and AFTER Svelte flushed the new style to the DOM.
+  // 'nearest' is a no-op when the control is already fully visible, and it
+  // deliberately never runs on unchanged measurements, so it never fights
+  // the reader's own wheel/keyboard scrolling.
+  $effect(() => {
+    void toastToolbarMaxHeight;
+    void toastMeasuredRowHeight;
+    const toolbar = document.getElementById('mobile-reader-toolbar');
+    const focused = document.activeElement;
+    if (
+      toolbar &&
+      focused instanceof HTMLElement &&
+      toolbar.contains(focused)
+    ) {
+      focused.scrollIntoView({ block: 'nearest' });
+    }
   });
 
   // Derived view state — the visible reader is a pure function of the index.
@@ -1110,9 +1119,11 @@
          previous-line control above it lands inside the toast (e.g.
          390x600/150%, where the clearance still fits the 44px passage
          floor). Mirrors the short block's min-height yield. The 520.5px
-         threshold is shared with the short block so fractional viewport
-         heights between 520 and 521 always hit exactly one of the two
-         rules (integer cases are unchanged). */
+         threshold is shared with the short block: strictly below it only
+         the short block applies, strictly above only this block, and at
+         exactly 520.5 both inclusive ranges match (min-height is >=,
+         max-height is <=) — no fractional height falls between them
+         (integer cases are unchanged). */
       max-height: min(
         calc(100dvh - 8rem - env(safe-area-inset-top) - env(safe-area-inset-bottom)),
         var(--toast-clearance-height)

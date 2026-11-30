@@ -39,7 +39,12 @@
 
   let t = $derived(getTranslations(locale).notes);
   let hasMysteries = $derived(mysteryModel.mysteries.length > 0);
-  let activeTab = $state<'characters' | 'mysteries'>(tab ?? 'characters');
+  let activeTab = $state<'characters' | 'mysteries'>(
+    // Deliberate one-shot initialization from the deep-link prop: later
+    // tab changes go through selectTab, not this prop. untrack expresses
+    // the intent and silences state_referenced_locally.
+    untrack(() => tab) ?? 'characters'
+  );
   let pendingSelect = $state<{ kind: 'characters' | 'mysteries'; id: string } | null>(null);
 
   // The Mysteries tab only exists for stories with authored mysteries.

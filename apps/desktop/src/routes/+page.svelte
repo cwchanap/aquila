@@ -1,7 +1,7 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import { goto } from '$app/navigation';
-  import { t, getLocale, setLocale, type Locale } from '$lib/i18n';
+  import { t, getLocale, setLocale, type Locale } from '#lib/i18n.ts';
 
   let currentLocale = $state<Locale>('zh');
 

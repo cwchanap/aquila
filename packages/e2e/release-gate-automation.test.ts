@@ -1,11 +1,26 @@
 import { describe, expect, test } from 'bun:test';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import {
+    existsSync,
+    mkdtempSync,
+    readFileSync,
+    rmSync,
+    statSync,
+    writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import {
+    RELEASE_GATE_STORAGE_STATE_DIR,
+    RELEASE_GATE_STORAGE_STATE_PATH,
+    bypassStorageStateCookies,
     cookieHeaderForUrl,
+    getWithProtectedRedirects,
     probeErrorCode,
+    removeReleaseGateStorageStateDir,
     resolveAutomationBypassHeaders,
+    writeReleaseGateStorageState,
+    type BootstrapHopGet,
+    type StorageStateCookie,
 } from './release-gate-automation';
 
 describe('resolveAutomationBypassHeaders', () => {
@@ -148,6 +163,55 @@ describe('cookieHeaderForUrl', () => {
             cookieHeaderForUrl('/nonexistent/gate-state.json', target)
         ).toThrow(/storage state not readable/);
     });
+
+    test('excludes an expired protection cookie', () => {
+        expect(
+            cookieHeaderForUrl(
+                {
+                    cookies: [
+                        {
+                            ...bypassCookie,
+                            expires: Math.floor(Date.now() / 1000) - 60,
+                        },
+                    ],
+                },
+                target
+            )
+        ).toBeUndefined();
+    });
+
+    test('keeps a not-yet-expired protection cookie', () => {
+        expect(
+            cookieHeaderForUrl(
+                {
+                    cookies: [
+                        {
+                            ...bypassCookie,
+                            expires: Math.floor(Date.now() / 1000) + 3600,
+                        },
+                    ],
+                },
+                target
+            )
+        ).toBe('_vercel_jwt=dummy-bypass-secret');
+    });
+
+    test('forwards only protection cookies, never session or nonce cookies', () => {
+        const sessionCookie: StorageStateCookie = {
+            ...bypassCookie,
+            name: 'better-auth.session_token',
+            value: 'dummy-session',
+        };
+        expect(
+            cookieHeaderForUrl({ cookies: [sessionCookie] }, target)
+        ).toBeUndefined();
+        expect(
+            cookieHeaderForUrl(
+                { cookies: [bypassCookie, sessionCookie] },
+                target
+            )
+        ).toBe('_vercel_jwt=dummy-bypass-secret');
+    });
 });
 
 describe('probeErrorCode', () => {
@@ -182,5 +246,246 @@ describe('probeErrorCode', () => {
     test('handles non-error throws', () => {
         expect(probeErrorCode('string throw')).toBeUndefined();
         expect(probeErrorCode(undefined)).toBeUndefined();
+    });
+});
+
+describe('getWithProtectedRedirects', () => {
+    const ORIGIN = 'https://preview.example.com';
+    const HEADERS = {
+        'x-vercel-protection-bypass': 'DUMMY-BYPASS-SECRET',
+        'x-vercel-set-bypass-cookie': 'true',
+    };
+    const START_URL = `${ORIGIN}/`;
+
+    type Hop = { status: number; headers?: Record<string, string> } | Error;
+
+    function fakeGet(steps: Hop[]) {
+        const calls: { url: string; headers: Record<string, string> }[] = [];
+        const get: BootstrapHopGet = async (url, headers) => {
+            calls.push({ url, headers });
+            const step = steps[calls.length - 1];
+            if (step === undefined) {
+                throw new Error(`unexpected hop ${url}`);
+            }
+            if (step instanceof Error) {
+                throw step;
+            }
+            return { status: step.status, headers: step.headers ?? {} };
+        };
+        return { calls, get };
+    }
+
+    function run(
+        get: BootstrapHopGet,
+        overrides: { maxRedirects?: number } = {}
+    ) {
+        return getWithProtectedRedirects({
+            startUrl: START_URL,
+            protectedOrigin: ORIGIN,
+            headers: HEADERS,
+            get,
+            ...overrides,
+        });
+    }
+
+    test('returns the final non-redirect response on the protected origin', async () => {
+        const { calls, get } = fakeGet([{ status: 200 }]);
+        const result = await run(get);
+        expect(result.status).toBe(200);
+        expect(result.url).toBe(START_URL);
+        expect(calls).toEqual([{ url: START_URL, headers: HEADERS }]);
+    });
+
+    test('follows a same-origin redirect, sending the bypass headers to each hop', async () => {
+        const { calls, get } = fakeGet([
+            { status: 302, headers: { location: '/login?next=/' } },
+            { status: 200 },
+        ]);
+        const result = await run(get);
+        expect(result.status).toBe(200);
+        expect(result.url).toBe(`${ORIGIN}/login?next=/`);
+        expect(calls.map(call => call.url)).toEqual([
+            START_URL,
+            `${ORIGIN}/login?next=/`,
+        ]);
+        // The secret-bearing headers go to every validated same-origin hop.
+        expect(calls[1]?.headers).toEqual(HEADERS);
+    });
+
+    test('refuses a cross-origin redirect without sending the secret to it', async () => {
+        const { calls, get } = fakeGet([
+            {
+                status: 302,
+                headers: { location: 'https://evil.example.com/x' },
+            },
+        ]);
+        await expect(run(get)).rejects.toThrow(/left the protected origin/);
+        // Only the first (protected) hop was ever requested.
+        expect(calls).toHaveLength(1);
+        expect(calls[0]?.url).toBe(START_URL);
+    });
+
+    test('refuses a protocol-relative cross-origin redirect', async () => {
+        const { calls, get } = fakeGet([
+            { status: 301, headers: { location: '//evil.example.com/' } },
+        ]);
+        await expect(run(get)).rejects.toThrow(/left the protected origin/);
+        expect(calls).toHaveLength(1);
+    });
+
+    test('refuses a same-origin redirect carrying userinfo', async () => {
+        const { get } = fakeGet([
+            {
+                status: 302,
+                headers: {
+                    location: 'https://user:pass@preview.example.com/',
+                },
+            },
+        ]);
+        await expect(run(get)).rejects.toThrow(/left the protected origin/);
+    });
+
+    test('rejects a redirect response without a Location header', async () => {
+        const { get } = fakeGet([{ status: 302, headers: {} }]);
+        await expect(run(get)).rejects.toThrow(/no Location header/);
+    });
+
+    test('caps the number of followed redirects', async () => {
+        const { calls, get } = fakeGet([
+            { status: 302, headers: { location: '/a' } },
+            { status: 302, headers: { location: '/b' } },
+            { status: 302, headers: { location: '/c' } },
+        ]);
+        await expect(run(get, { maxRedirects: 2 })).rejects.toThrow(
+            /exceeded 2 same-origin redirects/
+        );
+        expect(calls).toHaveLength(3);
+    });
+
+    test('replaces transport errors with a sanitized diagnostic', async () => {
+        const { get } = fakeGet([
+            new Error(
+                'request failed: header "x-vercel-protection-bypass: ' +
+                    'DUMMY-BYPASS-SECRET" is invalid'
+            ),
+        ]);
+        const failure = await run(get).then(
+            () => {
+                throw new Error('expected rejection');
+            },
+            (error: unknown) => error
+        );
+        expect(failure).toBeInstanceOf(Error);
+        const message = (failure as Error).message;
+        expect(message).toContain('transport error');
+        expect(message).not.toContain('DUMMY-BYPASS-SECRET');
+        expect(message).not.toContain('x-vercel-protection-bypass');
+    });
+
+    test('rejects a start URL outside the protected origin', async () => {
+        const { calls, get } = fakeGet([{ status: 200 }]);
+        await expect(
+            getWithProtectedRedirects({
+                startUrl: 'https://other.example.com/',
+                protectedOrigin: ORIGIN,
+                headers: HEADERS,
+                get,
+            })
+        ).rejects.toThrow(/not on the protected origin/);
+        expect(calls).toHaveLength(0);
+    });
+});
+
+describe('bypassStorageStateCookies', () => {
+    const protectedUrl = new URL('https://preview.example.com/');
+    const jwt: StorageStateCookie = {
+        name: '_vercel_jwt',
+        value: 'dummy-jwt',
+        domain: 'preview.example.com',
+        path: '/',
+        expires: -1,
+        httpOnly: true,
+        secure: true,
+        sameSite: 'None',
+    };
+    const nowMs = Date.now();
+
+    test('keeps only live _vercel_jwt cookies scoped to the protected origin', () => {
+        const sessionCookie: StorageStateCookie = {
+            ...jwt,
+            name: 'app.session',
+            value: 'dummy-session',
+        };
+        const foreignJwt: StorageStateCookie = {
+            ...jwt,
+            domain: 'other.example.com',
+        };
+        const kept = bypassStorageStateCookies(
+            [jwt, sessionCookie, foreignJwt],
+            protectedUrl,
+            nowMs
+        );
+        expect(kept).toEqual([jwt]);
+    });
+
+    test('drops expired protection cookies but keeps session and future ones', () => {
+        const expired: StorageStateCookie = {
+            ...jwt,
+            expires: Math.floor(nowMs / 1000) - 10,
+        };
+        const future: StorageStateCookie = {
+            ...jwt,
+            value: 'dummy-jwt-2',
+            expires: Math.floor(nowMs / 1000) + 3600,
+        };
+        expect(
+            bypassStorageStateCookies([expired], protectedUrl, nowMs)
+        ).toEqual([]);
+        expect(
+            bypassStorageStateCookies([jwt, future], protectedUrl, nowMs)
+        ).toEqual([jwt, future]);
+    });
+
+    test('returns an empty list when the bootstrap captured no protection cookie', () => {
+        expect(bypassStorageStateCookies(undefined, protectedUrl)).toEqual([]);
+        expect(bypassStorageStateCookies([], protectedUrl)).toEqual([]);
+    });
+});
+
+describe('release-gate storage state file', () => {
+    test('writes the scrubbed state with private permissions and removes it', () => {
+        try {
+            writeReleaseGateStorageState({
+                cookies: [
+                    {
+                        name: '_vercel_jwt',
+                        value: 'dummy-jwt',
+                        domain: 'preview.example.com',
+                        path: '/',
+                        expires: -1,
+                        httpOnly: true,
+                        secure: true,
+                        sameSite: 'None',
+                    },
+                ],
+            });
+            expect(existsSync(RELEASE_GATE_STORAGE_STATE_PATH)).toBe(true);
+            expect(statSync(RELEASE_GATE_STORAGE_STATE_DIR).mode & 0o777).toBe(
+                0o700
+            );
+            expect(statSync(RELEASE_GATE_STORAGE_STATE_PATH).mode & 0o777).toBe(
+                0o600
+            );
+            const persisted = JSON.parse(
+                readFileSync(RELEASE_GATE_STORAGE_STATE_PATH, 'utf8')
+            ) as { cookies: unknown[]; origins: unknown[] };
+            expect(persisted.cookies).toHaveLength(1);
+            expect(persisted.origins).toEqual([]);
+        } finally {
+            removeReleaseGateStorageStateDir();
+        }
+        expect(existsSync(RELEASE_GATE_STORAGE_STATE_DIR)).toBe(false);
+        // Teardown is idempotent: a second removal must not throw.
+        expect(() => removeReleaseGateStorageStateDir()).not.toThrow();
     });
 });

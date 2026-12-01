@@ -23,14 +23,27 @@ A desktop application for The Platform at the End of the World visual novel game
 
 ### Prerequisites
 
-- Bun v1.1.26 or higher (same as the monorepo root)
-- Rust (for Tauri)
+- Bun 1.3.1 (the version pinned by the monorepo root `packageManager`)
+- Node.js 22.17 or later (the Node 22 line used by CI)
+- Rust toolchain via [rustup](https://rustup.rs/), plus the Tauri system
+  dependencies for your OS (see the
+  [Tauri prerequisites](https://v2.tauri.app/start/prerequisites/))
+- `@aquila/game` built before desktop dev or Tauri packaging — the desktop
+  app resolves the package's `dist/` exports, which only exist after its
+  build:
+
+  ```bash
+  bun --filter @aquila/game build
+  ```
 
 ### Setup
 
 ```bash
 # Install dependencies (from monorepo root)
 bun install
+
+# Build the shared game package first (exports resolve to dist/)
+bun --filter @aquila/game build
 
 # Run in development mode
 bun --filter desktop dev

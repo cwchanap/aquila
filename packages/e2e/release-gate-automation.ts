@@ -118,3 +118,34 @@ export function cookieHeaderForUrl(
     }
     return cookies.map(cookie => `${cookie.name}=${cookie.value}`).join('; ');
 }
+
+const ERRNO_CODE = /^[A-Z][A-Z0-9_]{1,40}$/;
+
+/**
+ * A report-safe error code for a failed fetch: walks the undici cause chain
+ * for an errno-style `code` (ENOTFOUND, UND_ERR_*, …) or the TimeoutError
+ * name. fetch error *messages* can quote request header values — the bypass
+ * cookie included — so only these allowlisted tokens may reach the
+ * serialized report, never the raw message or cause.
+ */
+export function probeErrorCode(error: unknown): string | undefined {
+    let current: unknown = error;
+    for (let depth = 0; depth < 4; depth += 1) {
+        if (current === null || typeof current !== 'object') {
+            return undefined;
+        }
+        const name = (current as { name?: unknown }).name;
+        if (name === 'TimeoutError') {
+            return 'TIMEOUT';
+        }
+        if (name === 'AbortError') {
+            return 'ABORTED';
+        }
+        const code = (current as { code?: unknown }).code;
+        if (typeof code === 'string' && ERRNO_CODE.test(code)) {
+            return code;
+        }
+        current = (current as { cause?: unknown }).cause;
+    }
+    return undefined;
+}

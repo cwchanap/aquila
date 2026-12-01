@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import {
     cookieHeaderForUrl,
+    probeErrorCode,
     resolveAutomationBypassHeaders,
 } from './release-gate-automation';
 
@@ -146,5 +147,40 @@ describe('cookieHeaderForUrl', () => {
         expect(() =>
             cookieHeaderForUrl('/nonexistent/gate-state.json', target)
         ).toThrow(/storage state not readable/);
+    });
+});
+
+describe('probeErrorCode', () => {
+    test('extracts an errno-style code from the cause chain', () => {
+        const cause = Object.assign(new Error('getaddrinfo ENOTFOUND x'), {
+            code: 'ENOTFOUND',
+        });
+        const error = Object.assign(new TypeError('fetch failed'), { cause });
+        expect(probeErrorCode(error)).toBe('ENOTFOUND');
+    });
+
+    test('returns TIMEOUT for a TimeoutError DOMException', () => {
+        expect(
+            probeErrorCode(new DOMException('timed out', 'TimeoutError'))
+        ).toBe('TIMEOUT');
+    });
+
+    test('never returns message or header-quoting text', () => {
+        const error = new TypeError(
+            'Headers.append: "_vercel_jwt=DUMMY-BYPASS-SECRET" is an invalid header value.'
+        );
+        expect(probeErrorCode(error)).toBeUndefined();
+    });
+
+    test('rejects codes outside the errno allowlist shape', () => {
+        const error = Object.assign(new Error('x'), {
+            code: 'has spaces and = signs',
+        });
+        expect(probeErrorCode(error)).toBeUndefined();
+    });
+
+    test('handles non-error throws', () => {
+        expect(probeErrorCode('string throw')).toBeUndefined();
+        expect(probeErrorCode(undefined)).toBeUndefined();
     });
 });

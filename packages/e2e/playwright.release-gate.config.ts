@@ -83,9 +83,9 @@ export default defineConfig({
     // only Vercel's scoped bypass cookie. Global HTTP headers would also be
     // sent to the cross-origin R2 CDN, causing CORS failure and secret leakage.
     globalSetup: './release-gate-global-setup.ts',
-    // Only the deployed-flow spec may run here; the local specs require the
+    // Only the deployed-flow specs may run here; the local specs require the
     // dev server this config deliberately cannot provide.
-    testMatch: /visual-novel-deployed\.spec\.ts/,
+    testMatch: /(visual-novel-deployed|auth-deployed)\.spec\.ts/,
     fullyParallel: true,
     forbidOnly: !!process.env.CI,
     retries: process.env.CI ? 2 : 0,

@@ -1,6 +1,7 @@
 import { defineConfig, devices } from '@playwright/test';
 
-const REMOTE_RELEASE_GATE_SPEC = /visual-novel-deployed\.spec\.ts/;
+const REMOTE_RELEASE_GATE_SPEC =
+    /(visual-novel-deployed|auth-deployed)\.spec\.ts/;
 
 export default defineConfig({
     testDir: './tests',

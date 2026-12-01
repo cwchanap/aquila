@@ -24,12 +24,13 @@ function runnerTempRoot(): string {
  * without inheritance each would compute a different random path and look
  * for a state file global setup never wrote.
  *
- * The value is consumed ONLY inside real Playwright worker processes:
- * workerProcessEntry sets TEST_WORKER_INDEX before config/test modules load
- * (verified in playwright 1.65.1), and the runner that hosts global
- * setup/teardown never has it. Everywhere else — the runner itself,
- * `playwright test --list`, teardown — a pre-seeded value is ignored so the
- * process always resolves a fresh private per-run directory. The runner must
+ * The value is consumed ONLY inside real Playwright worker processes —
+ * identified by the workerProcessEntry argv plus TEST_WORKER_INDEX (see
+ * isPlaywrightWorkerProcess), never by inherited env markers alone, so a
+ * runner launched from inside a worker cannot adopt a seeded path.
+ * Everywhere else — the runner itself, `playwright test --list`,
+ * teardown — a pre-seeded value is ignored so the process always resolves
+ * a fresh private per-run directory. The runner must
  * exclusively create and own that directory: adopting a pre-seeded path
  * could overwrite another run's state, and cleanup could delete a directory
  * this run never created. Even inside a worker the value is honored only
@@ -41,14 +42,28 @@ export const RELEASE_GATE_STORAGE_STATE_DIR_ENV =
     'AQUILA_RELEASE_GATE_STORAGE_STATE_DIR';
 
 /**
- * True only inside a real Playwright worker process. Playwright sets
- * TEST_WORKER_INDEX to the decimal worker index before loading config and
- * test modules; the runner process never has it. A non-numeric value is
- * treated as absent so a malformed environment fails closed to a fresh
- * random directory.
+ * True only inside a real Playwright worker process. Two process-local
+ * facts must BOTH hold:
+ *
+ * - argv[1] is `workerProcessEntry.js` — WorkerHost/ProcessHost forks every
+ *   test worker as `node .../worker/workerProcessEntry.js` (verified in
+ *   playwright 1.65.1, `lib/runner/index.js` + `lib/worker/
+ *   workerProcessEntry.js`). This is genuinely process-local: a runner
+ *   launched from inside a worker inherits the env markers below but its
+ *   argv[1] is the Playwright CLI, so it stays on runner semantics.
+ * - TEST_WORKER_INDEX is a decimal index — workerProcessEntry sets it
+ *   (with TEST_PARALLEL_INDEX) before config/test modules load; the runner
+ *   never has it.
+ *
+ * A non-numeric or missing marker fails closed to runner semantics (fresh
+ * random directory).
  */
 function isPlaywrightWorkerProcess(): boolean {
-    return /^\d+$/.test(process.env.TEST_WORKER_INDEX ?? '');
+    const entry = process.argv[1];
+    const isWorkerEntry =
+        typeof entry === 'string' &&
+        basename(entry) === 'workerProcessEntry.js';
+    return isWorkerEntry && /^\d+$/.test(process.env.TEST_WORKER_INDEX ?? '');
 }
 
 function isPlausibleStateDir(dir: string): boolean {

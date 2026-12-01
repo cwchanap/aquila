@@ -1,8 +1,19 @@
-import { mkdtempSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
 import { defineConfig } from '@playwright/test';
 import { RELEASE_GATE_STORAGE_STATE_PATH } from '../release-gate-automation';
+
+// The orchestrating test MUST supply an isolated output dir inside its own
+// temp root. There is deliberately no fallback: this config is evaluated in
+// BOTH the runner and every worker process, so a per-evaluation mkdtemp
+// would leak a separate unused dir per process, and the Playwright default
+// (packages/e2e/test-results) is cleared at startup and belongs to the real
+// E2E suites.
+const outputDir = process.env.HARNESS_OUTPUT_DIR;
+if (!outputDir) {
+    throw new Error(
+        'harness/state-path.config.ts requires HARNESS_OUTPUT_DIR pointing ' +
+            "inside the orchestrator's isolated temp dir"
+    );
+}
 
 /**
  * Minimal harness config for the storage-state path regression: it reuses the
@@ -10,11 +21,6 @@ import { RELEASE_GATE_STORAGE_STATE_PATH } from '../release-gate-automation';
  * resolution as playwright.release-gate.config.ts, against a local HTTP
  * server supplied via HARNESS_BASE_URL. No browser is launched — the spec
  * only inspects `test.info().project.use` inside a worker process.
- *
- * outputDir must never be the Playwright default (packages/e2e/test-results):
- * the runner clears outputDir at startup and that directory belongs to the
- * real E2E suites. The orchestrating test supplies HARNESS_OUTPUT_DIR inside
- * its own isolated temp root; the fallback is still a unique temp dir.
  */
 export default defineConfig({
     testDir: '.',
@@ -23,9 +29,7 @@ export default defineConfig({
     globalTeardown: '../release-gate-global-teardown.ts',
     workers: 1,
     reporter: [['list']],
-    outputDir:
-        process.env.HARNESS_OUTPUT_DIR ??
-        mkdtempSync(join(tmpdir(), 'aquila-state-path-results-')),
+    outputDir,
     use: {
         baseURL: process.env.HARNESS_BASE_URL,
         storageState: RELEASE_GATE_STORAGE_STATE_PATH,

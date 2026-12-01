@@ -16,16 +16,14 @@ function normalizeModuleId(moduleId) {
 }
 
 function storyChunkModulesPlugin() {
-  let isClientBuild = false;
-
   return {
     name: 'aquila:story-chunk-modules',
     apply: 'build',
-    configResolved(config) {
-      isClientBuild = !config.build.ssr;
-    },
     generateBundle(_options, bundle) {
-      if (!isClientBuild) return;
+      // `this.environment` is the per-environment plugin context Vite exposes
+      // on non-global hooks; `consumer` is 'client' only for the browser
+      // bundle, replacing the old shared-config `!config.build.ssr` flag.
+      if (this.environment.config.consumer !== 'client') return;
 
       const chunks = Object.values(bundle)
         .filter(output => output.type === 'chunk')

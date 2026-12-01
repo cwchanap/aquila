@@ -176,9 +176,11 @@
   let dialogueBoxElement: globalThis.HTMLDivElement | undefined = $state();
   let toastClearanceHeight = $state<number | null>(null);
   let toastToolbarMaxHeight = $state<number | null>(null);
-  // Plain mirror of the last measured row height, so the focused-control
-  // keep-in-view scroll only fires when the rows actually reflowed.
-  let toastMeasuredRowHeight = 0;
+  // Measured row height as reactive state: the focused-control keep-in-view
+  // effect reads it, so a row reflow under an unchanged cap (e.g. a width
+  // resize wrapping the focused control onto the next row) re-runs the
+  // correction too, not just cap changes.
+  let toastMeasuredRowHeight = $state(0);
 
   $effect(() => {
     void hasActiveToast;

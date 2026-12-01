@@ -23,21 +23,20 @@ A desktop application for The Platform at the End of the World visual novel game
 
 ### Prerequisites
 
-- Node.js 18+
-- pnpm 10.8.0+
+- Bun v1.1.26 or higher (same as the monorepo root)
 - Rust (for Tauri)
 
 ### Setup
 
 ```bash
 # Install dependencies (from monorepo root)
-pnpm install
+bun install
 
 # Run in development mode
-pnpm --filter desktop dev
+bun --filter desktop dev
 
 # Or build the desktop app
-pnpm --filter desktop tauri build
+bun --filter desktop tauri build
 ```
 
 ## Pages

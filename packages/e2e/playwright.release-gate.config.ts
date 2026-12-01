@@ -83,6 +83,9 @@ export default defineConfig({
     // only Vercel's scoped bypass cookie. Global HTTP headers would also be
     // sent to the cross-origin R2 CDN, causing CORS failure and secret leakage.
     globalSetup: './release-gate-global-setup.ts',
+    // The bootstrap writes the bypass cookie into a per-run private state
+    // file; teardown removes it whether the run passed or failed.
+    globalTeardown: './release-gate-global-teardown.ts',
     // Only the deployed-flow specs may run here; the local specs require the
     // dev server this config deliberately cannot provide.
     testMatch: /(visual-novel-deployed|auth-deployed)\.spec\.ts/,
@@ -97,8 +100,13 @@ export default defineConfig({
             ? { storageState: RELEASE_GATE_STORAGE_STATE_PATH }
             : {}),
         // A gate failure must leave the evidence behind: traces are kept on
-        // failure and screenshots are taken on failure.
-        trace: 'retain-on-failure',
+        // failure and screenshots are taken on failure. Credentialed runs
+        // are the exception — Playwright records raw browser request headers
+        // (the bypass cookie included) into trace attachments, and the
+        // release workflow uploads the failed HTML report, so traces stay
+        // off whenever the bypass secret is configured. Public runs carry
+        // no credential and keep failure traces.
+        trace: hasAutomationBypass ? 'off' : 'retain-on-failure',
         screenshot: 'only-on-failure',
     },
     projects: [

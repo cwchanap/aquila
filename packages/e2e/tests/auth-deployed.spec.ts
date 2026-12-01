@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { cookieHeaderForUrl } from '../release-gate-automation';
+import { cookieHeaderForUrl, probeErrorCode } from '../release-gate-automation';
 
 /**
  * HPA-916 deployed guest-auth assertion: prove the DEPLOYED auth handler
@@ -55,11 +55,11 @@ test.describe('Deployed guest auth', () => {
                 headers: cookie === undefined ? {} : { cookie },
             });
         } catch (error) {
-            // fetch errors never contain request headers; keep the failure
-            // self-describing for the gate report.
-            const reason =
-                error instanceof Error ? error.message : String(error);
-            throw new Error(`GET ${url} failed: ${reason}`);
+            // fetch/undici errors can quote request header values — the
+            // bypass cookie included — in error.message/cause, so only an
+            // allowlisted error code may reach the serialized report.
+            const code = probeErrorCode(error);
+            throw new Error(`GET ${url} failed${code ? ` (${code})` : ''}`);
         }
 
         expect(

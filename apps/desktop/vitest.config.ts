@@ -18,7 +18,6 @@ export default defineConfig({
             // .svelte is left out: vitest can't parse uncovered Svelte files.
             include: ['src/**/*.ts'],
             exclude: [
-                'svelte.config.js',
                 'vite.config.js',
                 'vitest.config.ts',
                 '.svelte-kit/**',
@@ -32,7 +31,10 @@ export default defineConfig({
     },
     resolve: {
         alias: {
-            '@aquila/assets': resolve(__dirname, '../../packages/assets/media'),
+            '@aquila/assets': resolve(
+                import.meta.dirname,
+                '../../packages/assets/media'
+            ),
         },
         conditions: ['browser'],
     },

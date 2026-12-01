@@ -4,12 +4,12 @@ import { resolve } from 'path';
 export default defineConfig({
     build: {
         lib: {
-            entry: resolve(__dirname, 'src/index.ts'),
+            entry: resolve(import.meta.dirname, 'src/index.ts'),
             name: 'AquilaGame',
             formats: ['es'],
             fileName: 'index',
         },
-        rollupOptions: {
+        rolldownOptions: {
             // Externalize dependencies that shouldn't be bundled
             external: ['phaser', '@aquila/stories', '@aquila/assets'],
             output: {
@@ -29,7 +29,7 @@ export default defineConfig({
     },
     resolve: {
         alias: {
-            '@aquila/assets': resolve(__dirname, '../assets'),
+            '@aquila/assets': resolve(import.meta.dirname, '../assets'),
         },
     },
 });

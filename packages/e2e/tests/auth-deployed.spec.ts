@@ -1,5 +1,9 @@
 import { expect, test } from '@playwright/test';
-import { cookieHeaderForUrl, probeErrorCode } from '../release-gate-automation';
+import {
+    cookieHeaderForUrl,
+    probeErrorCode,
+    readProbeJsonBody,
+} from '../release-gate-automation';
 
 /**
  * HPA-916 deployed guest-auth assertion: prove the DEPLOYED auth handler
@@ -87,9 +91,11 @@ test.describe('Deployed guest auth', () => {
                 'error page or redirect'
         ).toBe('application/json');
 
-        // Assert via a boolean so a failing non-null body is never
-        // serialized into the report — a session payload is user data.
-        const body: unknown = await response.json();
+        // readProbeJsonBody replaces undici's body-quoting SyntaxError with a
+        // fixed diagnostic; the parsed value is then asserted via a boolean
+        // so a failing non-null body is never serialized into the report —
+        // a session payload is user data.
+        const body = await readProbeJsonBody(response);
         expect(
             body === null,
             'deployed /api/auth/get-session must answer the JSON literal ' +

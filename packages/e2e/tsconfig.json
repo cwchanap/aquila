@@ -13,6 +13,7 @@
   "include": [
     "tests/**/*.ts",
     "scripts/**/*.ts",
+    "harness/**/*.ts",
     "playwright.config.ts",
     "playwright.release-gate.config.ts",
     "release-gate-global-setup.ts",

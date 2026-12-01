@@ -1,7 +1,7 @@
 <script lang="ts">
   /* eslint-disable no-undef */
   import { onMount } from 'svelte';
-  import { getLocale, t } from '$lib/i18n';
+  import { getLocale, t } from '#lib/i18n.ts';
   import Phaser from 'phaser';
   import { PreloadScene, StoryScene } from '@aquila/game';
 

@@ -119,4 +119,15 @@ describe('patchAssetCacheHeaders', () => {
             patchAssetCacheHeaders(path, { VERCEL_ENV: 'production' })
         ).rejects.toThrow();
     });
+
+    it('propagates a non-ENOENT read failure unchanged', async () => {
+        const dir = tempDir();
+        const blocker = join(dir, 'blocker');
+        writeFileSync(blocker, 'not a directory', 'utf8');
+        const path = join(blocker, 'config.json');
+
+        await expect(
+            patchAssetCacheHeaders(path, { VERCEL_ENV: 'production' })
+        ).rejects.toMatchObject({ code: 'ENOTDIR' });
+    });
 });

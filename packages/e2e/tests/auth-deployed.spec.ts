@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type APIResponse } from '@playwright/test';
 
 /**
  * HPA-916 deployed guest-auth assertion: prove the DEPLOYED auth handler
@@ -18,14 +18,40 @@ import { expect, test } from '@playwright/test';
  * context is a fresh guest — the release-gate storage state contributes only
  * Vercel's scoped protection-bypass cookie, never app credentials, and the
  * spec performs no writes.
+ *
+ * Credential hygiene: `page.request` shares the browser context's cookie
+ * jar, so the probe carries the bypass cookie. Playwright records
+ * APIRequestContext traffic — raw request headers included — in retained
+ * traces, and appends the same headers to the call log of any thrown
+ * request error; the release workflow uploads failed Playwright reports.
+ * This spec therefore disables tracing and screenshots (the page is never
+ * navigated, so neither artifact can hold page content anyway) and rethrows
+ * request failures without their call log, keeping the bypass secret out of
+ * traces, reports, error contexts, and uploaded artifacts.
  */
+test.use({ trace: 'off', screenshot: 'off' });
+
 test.describe('Deployed guest auth', () => {
     test('get-session answers HTTP 200 with the guest JSON null body', async ({
         page,
     }) => {
-        const response = await page.request.get('/api/auth/get-session', {
-            maxRedirects: 0,
-        });
+        let response: APIResponse;
+        try {
+            response = await page.request.get('/api/auth/get-session', {
+                maxRedirects: 0,
+            });
+        } catch (error) {
+            // A failed APIRequestContext call appends "Call log:" — every
+            // request header, bypass cookie included — to the error message.
+            // Keep only the part before it so the secret cannot reach the
+            // report, error-context, or CI log.
+            const message =
+                error instanceof Error ? error.message : String(error);
+            throw new Error(
+                'deployed /api/auth/get-session probe failed: ' +
+                    message.split('\nCall log:')[0]
+            );
+        }
 
         expect(
             response.status(),

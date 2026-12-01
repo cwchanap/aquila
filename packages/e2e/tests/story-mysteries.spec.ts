@@ -1836,6 +1836,131 @@ test.describe('note notifications', () => {
             });
         });
 
+        test('desktop VN: Hide cannot intercept taps meant for Continue under toast and status at 568x320/125%', async ({
+            page,
+        }) => {
+            // Post-rebase finding: the compact toast + status pill cap the
+            // dialogue box at ~123px here, and the top-right Hide row (out of
+            // flow, z-index 1) reached ~19px into Continue's rect, stealing
+            // taps aimed at Continue's upper-right. Center-only probes pass
+            // through that overlap, so assert the whole hit regions: zero
+            // rect intersection, every interior probe point resolving to its
+            // own control, and a real tap on the previously stolen corner
+            // advancing instead of hiding the dialogue.
+            await page.setViewportSize({ width: 568, height: 320 });
+            await seedReaderPrefs(page, 'visual');
+            await seedProgress(page, { [STORY_ID]: NOTE_BOUNDARY });
+            await openReader(page, readerUrl(5));
+            await page.addStyleTag({
+                content: 'html { font-size: 125% !important; }',
+            });
+            const pill = page.getByTestId('visual-status');
+            await expect(pill).toBeVisible({ timeout: ASYNC_LOAD_TIMEOUT });
+            await page.clock.pauseAt(new Date(Date.now() + 60_000));
+            await advanceDesktop(page);
+            const toast = page.getByTestId('note-toast');
+            await expect(toast).toHaveCount(1);
+
+            // The stack-capped box must flip the reader's measured compact
+            // control row (footer top line above the row's 3.5rem reach);
+            // with the row's transition suppressed the corrected geometry
+            // is authoritative immediately after the class lands.
+            await expect(
+                page.locator('[data-testid="visual-dialogue-box"]')
+            ).toHaveClass(/controls-compact/);
+
+            const probe = await page.evaluate(() => {
+                const rectOf = (element: Element) => {
+                    const { x, y, width, height } =
+                        element.getBoundingClientRect();
+                    return { x, y, width, height };
+                };
+                const hide = document.querySelector<HTMLButtonElement>(
+                    'button[aria-label="Hide dialogue box"]'
+                );
+                const history = document.querySelector<HTMLButtonElement>(
+                    'button[aria-label="Open history"]'
+                );
+                const continueButton = [
+                    ...document.querySelectorAll<HTMLButtonElement>('button'),
+                ].find(button => button.classList.contains('next-control'));
+                if (!hide || !history || !continueButton) return null;
+                const interiorMisses = (element: HTMLElement) => {
+                    const rect = rectOf(element);
+                    const misses: string[] = [];
+                    for (const fx of [0.2, 0.5, 0.8]) {
+                        for (const fy of [0.2, 0.5, 0.8]) {
+                            const x = rect.x + rect.width * fx;
+                            const y = rect.y + rect.height * fy;
+                            const hit = document.elementFromPoint(x, y);
+                            if (!hit || !element.contains(hit))
+                                misses.push(
+                                    `${x.toFixed(0)},${y.toFixed(0)}->${
+                                        hit
+                                            ? `${hit.tagName}${hit.getAttribute('aria-label') ? `[${hit.getAttribute('aria-label')}]` : ''}`
+                                            : 'null'
+                                    }`
+                                );
+                        }
+                    }
+                    return misses;
+                };
+                return {
+                    hide: rectOf(hide),
+                    history: rectOf(history),
+                    continueRect: rectOf(continueButton),
+                    hideInteriorMisses: interiorMisses(hide),
+                    historyInteriorMisses: interiorMisses(history),
+                    continueInteriorMisses: interiorMisses(continueButton),
+                    rowHeights: [rectOf(hide).height, rectOf(history).height],
+                };
+            });
+            expect(
+                probe,
+                '568x320/125% VN dialogue controls missing'
+            ).not.toBeNull();
+            if (!probe) return;
+            expect(
+                boxesIntersect(probe.hide, probe.continueRect),
+                `Hide ${JSON.stringify(probe.hide)} must not intersect Continue ${JSON.stringify(probe.continueRect)} under toast+status`
+            ).toBe(false);
+            expect(
+                boxesIntersect(probe.history, probe.continueRect),
+                `History ${JSON.stringify(probe.history)} must not intersect Continue ${JSON.stringify(probe.continueRect)} under toast+status`
+            ).toBe(false);
+            expect(
+                probe.continueInteriorMisses,
+                `Continue's hit region is intercepted: ${probe.continueInteriorMisses.join('; ')}`
+            ).toEqual([]);
+            expect(
+                probe.hideInteriorMisses,
+                `Hide's hit region is intercepted: ${probe.hideInteriorMisses.join('; ')}`
+            ).toEqual([]);
+            expect(
+                probe.historyInteriorMisses,
+                `History's hit region is intercepted: ${probe.historyInteriorMisses.join('; ')}`
+            ).toEqual([]);
+            for (const height of probe.rowHeights) {
+                expect(
+                    height,
+                    'row control below the 44px hit floor'
+                ).toBeGreaterThanOrEqual(44);
+            }
+
+            // A real tap on the corner Continue shared with Hide in the
+            // broken layout must advance the line, not hide the dialogue.
+            const lineBefore = await currentLine(page);
+            await page.mouse.click(
+                probe.continueRect.x + probe.continueRect.width * 0.85,
+                probe.continueRect.y + probe.continueRect.height * 0.15
+            );
+            await expect(page.locator('.dialogue-box')).toBeVisible();
+            expect(
+                await currentLine(page),
+                'the tap on the shared corner must advance, not hide'
+            ).not.toBe(lineBefore);
+        });
+
         test('desktop VN: typed text stays readable while typing at 568x320/125% with toast and status', async ({
             page,
         }) => {

@@ -6164,7 +6164,11 @@ test.describe('note notifications', () => {
             await expect(toolbar).toBeVisible();
             await settleReactiveLayout(page);
 
-            const focusFirstControl = () =>
+            // "Home" is the toolbar's first control (the Back-to-Home
+            // link). Mark it so the post-resize assertion can prove the
+            // SAME element is still focused, not merely some toolbar
+            // descendant.
+            const focusHome = () =>
                 page.evaluate(() => {
                     const toolbarEl = document.getElementById(
                         'mobile-reader-toolbar'
@@ -6178,11 +6182,13 @@ test.describe('note notifications', () => {
                             style.visibility !== 'hidden'
                         );
                     });
-                    (controls[0] as HTMLElement | undefined)?.focus();
-                    return document.activeElement === controls[0];
+                    const home = controls[0] as HTMLElement | undefined;
+                    home?.setAttribute('data-focus-identity', 'home');
+                    home?.focus();
+                    return document.activeElement === home;
                 });
             expect(
-                await focusFirstControl(),
+                await focusHome(),
                 'Home did not take focus at 640x320/150%'
             ).toBe(true);
 
@@ -6224,6 +6230,9 @@ test.describe('note notifications', () => {
                     return null;
                 const box = focused.getBoundingClientRect();
                 return {
+                    isHome:
+                        focused ===
+                        toolbarEl.querySelector('[data-focus-identity="home"]'),
                     toolbarTop: toolbarEl.getBoundingClientRect().top,
                     clientHeight: toolbarEl.clientHeight,
                     control: {
@@ -6238,6 +6247,11 @@ test.describe('note notifications', () => {
                 focusState,
                 'focus left the toolbar across the resize'
             ).not.toBeNull();
+            // Home itself, not merely some toolbar descendant.
+            expect(
+                focusState!.isHome,
+                'focus moved off Home across the resize'
+            ).toBe(true);
             // The focused control's rect must sit fully inside the toolbar's
             // visible scroll window after the shrunk cap is applied.
             expect(
@@ -6250,6 +6264,131 @@ test.describe('note notifications', () => {
             ).toBeLessThanOrEqual(
                 focusState!.toolbarTop + focusState!.clientHeight + 1
             );
+        });
+
+        test('focused control stays fully exposed when the toolbar row wraps under an unchanged 44px cap at 640x266→480x266/150%', async ({
+            page,
+        }) => {
+            // Same-cap wrap: the keep-in-view effect reads the measured row
+            // height, so it must re-run when the row reflows — not only when
+            // the cap changes. The width-only shrink 640→480 at a fixed
+            // 266px height leaves the toast budget (height-derived) and the
+            // cap at its 44px floor untouched, but wraps Bookmark — the last
+            // of the eight 44px controls, single-row at 640 — onto the
+            // second row (content y≈58), outside the 44px window. Probed
+            // 2026-12-01: cap 44px→44px, row extent 58→106, scrollTop 10
+            // held across the resize.
+            await page.setViewportSize({ width: 640, height: 266 });
+            await seedReaderPrefs(page);
+            await seedProgress(page, { [STORY_ID]: MYSTERY_BOUNDARY });
+            await openReader(page, readerUrl(20, 'act2'));
+            await page.addStyleTag({
+                content: 'html { font-size: 150% !important; }',
+            });
+            await awaitNotesSeeded(page);
+            await page.clock.pauseAt(new Date(Date.now() + 60_000));
+            await page.locator('.reader-scroll').tap();
+            const toast = page.getByTestId('note-toast');
+            await expect(toast).toContainText('2 new notes');
+            await page.locator('#mobile-reader-menu-trigger').tap();
+            const toolbar = page.locator('#mobile-reader-toolbar');
+            await expect(toolbar).toBeVisible();
+            await settleReactiveLayout(page);
+
+            const toolbarState = () =>
+                toolbar.evaluate(element => {
+                    const row = element.firstElementChild as HTMLElement | null;
+                    const focused = document.activeElement;
+                    const focusedBox =
+                        focused instanceof HTMLElement
+                            ? focused.getBoundingClientRect()
+                            : null;
+                    return {
+                        clientHeight: element.clientHeight,
+                        scrollHeight: element.scrollHeight,
+                        styleMaxHeight: element.style.maxHeight || null,
+                        rowExtent: row
+                            ? row.offsetTop + row.offsetHeight
+                            : null,
+                        scrollTop: element.scrollTop,
+                        focusedLabel:
+                            focused instanceof HTMLElement
+                                ? focused.getAttribute('aria-label')
+                                : null,
+                        toolbarTop: element.getBoundingClientRect().top,
+                        focused: focusedBox
+                            ? {
+                                  y: focusedBox.y,
+                                  height: focusedBox.height,
+                              }
+                            : null,
+                    };
+                });
+
+            // Focus Bookmark (the control that will wrap) on the single-row
+            // toolbar; native focus scrolling exposes it fully.
+            await toolbar
+                .getByRole('button', { name: t.reader.bookmark })
+                .focus();
+            await settleReactiveLayout(page);
+
+            const before = await toolbarState();
+            expect(
+                before.focusedLabel,
+                `Bookmark did not take focus at 640x266/150%: ${JSON.stringify(before)}`
+            ).toBe(t.reader.bookmark);
+            // Non-vacuous: the cap is applied and the row is single-line.
+            expect(
+                before.styleMaxHeight,
+                `expected the 44px cap at 640x266/150%: ${JSON.stringify(before)}`
+            ).toBe('44px');
+            expect(
+                before.rowExtent!,
+                `expected a single-line row at 640x266/150%: ${JSON.stringify(before)}`
+            ).toBeLessThanOrEqual(60);
+            expect(
+                before.focused!.y,
+                `focused control above the window top: ${JSON.stringify(before)}`
+            ).toBeGreaterThanOrEqual(before.toolbarTop - 1);
+            expect(
+                before.focused!.y + before.focused!.height,
+                `focused control not fully exposed before the wrap: ${JSON.stringify(before)}`
+            ).toBeLessThanOrEqual(before.toolbarTop + before.clientHeight + 1);
+
+            await page.setViewportSize({ width: 480, height: 266 });
+            await settleReactiveLayout(page);
+
+            const after = await toolbarState();
+            // Non-vacuous: the row actually wrapped while the cap did NOT
+            // change — the correction must have re-run on the row height
+            // alone.
+            expect(
+                after.rowExtent!,
+                `row did not wrap at 480x266/150%: ${JSON.stringify(after)}`
+            ).toBeGreaterThan(100);
+            expect(
+                after.styleMaxHeight,
+                `cap changed across the width-only resize: ${JSON.stringify({ before, after })}`
+            ).toBe('44px');
+            expect(
+                after.clientHeight,
+                `window height changed across the width-only resize: ${JSON.stringify({ before, after })}`
+            ).toBe(before.clientHeight);
+            expect(
+                after.focusedLabel,
+                `focus left Bookmark across the resize: ${JSON.stringify(after)}`
+            ).toBe(t.reader.bookmark);
+            // The wrapped focused control must sit fully inside the
+            // toolbar's visible scroll window after the keep-in-view
+            // correction.
+            expect(
+                after.focused!.y,
+                `focused control above the window top: ${JSON.stringify(after)}`
+            ).toBeGreaterThanOrEqual(after.toolbarTop - 1);
+            expect(
+                after.focused!.y + after.focused!.height,
+                `focused control clipped below the window after the same-cap wrap: ${JSON.stringify(after)}`
+            ).toBeLessThanOrEqual(after.toolbarTop + after.clientHeight + 1);
         });
 
         test('150% text keeps the terminal action below the scrollable passage without a toast', async ({

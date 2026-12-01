@@ -7,8 +7,9 @@ import {
     rmSync,
     writeFileSync,
 } from 'node:fs';
+import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
-import { basename, dirname, join, resolve, sep } from 'node:path';
+import { basename, dirname, join, resolve } from 'node:path';
 
 function runnerTempRoot(): string {
     // resolve() normalizes trailing slashes and dot segments so the
@@ -43,44 +44,76 @@ export const RELEASE_GATE_STORAGE_STATE_DIR_ENV =
     'AQUILA_RELEASE_GATE_STORAGE_STATE_DIR';
 
 /**
- * Path tail (with leading separator) of the real Playwright worker entry.
- * WorkerHost/ProcessHost forks every test worker as
- * `node <playwright pkg>/lib/worker/workerProcessEntry.js` — verified in
- * playwright 1.65.1 (`lib/runner/index.js`). Matching the REALPATH's tail
- * segments, not the basename, means an unrelated same-named wrapper script
- * cannot satisfy the check.
+ * Canonical path of the installed Playwright worker entry, resolved through
+ * the DECLARED `@playwright/test` dependency: its package.json realpaths
+ * into the package's own node_modules, which always contains the sibling
+ * `playwright` package that package drives (npm flat, bun .bun store and
+ * pnpm .pnpm layouts all place it there). Both sides are realpath'd, so
+ * symlinked installs compare canonical paths. Returns null on ANY
+ * resolution error or unexpected layout — callers fail closed.
  */
-const PLAYWRIGHT_WORKER_ENTRY_TAIL = `${sep}${join(
-    'playwright',
-    'lib',
-    'worker',
-    'workerProcessEntry.js'
-)}`;
+function resolvePlaywrightWorkerEntry(): string | null {
+    try {
+        const require = createRequire(import.meta.url);
+        const testPkgJson = realpathSync(
+            require.resolve('@playwright/test/package.json')
+        );
+        const testDir = dirname(testPkgJson);
+        const scopeDir = dirname(testDir);
+        const nodeModulesDir = dirname(scopeDir);
+        // Expect exactly .../node_modules/@playwright/test/package.json —
+        // anything else is an unexpected layout; fail closed.
+        if (
+            basename(testDir) !== 'test' ||
+            basename(scopeDir) !== '@playwright' ||
+            basename(nodeModulesDir) !== 'node_modules'
+        ) {
+            return null;
+        }
+        return realpathSync(
+            join(
+                nodeModulesDir,
+                'playwright',
+                'lib',
+                'worker',
+                'workerProcessEntry.js'
+            )
+        );
+    } catch {
+        return null;
+    }
+}
+
+const PLAYWRIGHT_WORKER_ENTRY = resolvePlaywrightWorkerEntry();
 
 /**
  * True only inside a real Playwright worker process. Two facts must BOTH
  * hold:
  *
- * - argv[1] realpaths into the installed Playwright worker entry —
- *   `.../playwright/lib/worker/workerProcessEntry.js`. This is genuinely
- *   process-local: a runner launched from inside a worker inherits the env
- *   markers below but its argv[1] is the Playwright CLI (or any foreign
- *   wrapper, even one named `workerProcessEntry.js`), so it stays on runner
- *   semantics. realpathSync resolves symlinks so a symlink cannot launder a
- *   foreign script into the expected tail; an unreadable/missing entry
- *   fails closed.
+ * - argv[1] realpaths to EXACTLY the installed Playwright worker entry
+ *   resolved above — canonical equality, not a suffix or basename match,
+ *   so no foreign script (even one sitting at a look-alike
+ *   `playwright/lib/worker/workerProcessEntry.js` path or behind a
+ *   symlink) can satisfy it. This is genuinely process-local: a runner
+ *   launched from inside a worker inherits the env markers below but its
+ *   argv[1] is the Playwright CLI or a wrapper, so it stays on runner
+ *   semantics.
  * - TEST_WORKER_INDEX is a decimal index — workerProcessEntry sets it
  *   (with TEST_PARALLEL_INDEX) before config/test modules load; the runner
  *   never has it.
  *
- * If a future Playwright moves or renames the worker entry this returns
- * false everywhere: workers fall back to runner semantics, ignore the
- * published dir, and the harness spec fails loudly on the missing state
- * file — never silently trusting a spoofable marker.
+ * If Playwright's layout or resolution fails, PLAYWRIGHT_WORKER_ENTRY is
+ * null and this returns false everywhere: workers fall back to runner
+ * semantics, ignore the published dir, and the harness spec fails loudly
+ * on the missing state file — never silently trusting a spoofable marker.
  */
 function isPlaywrightWorkerProcess(): boolean {
     const entry = process.argv[1];
-    if (typeof entry !== 'string' || entry === '') {
+    if (
+        PLAYWRIGHT_WORKER_ENTRY === null ||
+        typeof entry !== 'string' ||
+        entry === ''
+    ) {
         return false;
     }
     let realEntry: string;
@@ -90,7 +123,7 @@ function isPlaywrightWorkerProcess(): boolean {
         return false;
     }
     return (
-        realEntry.endsWith(PLAYWRIGHT_WORKER_ENTRY_TAIL) &&
+        realEntry === PLAYWRIGHT_WORKER_ENTRY &&
         /^\d+$/.test(process.env.TEST_WORKER_INDEX ?? '')
     );
 }

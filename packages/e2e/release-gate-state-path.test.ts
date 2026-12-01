@@ -6,13 +6,14 @@ import {
     mkdtempSync,
     readFileSync,
     readdirSync,
+    realpathSync,
     rmSync,
     writeFileSync,
 } from 'node:fs';
 import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { dirname, isAbsolute, join, resolve, sep } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { RELEASE_GATE_STORAGE_STATE_DIR_ENV } from './release-gate-automation';
 
 const E2E_DIR = dirname(fileURLToPath(import.meta.url));
@@ -301,20 +302,43 @@ describe('release-gate storage-state path across processes', () => {
         }
     }, 120_000);
 
-    test('a same-basename foreign wrapper cannot spoof worker identity', async () => {
+    test('a foreign wrapper at a look-alike worker path cannot spoof worker identity', async () => {
         const runnerTemp = freshRunnerTemp();
         try {
             const preseeded = plantPreseededDir(runnerTemp);
-            // An unrelated script that merely SHARES the worker entry's
-            // basename: it lives outside any playwright/lib/worker layout
-            // and just loads the real CLI in-process, so the runner's
-            // argv[1] realpaths here — basename alone must not be enough.
-            const wrapperDir = join(runnerTemp, 'bin');
+            // Force ESM module scope inside the temp root: with no
+            // package.json a .js file defaults to CommonJS, but a relative
+            // TMPDIR could place runnerTemp under the ESM-scoped e2e
+            // workspace — the wrapper must run in either scope, which is
+            // why it uses dynamic import() rather than require().
+            writeFileSync(
+                join(runnerTemp, 'package.json'),
+                '{"type":"module"}\n'
+            );
+            // An unrelated script parked at a path whose REALPATH ends with
+            // .../playwright/lib/worker/workerProcessEntry.js — the old
+            // suffix check would accept it; only canonical equality with
+            // the installed entry rejects it. It loads the real CLI
+            // in-process via dynamic import() of a file URL (realpath'd so
+            // the ESM loader cannot be tripped by the @playwright/test
+            // symlink), keeping argv[1] on the foreign wrapper.
+            const wrapperDir = join(
+                runnerTemp,
+                'fake',
+                'node_modules',
+                'playwright',
+                'lib',
+                'worker'
+            );
             mkdirSync(wrapperDir, { recursive: true });
             const wrapper = join(wrapperDir, 'workerProcessEntry.js');
+            const cliUrl = pathToFileURL(realpathSync(PLAYWRIGHT_CLI)).href;
             writeFileSync(
                 wrapper,
-                `require(${JSON.stringify(PLAYWRIGHT_CLI)});\n`
+                `import(${JSON.stringify(cliUrl)}).catch(error => {\n` +
+                    `    console.error(error);\n` +
+                    `    process.exit(1);\n` +
+                    `});\n`
             );
             const run = await runPlaywrightGate({
                 runnerTemp,

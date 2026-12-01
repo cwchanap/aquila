@@ -7,21 +7,52 @@ import {
     writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { basename, dirname, join } from 'node:path';
+
+function runnerTempRoot(): string {
+    return process.env.RUNNER_TEMP ?? tmpdir();
+}
+
+/**
+ * Environment variable through which global setup publishes the runner-chosen
+ * state directory. Playwright workers are separate processes that re-evaluate
+ * this module (and the release-gate config) — without inheritance each would
+ * compute a different random path and look for a state file global setup
+ * never wrote. Workers spawned after global setup inherit the runner's env,
+ * so the config's `use.storageState` resolves to the exact path the runner
+ * wrote. The value is only honored when it has the shape this module itself
+ * generates (a direct child of the runner temp dir with the expected prefix),
+ * so a stray or hostile environment cannot point the gate at arbitrary state.
+ */
+export const RELEASE_GATE_STORAGE_STATE_DIR_ENV =
+    'AQUILA_RELEASE_GATE_STORAGE_STATE_DIR';
+
+function isPlausibleStateDir(dir: string): boolean {
+    return (
+        dirname(dir) === runnerTempRoot() &&
+        basename(dir).startsWith('aquila-release-gate-')
+    );
+}
+
+function resolveStorageStateDir(): string {
+    const inherited = process.env[RELEASE_GATE_STORAGE_STATE_DIR_ENV];
+    if (inherited !== undefined && isPlausibleStateDir(inherited)) {
+        return inherited;
+    }
+    return join(runnerTempRoot(), `aquila-release-gate-${randomUUID()}`);
+}
 
 /**
  * Per-run private directory for the credential-bearing storage state. The
  * name is random so concurrent or repeated gate runs on a shared runner can
  * never read or overwrite each other's state, and the 0700/0600 permissions
- * keep the Vercel bypass cookie unreadable to other local users. The path is
- * computed once per process: Playwright evaluates this module in the runner
- * (config + global setup/teardown share the value) and serializes the
- * resulting string to workers through `use.storageState`.
+ * keep the Vercel bypass cookie unreadable to other local users. The runner
+ * evaluates this module once for config + global setup/teardown; workers get
+ * the same directory through `RELEASE_GATE_STORAGE_STATE_DIR_ENV`, published
+ * by `publishReleaseGateStorageStateDir()` before workers spawn, and the
+ * resulting path string reaches them through `use.storageState`.
  */
-export const RELEASE_GATE_STORAGE_STATE_DIR = join(
-    process.env.RUNNER_TEMP ?? tmpdir(),
-    `aquila-release-gate-${randomUUID()}`
-);
+export const RELEASE_GATE_STORAGE_STATE_DIR = resolveStorageStateDir();
 export const RELEASE_GATE_STORAGE_STATE_PATH = join(
     RELEASE_GATE_STORAGE_STATE_DIR,
     'storage-state.json'
@@ -197,6 +228,24 @@ export function probeErrorCode(error: unknown): string | undefined {
     return undefined;
 }
 
+/**
+ * Read a probe response body as JSON without leaking it. undici's `json()`
+ * throws a SyntaxError whose message quotes the offending body text — for a
+ * session payload that is user data — so any read/parse failure is replaced
+ * by a fixed diagnostic. The parsed value itself is returned untouched; the
+ * caller decides how to assert on it without serializing it into a report.
+ */
+export async function readProbeJsonBody(response: Response): Promise<unknown> {
+    try {
+        return await response.json();
+    } catch {
+        throw new Error(
+            'release-gate-automation: probe response body is not valid ' +
+                'JSON — expected the guest JSON literal null'
+        );
+    }
+}
+
 export type BootstrapHopResponse = {
     status: number;
     /** Lowercased response header map (Playwright `APIResponse.headers()`). */
@@ -325,6 +374,17 @@ export function writeReleaseGateStorageState(state: {
     // `mode` only applies when the file is created; enforce it after write so
     // a pre-existing or umask-relaxed file can never stay group/world-readable.
     chmodSync(RELEASE_GATE_STORAGE_STATE_PATH, 0o600);
+}
+
+/**
+ * Publish this process's state directory to worker processes. Global setup
+ * calls this after the credential-bearing state is written and before any
+ * worker spawns; each worker's config evaluation then resolves the same
+ * `RELEASE_GATE_STORAGE_STATE_DIR`/`_PATH` the runner used.
+ */
+export function publishReleaseGateStorageStateDir(): void {
+    process.env[RELEASE_GATE_STORAGE_STATE_DIR_ENV] =
+        RELEASE_GATE_STORAGE_STATE_DIR;
 }
 
 /** Remove the per-run private directory; safe to call when it never existed. */

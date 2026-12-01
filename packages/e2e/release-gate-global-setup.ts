@@ -3,6 +3,7 @@ import {
     VERCEL_PROTECTION_COOKIE_NAME,
     bypassStorageStateCookies,
     getWithProtectedRedirects,
+    publishReleaseGateStorageStateDir,
     removeReleaseGateStorageStateDir,
     resolveAutomationBypassHeaders,
     writeReleaseGateStorageState,
@@ -77,6 +78,10 @@ export default async function releaseGateGlobalSetup(
             );
         }
         writeReleaseGateStorageState({ cookies });
+        // Workers re-evaluate the config module in their own processes and
+        // must resolve the same random path this runner chose — publish it
+        // through the environment before any worker spawns.
+        publishReleaseGateStorageStateDir();
     } catch (error) {
         // A failed setup must not leave credential-bearing state behind —
         // global teardown does not run when setup throws.

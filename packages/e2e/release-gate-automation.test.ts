@@ -11,11 +11,14 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import {
     RELEASE_GATE_STORAGE_STATE_DIR,
+    RELEASE_GATE_STORAGE_STATE_DIR_ENV,
     RELEASE_GATE_STORAGE_STATE_PATH,
     bypassStorageStateCookies,
     cookieHeaderForUrl,
     getWithProtectedRedirects,
     probeErrorCode,
+    publishReleaseGateStorageStateDir,
+    readProbeJsonBody,
     removeReleaseGateStorageStateDir,
     resolveAutomationBypassHeaders,
     writeReleaseGateStorageState,
@@ -452,6 +455,36 @@ describe('bypassStorageStateCookies', () => {
     });
 });
 
+describe('readProbeJsonBody', () => {
+    test('returns the parsed JSON value untouched', async () => {
+        await expect(
+            readProbeJsonBody(new Response('null', { status: 200 }))
+        ).resolves.toBeNull();
+        await expect(
+            readProbeJsonBody(new Response('{"user":"dummy"}', { status: 200 }))
+        ).resolves.toEqual({ user: 'dummy' });
+    });
+
+    test('replaces a body-quoting parse error with a fixed diagnostic', async () => {
+        const response = new Response(
+            '{"email":"person@example.com","token":"DUMMY-SESSION"',
+            { status: 200, headers: { 'content-type': 'application/json' } }
+        );
+        const failure = await readProbeJsonBody(response).then(
+            () => {
+                throw new Error('expected rejection');
+            },
+            (error: unknown) => error
+        );
+        expect(failure).toBeInstanceOf(Error);
+        const message = (failure as Error).message;
+        expect(message).toContain('not valid JSON');
+        expect(message).not.toContain('person@example.com');
+        expect(message).not.toContain('DUMMY-SESSION');
+        expect(message).not.toContain('email');
+    });
+});
+
 describe('release-gate storage state file', () => {
     test('writes the scrubbed state with private permissions and removes it', () => {
         try {
@@ -487,5 +520,21 @@ describe('release-gate storage state file', () => {
         expect(existsSync(RELEASE_GATE_STORAGE_STATE_DIR)).toBe(false);
         // Teardown is idempotent: a second removal must not throw.
         expect(() => removeReleaseGateStorageStateDir()).not.toThrow();
+    });
+
+    test('publish exports the runner-chosen dir through the environment', () => {
+        const previous = process.env[RELEASE_GATE_STORAGE_STATE_DIR_ENV];
+        try {
+            publishReleaseGateStorageStateDir();
+            expect(process.env[RELEASE_GATE_STORAGE_STATE_DIR_ENV]).toBe(
+                RELEASE_GATE_STORAGE_STATE_DIR
+            );
+        } finally {
+            if (previous === undefined) {
+                delete process.env[RELEASE_GATE_STORAGE_STATE_DIR_ENV];
+            } else {
+                process.env[RELEASE_GATE_STORAGE_STATE_DIR_ENV] = previous;
+            }
+        }
     });
 });

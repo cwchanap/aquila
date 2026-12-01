@@ -13,12 +13,16 @@ import { cookieHeaderForUrl, probeErrorCode } from '../release-gate-automation';
  * HTTPS non-loopback BASE_URL required) and NEVER skips: a 503, a redirect,
  * an HTML error page, or any non-guest body fails the gate.
  *
- * The guest contract was established on known-good main: better-auth's
+ * The EXPECTED guest contract comes from better-auth's handler semantics:
  * `/api/auth/get-session` answers HTTP 200 `application/json` with the JSON
- * literal `null` when the request carries no session cookie. The request is
- * a fresh guest — it carries only Vercel's scoped protection-bypass cookie
- * when the release gate is configured with one, never app credentials, and
- * performs no writes.
+ * literal `null` when the request carries no session cookie. That contract
+ * is currently only an expectation — no healthy deployed main-based preview
+ * has been accessible to prove it (the deployed-baseline gate is paused on
+ * Vercel protection), so this spec IS the proof mechanism: until a deployed
+ * run passes, deployed auth behavior remains unverified, not confirmed. The
+ * request is a fresh guest — it carries only Vercel's scoped
+ * protection-bypass cookie when the release gate is configured with one,
+ * never app credentials, and performs no writes.
  *
  * Credential hygiene: the probe deliberately does NOT use `page.request`.
  * Playwright records every APIRequestContext call as a report step, and a
@@ -70,13 +74,27 @@ test.describe('Deployed guest auth', () => {
                 'can prove it)'
         ).toBe(200);
 
-        const contentType = response.headers.get('content-type') ?? '';
+        // Compare the exact media type — parameters (charset) and casing are
+        // normalized first — rather than a substring that `application/jsonx`
+        // or a non-JSON type containing the token would also satisfy.
+        const mediaType = (response.headers.get('content-type') ?? '')
+            .split(';', 1)[0]
+            .trim()
+            .toLowerCase();
         expect(
-            contentType,
+            mediaType,
             'deployed /api/auth/get-session must answer JSON, not an HTML ' +
                 'error page or redirect'
-        ).toContain('application/json');
+        ).toBe('application/json');
 
-        expect(await response.json()).toBeNull();
+        // Assert via a boolean so a failing non-null body is never
+        // serialized into the report — a session payload is user data.
+        const body: unknown = await response.json();
+        expect(
+            body === null,
+            'deployed /api/auth/get-session must answer the JSON literal ' +
+                'null for a guest — a non-null body means a session was ' +
+                'resolved for a request carrying no app credentials'
+        ).toBe(true);
     });
 });

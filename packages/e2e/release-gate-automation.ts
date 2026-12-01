@@ -1,11 +1,38 @@
-import { readFileSync } from 'node:fs';
+import { randomUUID } from 'node:crypto';
+import {
+    chmodSync,
+    mkdirSync,
+    readFileSync,
+    rmSync,
+    writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-export const RELEASE_GATE_STORAGE_STATE_PATH = join(
+/**
+ * Per-run private directory for the credential-bearing storage state. The
+ * name is random so concurrent or repeated gate runs on a shared runner can
+ * never read or overwrite each other's state, and the 0700/0600 permissions
+ * keep the Vercel bypass cookie unreadable to other local users. The path is
+ * computed once per process: Playwright evaluates this module in the runner
+ * (config + global setup/teardown share the value) and serializes the
+ * resulting string to workers through `use.storageState`.
+ */
+export const RELEASE_GATE_STORAGE_STATE_DIR = join(
     process.env.RUNNER_TEMP ?? tmpdir(),
-    'aquila-release-gate-storage-state.json'
+    `aquila-release-gate-${randomUUID()}`
 );
+export const RELEASE_GATE_STORAGE_STATE_PATH = join(
+    RELEASE_GATE_STORAGE_STATE_DIR,
+    'storage-state.json'
+);
+
+/** Vercel's deployment-protection bypass cookie — the only cookie the gate persists or forwards. */
+export const VERCEL_PROTECTION_COOKIE_NAME = '_vercel_jwt';
+
+export const MAX_RELEASE_GATE_BOOTSTRAP_REDIRECTS = 5;
+
+const REDIRECT_STATUSES = new Set([301, 302, 303, 307, 308]);
 
 export function resolveAutomationBypassHeaders(
     secret: string | undefined,
@@ -21,7 +48,7 @@ export function resolveAutomationBypassHeaders(
     };
 }
 
-type StorageStateCookie = {
+export type StorageStateCookie = {
     name: string;
     value: string;
     domain: string;
@@ -72,6 +99,20 @@ function cookieMatchesUrl(cookie: StorageStateCookie, url: URL): boolean {
     );
 }
 
+/**
+ * Storage-state `expires` is unix seconds; -1 (or any negative) marks a
+ * session cookie, which stays live until the browser closes. A cookie whose
+ * expiry has passed must never be forwarded — sending it would look like a
+ * stale credential and, worse, an expired bypass cookie silently fails the
+ * gate with an opaque 401.
+ */
+function isLiveCookie(cookie: StorageStateCookie, nowMs?: number): boolean {
+    if (cookie.expires === undefined || cookie.expires < 0) {
+        return true;
+    }
+    return cookie.expires * 1000 > (nowMs ?? Date.now());
+}
+
 function readStorageState(path: string): {
     cookies?: readonly StorageStateCookie[];
 } {
@@ -92,12 +133,15 @@ function readStorageState(path: string): {
 /**
  * The `Cookie` header a browser context would send for `url`, rebuilt from
  * the release-gate storage state (a path written by global setup, or an
- * inline state object). The deployed auth probe cannot use `page.request`:
- * Playwright records every APIRequestContext call as a report step, and a
- * thrown request error carries its full call log — every request header,
- * bypass cookie included — into the serialized HTML report the release
- * workflow uploads. A plain `fetch` never enters that instrumentation, so
- * the probe sends the same scoped cookie explicitly instead.
+ * inline state object). Only verified Vercel protection cookies are ever
+ * forwarded — the guest probe must not replay session or nonce cookies a
+ * bootstrap happened to capture. The deployed auth probe cannot use
+ * `page.request`: Playwright records every APIRequestContext call as a
+ * report step, and a thrown request error carries its full call log — every
+ * request header, bypass cookie included — into the serialized HTML report
+ * the release workflow uploads. A plain `fetch` never enters that
+ * instrumentation, so the probe sends the same scoped cookie explicitly
+ * instead.
  */
 export function cookieHeaderForUrl(
     storageState: ReleaseGateStorageState,
@@ -110,8 +154,11 @@ export function cookieHeaderForUrl(
         typeof storageState === 'string'
             ? readStorageState(storageState)
             : storageState;
-    const cookies = (state.cookies ?? []).filter(cookie =>
-        cookieMatchesUrl(cookie, url)
+    const cookies = (state.cookies ?? []).filter(
+        cookie =>
+            cookie.name === VERCEL_PROTECTION_COOKIE_NAME &&
+            cookieMatchesUrl(cookie, url) &&
+            isLiveCookie(cookie)
     );
     if (cookies.length === 0) {
         return undefined;
@@ -148,4 +195,142 @@ export function probeErrorCode(error: unknown): string | undefined {
         current = (current as { cause?: unknown }).cause;
     }
     return undefined;
+}
+
+export type BootstrapHopResponse = {
+    status: number;
+    /** Lowercased response header map (Playwright `APIResponse.headers()`). */
+    headers: Record<string, string>;
+};
+
+export type BootstrapHopGet = (
+    url: string,
+    headers: Record<string, string>
+) => Promise<BootstrapHopResponse>;
+
+/**
+ * GET `startUrl` carrying `headers`, following redirects manually. The
+ * headers hold the long-lived Vercel bypass secret, and Playwright's request
+ * context (like a browser) would carry context-wide headers across origins —
+ * so redirects are NEVER delegated to the transport: every hop is validated
+ * to stay on `protectedOrigin` before the secret-bearing headers are sent to
+ * it. Any transport error is replaced by a fixed diagnostic because request
+ * failures can quote request headers — the secret included — in their
+ * message or call log.
+ */
+export async function getWithProtectedRedirects(options: {
+    startUrl: string;
+    protectedOrigin: string;
+    headers: Record<string, string>;
+    get: BootstrapHopGet;
+    maxRedirects?: number;
+}): Promise<BootstrapHopResponse & { url: string }> {
+    const maxRedirects =
+        options.maxRedirects ?? MAX_RELEASE_GATE_BOOTSTRAP_REDIRECTS;
+    if (new URL(options.startUrl).origin !== options.protectedOrigin) {
+        throw new Error(
+            'release-gate-automation: bypass bootstrap start URL is not on ' +
+                `the protected origin ${options.protectedOrigin}`
+        );
+    }
+    let url = options.startUrl;
+    for (let hop = 0; hop <= maxRedirects; hop += 1) {
+        let response: BootstrapHopResponse;
+        try {
+            response = await options.get(url, options.headers);
+        } catch {
+            throw new Error(
+                'release-gate-automation: bypass bootstrap request failed ' +
+                    '(transport error — details withheld because request ' +
+                    'errors can quote credential-bearing headers)'
+            );
+        }
+        if (!REDIRECT_STATUSES.has(response.status)) {
+            return { url, status: response.status, headers: response.headers };
+        }
+        const location = response.headers['location'];
+        if (typeof location !== 'string' || location === '') {
+            throw new Error(
+                'release-gate-automation: bypass bootstrap redirect ' +
+                    `HTTP ${response.status} carried no Location header`
+            );
+        }
+        let next: URL;
+        try {
+            next = new URL(location, url);
+        } catch {
+            throw new Error(
+                'release-gate-automation: bypass bootstrap redirect ' +
+                    'Location is not a valid URL'
+            );
+        }
+        // `origin` ignores userinfo, so check it explicitly: a credentialed
+        // redirect target would smuggle Basic-auth material to the hop.
+        if (
+            next.origin !== options.protectedOrigin ||
+            next.username !== '' ||
+            next.password !== ''
+        ) {
+            throw new Error(
+                'release-gate-automation: bypass bootstrap redirect left ' +
+                    `the protected origin ${options.protectedOrigin} — ` +
+                    'refusing to follow so the bypass secret is never sent ' +
+                    'cross-origin'
+            );
+        }
+        url = next.toString();
+    }
+    throw new Error(
+        'release-gate-automation: bypass bootstrap exceeded ' +
+            `${maxRedirects} same-origin redirects`
+    );
+}
+
+/**
+ * Reduce a bootstrap `storageState()` result to the cookies the gate may
+ * persist: live `_vercel_jwt` cookies scoped to the protected origin only.
+ * Session extras (nonces, app sessions, anything unknown) are dropped — the
+ * gate fails closed rather than persisting cookies it cannot vouch for.
+ */
+export function bypassStorageStateCookies(
+    cookies: readonly StorageStateCookie[] | undefined,
+    protectedUrl: URL,
+    nowMs?: number
+): StorageStateCookie[] {
+    return (cookies ?? []).filter(
+        cookie =>
+            cookie.name === VERCEL_PROTECTION_COOKIE_NAME &&
+            cookieMatchesUrl(cookie, protectedUrl) &&
+            isLiveCookie(cookie, nowMs)
+    );
+}
+
+/**
+ * Write the scrubbed storage state into the per-run private directory.
+ * `origins` is always written empty: the gate needs only the protection
+ * cookie, never persisted localStorage.
+ */
+export function writeReleaseGateStorageState(state: {
+    cookies: readonly StorageStateCookie[];
+}): void {
+    mkdirSync(RELEASE_GATE_STORAGE_STATE_DIR, {
+        recursive: true,
+        mode: 0o700,
+    });
+    writeFileSync(
+        RELEASE_GATE_STORAGE_STATE_PATH,
+        JSON.stringify({ cookies: state.cookies, origins: [] }),
+        { mode: 0o600 }
+    );
+    // `mode` only applies when the file is created; enforce it after write so
+    // a pre-existing or umask-relaxed file can never stay group/world-readable.
+    chmodSync(RELEASE_GATE_STORAGE_STATE_PATH, 0o600);
+}
+
+/** Remove the per-run private directory; safe to call when it never existed. */
+export function removeReleaseGateStorageStateDir(): void {
+    rmSync(RELEASE_GATE_STORAGE_STATE_DIR, {
+        recursive: true,
+        force: true,
+    });
 }

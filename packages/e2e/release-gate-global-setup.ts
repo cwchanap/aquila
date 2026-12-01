@@ -1,7 +1,11 @@
 import { request, type FullConfig } from '@playwright/test';
 import {
-    RELEASE_GATE_STORAGE_STATE_PATH,
+    VERCEL_PROTECTION_COOKIE_NAME,
+    bypassStorageStateCookies,
+    getWithProtectedRedirects,
+    removeReleaseGateStorageStateDir,
     resolveAutomationBypassHeaders,
+    writeReleaseGateStorageState,
 } from './release-gate-automation';
 
 export default async function releaseGateGlobalSetup(
@@ -18,25 +22,66 @@ export default async function releaseGateGlobalSetup(
             'release-gate-global-setup.ts: the release gate requires a string baseURL'
         );
     }
+    const protectedUrl = new URL(baseURL);
+    const protectedOrigin = protectedUrl.origin;
 
     const headers = resolveAutomationBypassHeaders(
         secret,
         baseURL,
-        new URL(baseURL).origin
+        protectedOrigin
     );
-    const bootstrap = await request.newContext({
-        baseURL,
-        extraHTTPHeaders: headers,
-    });
+    if (!headers) {
+        throw new Error(
+            'release-gate-global-setup.ts: bypass headers could not be ' +
+                'scoped to the protected origin'
+        );
+    }
+
+    // No context-wide extraHTTPHeaders and no baseURL: the bypass secret is
+    // sent per request, only to hops validated as same-origin by
+    // getWithProtectedRedirects, and every request uses maxRedirects: 0 so
+    // the transport can never carry the secret across an origin boundary.
+    const bootstrap = await request.newContext();
     try {
-        const response = await bootstrap.get('/');
-        if (!response.ok()) {
+        const final = await getWithProtectedRedirects({
+            startUrl: new URL('/', baseURL).toString(),
+            protectedOrigin,
+            headers,
+            get: async (url, requestHeaders) => {
+                const response = await bootstrap.get(url, {
+                    headers: requestHeaders,
+                    maxRedirects: 0,
+                });
+                return {
+                    status: response.status(),
+                    headers: response.headers(),
+                };
+            },
+        });
+        if (final.status < 200 || final.status >= 300) {
             throw new Error(
                 'release-gate-global-setup.ts: Vercel automation bypass ' +
-                    `bootstrap returned HTTP ${response.status()}`
+                    `bootstrap returned HTTP ${final.status}`
             );
         }
-        await bootstrap.storageState({ path: RELEASE_GATE_STORAGE_STATE_PATH });
+
+        const state = await bootstrap.storageState();
+        const cookies = bypassStorageStateCookies(state.cookies, protectedUrl);
+        // bypassStorageStateCookies only ever returns _vercel_jwt cookies, so
+        // an empty result means the bypass did not take.
+        if (cookies.length === 0) {
+            throw new Error(
+                'release-gate-global-setup.ts: Vercel automation bypass ' +
+                    `bootstrap did not establish a live ${VERCEL_PROTECTION_COOKIE_NAME} ` +
+                    'cookie for the protected origin'
+            );
+        }
+        writeReleaseGateStorageState({ cookies });
+    } catch (error) {
+        // A failed setup must not leave credential-bearing state behind —
+        // global teardown does not run when setup throws.
+        removeReleaseGateStorageStateDir();
+        throw error;
     } finally {
         await bootstrap.dispose();
     }

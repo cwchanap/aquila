@@ -3,11 +3,12 @@ import {
     chmodSync,
     mkdirSync,
     readFileSync,
+    realpathSync,
     rmSync,
     writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { basename, dirname, join, resolve } from 'node:path';
+import { basename, dirname, join, resolve, sep } from 'node:path';
 
 function runnerTempRoot(): string {
     // resolve() normalizes trailing slashes and dot segments so the
@@ -42,28 +43,56 @@ export const RELEASE_GATE_STORAGE_STATE_DIR_ENV =
     'AQUILA_RELEASE_GATE_STORAGE_STATE_DIR';
 
 /**
- * True only inside a real Playwright worker process. Two process-local
- * facts must BOTH hold:
+ * Path tail (with leading separator) of the real Playwright worker entry.
+ * WorkerHost/ProcessHost forks every test worker as
+ * `node <playwright pkg>/lib/worker/workerProcessEntry.js` — verified in
+ * playwright 1.65.1 (`lib/runner/index.js`). Matching the REALPATH's tail
+ * segments, not the basename, means an unrelated same-named wrapper script
+ * cannot satisfy the check.
+ */
+const PLAYWRIGHT_WORKER_ENTRY_TAIL = `${sep}${join(
+    'playwright',
+    'lib',
+    'worker',
+    'workerProcessEntry.js'
+)}`;
+
+/**
+ * True only inside a real Playwright worker process. Two facts must BOTH
+ * hold:
  *
- * - argv[1] is `workerProcessEntry.js` — WorkerHost/ProcessHost forks every
- *   test worker as `node .../worker/workerProcessEntry.js` (verified in
- *   playwright 1.65.1, `lib/runner/index.js` + `lib/worker/
- *   workerProcessEntry.js`). This is genuinely process-local: a runner
- *   launched from inside a worker inherits the env markers below but its
- *   argv[1] is the Playwright CLI, so it stays on runner semantics.
+ * - argv[1] realpaths into the installed Playwright worker entry —
+ *   `.../playwright/lib/worker/workerProcessEntry.js`. This is genuinely
+ *   process-local: a runner launched from inside a worker inherits the env
+ *   markers below but its argv[1] is the Playwright CLI (or any foreign
+ *   wrapper, even one named `workerProcessEntry.js`), so it stays on runner
+ *   semantics. realpathSync resolves symlinks so a symlink cannot launder a
+ *   foreign script into the expected tail; an unreadable/missing entry
+ *   fails closed.
  * - TEST_WORKER_INDEX is a decimal index — workerProcessEntry sets it
  *   (with TEST_PARALLEL_INDEX) before config/test modules load; the runner
  *   never has it.
  *
- * A non-numeric or missing marker fails closed to runner semantics (fresh
- * random directory).
+ * If a future Playwright moves or renames the worker entry this returns
+ * false everywhere: workers fall back to runner semantics, ignore the
+ * published dir, and the harness spec fails loudly on the missing state
+ * file — never silently trusting a spoofable marker.
  */
 function isPlaywrightWorkerProcess(): boolean {
     const entry = process.argv[1];
-    const isWorkerEntry =
-        typeof entry === 'string' &&
-        basename(entry) === 'workerProcessEntry.js';
-    return isWorkerEntry && /^\d+$/.test(process.env.TEST_WORKER_INDEX ?? '');
+    if (typeof entry !== 'string' || entry === '') {
+        return false;
+    }
+    let realEntry: string;
+    try {
+        realEntry = realpathSync(entry);
+    } catch {
+        return false;
+    }
+    return (
+        realEntry.endsWith(PLAYWRIGHT_WORKER_ENTRY_TAIL) &&
+        /^\d+$/.test(process.env.TEST_WORKER_INDEX ?? '')
+    );
 }
 
 function isPlausibleStateDir(dir: string): boolean {

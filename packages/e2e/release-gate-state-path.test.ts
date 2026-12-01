@@ -11,7 +11,7 @@ import {
 } from 'node:fs';
 import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
+import { dirname, isAbsolute, join, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { RELEASE_GATE_STORAGE_STATE_DIR_ENV } from './release-gate-automation';
 
@@ -46,6 +46,20 @@ type GateRun = {
 };
 
 /**
+ * Allocate the isolated RUNNER_TEMP for one harness run. os.tmpdir() honors
+ * TMPDIR verbatim — a RELATIVE TMPDIR would return a relative path, and
+ * mkdtemp/join/rmSync would then resolve against whichever cwd each process
+ * happens to have (this test, the Playwright runner, each worker), letting
+ * the state dir, harness output and last-run file escape the intended root.
+ * resolve() pins an absolute normalized root before allocation; every path
+ * derived from runnerTemp (results/, .last-run.json, RUNNER_TEMP itself)
+ * stays inside it.
+ */
+function freshRunnerTemp(): string {
+    return mkdtempSync(join(resolve(tmpdir()), 'aquila-state-path-'));
+}
+
+/**
  * Run the REAL `playwright test` CLI (Node runtime, same as CI) against a
  * local dummy HTTP server that sets a dummy `_vercel_jwt` cookie. Global
  * setup bootstraps the cookie into the runner-chosen random state dir,
@@ -63,6 +77,8 @@ type GateRun = {
  */
 async function runPlaywrightGate(options: {
     runnerTemp: string;
+    /** Script the runner process is invoked through; defaults to the real CLI. */
+    entryScript?: string;
     extraEnv?: Record<string, string>;
 }): Promise<GateRun> {
     const server = createServer((_req, res) => {
@@ -108,7 +124,7 @@ async function runPlaywrightGate(options: {
         const proc = spawn(
             'node',
             [
-                PLAYWRIGHT_CLI,
+                options.entryScript ?? PLAYWRIGHT_CLI,
                 'test',
                 '--config',
                 'harness/state-path.config.ts',
@@ -202,7 +218,7 @@ function expectPreseededUntouched(runnerTemp: string, preseeded: string): void {
 
 describe('release-gate storage-state path across processes', () => {
     test('worker resolves the runner-written storage state', async () => {
-        const runnerTemp = mkdtempSync(join(tmpdir(), 'aquila-state-path-'));
+        const runnerTemp = freshRunnerTemp();
         try {
             const run = await runPlaywrightGate({ runnerTemp });
             expectRunPassed(run);
@@ -215,7 +231,7 @@ describe('release-gate storage-state path across processes', () => {
     }, 120_000);
 
     test('worker resolves state when RUNNER_TEMP has a trailing slash', async () => {
-        const runnerTemp = mkdtempSync(join(tmpdir(), 'aquila-state-path-'));
+        const runnerTemp = freshRunnerTemp();
         try {
             // runnerTempRoot() must normalize the trailing slash identically
             // in runner and worker, or isPlausibleStateDir rejects the
@@ -232,7 +248,7 @@ describe('release-gate storage-state path across processes', () => {
     }, 120_000);
 
     test('a pre-seeded state dir is ignored by the runner and left untouched', async () => {
-        const runnerTemp = mkdtempSync(join(tmpdir(), 'aquila-state-path-'));
+        const runnerTemp = freshRunnerTemp();
         try {
             const preseeded = plantPreseededDir(runnerTemp);
             const run = await runPlaywrightGate({
@@ -249,7 +265,7 @@ describe('release-gate storage-state path across processes', () => {
     }, 120_000);
 
     test('inherited worker markers cannot turn the runner into a worker', async () => {
-        const runnerTemp = mkdtempSync(join(tmpdir(), 'aquila-state-path-'));
+        const runnerTemp = freshRunnerTemp();
         try {
             const preseeded = plantPreseededDir(runnerTemp);
             // A runner launched from inside a Playwright worker inherits
@@ -284,4 +300,60 @@ describe('release-gate storage-state path across processes', () => {
             rmSync(runnerTemp, { recursive: true, force: true });
         }
     }, 120_000);
+
+    test('a same-basename foreign wrapper cannot spoof worker identity', async () => {
+        const runnerTemp = freshRunnerTemp();
+        try {
+            const preseeded = plantPreseededDir(runnerTemp);
+            // An unrelated script that merely SHARES the worker entry's
+            // basename: it lives outside any playwright/lib/worker layout
+            // and just loads the real CLI in-process, so the runner's
+            // argv[1] realpaths here — basename alone must not be enough.
+            const wrapperDir = join(runnerTemp, 'bin');
+            mkdirSync(wrapperDir, { recursive: true });
+            const wrapper = join(wrapperDir, 'workerProcessEntry.js');
+            writeFileSync(
+                wrapper,
+                `require(${JSON.stringify(PLAYWRIGHT_CLI)});\n`
+            );
+            const run = await runPlaywrightGate({
+                runnerTemp,
+                entryScript: wrapper,
+                extraEnv: {
+                    TEST_WORKER_INDEX: '0',
+                    TEST_PARALLEL_INDEX: '0',
+                    [RELEASE_GATE_STORAGE_STATE_DIR_ENV]: preseeded,
+                },
+            });
+            expectRunPassed(run);
+            expectPreseededUntouched(runnerTemp, preseeded);
+        } finally {
+            rmSync(runnerTemp, { recursive: true, force: true });
+        }
+    }, 120_000);
+});
+
+describe('harness temp allocation', () => {
+    test('runner temp root stays absolute under a relative TMPDIR', () => {
+        const previous = process.env.TMPDIR;
+        // A relative TMPDIR makes os.tmpdir() return a relative path; the
+        // helper must still hand back an absolute dir inside the resolved
+        // root or runner/worker/cleanup cwd disagreement could escape it.
+        process.env.TMPDIR = '.';
+        let dir: string | undefined;
+        try {
+            dir = freshRunnerTemp();
+            expect(isAbsolute(dir)).toBe(true);
+            expect(dir.startsWith(`${resolve('.')}${sep}`)).toBe(true);
+        } finally {
+            if (dir !== undefined) {
+                rmSync(dir, { recursive: true, force: true });
+            }
+            if (previous === undefined) {
+                delete process.env.TMPDIR;
+            } else {
+                process.env.TMPDIR = previous;
+            }
+        }
+    });
 });

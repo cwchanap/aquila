@@ -11,7 +11,7 @@
   "scripts": {
     "dev": "turbo run dev --filter=!desktop",
     "dev:web": "turbo run dev --filter=web",
-    "build": "turbo run build",
+    "build": "turbo run build --concurrency=1",
     "compile:stories": "bun --filter @aquila/stories compile",
     "lint": "turbo run lint",
     "lint:fix": "turbo run lint -- --fix",

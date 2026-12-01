@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import {
     existsSync,
+    mkdirSync,
     mkdtempSync,
     readFileSync,
     rmSync,
@@ -482,10 +483,38 @@ describe('readProbeJsonBody', () => {
         expect(message).not.toContain('person@example.com');
         expect(message).not.toContain('DUMMY-SESSION');
         expect(message).not.toContain('email');
+        // The replacement error must not chain the original SyntaxError via
+        // `cause` — that error's message quotes the body text, so attaching
+        // it would re-leak exactly what the fixed diagnostic hides.
+        expect(failure).not.toHaveProperty('cause');
     });
 });
 
 describe('release-gate storage state file', () => {
+    test('removal never deletes a directory this process did not create', () => {
+        // A foreign directory occupying the resolved path — e.g. left by a
+        // crashed run or planted through a pre-seeded environment before the
+        // worker gate — must survive removeReleaseGateStorageStateDir when
+        // writeReleaseGateStorageState never proved ownership via its
+        // non-recursive mkdir.
+        mkdirSync(RELEASE_GATE_STORAGE_STATE_DIR, { recursive: true });
+        try {
+            writeFileSync(
+                join(RELEASE_GATE_STORAGE_STATE_DIR, 'sentinel.txt'),
+                'foreign'
+            );
+            removeReleaseGateStorageStateDir();
+            expect(
+                existsSync(join(RELEASE_GATE_STORAGE_STATE_DIR, 'sentinel.txt'))
+            ).toBe(true);
+        } finally {
+            rmSync(RELEASE_GATE_STORAGE_STATE_DIR, {
+                recursive: true,
+                force: true,
+            });
+        }
+    });
+
     test('writes the scrubbed state with private permissions and removes it', () => {
         try {
             writeReleaseGateStorageState({

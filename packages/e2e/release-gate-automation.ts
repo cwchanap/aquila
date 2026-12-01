@@ -7,25 +7,49 @@ import {
     writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { basename, dirname, join } from 'node:path';
+import { basename, dirname, join, resolve } from 'node:path';
 
 function runnerTempRoot(): string {
-    return process.env.RUNNER_TEMP ?? tmpdir();
+    // resolve() normalizes trailing slashes and dot segments so the
+    // dirname() comparison in isPlausibleStateDir always agrees with the
+    // join() that builds the path — a trailing slash in RUNNER_TEMP must not
+    // make workers reject the directory the runner published.
+    return resolve(process.env.RUNNER_TEMP ?? tmpdir());
 }
 
 /**
  * Environment variable through which global setup publishes the runner-chosen
- * state directory. Playwright workers are separate processes that re-evaluate
- * this module (and the release-gate config) — without inheritance each would
- * compute a different random path and look for a state file global setup
- * never wrote. Workers spawned after global setup inherit the runner's env,
- * so the config's `use.storageState` resolves to the exact path the runner
- * wrote. The value is only honored when it has the shape this module itself
- * generates (a direct child of the runner temp dir with the expected prefix),
- * so a stray or hostile environment cannot point the gate at arbitrary state.
+ * state directory to Playwright worker processes. Workers are separate
+ * processes that re-evaluate this module (and the release-gate config) —
+ * without inheritance each would compute a different random path and look
+ * for a state file global setup never wrote.
+ *
+ * The value is consumed ONLY inside real Playwright worker processes:
+ * workerProcessEntry sets TEST_WORKER_INDEX before config/test modules load
+ * (verified in playwright 1.65.1), and the runner that hosts global
+ * setup/teardown never has it. Everywhere else — the runner itself,
+ * `playwright test --list`, teardown — a pre-seeded value is ignored so the
+ * process always resolves a fresh private per-run directory. The runner must
+ * exclusively create and own that directory: adopting a pre-seeded path
+ * could overwrite another run's state, and cleanup could delete a directory
+ * this run never created. Even inside a worker the value is honored only
+ * when it has the shape this module itself generates (a direct child of the
+ * runner temp dir with the expected prefix), so a stray or hostile
+ * environment cannot point the gate at arbitrary state.
  */
 export const RELEASE_GATE_STORAGE_STATE_DIR_ENV =
     'AQUILA_RELEASE_GATE_STORAGE_STATE_DIR';
+
+/**
+ * True only inside a real Playwright worker process. Playwright sets
+ * TEST_WORKER_INDEX to the decimal worker index before loading config and
+ * test modules; the runner process never has it. A non-numeric value is
+ * treated as absent so a malformed environment fails closed to a fresh
+ * random directory.
+ */
+function isPlaywrightWorkerProcess(): boolean {
+    return /^\d+$/.test(process.env.TEST_WORKER_INDEX ?? '');
+}
 
 function isPlausibleStateDir(dir: string): boolean {
     return (
@@ -35,9 +59,11 @@ function isPlausibleStateDir(dir: string): boolean {
 }
 
 function resolveStorageStateDir(): string {
-    const inherited = process.env[RELEASE_GATE_STORAGE_STATE_DIR_ENV];
-    if (inherited !== undefined && isPlausibleStateDir(inherited)) {
-        return inherited;
+    if (isPlaywrightWorkerProcess()) {
+        const inherited = process.env[RELEASE_GATE_STORAGE_STATE_DIR_ENV];
+        if (inherited !== undefined && isPlausibleStateDir(inherited)) {
+            return inherited;
+        }
     }
     return join(runnerTempRoot(), `aquila-release-gate-${randomUUID()}`);
 }
@@ -46,11 +72,16 @@ function resolveStorageStateDir(): string {
  * Per-run private directory for the credential-bearing storage state. The
  * name is random so concurrent or repeated gate runs on a shared runner can
  * never read or overwrite each other's state, and the 0700/0600 permissions
- * keep the Vercel bypass cookie unreadable to other local users. The runner
- * evaluates this module once for config + global setup/teardown; workers get
- * the same directory through `RELEASE_GATE_STORAGE_STATE_DIR_ENV`, published
- * by `publishReleaseGateStorageStateDir()` before workers spawn, and the
- * resulting path string reaches them through `use.storageState`.
+ * keep the Vercel bypass cookie unreadable to other local users.
+ *
+ * Ownership is exclusive to the creating process: the runner resolves a
+ * fresh random path, `writeReleaseGateStorageState` marks ownership only
+ * after its non-recursive mkdir proves this process created the directory,
+ * and `removeReleaseGateStorageStateDir` acts solely on a directory this
+ * process created — a pre-seeded or foreign path is never adopted, written
+ * to, or deleted. Workers never create or remove it; they resolve the same
+ * path through the runner-published environment variable, and the resulting
+ * path string reaches them through `use.storageState`.
  */
 export const RELEASE_GATE_STORAGE_STATE_DIR = resolveStorageStateDir();
 export const RELEASE_GATE_STORAGE_STATE_PATH = join(
@@ -355,17 +386,33 @@ export function bypassStorageStateCookies(
 }
 
 /**
+ * Set only after this process's non-recursive mkdir proves it created
+ * RELEASE_GATE_STORAGE_STATE_DIR itself. Cleanup acts solely on this proof:
+ * without it the resolved path could name a directory this run never made.
+ */
+let storageStateDirOwned = false;
+
+/**
  * Write the scrubbed storage state into the per-run private directory.
  * `origins` is always written empty: the gate needs only the protection
  * cookie, never persisted localStorage.
+ *
+ * The mkdir is deliberately NON-recursive: it succeeds only when this
+ * process creates the fresh random directory itself and fails EEXIST on any
+ * pre-existing path — the atomic ownership proof cleanup relies on. (It
+ * also means a worker can never write state into the runner-owned dir: the
+ * inherited directory already exists, so the mkdir throws first.)
  */
 export function writeReleaseGateStorageState(state: {
     cookies: readonly StorageStateCookie[];
 }): void {
-    mkdirSync(RELEASE_GATE_STORAGE_STATE_DIR, {
-        recursive: true,
-        mode: 0o700,
-    });
+    mkdirSync(RELEASE_GATE_STORAGE_STATE_DIR, { mode: 0o700 });
+    // The directory is provably ours from this point on, even if a later
+    // step fails — cleanup must still be allowed to remove it.
+    storageStateDirOwned = true;
+    // `mode` is filtered through the process umask; enforce 0700 explicitly
+    // so the credential-bearing directory is never group/world-accessible.
+    chmodSync(RELEASE_GATE_STORAGE_STATE_DIR, 0o700);
     writeFileSync(
         RELEASE_GATE_STORAGE_STATE_PATH,
         JSON.stringify({ cookies: state.cookies, origins: [] }),
@@ -380,17 +427,28 @@ export function writeReleaseGateStorageState(state: {
  * Publish this process's state directory to worker processes. Global setup
  * calls this after the credential-bearing state is written and before any
  * worker spawns; each worker's config evaluation then resolves the same
- * `RELEASE_GATE_STORAGE_STATE_DIR`/`_PATH` the runner used.
+ * `RELEASE_GATE_STORAGE_STATE_DIR`/`_PATH` the runner used. Publishing
+ * overwrites any pre-seeded value so workers always see the runner's fresh
+ * per-run directory, never a foreign one.
  */
 export function publishReleaseGateStorageStateDir(): void {
     process.env[RELEASE_GATE_STORAGE_STATE_DIR_ENV] =
         RELEASE_GATE_STORAGE_STATE_DIR;
 }
 
-/** Remove the per-run private directory; safe to call when it never existed. */
+/**
+ * Remove the per-run private directory — but only when this process
+ * provably created it (see writeReleaseGateStorageState). A process that
+ * never wrote state, or whose mkdir found the path already occupied, must
+ * not recursively delete a directory it does not own.
+ */
 export function removeReleaseGateStorageStateDir(): void {
+    if (!storageStateDirOwned) {
+        return;
+    }
     rmSync(RELEASE_GATE_STORAGE_STATE_DIR, {
         recursive: true,
         force: true,
     });
+    storageStateDirOwned = false;
 }

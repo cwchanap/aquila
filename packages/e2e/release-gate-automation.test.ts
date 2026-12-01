@@ -497,7 +497,14 @@ describe('release-gate storage state file', () => {
         // worker gate — must survive removeReleaseGateStorageStateDir when
         // writeReleaseGateStorageState never proved ownership via its
         // non-recursive mkdir.
-        mkdirSync(RELEASE_GATE_STORAGE_STATE_DIR, { recursive: true });
+        //
+        // The non-recursive mkdir below is the SAME ownership proof the
+        // module uses: it throws EEXIST when the path is already occupied
+        // (e.g. a live gate directory), so this test can never plant inside
+        // — or later recursively delete — a directory it did not create.
+        // Once it succeeds the dir is provably ours and empty, which is what
+        // makes the recursive cleanup in finally safe.
+        mkdirSync(RELEASE_GATE_STORAGE_STATE_DIR);
         try {
             writeFileSync(
                 join(RELEASE_GATE_STORAGE_STATE_DIR, 'sentinel.txt'),

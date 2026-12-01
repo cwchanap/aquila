@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import { spawn } from 'node:child_process';
 import {
+    existsSync,
     mkdirSync,
     mkdtempSync,
     readFileSync,
@@ -27,12 +28,15 @@ const DUMMY_BYPASS_SECRET = 'DUMMY-STATE-PATH-SECRET';
 
 // Internal variables that must never leak from this process's environment
 // into the Playwright RUNNER: a pre-seeded state-dir value could false-pass
-// the baseline if publishing broke, and a stray TEST_WORKER_INDEX would make
-// the runner itself look like a worker and adopt a foreign directory.
+// the baseline if publishing broke; worker-index markers would make the
+// runner itself look like a worker; and PLAYWRIGHT_LAST_RUN_OUTPUT_FILE
+// could redirect the last-run JSON onto the real E2E suite's test-results.
+// Cases that need one of these re-adds it deliberately via extraEnv.
 const STRIPPED_ENV_VARS = new Set([
     RELEASE_GATE_STORAGE_STATE_DIR_ENV,
     'TEST_WORKER_INDEX',
     'TEST_PARALLEL_INDEX',
+    'PLAYWRIGHT_LAST_RUN_OUTPUT_FILE',
 ]);
 
 type GateRun = {
@@ -49,12 +53,13 @@ type GateRun = {
  * asserts `use.storageState` resolves to the exact file global setup wrote.
  *
  * `runnerTemp` becomes the child's RUNNER_TEMP, so the runner-owned state
- * dir and the harness output dir land inside a directory the caller owns
- * and removes wholesale — covering anything a SIGKILLed child leaves behind
- * when Playwright teardown never runs. The child is spawned asynchronously
- * (never spawnSync) so this process's event loop stays free to answer the
- * dummy server's requests while Playwright runs; all parent-side cleanup
- * lives in `finally` so spawn errors cannot leak the server or timer.
+ * dir, the harness output dir and the pinned last-run file all land inside
+ * a directory the caller owns and removes wholesale — covering anything a
+ * SIGKILLed child leaves behind when Playwright teardown never runs. The
+ * child is spawned asynchronously (never spawnSync) so this process's event
+ * loop stays free to answer the dummy server's requests while Playwright
+ * runs; ALL parent-side cleanup — listen errors, synchronous spawn throws
+ * (e.g. E2BIG), and the kill timer — lives in `finally`.
  */
 async function runPlaywrightGate(options: {
     runnerTemp: string;
@@ -67,66 +72,94 @@ async function runPlaywrightGate(options: {
         });
         res.end('ok');
     });
-    await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve));
-    const address = server.address();
-    if (address === null || typeof address === 'string') {
-        server.close();
-        throw new Error('test server has no TCP address');
-    }
-
-    const env: Record<string, string> = {};
-    for (const [key, value] of Object.entries(process.env)) {
-        if (value !== undefined && !STRIPPED_ENV_VARS.has(key)) {
-            env[key] = value;
-        }
-    }
-    Object.assign(env, {
-        VERCEL_AUTOMATION_BYPASS_SECRET: DUMMY_BYPASS_SECRET,
-        HARNESS_BASE_URL: `http://127.0.0.1:${address.port}`,
-        RUNNER_TEMP: options.runnerTemp,
-        HARNESS_OUTPUT_DIR: join(options.runnerTemp, 'results'),
-    });
-    Object.assign(env, options.extraEnv);
-
-    const child = spawn(
-        'node',
-        [PLAYWRIGHT_CLI, 'test', '--config', 'harness/state-path.config.ts'],
-        { cwd: E2E_DIR, env }
-    );
+    let child: ReturnType<typeof spawn> | undefined;
+    let killTimer: ReturnType<typeof setTimeout> | undefined;
     let exited = false;
-    const killTimer = setTimeout(() => {
-        child.kill('SIGKILL');
-    }, 110_000);
-    killTimer.unref();
     try {
-        if (child.stdout === null || child.stderr === null) {
+        // listen() errors must reject this promise — resolving-only would
+        // hang until the test timeout instead of failing fast.
+        await new Promise<void>((resolve, reject) => {
+            server.once('error', reject);
+            server.listen(0, '127.0.0.1', resolve);
+        });
+        const address = server.address();
+        if (address === null || typeof address === 'string') {
+            throw new Error('test server has no TCP address');
+        }
+
+        const env: Record<string, string> = {};
+        for (const [key, value] of Object.entries(process.env)) {
+            if (value !== undefined && !STRIPPED_ENV_VARS.has(key)) {
+                env[key] = value;
+            }
+        }
+        Object.assign(env, {
+            VERCEL_AUTOMATION_BYPASS_SECRET: DUMMY_BYPASS_SECRET,
+            HARNESS_BASE_URL: `http://127.0.0.1:${address.port}`,
+            RUNNER_TEMP: options.runnerTemp,
+            HARNESS_OUTPUT_DIR: join(options.runnerTemp, 'results'),
+        });
+        Object.assign(env, options.extraEnv);
+
+        // spawn() itself can throw synchronously (e.g. E2BIG on a huge env);
+        // because it sits inside try, the finally below still closes the
+        // server. Async spawn keeps this process's event loop free to serve
+        // the dummy HTTP requests while Playwright runs.
+        const proc = spawn(
+            'node',
+            [
+                PLAYWRIGHT_CLI,
+                'test',
+                '--config',
+                'harness/state-path.config.ts',
+                // Pin the last-run JSON inside the isolated temp root. The
+                // CLI flag takes precedence over an inherited
+                // PLAYWRIGHT_LAST_RUN_OUTPUT_FILE in Playwright's
+                // LastRunReporter, so the harness can never overwrite the
+                // real suites' test-results/.last-run.json.
+                '--last-failed-file',
+                join(options.runnerTemp, '.last-run.json'),
+            ],
+            { cwd: E2E_DIR, env }
+        );
+        child = proc;
+        killTimer = setTimeout(() => {
+            proc.kill('SIGKILL');
+        }, 110_000);
+        killTimer.unref();
+
+        if (proc.stdout === null || proc.stderr === null) {
             throw new Error('playwright child stdio was not piped');
         }
         let stdout = '';
         let stderr = '';
-        child.stdout.on('data', chunk => {
+        proc.stdout.on('data', chunk => {
             stdout += chunk;
         });
-        child.stderr.on('data', chunk => {
+        proc.stderr.on('data', chunk => {
             stderr += chunk;
         });
         const exitCode = await new Promise<number | null>((resolve, reject) => {
-            child.on('error', reject);
-            child.on('close', code => {
+            proc.on('error', reject);
+            proc.on('close', code => {
                 exited = true;
                 resolve(code);
             });
         });
         return { exitCode, stdout, stderr };
     } finally {
-        clearTimeout(killTimer);
-        // A still-running child (spawn error path or an await that threw)
-        // must not outlive this helper; SIGKILL skips Playwright teardown,
-        // which is exactly why callers isolate RUNNER_TEMP.
-        if (!exited) {
+        if (killTimer !== undefined) {
+            clearTimeout(killTimer);
+        }
+        // A still-running child (spawn 'error' rejection or any other early
+        // throw) must not outlive this helper; SIGKILL skips Playwright
+        // teardown, which is exactly why callers isolate RUNNER_TEMP.
+        if (child !== undefined && !exited) {
             child.kill('SIGKILL');
         }
-        server.close();
+        if (server.listening) {
+            server.close();
+        }
     }
 }
 
@@ -136,16 +169,43 @@ function stateDirEntries(runnerTemp: string): string[] {
         .sort();
 }
 
+/** Shared tail for the pre-seeded-dir cases: run passed, foreign dir intact. */
+function expectRunPassed(run: GateRun): void {
+    expect(
+        run.exitCode,
+        `playwright exited ${run.exitCode}\n${run.stdout}\n${run.stderr}`
+    ).toBe(0);
+    expect(run.stdout).toContain('1 passed');
+}
+
+function plantPreseededDir(runnerTemp: string): string {
+    // Plausible-shaped foreign directory: a direct child of the runner
+    // temp root with the expected prefix — exactly what a stale or hostile
+    // pre-seeded env value would name.
+    const preseeded = join(runnerTemp, 'aquila-release-gate-preseeded');
+    mkdirSync(preseeded, { recursive: true });
+    writeFileSync(join(preseeded, 'sentinel.txt'), 'do-not-touch');
+    return preseeded;
+}
+
+function expectPreseededUntouched(runnerTemp: string, preseeded: string): void {
+    expect(readFileSync(join(preseeded, 'sentinel.txt'), 'utf8')).toBe(
+        'do-not-touch'
+    );
+    expect(readdirSync(preseeded)).toEqual(['sentinel.txt']);
+    // The runner's own fresh dir was created and torn down inside the same
+    // temp root — the only survivor is the pre-seeded one.
+    expect(stateDirEntries(runnerTemp)).toEqual([
+        'aquila-release-gate-preseeded',
+    ]);
+}
+
 describe('release-gate storage-state path across processes', () => {
     test('worker resolves the runner-written storage state', async () => {
         const runnerTemp = mkdtempSync(join(tmpdir(), 'aquila-state-path-'));
         try {
             const run = await runPlaywrightGate({ runnerTemp });
-            expect(
-                run.exitCode,
-                `playwright exited ${run.exitCode}\n${run.stdout}\n${run.stderr}`
-            ).toBe(0);
-            expect(run.stdout).toContain('1 passed');
+            expectRunPassed(run);
             // Global teardown removed the runner-owned state dir; only the
             // harness output dir remains inside the isolated temp root.
             expect(stateDirEntries(runnerTemp)).toEqual([]);
@@ -164,11 +224,7 @@ describe('release-gate storage-state path across processes', () => {
             const run = await runPlaywrightGate({
                 runnerTemp: `${runnerTemp}/`,
             });
-            expect(
-                run.exitCode,
-                `playwright exited ${run.exitCode}\n${run.stdout}\n${run.stderr}`
-            ).toBe(0);
-            expect(run.stdout).toContain('1 passed');
+            expectRunPassed(run);
             expect(stateDirEntries(runnerTemp)).toEqual([]);
         } finally {
             rmSync(runnerTemp, { recursive: true, force: true });
@@ -178,37 +234,52 @@ describe('release-gate storage-state path across processes', () => {
     test('a pre-seeded state dir is ignored by the runner and left untouched', async () => {
         const runnerTemp = mkdtempSync(join(tmpdir(), 'aquila-state-path-'));
         try {
-            // Plausible-shaped foreign directory: a direct child of the
-            // runner temp root with the expected prefix — exactly what a
-            // stale or hostile pre-seeded env value would name.
-            const preseeded = join(runnerTemp, 'aquila-release-gate-preseeded');
-            mkdirSync(preseeded, { recursive: true });
-            writeFileSync(join(preseeded, 'sentinel.txt'), 'do-not-touch');
-
+            const preseeded = plantPreseededDir(runnerTemp);
             const run = await runPlaywrightGate({
                 runnerTemp,
                 extraEnv: {
                     [RELEASE_GATE_STORAGE_STATE_DIR_ENV]: preseeded,
                 },
             });
-            expect(
-                run.exitCode,
-                `playwright exited ${run.exitCode}\n${run.stdout}\n${run.stderr}`
-            ).toBe(0);
-            expect(run.stdout).toContain('1 passed');
+            expectRunPassed(run);
+            expectPreseededUntouched(runnerTemp, preseeded);
+        } finally {
+            rmSync(runnerTemp, { recursive: true, force: true });
+        }
+    }, 120_000);
 
-            // The runner never adopted the pre-seeded dir: nothing was
-            // written into it, its sentinel survives, and teardown did not
-            // delete it.
-            expect(readFileSync(join(preseeded, 'sentinel.txt'), 'utf8')).toBe(
-                'do-not-touch'
+    test('inherited worker markers cannot turn the runner into a worker', async () => {
+        const runnerTemp = mkdtempSync(join(tmpdir(), 'aquila-state-path-'));
+        try {
+            const preseeded = plantPreseededDir(runnerTemp);
+            // A runner launched from inside a Playwright worker inherits
+            // TEST_WORKER_INDEX/TEST_PARALLEL_INDEX — env markers alone must
+            // not make this runner adopt the seeded dir (its argv[1] is the
+            // CLI, not workerProcessEntry.js). PLAYWRIGHT_LAST_RUN_OUTPUT_FILE
+            // attempts to redirect the last-run JSON; the explicit
+            // --last-failed-file inside runnerTemp must win instead.
+            const escapedLastRun = join(
+                runnerTemp,
+                'env-escaped-last-run.json'
             );
-            expect(readdirSync(preseeded)).toEqual(['sentinel.txt']);
-            // The runner's own fresh dir was created and torn down inside
-            // the same temp root — the only survivor is the pre-seeded one.
-            expect(stateDirEntries(runnerTemp)).toEqual([
-                'aquila-release-gate-preseeded',
-            ]);
+            const run = await runPlaywrightGate({
+                runnerTemp,
+                extraEnv: {
+                    TEST_WORKER_INDEX: '0',
+                    TEST_PARALLEL_INDEX: '0',
+                    [RELEASE_GATE_STORAGE_STATE_DIR_ENV]: preseeded,
+                    PLAYWRIGHT_LAST_RUN_OUTPUT_FILE: escapedLastRun,
+                },
+            });
+            expectRunPassed(run);
+            expectPreseededUntouched(runnerTemp, preseeded);
+
+            // The env-var redirect never wrote; the pinned flag path did.
+            expect(existsSync(escapedLastRun)).toBe(false);
+            const lastRun = JSON.parse(
+                readFileSync(join(runnerTemp, '.last-run.json'), 'utf8')
+            ) as { status?: string };
+            expect(lastRun.status).toBe('passed');
         } finally {
             rmSync(runnerTemp, { recursive: true, force: true });
         }

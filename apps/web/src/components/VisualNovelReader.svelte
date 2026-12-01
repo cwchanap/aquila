@@ -129,6 +129,51 @@
   let contentElement: globalThis.HTMLDivElement | null = $state(null);
   let hideButton: HTMLElement | null = $state(null);
   let showButton: HTMLElement | null = $state(null);
+  let dialogueBoxElement: globalThis.HTMLElement | null = $state(null);
+  let dialogueFooterElement: globalThis.HTMLElement | null = $state(null);
+  // Measured compact controls: when the height-capped box is too short to
+  // clear the floating control row above the footer (short-viewport zoom
+  // envelopes like 568x320/125%), the row's hit region would reach into the
+  // footer's Continue button and, with the row's higher stacking order,
+  // steal its taps. The compact styling hugs the row into the top-right
+  // corner and drops the row buttons to the 44px floor so both hit regions
+  // stay separate and ≥44px. Measured quantities are unchanged by the
+  // compact styling (the row is out of flow), so the decision cannot
+  // oscillate through the ResizeObserver.
+  let controlsCompact = $state(false);
+
+  $effect(() => {
+    const box = dialogueBoxElement;
+    const footer = dialogueFooterElement;
+    if (
+      !box ||
+      !footer ||
+      typeof window === 'undefined' ||
+      typeof window.ResizeObserver === 'undefined'
+    )
+      return;
+    const measure = () => {
+      // A hidden (dialogueHidden) box measures to zero; keep the last
+      // decision until it is shown again and the observer re-fires.
+      if (box.getClientRects().length === 0) return;
+      // Non-compact reach of the row below the box's padding edge:
+      // top-3 (0.75rem) + the row's 2.75rem button height = 3.5rem.
+      const rowReachLine =
+        parseFloat(window.getComputedStyle(box).borderTopWidth) +
+        3.5 *
+          parseFloat(
+            window.getComputedStyle(document.documentElement).fontSize
+          );
+      const compact =
+        footer.getBoundingClientRect().top - box.getBoundingClientRect().top <
+        rowReachLine;
+      if (untrack(() => controlsCompact) !== compact) controlsCompact = compact;
+    };
+    measure();
+    const observer = new window.ResizeObserver(measure);
+    observer.observe(box);
+    return () => observer.disconnect();
+  });
 
   // Dark glassmorphism control styling for the dialogue-box buttons, inlined
   // so it applies through Button.svelte (scoped CSS cannot reach a child
@@ -651,11 +696,13 @@
     </aside>
 
     <section
+      bind:this={dialogueBoxElement}
       class="dialogue-box"
+      class:controls-compact={controlsCompact}
       data-testid="visual-dialogue-box"
       aria-live="off"
     >
-      <div class="absolute top-3 right-3 z-[1] flex items-center gap-1.5">
+      <div class="vn-control-row absolute top-3 right-3 z-[1] flex items-center gap-1.5">
         <Button
           bind:element={hideButton}
           variant="menu"
@@ -726,7 +773,11 @@
 
       </div>
 
-      <footer class="dialogue-footer" data-testid="visual-dialogue-footer">
+      <footer
+        bind:this={dialogueFooterElement}
+        class="dialogue-footer"
+        data-testid="visual-dialogue-footer"
+      >
         <div class="action-slot">
           {#if isTyping || advanceLabel}
             <Button
@@ -947,6 +998,35 @@
   .action-slot {
     min-width: 0;
     flex: 1;
+  }
+
+  /* Compact control row (measured, see the controlsCompact effect): in
+     height-capped boxes the floating row's 3.5rem reach crosses the footer
+     and its z-index steals Continue's taps, so hug the box corner and drop
+     the row buttons to the 44px floor (see the compact rule below). */
+  .dialogue-box.controls-compact .vn-control-row {
+    top: 0;
+    right: 0;
+  }
+
+  .dialogue-box.controls-compact :global(.hide-control),
+  .dialogue-box.controls-compact :global(.history-control) {
+    /* Flex + fixed 44px: the block-level svg and the label's strut line
+       stack to ~44px of content, so only a flex layout with an explicit
+       height lands the button exactly on the 44px floor at the supported
+       zooms (content centers; empty text nodes make no flex item) and
+       keeps the row's bottom line clear of the footer with real margin. */
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 44px;
+    min-height: 44px;
+    padding-top: 0;
+    padding-bottom: 0;
+    /* The compact flip is a hit-region correction measured off the box, not
+       a decorative state: apply it instantly so the corrected geometry is
+       authoritative the moment the toast/status stack mounts. */
+    transition: none;
   }
 
   .speaker,

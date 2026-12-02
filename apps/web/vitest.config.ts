@@ -41,6 +41,10 @@ export default defineConfig({
                 __dirname,
                 './src/lib/test-utils/astro-middleware-stub.ts'
             ),
+            'astro:env/server': resolve(
+                __dirname,
+                './src/lib/test-utils/astro-env-server-stub.ts'
+            ),
         },
         conditions: ['browser'],
     },

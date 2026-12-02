@@ -1,5 +1,6 @@
 import { drizzle, type NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { Pool } from 'pg';
+import { getSecret } from 'astro:env/server';
 import * as schema from './schema.js';
 import { resolveConnectionString, resolveSsl } from './connection.js';
 
@@ -8,11 +9,12 @@ let _db: NodePgDatabase<typeof schema> | null = null;
 
 function getDb() {
     if (!_db) {
+        // DATABASE_URL fallback goes through astro:env/server's getSecret
+        // (runtime process.env in production builds, loaded env incl. .env
+        // files in dev) — never import.meta.env, whose private keys Astro 7
+        // embeds into the SSR bundle at build time.
         const connectionString =
-            resolveConnectionString() ??
-            (typeof import.meta !== 'undefined'
-                ? import.meta.env?.DATABASE_URL
-                : undefined);
+            resolveConnectionString() ?? getSecret('DATABASE_URL');
 
         if (!connectionString) {
             throw new Error('DATABASE_URL environment variable is not set');

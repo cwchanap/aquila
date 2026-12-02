@@ -11,6 +11,7 @@ import {
     writeFileSync,
 } from 'node:fs';
 import { createServer } from 'node:http';
+import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { dirname, isAbsolute, join, resolve, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -20,11 +21,17 @@ import {
 } from './release-gate-automation';
 
 const E2E_DIR = dirname(fileURLToPath(import.meta.url));
+// Resolve the installed CLI through the declared dependency's package.json,
+// realpath'd — the same resolution run-release-gate.ts uses, robust to
+// bun/npm/pnpm layouts instead of assuming a package-local node_modules.
 const PLAYWRIGHT_CLI = join(
-    E2E_DIR,
-    'node_modules',
-    '@playwright',
-    'test',
+    dirname(
+        realpathSync(
+            createRequire(import.meta.url).resolve(
+                '@playwright/test/package.json'
+            )
+        )
+    ),
     'cli.js'
 );
 
@@ -33,11 +40,14 @@ const DUMMY_BYPASS_SECRET = 'DUMMY-STATE-PATH-SECRET';
 // Internal variables that must never leak from this process's environment
 // into the Playwright RUNNER: a pre-seeded state-dir value could false-pass
 // the baseline if publishing broke; worker-index markers would make the
-// runner itself look like a worker; and PLAYWRIGHT_LAST_RUN_OUTPUT_FILE
-// could redirect the last-run JSON onto the real E2E suite's test-results.
+// runner itself look like a worker; PLAYWRIGHT_LAST_RUN_OUTPUT_FILE could
+// redirect the last-run JSON onto the real E2E suite's test-results; and an
+// operator's RELEASE_GATE_VERCEL_STORAGE_STATE_FILE would be forwarded to
+// the harness, where the config guard rejects paths inside the checkout.
 // Cases that need one of these re-adds it deliberately via extraEnv.
 const STRIPPED_ENV_VARS = new Set([
     RELEASE_GATE_STORAGE_STATE_DIR_ENV,
+    RELEASE_GATE_VERCEL_STORAGE_STATE_FILE_ENV,
     'TEST_WORKER_INDEX',
     'TEST_PARALLEL_INDEX',
     'PLAYWRIGHT_LAST_RUN_OUTPUT_FILE',
@@ -528,6 +538,51 @@ describe('release-gate storage-state path across processes', () => {
             expect(run.stdout + run.stderr).toMatch(/last-run/);
             // Refused at config eval — before global setup — so the
             // operator file is untouched and no state dir was created.
+            expect(existsSync(stateFile)).toBe(true);
+            expect(stateDirEntries(runnerTemp)).toEqual([]);
+        } finally {
+            rmSync(runnerTemp, { recursive: true, force: true });
+        }
+    }, 120_000);
+
+    test('cookie-file mode refuses an operator file inside the harness output dir', async () => {
+        const runnerTemp = freshRunnerTemp();
+        try {
+            // Playwright clears outputDir before the run — an operator file
+            // parked inside it would be deleted before global setup reads
+            // it, so the config-eval guard must refuse first.
+            const harnessOut = join(runnerTemp, 'results');
+            mkdirSync(harnessOut, { recursive: true });
+            const stateFile = join(harnessOut, 'operator-state.json');
+            writeFileSync(
+                stateFile,
+                JSON.stringify({
+                    cookies: [
+                        {
+                            name: '_vercel_jwt',
+                            value: 'dummy-file-mode-jwt',
+                            domain: '127.0.0.1',
+                            path: '/',
+                            expires: Math.floor(Date.now() / 1000) + 3600,
+                            httpOnly: true,
+                            secure: true,
+                        },
+                    ],
+                    origins: [],
+                }),
+                { mode: 0o600 }
+            );
+            const run = await runPlaywrightGate({
+                runnerTemp,
+                extraEnv: {
+                    VERCEL_AUTOMATION_BYPASS_SECRET: '',
+                    [RELEASE_GATE_VERCEL_STORAGE_STATE_FILE_ENV]: stateFile,
+                },
+            });
+            expect(run.exitCode).not.toBe(0);
+            expect(run.stdout + run.stderr).toMatch(/inside/);
+            // Refused at config eval — before Playwright's output cleanup —
+            // so the operator file is untouched and no state dir was made.
             expect(existsSync(stateFile)).toBe(true);
             expect(stateDirEntries(runnerTemp)).toEqual([]);
         } finally {

@@ -55,6 +55,24 @@ function resolveBaseUrl(raw: string | undefined): string {
         );
     }
     const host = url.hostname.toLowerCase();
+    // IPv4-mapped IPv6 ([::ffff:7f00:1] is 127.0.0.1) keeps its brackets
+    // and skips the IPv4 checks below — WHATWG serializes every mapped
+    // spelling to this exact hex pair, so unwrap it and judge the
+    // embedded IPv4.
+    const ipv4Mapped = host.match(
+        /^\[::ffff:([0-9a-f]{1,4}):([0-9a-f]{1,4})\]$/
+    );
+    const effectiveHost = ipv4Mapped
+        ? [24, 16, 8, 0]
+              .map(
+                  shift =>
+                      ((parseInt(ipv4Mapped[1], 16) * 0x10000 +
+                          parseInt(ipv4Mapped[2], 16)) >>>
+                          shift) &
+                      0xff
+              )
+              .join('.')
+        : host;
     // Loopback and unspecified hosts are rejected outright — the whole
     // 127.0.0.0/8 range (not just 127.0.0.1), 0.0.0.0, the IPv6 forms ::1 and
     // :: (hostname keeps the brackets), and every *.localhost host. A base
@@ -62,12 +80,12 @@ function resolveBaseUrl(raw: string | undefined): string {
     // nothing, so the full range must be unreachable, not just the canonical
     // form.
     const isLoopbackOrUnspecified =
-        host === 'localhost' ||
-        host.endsWith('.localhost') ||
-        host === '0.0.0.0' ||
-        host === '[::1]' ||
-        host === '[::]' ||
-        /^127\.\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(host);
+        effectiveHost === 'localhost' ||
+        effectiveHost.endsWith('.localhost') ||
+        effectiveHost === '0.0.0.0' ||
+        effectiveHost === '[::1]' ||
+        effectiveHost === '[::]' ||
+        /^127\.\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(effectiveHost);
     if (isLoopbackOrUnspecified) {
         throw new Error(
             `${CONFIG_NAME}: BASE_URL must be a deployed origin, received ` +

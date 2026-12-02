@@ -1,17 +1,21 @@
 import { describe, expect, test } from 'bun:test';
+import { spawnSync } from 'node:child_process';
 import {
     chmodSync,
     existsSync,
+    linkSync,
     mkdirSync,
     mkdtempSync,
     readFileSync,
+    realpathSync,
     rmSync,
     statSync,
     symlinkSync,
     writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import {
     RELEASE_GATE_STORAGE_STATE_DIR,
     RELEASE_GATE_STORAGE_STATE_DIR_ENV,
@@ -31,6 +35,7 @@ import {
     releaseGateCredentialStorageState,
     releaseGateLastRunOutputPaths,
     releaseGatePwNamespaceDebugEnabled,
+    releaseGateTeardownStarted,
     releaseGateStateFileServedRoots,
     releaseGateRequiresCredentialState,
     removeReleaseGateStorageStateDir,
@@ -40,6 +45,7 @@ import {
     type StorageStateCookie,
 } from './release-gate-automation';
 import { releaseGateWrapperPreflight } from './run-release-gate';
+import releaseGateGlobalTeardown from './release-gate-global-teardown';
 
 describe('resolveAutomationBypassHeaders', () => {
     test('sends the Vercel automation bypass and persists it for page resources', () => {
@@ -446,6 +452,27 @@ describe('bypassStorageStateCookies', () => {
         expect(kept).toEqual([jwt]);
     });
 
+    test('drops _vercel_jwt cookies scoped wider than the deployment host', () => {
+        // A parent-domain _vercel_jwt would travel to every sibling
+        // subdomain once installed in the context — only the host-pinned
+        // cookie may persist, matching the operator-file contract.
+        const parentScoped: StorageStateCookie = {
+            ...jwt,
+            domain: '.example.com',
+        };
+        const subdomainScoped: StorageStateCookie = {
+            ...jwt,
+            domain: '.preview.example.com',
+        };
+        expect(
+            bypassStorageStateCookies(
+                [jwt, parentScoped, subdomainScoped],
+                protectedUrl,
+                nowMs
+            )
+        ).toEqual([jwt]);
+    });
+
     test('drops expired protection cookies but keeps session and future ones', () => {
         const expired: StorageStateCookie = {
             ...jwt,
@@ -586,6 +613,13 @@ describe('release-gate storage state file', () => {
                 process.env[RELEASE_GATE_STORAGE_STATE_DIR_ENV] = previous;
             }
         }
+    });
+
+    test('global teardown marks teardown started before removing state', async () => {
+        // The flag is what global setup consults before a late bootstrap
+        // write: teardown must set it before touching the state dir.
+        await releaseGateGlobalTeardown();
+        expect(releaseGateTeardownStarted()).toBe(true);
     });
 });
 
@@ -1025,6 +1059,11 @@ describe('readVercelJwtStorageStateFile', () => {
                 { mutate: c => (c.expires = '12345') },
                 { mutate: c => (c.expires = null) },
                 { mutate: c => (c.expires = Number.MAX_SAFE_INTEGER + 2) },
+                // Above the largest expiry Playwright can restore
+                // (kMaxCookieExpiresDateInSeconds = 253402300799) — it
+                // would pass the safe-integer check yet fail Chromium
+                // context creation.
+                { mutate: c => (c.expires = 253402300800) },
             ];
             for (const [index, { mutate }] of mutations.entries()) {
                 const file = join(dir, `exp-${index}.json`);
@@ -1401,7 +1440,11 @@ describe('readVercelJwtStorageStateFile platform seams', () => {
 
 describe('releaseGateStateFileServedRoots / outside-roots guard', () => {
     function fixture(): { cwd: string; configDir: string; outside: string } {
-        const root = mkdtempSync(join(tmpdir(), 'rg-roots-'));
+        // realpath the root: the helpers canonicalize their paths, so a
+        // TMPDIR that is itself a symlink (macOS /tmp -> /private/tmp)
+        // would otherwise split expected and actual onto different
+        // spellings of the same directory.
+        const root = realpathSync(mkdtempSync(join(tmpdir(), 'rg-roots-')));
         const cwd = join(root, 'repo');
         const configDir = join(cwd, 'packages', 'e2e');
         const outside = join(root, 'operator');
@@ -1441,6 +1484,7 @@ describe('releaseGateStateFileServedRoots / outside-roots guard', () => {
             file: string;
             argv?: string[];
             env?: Record<string, string>;
+            outputDir?: string;
         }> = [
             // Directly inside cwd and configDir.
             { file: stateFile(cwd) },
@@ -1479,14 +1523,21 @@ describe('releaseGateStateFileServedRoots / outside-roots guard', () => {
                 file: stateFile(outside),
                 argv: ['test', '--output=/'],
             },
+            // A configured outputDir is cleared by Playwright before the
+            // run — it is a cleaned root like every --output spelling.
+            {
+                file: stateFile(join(configDir, 'harness-out')),
+                outputDir: 'harness-out',
+            },
         ];
-        for (const { file, argv, env } of cases) {
+        for (const { file, argv, env, outputDir } of cases) {
             expect(() =>
                 assertReleaseGateStateFileOutsideRoots({
                     storageStatePath: file,
                     cwd,
                     configDir,
                     testDir: 'tests',
+                    outputDir,
                     argv,
                     env,
                 })
@@ -1542,6 +1593,17 @@ describe('releaseGateStateFileServedRoots / outside-roots guard', () => {
                 assertReleaseGateStateFileOutsideRoots({ ...base, argv, env })
             ).toThrow(/last-run/);
         }
+        // A hard link gives the operator file a second canonical name —
+        // device+inode identity must catch the collision a string
+        // comparison cannot see.
+        const linkedLastRun = join(outside, 'linked-last-run.json');
+        linkSync(operatorFile, linkedLastRun);
+        expect(() =>
+            assertReleaseGateStateFileOutsideRoots({
+                ...base,
+                argv: ['test', '--last-failed-file', linkedLastRun],
+            })
+        ).toThrow(/last-run/);
         // A last-run target in the SAME directory but a different name is
         // unrelated — file equality, never directory containment.
         expect(() =>
@@ -1802,4 +1864,42 @@ describe('playwright.release-gate.config outside-roots wiring', () => {
             restore();
         }
     });
+
+    test('rejects IPv4-mapped IPv6 loopback base URLs', () => {
+        // The config validates BASE_URL at module evaluation, and an
+        // errored evaluation is cached — so each spelling is checked in a
+        // fresh subprocess, exactly how the gate itself loads the config.
+        const e2eDir = dirname(fileURLToPath(import.meta.url));
+        // [::ffff:7f00:1] IS 127.0.0.1 — the bracketed IPv6 form must not
+        // slip past the IPv4 loopback checks; [::ffff:808:808] (8.8.8.8)
+        // is an ordinary deployed origin and stays valid.
+        const cases: Array<{ baseUrl: string; rejected: boolean }> = [
+            { baseUrl: 'https://[::ffff:7f00:1]', rejected: true },
+            { baseUrl: 'https://[::ffff:0:0]', rejected: true },
+            { baseUrl: 'https://[::1]', rejected: true },
+            { baseUrl: 'https://[::ffff:808:808]', rejected: false },
+        ];
+        for (const { baseUrl, rejected } of cases) {
+            const result = spawnSync(
+                process.execPath,
+                [
+                    '-e',
+                    'try { await import("./playwright.release-gate.config.ts"); ' +
+                        'console.log("ACCEPTED"); } catch (error) { ' +
+                        'console.log("REJECTED: " + error.message); }',
+                ],
+                {
+                    cwd: e2eDir,
+                    env: { PATH: process.env.PATH ?? '', BASE_URL: baseUrl },
+                    encoding: 'utf8',
+                }
+            );
+            const output = `${result.stdout}${result.stderr}`;
+            if (rejected) {
+                expect(output).toContain('must be a deployed origin');
+            } else {
+                expect(output).toContain('ACCEPTED');
+            }
+        }
+    }, 30_000);
 });

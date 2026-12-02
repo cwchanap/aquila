@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import {
     RELEASE_GATE_STORAGE_STATE_DIR_ENV,
-    RELEASE_GATE_VERCEL_STORAGE_STATE_FILE_ENV,
+    releaseGateCredentialMode,
 } from '../release-gate-automation';
 
 /**
@@ -39,8 +39,9 @@ test('worker storage-state path matches the runner-written state', () => {
     };
     expect(persisted.origins ?? []).toEqual([]);
 
-    const fileMode =
-        process.env[RELEASE_GATE_VERCEL_STORAGE_STATE_FILE_ENV] !== undefined;
+    // Same precedence as global setup: an empty file env or a set bypass
+    // secret both land on bypass-secret mode, not cookie-file.
+    const fileMode = releaseGateCredentialMode() === 'cookie-file';
     if (fileMode) {
         // Cookie-file mode: the operator file's single cookie is re-homed
         // verbatim — exact value, host pin, flags and a live expiry.
@@ -60,9 +61,14 @@ test('worker storage-state path matches the runner-written state', () => {
             Math.floor(Date.now() / 1000)
         );
     } else {
-        // Bypass-secret mode: the bootstrap's minted protection cookie.
-        expect(persisted.cookies.map(cookie => cookie.name)).toContain(
-            '_vercel_jwt'
-        );
+        // Bypass-secret mode: exactly the scoped protection cookie the
+        // dummy bootstrap minted — never a session extra alongside it.
+        expect(persisted.cookies).toHaveLength(1);
+        expect(persisted.cookies[0]).toMatchObject({
+            name: '_vercel_jwt',
+            value: 'dummy-state-path-jwt',
+            domain: '127.0.0.1',
+            path: '/',
+        });
     }
 });

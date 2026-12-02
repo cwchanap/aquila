@@ -10,6 +10,7 @@ import {
     readSync,
     realpathSync,
     rmSync,
+    statSync,
     writeFileSync,
 } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -458,9 +459,13 @@ export async function getWithProtectedRedirects(options: {
 
 /**
  * Reduce a bootstrap `storageState()` result to the cookies the gate may
- * persist: live `_vercel_jwt` cookies scoped to the protected origin only.
+ * persist: live `_vercel_jwt` cookies host-pinned to the deployment.
  * Session extras (nonces, app sessions, anything unknown) are dropped — the
  * gate fails closed rather than persisting cookies it cannot vouch for.
+ * The pin is the deployment hostname exactly, the same constraint the
+ * operator-file path enforces: a parent-domain scope (e.g. `.example.com`
+ * on `preview.example.com`) would travel to every sibling subdomain once
+ * installed in the browser context.
  */
 export function bypassStorageStateCookies(
     cookies: readonly StorageStateCookie[] | undefined,
@@ -470,7 +475,7 @@ export function bypassStorageStateCookies(
     return (cookies ?? []).filter(
         cookie =>
             cookie.name === VERCEL_PROTECTION_COOKIE_NAME &&
-            cookieMatchesUrl(cookie, protectedUrl) &&
+            cookie.domain.toLowerCase() === protectedUrl.hostname &&
             isLiveCookie(cookie, nowMs)
     );
 }
@@ -540,6 +545,14 @@ function fsErrorCodeSuffix(error: unknown): string {
 
 const STORAGE_STATE_FILE_MAX_BYTES = 64 * 1024;
 
+/**
+ * Largest `expires` value (unix seconds) Playwright can restore into a
+ * browser context — kMaxCookieExpiresDateInSeconds in playwright-core.
+ * A value above it passes every sanity check here but fails Chromium
+ * context creation when the state is loaded.
+ */
+const STORAGE_STATE_MAX_EXPIRES = 253402300799;
+
 /** Playwright storage-state `sameSite` accepts exactly these values. */
 const STORAGE_STATE_SAME_SITE_VALUES = new Set(['Strict', 'Lax', 'None']);
 
@@ -583,8 +596,9 @@ function isPlainRecord(value: unknown): value is Record<string, unknown> {
  *   inference, no parent or dot domain), path `/`, Secure and HttpOnly,
  *   a non-empty token value, an optional sameSite of Strict/Lax/None,
  *   and an absolute safe-integer `expires` in unix seconds still in the
- *   future when read — session cookies, malformed or non-finite
- *   expiries, and wrong field types are all refused.
+ *   future when read and within the range Playwright can restore —
+ *   session cookies, malformed or non-finite expiries, and wrong field
+ *   types are all refused.
  *
  * Diagnostics are fixed strings plus the operator-supplied path: file
  * contents, field values and the cookie value never appear in errors,
@@ -756,11 +770,13 @@ export function readVercelJwtStorageStateFile(options: {
     if (
         typeof expires !== 'number' ||
         !Number.isSafeInteger(expires) ||
+        expires > STORAGE_STATE_MAX_EXPIRES ||
         expires * 1000 <= nowMs
     ) {
         throw describe(
             'cookie expires must be a safe-integer unix timestamp in ' +
-                'the future — session cookies are not accepted'
+                `the future and at most ${STORAGE_STATE_MAX_EXPIRES} — ` +
+                'session cookies are not accepted'
         );
     }
     let sameSite: string | undefined;
@@ -985,7 +1001,8 @@ function canonicalGatePath(path: string): string {
  *   roots include both);
  * - the test directory (also an allowed file root);
  * - the default and CLI/env-overridden test output dir (`--output`,
- *   `--output=`) — Playwright clears it before and after runs;
+ *   `--output=`) plus a configured `outputDir` — Playwright clears it
+ *   before and after runs;
  * - the default and env-overridden HTML report dir
  *   (`PLAYWRIGHT_HTML_OUTPUT_DIR`, `PLAYWRIGHT_HTML_REPORT`) — the report
  *   is uploaded as a CI artifact, so a state file inside it could leak.
@@ -999,6 +1016,7 @@ export function releaseGateStateFileServedRoots(options: {
     cwd: string;
     configDir: string;
     testDir?: string;
+    outputDir?: string;
     argv?: readonly string[];
     env?: NodeJS.ProcessEnv;
 }): string[] {
@@ -1026,6 +1044,9 @@ export function releaseGateStateFileServedRoots(options: {
     }
     if (options.testDir !== undefined) {
         roots.add(resolve(configDir, options.testDir));
+    }
+    if (options.outputDir !== undefined) {
+        addPossiblyRelative(options.outputDir);
     }
     const argv = options.argv ?? [];
     for (let i = 0; i < argv.length; i += 1) {
@@ -1104,6 +1125,21 @@ export function releaseGateLastRunOutputPaths(options: {
 }
 
 /**
+ * True when two paths name the same existing file. Hard links give one
+ * file several canonical names that a string comparison cannot equate —
+ * device+inode is the only reliable identity.
+ */
+function pathsIdentifySameFile(a: string, b: string): boolean {
+    try {
+        const aStat = statSync(a);
+        const bStat = statSync(b);
+        return aStat.dev === bStat.dev && aStat.ino === bStat.ino;
+    } catch {
+        return false;
+    }
+}
+
+/**
  * Refuse a cookie-file operator path that sits inside any served or
  * cleaned root — or that IS the resolved last-run JSON output Playwright
  * overwrites every run — evaluated at config load, BEFORE Playwright's
@@ -1115,6 +1151,7 @@ export function assertReleaseGateStateFileOutsideRoots(options: {
     cwd?: string;
     configDir?: string;
     testDir?: string;
+    outputDir?: string;
     argv?: readonly string[];
     env?: NodeJS.ProcessEnv;
 }): void {
@@ -1127,6 +1164,7 @@ export function assertReleaseGateStateFileOutsideRoots(options: {
         cwd,
         configDir,
         testDir: options.testDir,
+        outputDir: options.outputDir,
         argv,
         env,
     })) {
@@ -1154,15 +1192,19 @@ export function assertReleaseGateStateFileOutsideRoots(options: {
     }
     // Playwright's last-run JSON is a FILE the runner overwrites on
     // every run — an operator path equal to it would be destroyed.
-    // Exact canonical equality only: a sibling filename in the same
-    // directory is unrelated and must not be rejected.
+    // Canonical equality plus, for existing files, device+inode identity:
+    // hard links give one file two canonical names. A sibling filename in
+    // the same directory is unrelated and must not be rejected.
     for (const lastRunPath of releaseGateLastRunOutputPaths({
         cwd,
         configDir,
         argv,
         env,
     })) {
-        if (filePath === lastRunPath) {
+        if (
+            filePath === lastRunPath ||
+            pathsIdentifySameFile(filePath, lastRunPath)
+        ) {
             throw new Error(
                 'release-gate-automation: ' +
                     `${RELEASE_GATE_VERCEL_STORAGE_STATE_FILE_ENV} ` +
@@ -1196,6 +1238,23 @@ export function releaseGateCredentialStorageState(
  * without it the resolved path could name a directory this run never made.
  */
 let storageStateDirOwned = false;
+
+/**
+ * Set when global teardown has begun. Global setup checks this before the
+ * synchronous write+publish stretch: an interrupted run can start teardown
+ * while a bypass bootstrap request is still in flight, and state written
+ * after teardown's removal would leave the bypass cookie on the runner
+ * with nothing left to clean it up.
+ */
+let storageStateTeardownStarted = false;
+
+export function markReleaseGateTeardownStarted(): void {
+    storageStateTeardownStarted = true;
+}
+
+export function releaseGateTeardownStarted(): boolean {
+    return storageStateTeardownStarted;
+}
 
 /**
  * Write the scrubbed storage state into the per-run private directory.

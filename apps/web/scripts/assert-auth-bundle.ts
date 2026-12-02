@@ -2,12 +2,12 @@
  * Build-time guard that the deployed server function can actually load
  * better-auth.
  *
- * better-auth 1.7 needs zod v4 while the app (and Astro) pin zod v3. The
- * function only works when better-auth and @better-auth/core each find their
- * own nested `node_modules/zod` (v4). If that nested copy is missing from the
- * function, `import 'zod'` falls back to the hoisted v3 and auth init throws
- * (`sessionSchema.loose is not a function`), so every /api/auth/* call and
- * every session lookup fails in production while the build still "succeeds".
+ * better-auth 1.7 needs zod v4, which the workspaces pin at the repo root. If
+ * the function ends up with a zod v3 under better-auth instead, auth init
+ * throws (`sessionSchema.loose is not a function`), so every /api/auth/* call
+ * and every session lookup fails in production while the build still
+ * "succeeds". That happened once, when a Vercel incremental install dropped a
+ * nested zod v4 that better-auth needed back then.
  *
  * This imports better-auth from inside the emitted function with Node (the
  * production runtime), exactly like the function does at cold start, and fails
@@ -50,8 +50,8 @@ export function findAuthBundleProblem(functionDir: string): string | undefined {
         .find(line => /\w*Error:/.test(line));
     return (
         `better-auth fails to load from the built function: ${detail?.trim() ?? `node exited with ${result.status}`}\n` +
-        'This usually means the nested zod v4 under better-auth or @better-auth/core is missing, ' +
-        'so zod v3 was picked up. Reinstall node_modules from scratch and rebuild.'
+        'This usually means better-auth resolved zod v3 instead of v4. ' +
+        'Check that every workspace pins zod ^4 and reinstall node_modules from scratch.'
     );
 }
 

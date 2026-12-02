@@ -568,7 +568,7 @@ function formatZodIssue(issue: z.ZodIssue): string {
 
 export function parseRuntimeSchema<T>(
     schema: {
-        safeParse: (input: unknown) => z.SafeParseReturnType<unknown, T>;
+        safeParse: (input: unknown) => z.ZodSafeParseResult<T>;
     },
     input: unknown,
     contractName: string

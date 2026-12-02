@@ -30,14 +30,20 @@ interface FakeOptions {
     nodeModulesAt?: string;
     /** Handler path relative to the function dir; null skips .vc-config.json. */
     handler?: string | null;
+    /** Build the function in `<parent>/fn` instead of a fresh temp dir. */
+    parent?: string;
 }
 
 function fakeFunctionDir({
     betterAuthSource,
     nodeModulesAt = 'node_modules',
     handler = 'apps/web/dist/server/entry.mjs',
+    parent,
 }: FakeOptions = {}): string {
-    const dir = mkdtempSync(join(tmpdir(), 'auth-bundle-'));
+    const dir = parent
+        ? join(parent, 'fn')
+        : mkdtempSync(join(tmpdir(), 'auth-bundle-'));
+    mkdirSync(dir, { recursive: true });
     dirs.push(dir);
     if (handler !== null) {
         const entry = join(dir, handler);
@@ -85,6 +91,14 @@ describe('findAuthBundleProblem', () => {
             nodeModulesAt: 'apps/web/node_modules',
         });
         expect(findAuthBundleProblem(dir)).toBeUndefined();
+    });
+
+    it('rejects a better-auth that only resolves from outside the function', () => {
+        // The checkout's node_modules is an ancestor of the function dir; the
+        // deployed function would not have it.
+        const checkout = fakeFunctionDir({ betterAuthSource: LOADS });
+        const fn = fakeFunctionDir({ parent: checkout });
+        expect(findAuthBundleProblem(fn)).toContain('outside');
     });
 
     it('leaves no probe file behind', () => {

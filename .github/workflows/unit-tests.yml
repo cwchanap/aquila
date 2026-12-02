@@ -36,6 +36,11 @@ jobs:
             working-directory: apps/desktop
             command: bun run check && bun run test:coverage
             coverage-file: apps/desktop/coverage/lcov.info
+          - job-id: stories
+            job-name: Stories Unit Tests
+            working-directory: packages/stories
+            command: bun run test:coverage
+            coverage-file: packages/stories/coverage/lcov.info
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7

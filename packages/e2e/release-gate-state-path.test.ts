@@ -14,7 +14,10 @@ import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { dirname, isAbsolute, join, resolve, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { RELEASE_GATE_STORAGE_STATE_DIR_ENV } from './release-gate-automation';
+import {
+    RELEASE_GATE_STORAGE_STATE_DIR_ENV,
+    RELEASE_GATE_VERCEL_STORAGE_STATE_FILE_ENV,
+} from './release-gate-automation';
 
 const E2E_DIR = dirname(fileURLToPath(import.meta.url));
 const PLAYWRIGHT_CLI = join(
@@ -81,6 +84,7 @@ async function runPlaywrightGate(options: {
     /** Script the runner process is invoked through; defaults to the real CLI. */
     entryScript?: string;
     extraEnv?: Record<string, string>;
+    extraArgs?: string[];
 }): Promise<GateRun> {
     const server = createServer((_req, res) => {
         res.writeHead(200, {
@@ -136,6 +140,7 @@ async function runPlaywrightGate(options: {
                 // real suites' test-results/.last-run.json.
                 '--last-failed-file',
                 join(options.runnerTemp, '.last-run.json'),
+                ...(options.extraArgs ?? []),
             ],
             { cwd: E2E_DIR, env }
         );
@@ -351,6 +356,125 @@ describe('release-gate storage-state path across processes', () => {
             });
             expectRunPassed(run);
             expectPreseededUntouched(runnerTemp, preseeded);
+        } finally {
+            rmSync(runnerTemp, { recursive: true, force: true });
+        }
+    }, 120_000);
+
+    test('cookie-file mode: worker receives the operator storage-state cookie', async () => {
+        const runnerTemp = freshRunnerTemp();
+        try {
+            // Operator-prepared Playwright-style storage state: exactly one
+            // _vercel_jwt pinned to the harness host (127.0.0.1), Secure +
+            // HttpOnly, live expires — the same shape the contract demands.
+            const stateFile = join(runnerTemp, 'operator-state.json');
+            const stateJson = JSON.stringify({
+                cookies: [
+                    {
+                        name: '_vercel_jwt',
+                        value: 'dummy-file-mode-jwt',
+                        domain: '127.0.0.1',
+                        path: '/',
+                        expires: Math.floor(Date.now() / 1000) + 3600,
+                        httpOnly: true,
+                        secure: true,
+                        sameSite: 'Lax',
+                    },
+                ],
+                origins: [],
+            });
+            writeFileSync(stateFile, stateJson, { mode: 0o600 });
+            const run = await runPlaywrightGate({
+                runnerTemp,
+                extraEnv: {
+                    // Empty secret drops bypass-secret mode; the storage
+                    // state file selects cookie-file mode instead.
+                    VERCEL_AUTOMATION_BYPASS_SECRET: '',
+                    [RELEASE_GATE_VERCEL_STORAGE_STATE_FILE_ENV]: stateFile,
+                },
+            });
+            expectRunPassed(run);
+            // The operator's source file is read-only input: preserved.
+            expect(readFileSync(stateFile, 'utf8')).toBe(stateJson);
+            // Private per-run state was published to the worker and the
+            // runner-owned dir cleaned up by global teardown.
+            expect(stateDirEntries(runnerTemp)).toEqual([]);
+        } finally {
+            rmSync(runnerTemp, { recursive: true, force: true });
+        }
+    }, 120_000);
+
+    test('cookie-file mode refuses a --trace override at the boundary', async () => {
+        const runnerTemp = freshRunnerTemp();
+        try {
+            const stateFile = join(runnerTemp, 'operator-state.json');
+            writeFileSync(
+                stateFile,
+                JSON.stringify({
+                    cookies: [
+                        {
+                            name: '_vercel_jwt',
+                            value: 'dummy-file-mode-jwt',
+                            domain: '127.0.0.1',
+                            path: '/',
+                            expires: Math.floor(Date.now() / 1000) + 3600,
+                            httpOnly: true,
+                            secure: true,
+                        },
+                    ],
+                    origins: [],
+                }),
+                { mode: 0o600 }
+            );
+            const run = await runPlaywrightGate({
+                runnerTemp,
+                extraArgs: ['--trace', 'on'],
+                extraEnv: {
+                    VERCEL_AUTOMATION_BYPASS_SECRET: '',
+                    [RELEASE_GATE_VERCEL_STORAGE_STATE_FILE_ENV]: stateFile,
+                },
+            });
+            expect(run.exitCode).not.toBe(0);
+            expect(run.stdout + run.stderr).toMatch(/tracing off/);
+            expect(stateDirEntries(runnerTemp)).toEqual([]);
+        } finally {
+            rmSync(runnerTemp, { recursive: true, force: true });
+        }
+    }, 120_000);
+
+    test('cookie-file mode refuses a pw-capable DEBUG selector at the boundary', async () => {
+        const runnerTemp = freshRunnerTemp();
+        try {
+            const stateFile = join(runnerTemp, 'operator-state.json');
+            writeFileSync(
+                stateFile,
+                JSON.stringify({
+                    cookies: [
+                        {
+                            name: '_vercel_jwt',
+                            value: 'dummy-file-mode-jwt',
+                            domain: '127.0.0.1',
+                            path: '/',
+                            expires: Math.floor(Date.now() / 1000) + 3600,
+                            httpOnly: true,
+                            secure: true,
+                        },
+                    ],
+                    origins: [],
+                }),
+                { mode: 0o600 }
+            );
+            const run = await runPlaywrightGate({
+                runnerTemp,
+                extraEnv: {
+                    VERCEL_AUTOMATION_BYPASS_SECRET: '',
+                    [RELEASE_GATE_VERCEL_STORAGE_STATE_FILE_ENV]: stateFile,
+                    DEBUG: 'pw:api',
+                },
+            });
+            expect(run.exitCode).not.toBe(0);
+            expect(run.stdout + run.stderr).toMatch(/pw debug logging/);
+            expect(stateDirEntries(runnerTemp)).toEqual([]);
         } finally {
             rmSync(runnerTemp, { recursive: true, force: true });
         }

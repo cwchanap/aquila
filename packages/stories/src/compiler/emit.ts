@@ -1,5 +1,12 @@
-import { mkdirSync, writeFileSync, rmSync, existsSync } from 'node:fs';
-import { join } from 'node:path';
+import {
+    mkdirSync,
+    writeFileSync,
+    rmSync,
+    existsSync,
+    readdirSync,
+    renameSync,
+} from 'node:fs';
+import { dirname, join } from 'node:path';
 import type { DialogueEntryIR, StoryIR } from './ir';
 import { MIRROR_LOCALES, type MirrorLocale } from './localize';
 import type { StoryNoteText } from '../notes-types';
@@ -430,22 +437,50 @@ export function emitStory(
     outDir: string,
     characterDir: ParsedCharacterDirectory
 ): void {
-    if (existsSync(outDir)) rmSync(outDir, { recursive: true, force: true });
+    const writtenFiles = new Set<string>();
+    const writeGeneratedFile = (path: string, contents: string): void => {
+        mkdirSync(dirname(path), { recursive: true });
+        const temporaryPath = `${path}.${process.pid}.tmp`;
+        try {
+            writeFileSync(temporaryPath, contents);
+            renameSync(temporaryPath, path);
+        } catch (error) {
+            rmSync(temporaryPath, { force: true });
+            throw error;
+        }
+        writtenFiles.add(path);
+    };
+    const removeStaleFiles = (directory: string): void => {
+        for (const entry of readdirSync(directory, { withFileTypes: true })) {
+            const path = join(directory, entry.name);
+            if (entry.isDirectory()) {
+                removeStaleFiles(path);
+            } else if (
+                !writtenFiles.has(path) &&
+                !entry.name.endsWith('.tmp')
+            ) {
+                rmSync(path, { force: true });
+            }
+        }
+    };
     mkdirSync(join(outDir, 'scenes'), { recursive: true });
 
     // Generate characters.ts
-    writeFileSync(join(outDir, 'characters.ts'), emitCharacters(characterDir));
+    writeGeneratedFile(
+        join(outDir, 'characters.ts'),
+        emitCharacters(characterDir)
+    );
 
     const portraitEnum = buildPortraitEnum(story);
     const portraitsCode = emitPortraits(portraitEnum);
     if (portraitsCode) {
-        writeFileSync(join(outDir, 'portraits.ts'), portraitsCode);
+        writeGeneratedFile(join(outDir, 'portraits.ts'), portraitsCode);
     }
 
     const backgroundEnum = buildBackgroundEnum(story);
     const backgroundsCode = emitBackgrounds(backgroundEnum);
     if (backgroundsCode) {
-        writeFileSync(join(outDir, 'backgrounds.ts'), backgroundsCode);
+        writeGeneratedFile(join(outDir, 'backgrounds.ts'), backgroundsCode);
     }
 
     const assetEnums = {
@@ -454,37 +489,46 @@ export function emitStory(
     };
 
     for (const scene of story.scenes) {
-        writeFileSync(
+        writeGeneratedFile(
             join(outDir, 'scenes', `${scene.id}.ts`),
             emitSceneFile(scene.entries, assetEnums)
         );
     }
-    writeFileSync(join(outDir, 'dialogue.zh.ts'), emitDialogueIndex(story));
+    writeGeneratedFile(
+        join(outDir, 'dialogue.zh.ts'),
+        emitDialogueIndex(story)
+    );
     for (const locale of MIRROR_LOCALES) {
         const mirror = story.mirrors?.[locale];
         if (!mirror) continue;
         mkdirSync(join(outDir, 'scenes', locale), { recursive: true });
         for (const scene of mirror) {
-            writeFileSync(
+            writeGeneratedFile(
                 join(outDir, 'scenes', locale, `${scene.id}.ts`),
                 emitSceneFile(scene.entries, assetEnums, '../../')
             );
         }
-        writeFileSync(
+        writeGeneratedFile(
             join(outDir, `dialogue.${locale}.ts`),
             emitDialogueIndex(story, locale)
         );
     }
     if (story.stats) {
-        writeFileSync(join(outDir, 'stats.ts'), emitStats(story));
+        writeGeneratedFile(join(outDir, 'stats.ts'), emitStats(story));
     }
-    writeFileSync(join(outDir, 'flow.ts'), emitFlow(story));
-    writeFileSync(join(outDir, 'notes.ts'), emitNotes(story));
-    writeFileSync(join(outDir, 'choices.todo.zh.ts'), emitChoiceTodo(story));
+    writeGeneratedFile(join(outDir, 'flow.ts'), emitFlow(story));
+    writeGeneratedFile(join(outDir, 'notes.ts'), emitNotes(story));
+    writeGeneratedFile(
+        join(outDir, 'choices.todo.zh.ts'),
+        emitChoiceTodo(story)
+    );
     if (story.assetManifest) {
-        writeFileSync(
+        writeGeneratedFile(
             join(outDir, 'image-assets.json'),
             JSON.stringify(story.assetManifest, null, 2) + '\n'
         );
+    }
+    if (existsSync(outDir)) {
+        removeStaleFiles(outDir);
     }
 }

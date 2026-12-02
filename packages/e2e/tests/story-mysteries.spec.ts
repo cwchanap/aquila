@@ -3558,6 +3558,10 @@ test.describe('note notifications', () => {
             // A resize within the phone breakpoint rewraps the toolbar. Assert
             // its bottom actually moves, then measure the toast's 8px gap from
             // that new edge so the old anchor cannot satisfy this check.
+            // The toast is re-anchored by a ResizeObserver on the toolbar, which
+            // fires a frame after the toolbar has settled: wait on the toast's
+            // own gap, not the toolbar's edge, or the read can land on the
+            // stale anchor (observed on CI as a -12px gap).
             const toolbarBottomBeforeResize = toolbarBox.y + toolbarBox.height;
             await page.setViewportSize({ width: 280, height: 844 });
             await expect
@@ -3566,6 +3570,15 @@ test.describe('note notifications', () => {
                     return bar ? bar.y + bar.height : null;
                 })
                 .not.toBe(toolbarBottomBeforeResize);
+            await expect
+                .poll(async () => {
+                    const shifted = await toast.boundingBox();
+                    const bar = await toolbar.boundingBox();
+                    return shifted && bar
+                        ? shifted.y - (bar.y + bar.height)
+                        : null;
+                })
+                .toBeGreaterThanOrEqual(8);
             const resizedToolbarBox = (await toolbar.boundingBox())!;
             const resizedToastBox = (await toast.boundingBox())!;
             const toastGap =

@@ -92,7 +92,11 @@ export default [
     // Root-level config files are not part of any package tsconfig project
     // (adding them would leak into declaration output or change lint scope),
     // so type-aware linting cannot resolve them. Pre-existing gap.
-    files: ['eslint.config.mjs', 'packages/game/vite.config.ts'],
+    files: [
+      'eslint.config.mjs',
+      'packages/game/vite.config.ts',
+      'apps/web/vitest.config.ts',
+    ],
     languageOptions: {
       parser: tseslint.parser,
       parserOptions: {

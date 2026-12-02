@@ -287,4 +287,38 @@ describe('Database module (db.ts)', () => {
             expect.objectContaining({ ssl: { rejectUnauthorized: true } })
         );
     });
+
+    it('falls back to astro:env/server getSecret for DATABASE_URL', async () => {
+        // Regression guard for the Astro 7 env-embedding fix: the
+        // import.meta.env fallback was replaced by getSecret so private env
+        // values are read at runtime, not baked into the SSR bundle. With
+        // every process.env connection var cleared, only the mocked
+        // getSecret can supply the connection string.
+        delete process.env.DATABASE_URL;
+        delete process.env.POSTGRES_URL;
+        delete process.env.aquila_DATABASE_URL;
+        delete process.env.aquila_POSTGRES_URL;
+        process.env.NODE_ENV = 'test';
+
+        vi.doMock('@/lib/test-utils/astro-env-server-stub', () => ({
+            getSecret: vi.fn((key: string) =>
+                key === 'DATABASE_URL'
+                    ? 'postgres://secret-fallback/db'
+                    : undefined
+            ),
+        }));
+
+        try {
+            const { db } = await import('../db');
+            void (db as unknown as Record<string, unknown>).select;
+
+            expect(mockPoolConstructor).toHaveBeenCalledWith(
+                expect.objectContaining({
+                    connectionString: 'postgres://secret-fallback/db',
+                })
+            );
+        } finally {
+            vi.doUnmock('@/lib/test-utils/astro-env-server-stub');
+        }
+    });
 });

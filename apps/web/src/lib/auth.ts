@@ -1,5 +1,6 @@
 import { betterAuth } from 'better-auth';
 import { drizzleAdapter } from 'better-auth/adapters/drizzle';
+import { getSecret } from 'astro:env/server';
 import { db } from './drizzle/db.js';
 import {
     resolveBaseURL,
@@ -7,8 +8,15 @@ import {
     type AuthConfigEnv,
 } from './auth-config.js';
 
+// Private env vars must be read via astro:env/server's getSecret, never via
+// import.meta.env: Astro 7's vite-plugin-import-meta-env embeds the build-time
+// value of any private key named in this module into the SSR bundle (and that
+// baked value then wins over the runtime process.env). getSecret reads
+// process.env at request time in production builds and the loaded env
+// (including .env files) in dev. Only standard/PUBLIC_ keys may use
+// import.meta.env, with direct member access.
 const isProduction = Boolean(
-    import.meta.env?.PROD || process.env.NODE_ENV === 'production'
+    import.meta.env.PROD || process.env.NODE_ENV === 'production'
 );
 
 // Both the base URL and the trusted origins are deduced from the request
@@ -16,16 +24,11 @@ const isProduction = Boolean(
 // TRUSTED_ORIGINS needs to be set by hand in production. Explicit values still
 // win as overrides for local dev and non-Vercel hosts.
 const authConfigEnv: AuthConfigEnv = {
-    BETTER_AUTH_URL:
-        import.meta.env?.BETTER_AUTH_URL || process.env.BETTER_AUTH_URL,
-    TRUSTED_ORIGINS:
-        import.meta.env?.TRUSTED_ORIGINS || process.env.TRUSTED_ORIGINS,
-    VERCEL_PROJECT_PRODUCTION_URL:
-        import.meta.env?.VERCEL_PROJECT_PRODUCTION_URL ||
-        process.env.VERCEL_PROJECT_PRODUCTION_URL,
-    VERCEL_URL: import.meta.env?.VERCEL_URL || process.env.VERCEL_URL,
-    VERCEL_BRANCH_URL:
-        import.meta.env?.VERCEL_BRANCH_URL || process.env.VERCEL_BRANCH_URL,
+    BETTER_AUTH_URL: getSecret('BETTER_AUTH_URL'),
+    TRUSTED_ORIGINS: getSecret('TRUSTED_ORIGINS'),
+    VERCEL_PROJECT_PRODUCTION_URL: getSecret('VERCEL_PROJECT_PRODUCTION_URL'),
+    VERCEL_URL: getSecret('VERCEL_URL'),
+    VERCEL_BRANCH_URL: getSecret('VERCEL_BRANCH_URL'),
 };
 
 export const auth = betterAuth({
@@ -58,11 +61,8 @@ export const auth = betterAuth({
         return secret || 'development-only-secret-do-not-use-in-prod';
     })(),
     socialProviders: (() => {
-        const clientId =
-            import.meta.env?.GOOGLE_CLIENT_ID || process.env.GOOGLE_CLIENT_ID;
-        const clientSecret =
-            import.meta.env?.GOOGLE_CLIENT_SECRET ||
-            process.env.GOOGLE_CLIENT_SECRET;
+        const clientId = getSecret('GOOGLE_CLIENT_ID');
+        const clientSecret = getSecret('GOOGLE_CLIENT_SECRET');
 
         if (isProduction && !clientId) {
             throw new Error(

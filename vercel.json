@@ -1,4 +1,4 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "installCommand": "[ -f turbo.json ] || cd ../..; rm -rf node_modules apps/*/node_modules packages/*/node_modules && bun install"
+  "installCommand": "[ -f bun.lock ] || cd ../..; rm -rf node_modules apps/*/node_modules packages/*/node_modules && bun install"
 }

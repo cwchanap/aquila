@@ -28,6 +28,7 @@
     "typecheck": "tsc --noEmit -p tsconfig.typecheck.json",
     "lint": "eslint .",
     "test": "vitest run",
+    "test:coverage": "vitest run --coverage",
     "test:watch": "vitest",
     "compile": "bun src/compiler/cli.ts",
     "audio:report": "bun src/compiler/cli.ts --report",

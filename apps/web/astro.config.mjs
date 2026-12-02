@@ -46,24 +46,48 @@ function storyChunkModulesPlugin() {
   };
 }
 
+// Astro 7 forces `build.manifest: false` when assembling the multi-environment
+// build config and drops `vite.build.manifest` / `environments.*.build.manifest`
+// from user config, so the client `.vite/manifest.json` that
+// scripts/assert-story-chunks.ts validates is never emitted. A plugin `config`
+// hook merges after Astro's assembly, so it is the only user-side way to turn
+// the manifest back on — scoped to the client environment so the server
+// bundles stay manifest-free.
+function clientManifestPlugin() {
+  return {
+    name: 'aquila:client-manifest',
+    apply: 'build',
+    config() {
+      return {
+        environments: {
+          client: { build: { manifest: true } },
+        },
+      };
+    },
+  };
+}
+
 // https://astro.build/config
 export default defineConfig({
   output: 'server',
   adapter: vercel({}),
+  // Astro 7 changed the default to 'jsx', which strips whitespace between
+  // inline elements where Astro <=6 kept a single space. Pin the previous
+  // HTML-aware behavior so rendered output does not shift.
+  compressHTML: true,
   i18n: {
     locales: ['en', 'zh', 'ja'],
     defaultLocale: 'en',
     routing: 'manual',
   },
   vite: {
-    build: { manifest: true },
     ssr: {
       // better-auth 1.7+ requires zod v4, pinned at the repo root. Keep it
       // external so the function loads it from node_modules, which is what
       // scripts/assert-auth-bundle.ts verifies after the build.
       external: ['better-auth'],
     },
-    plugins: [tailwindcss(), storyChunkModulesPlugin()],
+    plugins: [tailwindcss(), storyChunkModulesPlugin(), clientManifestPlugin()],
     resolve: {
       alias: {
         '@aquila/stories': path.resolve(

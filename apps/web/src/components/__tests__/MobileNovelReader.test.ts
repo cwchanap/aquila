@@ -1822,7 +1822,7 @@ describe('MobileNovelReader second language', () => {
             const singleReads = await readsAfter(1);
             const burstReads = await readsAfter(2);
             expect(singleReads).toBeGreaterThan(0);
-            expect(burstReads).toBeLessThanOrEqual(singleReads);
+            expect(burstReads).toBe(singleReads);
 
             rendered.unmount();
         });

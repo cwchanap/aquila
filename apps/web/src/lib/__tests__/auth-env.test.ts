@@ -213,62 +213,68 @@ describe('auth production environment branches', () => {
         ]);
     });
 
-    it('prefers import.meta.env.BETTER_AUTH_URL over process.env in production', async () => {
-        process.env.BETTER_AUTH_URL = 'https://from-process-env.example.com';
-        // Simulate a Vite-injected env var taking priority over process.env.
-        const ime = import.meta.env as Record<string, string | undefined>;
-        ime.BETTER_AUTH_URL = 'https://from-import-meta.example.com';
-        process.env.TRUSTED_ORIGINS = 'https://from-import-meta.example.com';
-        process.env.BETTER_AUTH_SECRET = 'prod-secret';
-        process.env.GOOGLE_CLIENT_ID = 'test-google-id';
-        process.env.GOOGLE_CLIENT_SECRET = 'test-google-secret';
+    it('routes private env reads through astro:env/server getSecret', async () => {
+        // Regression guard for the Astro 7 env-embedding fix: auth.ts must
+        // read private keys via getSecret (runtime process.env in prod),
+        // never via import.meta.env whose build-time values get baked into
+        // the SSR bundle. Mock getSecret with sentinel values that differ
+        // from every process.env value and assert they are what betterAuth
+        // receives.
+        process.env.BETTER_AUTH_URL = 'http://localhost:5090';
+        process.env.TRUSTED_ORIGINS = 'http://localhost:5090';
+        process.env.BETTER_AUTH_SECRET = 'process-env-secret';
+        process.env.GOOGLE_CLIENT_ID = 'process-env-gid';
+        process.env.GOOGLE_CLIENT_SECRET = 'process-env-gsecret';
         process.env.NODE_ENV = 'production';
 
-        let captured: { baseURL?: string } = {};
+        const secrets: Record<string, string | undefined> = {
+            BETTER_AUTH_URL: 'https://secret.example.com',
+            TRUSTED_ORIGINS: 'https://secret.example.com',
+            VERCEL_PROJECT_PRODUCTION_URL: undefined,
+            VERCEL_URL: undefined,
+            VERCEL_BRANCH_URL: undefined,
+            GOOGLE_CLIENT_ID: 'secret-gid',
+            GOOGLE_CLIENT_SECRET: 'secret-gsecret',
+        };
+        vi.doMock('@/lib/test-utils/astro-env-server-stub', () => ({
+            getSecret: vi.fn((key: string) => secrets[key]),
+        }));
+
+        let captured: {
+            baseURL?: string;
+            trustedOrigins?: string[];
+            socialProviders?: {
+                google?: { clientId?: string; clientSecret?: string };
+            };
+        } = {};
         vi.doMock('better-auth', () => ({
-            betterAuth: vi.fn((config: { baseURL?: string }) => {
-                captured = config;
-                return { $Infer: { Session: { user: {} } } };
-            }),
+            betterAuth: vi.fn(
+                (config: {
+                    baseURL?: string;
+                    trustedOrigins?: string[];
+                    socialProviders?: {
+                        google?: { clientId?: string; clientSecret?: string };
+                    };
+                }) => {
+                    captured = config;
+                    return { $Infer: { Session: { user: {} } } };
+                }
+            ),
         }));
         vi.resetModules();
 
         try {
             await import('../auth');
-            expect(captured.baseURL).toBe(
-                'https://from-import-meta.example.com'
-            );
-        } finally {
-            delete ime.BETTER_AUTH_URL;
-        }
-    });
-
-    it('prefers import.meta.env.TRUSTED_ORIGINS over process.env in production', async () => {
-        process.env.BETTER_AUTH_URL = 'https://aquila.cwchanap.dev';
-        process.env.TRUSTED_ORIGINS = 'https://from-process-env.example.com';
-        const ime = import.meta.env as Record<string, string | undefined>;
-        ime.TRUSTED_ORIGINS = 'https://from-import-meta.example.com';
-        process.env.BETTER_AUTH_SECRET = 'prod-secret';
-        process.env.GOOGLE_CLIENT_ID = 'test-google-id';
-        process.env.GOOGLE_CLIENT_SECRET = 'test-google-secret';
-        process.env.NODE_ENV = 'production';
-
-        let captured: { trustedOrigins?: string[] } = {};
-        vi.doMock('better-auth', () => ({
-            betterAuth: vi.fn((config: { trustedOrigins?: string[] }) => {
-                captured = config;
-                return { $Infer: { Session: { user: {} } } };
-            }),
-        }));
-        vi.resetModules();
-
-        try {
-            await import('../auth');
+            expect(captured.baseURL).toBe('https://secret.example.com');
             expect(captured.trustedOrigins).toEqual([
-                'https://from-import-meta.example.com',
+                'https://secret.example.com',
             ]);
+            expect(captured.socialProviders?.google).toEqual({
+                clientId: 'secret-gid',
+                clientSecret: 'secret-gsecret',
+            });
         } finally {
-            delete ime.TRUSTED_ORIGINS;
+            vi.doUnmock('@/lib/test-utils/astro-env-server-stub');
         }
     });
 });

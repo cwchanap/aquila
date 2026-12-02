@@ -10,7 +10,9 @@ on:
 
 env:
   BUN_VERSION: '1.3.1'
-  NODE_VERSION: '22'
+  # Astro 7 requires Node >=22.23.4; a bare '22' can resolve an older cached
+  # patch. The range enforces the floor while tracking the latest 22.x.
+  NODE_VERSION: '>=22.23.4 <23'
   TURBO_TELEMETRY_DISABLED: '1'
 
 jobs:

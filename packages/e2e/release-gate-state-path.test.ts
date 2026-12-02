@@ -47,6 +47,8 @@ type GateRun = {
     exitCode: number | null;
     stdout: string;
     stderr: string;
+    /** Requests the dummy bootstrap server received during the run. */
+    requestCount: number;
 };
 
 /**
@@ -86,7 +88,9 @@ async function runPlaywrightGate(options: {
     extraEnv?: Record<string, string>;
     extraArgs?: string[];
 }): Promise<GateRun> {
+    let requestCount = 0;
     const server = createServer((_req, res) => {
+        requestCount += 1;
         res.writeHead(200, {
             'content-type': 'text/plain',
             'set-cookie': '_vercel_jwt=dummy-state-path-jwt; Path=/; HttpOnly',
@@ -168,7 +172,7 @@ async function runPlaywrightGate(options: {
                 resolve(code);
             });
         });
-        return { exitCode, stdout, stderr };
+        return { exitCode, stdout, stderr, requestCount };
     } finally {
         if (killTimer !== undefined) {
             clearTimeout(killTimer);
@@ -228,6 +232,8 @@ describe('release-gate storage-state path across processes', () => {
         try {
             const run = await runPlaywrightGate({ runnerTemp });
             expectRunPassed(run);
+            // Bypass-secret mode bootstraps through the dummy server.
+            expect(run.requestCount).toBeGreaterThan(0);
             // Global teardown removed the runner-owned state dir; only the
             // harness output dir remains inside the isolated temp root.
             expect(stateDirEntries(runnerTemp)).toEqual([]);
@@ -394,6 +400,9 @@ describe('release-gate storage-state path across processes', () => {
                 },
             });
             expectRunPassed(run);
+            // Cookie-file mode never bootstraps: the dummy server saw
+            // zero requests — the credential came only from the file.
+            expect(run.requestCount).toBe(0);
             // The operator's source file is read-only input: preserved.
             expect(readFileSync(stateFile, 'utf8')).toBe(stateJson);
             // Private per-run state was published to the worker and the

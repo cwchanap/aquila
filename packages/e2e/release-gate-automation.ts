@@ -14,7 +14,15 @@ import {
 } from 'node:fs';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
-import { basename, dirname, isAbsolute, join, resolve, sep } from 'node:path';
+import {
+    basename,
+    dirname,
+    isAbsolute,
+    join,
+    relative,
+    resolve,
+    sep,
+} from 'node:path';
 
 function runnerTempRoot(): string {
     // resolve() normalizes trailing slashes and dot segments so the
@@ -1046,10 +1054,61 @@ export function releaseGateStateFileServedRoots(options: {
 }
 
 /**
+ * File targets Playwright may overwrite with its last-run JSON —
+ * `--last-failed-file` / `--last-failed-file=` argv forms and the
+ * PLAYWRIGHT_LAST_RUN_OUTPUT_FILE env override, each resolved against
+ * BOTH plausible bases (cwd and config dir) since Playwright's own
+ * resolution varies by option. These are FILE paths, not directories:
+ * callers must compare canonical equality, never containment — sibling
+ * filenames in the same directory are unrelated and must not match.
+ */
+export function releaseGateLastRunOutputPaths(options: {
+    cwd: string;
+    configDir: string;
+    argv?: readonly string[];
+    env?: NodeJS.ProcessEnv;
+}): string[] {
+    const cwd = resolve(options.cwd);
+    const configDir = resolve(options.configDir);
+    const candidates = new Set<string>();
+    const addPossiblyRelative = (value: string): void => {
+        if (value.trim() === '') {
+            return;
+        }
+        if (isAbsolute(value)) {
+            candidates.add(value);
+            return;
+        }
+        candidates.add(resolve(cwd, value));
+        candidates.add(resolve(configDir, value));
+    };
+    const argv = options.argv ?? [];
+    for (let i = 0; i < argv.length; i += 1) {
+        const arg = argv[i];
+        if (arg === '--last-failed-file') {
+            const value = argv[i + 1];
+            if (value !== undefined) {
+                addPossiblyRelative(value);
+                i += 1;
+            }
+        } else if (arg.startsWith('--last-failed-file=')) {
+            addPossiblyRelative(arg.slice('--last-failed-file='.length));
+        }
+    }
+    const envValue = (options.env ?? process.env)
+        .PLAYWRIGHT_LAST_RUN_OUTPUT_FILE;
+    if (envValue !== undefined) {
+        addPossiblyRelative(envValue);
+    }
+    return [...candidates].map(canonicalGatePath);
+}
+
+/**
  * Refuse a cookie-file operator path that sits inside any served or
- * cleaned root — evaluated at config load, BEFORE Playwright's output
- * cleanup or a test-server listener could touch it. Reads no file
- * contents; diagnostics name only local paths, never secrets.
+ * cleaned root — or that IS the resolved last-run JSON output Playwright
+ * overwrites every run — evaluated at config load, BEFORE Playwright's
+ * output cleanup or a test-server listener could touch it. Reads no
+ * file contents; diagnostics name only local paths, never secrets.
  */
 export function assertReleaseGateStateFileOutsideRoots(options: {
     storageStatePath: string;
@@ -1062,14 +1121,26 @@ export function assertReleaseGateStateFileOutsideRoots(options: {
     const filePath = canonicalGatePath(options.storageStatePath);
     const cwd = options.cwd ?? process.cwd();
     const configDir = options.configDir ?? cwd;
+    const argv = options.argv ?? process.argv;
+    const env = options.env ?? process.env;
     for (const root of releaseGateStateFileServedRoots({
         cwd,
         configDir,
         testDir: options.testDir,
-        argv: options.argv ?? process.argv,
-        env: options.env ?? process.env,
+        argv,
+        env,
     })) {
-        if (filePath === root || filePath.startsWith(`${root}${sep}`)) {
+        // path.relative-based containment: a startsWith(root + sep)
+        // check silently fails when root is the filesystem root ('/' +
+        // sep is '//' and matches nothing), which would let
+        // `--output=/` or any other root-/ override serve or clean the
+        // operator file. relative() yields '' for equality, a '..'
+        // prefixed or absolute result for outsiders — on every platform.
+        const rel = relative(root, filePath);
+        const inside =
+            rel === '' ||
+            (rel !== '..' && !rel.startsWith(`..${sep}`) && !isAbsolute(rel));
+        if (inside) {
             throw new Error(
                 'release-gate-automation: ' +
                     `${RELEASE_GATE_VERCEL_STORAGE_STATE_FILE_ENV} ` +
@@ -1078,6 +1149,28 @@ export function assertReleaseGateStateFileOutsideRoots(options: {
                     'clean — keep the operator state file outside the ' +
                     'repository/workspace (e.g. under /tmp or the ' +
                     "operator's home directory)"
+            );
+        }
+    }
+    // Playwright's last-run JSON is a FILE the runner overwrites on
+    // every run — an operator path equal to it would be destroyed.
+    // Exact canonical equality only: a sibling filename in the same
+    // directory is unrelated and must not be rejected.
+    for (const lastRunPath of releaseGateLastRunOutputPaths({
+        cwd,
+        configDir,
+        argv,
+        env,
+    })) {
+        if (filePath === lastRunPath) {
+            throw new Error(
+                'release-gate-automation: ' +
+                    `${RELEASE_GATE_VERCEL_STORAGE_STATE_FILE_ENV} ` +
+                    `file ${options.storageStatePath} is the resolved ` +
+                    'Playwright last-run output path — the runner ' +
+                    'overwrites it every run; point ' +
+                    '--last-failed-file / PLAYWRIGHT_LAST_RUN_OUTPUT_FILE ' +
+                    'elsewhere or move the operator state file'
             );
         }
     }

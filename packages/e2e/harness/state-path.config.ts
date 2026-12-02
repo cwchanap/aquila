@@ -1,5 +1,11 @@
+import { dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { defineConfig } from '@playwright/test';
-import { RELEASE_GATE_STORAGE_STATE_PATH } from '../release-gate-automation';
+import {
+    RELEASE_GATE_STORAGE_STATE_PATH,
+    RELEASE_GATE_VERCEL_STORAGE_STATE_FILE_ENV,
+    assertReleaseGateStateFileOutsideRoots,
+} from '../release-gate-automation';
 
 // The orchestrating test MUST supply an isolated output dir inside its own
 // temp root. There is deliberately no fallback: this config is evaluated in
@@ -13,6 +19,23 @@ if (!outputDir) {
         'harness/state-path.config.ts requires HARNESS_OUTPUT_DIR pointing ' +
             "inside the orchestrator's isolated temp dir"
     );
+}
+
+// Mirror the production config's config-eval guard: whenever the operator
+// state path is configured it must sit outside every directory Playwright
+// can serve or clean and must not BE the last-run output — the harness
+// exercises the real check so a colliding --last-failed-file /
+// PLAYWRIGHT_LAST_RUN_OUTPUT_FILE is refused here exactly as in the gate.
+const operatorStateFile =
+    process.env[RELEASE_GATE_VERCEL_STORAGE_STATE_FILE_ENV];
+if (operatorStateFile !== undefined && operatorStateFile !== '') {
+    assertReleaseGateStateFileOutsideRoots({
+        storageStatePath: operatorStateFile,
+        configDir: dirname(fileURLToPath(import.meta.url)),
+        testDir: '.',
+        argv: process.argv,
+        env: process.env,
+    });
 }
 
 /**

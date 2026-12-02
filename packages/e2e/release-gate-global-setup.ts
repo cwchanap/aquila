@@ -1,10 +1,12 @@
 import { request, type FullConfig } from '@playwright/test';
 import {
+    RELEASE_GATE_VERCEL_COOKIE_HEADER_FILE_ENV,
     VERCEL_PROTECTION_COOKIE_NAME,
+    assertReleaseGateCredentialArtifactsSafe,
     bypassStorageStateCookies,
     getWithProtectedRedirects,
-    mintVercelCliBypassCookies,
     publishReleaseGateStorageStateDir,
+    readVercelJwtCookieHeaderFile,
     releaseGateCredentialMode,
     removeReleaseGateStorageStateDir,
     resolveAutomationBypassHeaders,
@@ -28,19 +30,27 @@ export default async function releaseGateGlobalSetup(
     const protectedUrl = new URL(baseURL);
     const protectedOrigin = protectedUrl.origin;
 
-    if (mode === 'vercel-cli') {
-        // The long-lived bypass secret is unavailable on this host; the
-        // authenticated Vercel CLI mints a scoped `_vercel_jwt` instead.
-        // mintVercelCliBypassCookies returns only fixed sanitized
-        // diagnostics — CLI stdout/stderr and the header/body dumps can
-        // quote credential material and never reach the report. On any
-        // failure no credential state may be left behind (global teardown
-        // does not run when setup throws).
+    // Credentialed runs must never let Playwright record the protection
+    // cookie into a report artifact or quote it into protocol logs: refuse
+    // up front when a CLI/config override re-enabled tracing on any
+    // selected project, or when DEBUG selectors turn on pw:protocol —
+    // before any credential state is written or credential material read.
+    assertReleaseGateCredentialArtifactsSafe(config.filteredProjects);
+
+    if (mode === 'cookie-file') {
+        // The operator prepared a private curl --dump-header capture
+        // externally; the reader enforces the file checks and returns only
+        // fixed sanitized diagnostics — file contents and the cookie value
+        // never reach the report. On any failure no credential state may
+        // be left behind (global teardown does not run when setup throws).
         try {
-            const cookies = await mintVercelCliBypassCookies({
+            const cookie = readVercelJwtCookieHeaderFile({
+                headerFilePath:
+                    process.env[RELEASE_GATE_VERCEL_COOKIE_HEADER_FILE_ENV] ??
+                    '',
                 protectedUrl,
             });
-            writeReleaseGateStorageState({ cookies });
+            writeReleaseGateStorageState({ cookies: [cookie] });
             // Workers re-evaluate the config module in their own processes
             // and must resolve the same random path this runner chose —
             // publish it through the environment before any worker spawns.

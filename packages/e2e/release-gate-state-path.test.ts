@@ -488,6 +488,52 @@ describe('release-gate storage-state path across processes', () => {
             rmSync(runnerTemp, { recursive: true, force: true });
         }
     }, 120_000);
+
+    test('cookie-file mode refuses a last-run output equal to the operator state file', async () => {
+        const runnerTemp = freshRunnerTemp();
+        try {
+            const stateFile = join(runnerTemp, 'operator-state.json');
+            writeFileSync(
+                stateFile,
+                JSON.stringify({
+                    cookies: [
+                        {
+                            name: '_vercel_jwt',
+                            value: 'dummy-file-mode-jwt',
+                            domain: '127.0.0.1',
+                            path: '/',
+                            expires: Math.floor(Date.now() / 1000) + 3600,
+                            httpOnly: true,
+                            secure: true,
+                        },
+                    ],
+                    origins: [],
+                }),
+                { mode: 0o600 }
+            );
+            // PLAYWRIGHT_LAST_RUN_OUTPUT_FILE naming the operator file
+            // would make the runner overwrite the credential source on
+            // every run — the config-eval guard must refuse before any
+            // credential work. (The var is stripped from the inherited
+            // env by default; extraEnv re-adds it deliberately.)
+            const run = await runPlaywrightGate({
+                runnerTemp,
+                extraEnv: {
+                    VERCEL_AUTOMATION_BYPASS_SECRET: '',
+                    [RELEASE_GATE_VERCEL_STORAGE_STATE_FILE_ENV]: stateFile,
+                    PLAYWRIGHT_LAST_RUN_OUTPUT_FILE: stateFile,
+                },
+            });
+            expect(run.exitCode).not.toBe(0);
+            expect(run.stdout + run.stderr).toMatch(/last-run/);
+            // Refused at config eval — before global setup — so the
+            // operator file is untouched and no state dir was created.
+            expect(existsSync(stateFile)).toBe(true);
+            expect(stateDirEntries(runnerTemp)).toEqual([]);
+        } finally {
+            rmSync(runnerTemp, { recursive: true, force: true });
+        }
+    }, 120_000);
 });
 
 describe('harness temp allocation', () => {

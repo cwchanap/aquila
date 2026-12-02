@@ -79,23 +79,36 @@ jobs:
           fi
 
       - name: Validate preview URL
-        # inputs.preview_url is operator-supplied and must never reach
-        # workflow-wide env or logs raw: it is validated here — HTTPS bare
-        # origin only, no userinfo/query/fragment, no loopback or
-        # unspecified host — and only the canonical url.origin is exported
-        # for later steps. Runs before ANY R2 step so a bad origin can
-        # never be combined with a mutation. Diagnostics are fixed strings;
-        # the raw input is never printed.
+        # inputs.preview_url is operator-supplied and can carry
+        # credentials or query tokens: it must NEVER appear in step env
+        # (the runner echoes env key/value pairs in the Run group),
+        # workflow env, script text or logs. It is read here from the
+        # workflow_dispatch event payload file instead, validated —
+        # HTTPS bare origin only, no userinfo/query/fragment, no
+        # loopback or unspecified host — and only the canonical
+        # url.origin is exported for later steps. Runs before ANY R2
+        # step so a bad origin can never be combined with a mutation.
+        # Diagnostics are fixed strings; the raw input is never printed.
         shell: bash
-        env:
-          PREVIEW_URL_INPUT: ${{ inputs.preview_url }}
         run: |
           bun -e '
-            const raw = process.env.PREVIEW_URL_INPUT ?? "";
+            const { readFileSync, appendFileSync } = await import("node:fs");
             const fail = reason => {
               console.error(`preview_url rejected: ${reason}`);
               process.exit(1);
             };
+            let payload;
+            try {
+              payload = JSON.parse(
+                readFileSync(process.env.GITHUB_EVENT_PATH, "utf8")
+              );
+            } catch {
+              fail("dispatch payload unreadable");
+            }
+            const raw = payload?.inputs?.preview_url;
+            if (typeof raw !== "string" || raw.trim() === "") {
+              fail("preview_url input missing or empty");
+            }
             let url;
             try {
               url = new URL(raw);
@@ -120,7 +133,6 @@ jobs:
             if (loopbackOrUnspecified) {
               fail("must be a deployed origin, not loopback/unspecified");
             }
-            const { appendFileSync } = await import("node:fs");
             appendFileSync(
               process.env.GITHUB_ENV,
               `GATE_PREVIEW_URL=${url.origin}\n`

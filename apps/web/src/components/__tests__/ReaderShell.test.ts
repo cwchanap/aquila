@@ -1948,70 +1948,80 @@ describe('ReaderShell', () => {
             // back, not just any resize listener.
             const addSpy = vi.spyOn(window, 'addEventListener');
             const removeSpy = vi.spyOn(window, 'removeEventListener');
-            const view = render(ReaderShell, {
-                props: { getCurrentStoryProgressSnapshot: () => progress },
-            });
-            await settleNotes();
-            readerState.dialogueIndex = 5;
-            await tick();
-            expect(screen.getByTestId('note-toast')).toBeInTheDocument();
-
-            // Expanding the phone chrome mounts the toolbar and reports
-            // chrome visibility upward, so the toast must sit below the
-            // toolbar's real bottom (0 + 8 at jsdom's zero geometry).
-            await fireEvent.click(
-                document.getElementById('mobile-reader-menu-trigger')!
-            );
-            await tick();
-            const anchor = document.getElementById('reader-toast-anchor')!;
-            const toolbar = document.getElementById('mobile-reader-toolbar')!;
-            expect(anchor).toHaveStyle({ top: '8px' });
-
-            // The shell re-measures while the toolbar's box changes (the
-            // reader's own clearance observer watches the toolbar too).
-            const toolbarWatchers = ro.instances.filter(instance =>
-                instance.observe.mock.calls.some(
-                    ([observed]) => observed === toolbar
-                )
-            );
-            expect(toolbarWatchers.length).toBeGreaterThan(0);
-
-            // A viewport resize re-anchors in the resize task itself.
-            stubRect(toolbar, { bottom: 120, height: 120 });
-            window.dispatchEvent(new Event('resize'));
-            await tick();
-            expect(anchor).toHaveStyle({ top: '128px' });
-
-            // The observer notification re-anchors too.
-            stubRect(toolbar, { bottom: 200, height: 200 });
-            toolbarWatchers.forEach(instance => instance.callback());
-            await tick();
-            expect(anchor).toHaveStyle({ top: '208px' });
-
-            // A toast whose span reaches the persistent menu trigger clamps
-            // to the trigger's bottom line even when the toolbar ends above
-            // it — the trigger must stay unobstructed.
-            stubRect(toolbar, { bottom: 20, height: 20 });
-            stubRect(document.getElementById('mobile-reader-menu-trigger')!, {
-                right: 100,
-                bottom: 300,
-            });
-            stubRect(screen.getByTestId('note-toast'), { left: 0, top: 300 });
-            window.dispatchEvent(new Event('resize'));
-            await tick();
-            expect(anchor).toHaveStyle({ top: '300px' });
-
-            // A wide-landscape toast beside the trigger (no horizontal
-            // overlap) is never clamped into the dialogue for no reason.
-            stubRect(screen.getByTestId('note-toast'), { left: 500 });
-            window.dispatchEvent(new Event('resize'));
-            await tick();
-            expect(anchor).toHaveStyle({ top: '28px' });
-
-            // Unmount releases the observers and every resize listener the
-            // components registered — including the shell's own, which the
-            // mobile reader's cleanup cannot remove on its behalf.
             try {
+                const view = render(ReaderShell, {
+                    props: {
+                        getCurrentStoryProgressSnapshot: () => progress,
+                    },
+                });
+                await settleNotes();
+                readerState.dialogueIndex = 5;
+                await tick();
+                expect(screen.getByTestId('note-toast')).toBeInTheDocument();
+
+                // Expanding the phone chrome mounts the toolbar and reports
+                // chrome visibility upward, so the toast must sit below the
+                // toolbar's real bottom (0 + 8 at jsdom's zero geometry).
+                await fireEvent.click(
+                    document.getElementById('mobile-reader-menu-trigger')!
+                );
+                await tick();
+                const anchor = document.getElementById('reader-toast-anchor')!;
+                const toolbar = document.getElementById(
+                    'mobile-reader-toolbar'
+                )!;
+                expect(anchor).toHaveStyle({ top: '8px' });
+
+                // The shell re-measures while the toolbar's box changes (the
+                // reader's own clearance observer watches the toolbar too).
+                const toolbarWatchers = ro.instances.filter(instance =>
+                    instance.observe.mock.calls.some(
+                        ([observed]) => observed === toolbar
+                    )
+                );
+                expect(toolbarWatchers.length).toBeGreaterThan(0);
+
+                // A viewport resize re-anchors in the resize task itself.
+                stubRect(toolbar, { bottom: 120, height: 120 });
+                window.dispatchEvent(new Event('resize'));
+                await tick();
+                expect(anchor).toHaveStyle({ top: '128px' });
+
+                // The observer notification re-anchors too.
+                stubRect(toolbar, { bottom: 200, height: 200 });
+                toolbarWatchers.forEach(instance => instance.callback());
+                await tick();
+                expect(anchor).toHaveStyle({ top: '208px' });
+
+                // A toast whose span reaches the persistent menu trigger clamps
+                // to the trigger's bottom line even when the toolbar ends above
+                // it — the trigger must stay unobstructed.
+                stubRect(toolbar, { bottom: 20, height: 20 });
+                stubRect(
+                    document.getElementById('mobile-reader-menu-trigger')!,
+                    {
+                        right: 100,
+                        bottom: 300,
+                    }
+                );
+                stubRect(screen.getByTestId('note-toast'), {
+                    left: 0,
+                    top: 300,
+                });
+                window.dispatchEvent(new Event('resize'));
+                await tick();
+                expect(anchor).toHaveStyle({ top: '300px' });
+
+                // A wide-landscape toast beside the trigger (no horizontal
+                // overlap) is never clamped into the dialogue for no reason.
+                stubRect(screen.getByTestId('note-toast'), { left: 500 });
+                window.dispatchEvent(new Event('resize'));
+                await tick();
+                expect(anchor).toHaveStyle({ top: '28px' });
+
+                // Unmount releases the observers and every resize listener the
+                // components registered — including the shell's own, which the
+                // mobile reader's cleanup cannot remove on its behalf.
                 view.unmount();
                 toolbarWatchers.forEach(instance =>
                     expect(instance.disconnect).toHaveBeenCalled()
@@ -2027,12 +2037,12 @@ describe('ReaderShell', () => {
                     expect(removed.has(listener)).toBe(true);
                 }
             } finally {
-                // Restore even when an assertion above fails: a spy left on
+                // Restore even when any assertion above fails: a spy left on
                 // the window would sit under the remaining tests.
                 addSpy.mockRestore();
                 removeSpy.mockRestore();
+                ro.restore();
             }
-            ro.restore();
         });
 
         it('keeps the toast when View is rejected while a leaf overlay is open', async () => {

@@ -1,4 +1,5 @@
-import { afterEach, describe, it, expect, vi } from 'vitest';
+import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest';
+import { tick } from 'svelte';
 import {
     render,
     screen,
@@ -1654,5 +1655,166 @@ describe('MobileNovelReader second language', () => {
         expect(
             screen.queryByLabelText('Second language')
         ).not.toBeInTheDocument();
+    });
+
+    describe('toast measurement edges', () => {
+        const browser = window as unknown as Record<string, unknown>;
+        let originalResizeObserver: unknown;
+        let originalMutationObserver: unknown;
+        const resizeObservers: {
+            observe: ReturnType<typeof vi.fn>;
+            unobserve: ReturnType<typeof vi.fn>;
+            disconnect: ReturnType<typeof vi.fn>;
+            callback: VoidFunction;
+        }[] = [];
+        const mutationObservers: {
+            observe: ReturnType<typeof vi.fn>;
+            disconnect: ReturnType<typeof vi.fn>;
+        }[] = [];
+
+        class TestResizeObserver {
+            observe = vi.fn();
+            unobserve = vi.fn();
+            disconnect = vi.fn();
+            callback: VoidFunction;
+            constructor(callback: VoidFunction) {
+                this.callback = callback;
+                resizeObservers.push(this);
+            }
+        }
+        // Native shape: MutationObserver has no unobserve.
+        class TestMutationObserver {
+            observe = vi.fn();
+            disconnect = vi.fn();
+            constructor() {
+                mutationObservers.push(this);
+            }
+        }
+
+        beforeEach(() => {
+            originalResizeObserver = browser.ResizeObserver;
+            originalMutationObserver = browser.MutationObserver;
+            resizeObservers.length = 0;
+            mutationObservers.length = 0;
+            browser.ResizeObserver = TestResizeObserver;
+            browser.MutationObserver = TestMutationObserver;
+        });
+
+        afterEach(() => {
+            // A test that failed before unmounting must leave neither the
+            // doubles nor its fixture DOM behind for the remaining tests.
+            if (originalResizeObserver === undefined)
+                delete browser.ResizeObserver;
+            else browser.ResizeObserver = originalResizeObserver;
+            if (originalMutationObserver === undefined)
+                delete browser.MutationObserver;
+            else browser.MutationObserver = originalMutationObserver;
+            resizeObservers.length = 0;
+            mutationObservers.length = 0;
+            document.getElementById('reader-toast-anchor')?.remove();
+            document.getElementById('mobile-reader-toolbar')?.remove();
+        });
+
+        /** The measurement is queued on a microtask; drain it and the
+         *  resulting Svelte flush before asserting on the DOM. */
+        async function settle(): Promise<void> {
+            await tick();
+            await Promise.resolve();
+            await tick();
+        }
+
+        function placeAnchor(withToast: boolean): void {
+            const anchor = document.createElement('div');
+            anchor.id = 'reader-toast-anchor';
+            if (withToast) {
+                const toast = document.createElement('aside');
+                toast.setAttribute('data-reader-toast', '');
+                anchor.append(toast);
+            }
+            document.body.append(anchor);
+        }
+
+        function dialogueBox(): HTMLElement {
+            return document.querySelector('.mobile-dialogue-box')!;
+        }
+
+        it('reserves no clearance while the toast anchor is missing', async () => {
+            const rendered = renderReader({ hasActiveToast: true });
+            await settle();
+            // The guard nulls both measurements instead of guessing.
+            expect(dialogueBox().className).not.toContain('toast-clearance');
+            expect(dialogueBox().getAttribute('style') ?? '').not.toContain(
+                '--toast-clearance-height'
+            );
+            rendered.unmount();
+        });
+
+        it('reserves no clearance while the anchor carries no toast', async () => {
+            placeAnchor(false);
+            const rendered = renderReader({ hasActiveToast: true });
+            await settle();
+            expect(dialogueBox().className).not.toContain('toast-clearance');
+            rendered.unmount();
+        });
+
+        it('measures clearance without a toolbar and caps it once the toolbar exists', async () => {
+            placeAnchor(true);
+            const rendered = renderReader({ hasActiveToast: true });
+            await settle();
+            // No toolbar: the dialogue keeps its measured clearance floor
+            // (vertical chrome 0 + 44px passage) and no toolbar cap exists.
+            expect(dialogueBox().className).toContain('toast-clearance');
+            expect(dialogueBox().getAttribute('style')).toContain(
+                '--toast-clearance-height: 44px'
+            );
+
+            // Expanding the chrome mounts the toolbar and the next
+            // measurement caps it (scrollHeight 0 > budget -60 floors at 44).
+            await fireEvent.click(screen.getByLabelText('Open menu'));
+            await settle();
+            const toolbar = document.getElementById('mobile-reader-toolbar')!;
+            expect(toolbar.getAttribute('style')).toContain('max-height: 44px');
+            rendered.unmount();
+        });
+
+        it('coalesces observation bursts into one measurement and keeps the focused control in view', async () => {
+            placeAnchor(true);
+            const toolbar = document.createElement('div');
+            toolbar.id = 'mobile-reader-toolbar';
+            const control = document.createElement('button');
+            control.type = 'button';
+            control.setAttribute('aria-label', 'Toolbar control');
+            toolbar.append(control);
+            document.body.append(toolbar);
+            const scrollIntoView = vi.fn();
+            control.scrollIntoView = scrollIntoView;
+
+            const rendered = renderReader({ hasActiveToast: true });
+            // Focusing a toolbar control before the first measurement lands:
+            // the applied cap change (null → capped) must keep that control
+            // in view after the style is flushed.
+            control.focus();
+            expect(document.activeElement).toBe(control);
+            await settle();
+            expect(scrollIntoView).toHaveBeenCalledWith({ block: 'nearest' });
+
+            // A burst of observation notifications must run ONE measurement
+            // pass, not one per notification: measure() reads the toast's
+            // geometry exactly once per pass, so the rect-read count shows
+            // how many passes the burst produced.
+            const toast = document.querySelector(
+                '#reader-toast-anchor [data-reader-toast]'
+            ) as HTMLElement;
+            const rectReads = vi.spyOn(toast, 'getBoundingClientRect');
+            const passesBefore = rectReads.mock.calls.length;
+            resizeObservers.forEach(instance => {
+                instance.callback();
+                instance.callback();
+            });
+            await settle();
+            expect(rectReads.mock.calls.length).toBe(passesBefore + 1);
+
+            rendered.unmount();
+        });
     });
 });

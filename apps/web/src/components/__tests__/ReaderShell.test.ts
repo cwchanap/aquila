@@ -572,13 +572,78 @@ function stubMatchMedia(initial: boolean, reducedMotion = false) {
     };
 }
 
+let restoreResizeObserver: (() => void) | null = null;
+
 afterEach(() => {
     Object.defineProperty(window, 'matchMedia', {
         value: originalMatchMedia,
         writable: true,
         configurable: true,
     });
+    // A test that fails before unmounting must not leave
+    // window.ResizeObserver patched for the remaining tests.
+    restoreResizeObserver?.();
 });
+
+/** Controllable ResizeObserver double installed at the window boundary
+ *  (jsdom ships none): instances and callbacks are captured so tests can
+ *  deliver measurements manually. */
+function installResizeObserver() {
+    const browser = window as unknown as Record<string, unknown>;
+    const original = browser.ResizeObserver;
+    const instances: {
+        observe: ReturnType<typeof vi.fn>;
+        unobserve: ReturnType<typeof vi.fn>;
+        disconnect: ReturnType<typeof vi.fn>;
+        callback: VoidFunction;
+    }[] = [];
+    class TestResizeObserver {
+        observe = vi.fn();
+        unobserve = vi.fn();
+        disconnect = vi.fn();
+        callback: VoidFunction;
+        constructor(callback: VoidFunction) {
+            this.callback = callback;
+            instances.push(this);
+        }
+    }
+    browser.ResizeObserver = TestResizeObserver;
+    restoreResizeObserver = () => {
+        if (original === undefined) delete browser.ResizeObserver;
+        else browser.ResizeObserver = original;
+        restoreResizeObserver = null;
+    };
+    return {
+        instances,
+        /** The captured observer whose observe() saw exactly `target`. */
+        observing(target: Element) {
+            return instances.find(instance =>
+                instance.observe.mock.calls.some(
+                    ([observed]) => observed === target
+                )
+            );
+        },
+        restore() {
+            restoreResizeObserver?.();
+        },
+    };
+}
+
+/** Stub one element's viewport geometry (jsdom reports all zeros). */
+function stubRect(el: Element, rect: Partial<DOMRect>) {
+    vi.spyOn(el, 'getBoundingClientRect').mockReturnValue({
+        x: 0,
+        y: 0,
+        width: 0,
+        height: 0,
+        top: 0,
+        right: 0,
+        bottom: 0,
+        left: 0,
+        toJSON: () => ({}),
+        ...rect,
+    } as DOMRect);
+}
 
 async function chooseReaderMode(mode: 'Text' | 'Visual Novel'): Promise<void> {
     await fireEvent.click(
@@ -1870,6 +1935,234 @@ describe('ReaderShell', () => {
                 'aria-describedby',
                 'mobile-notes-unread'
             );
+        });
+
+        it('tracks the expanded toolbar from the phone toast, clamps to the menu line, and cleans up its observers', async () => {
+            stubMatchMedia(true);
+            resetNoteNotifications();
+            const progress = seedReader({ dialogueIndex: 4 });
+            const ro = installResizeObserver();
+            const view = render(ReaderShell, {
+                props: { getCurrentStoryProgressSnapshot: () => progress },
+            });
+            await settleNotes();
+            readerState.dialogueIndex = 5;
+            await tick();
+            expect(screen.getByTestId('note-toast')).toBeInTheDocument();
+
+            // Expanding the phone chrome mounts the toolbar and reports
+            // chrome visibility upward, so the toast must sit below the
+            // toolbar's real bottom (0 + 8 at jsdom's zero geometry).
+            await fireEvent.click(
+                document.getElementById('mobile-reader-menu-trigger')!
+            );
+            await tick();
+            const anchor = document.getElementById('reader-toast-anchor')!;
+            const toolbar = document.getElementById('mobile-reader-toolbar')!;
+            expect(anchor).toHaveStyle({ top: '8px' });
+
+            // The shell re-measures while the toolbar's box changes (the
+            // reader's own clearance observer watches the toolbar too).
+            const toolbarWatchers = ro.instances.filter(instance =>
+                instance.observe.mock.calls.some(
+                    ([observed]) => observed === toolbar
+                )
+            );
+            expect(toolbarWatchers.length).toBeGreaterThan(0);
+
+            // A viewport resize re-anchors in the resize task itself.
+            stubRect(toolbar, { bottom: 120, height: 120 });
+            window.dispatchEvent(new Event('resize'));
+            await tick();
+            expect(anchor).toHaveStyle({ top: '128px' });
+
+            // The observer notification re-anchors too.
+            stubRect(toolbar, { bottom: 200, height: 200 });
+            toolbarWatchers.forEach(instance => instance.callback());
+            await tick();
+            expect(anchor).toHaveStyle({ top: '208px' });
+
+            // A toast whose span reaches the persistent menu trigger clamps
+            // to the trigger's bottom line even when the toolbar ends above
+            // it — the trigger must stay unobstructed.
+            stubRect(toolbar, { bottom: 20, height: 20 });
+            stubRect(document.getElementById('mobile-reader-menu-trigger')!, {
+                right: 100,
+                bottom: 300,
+            });
+            stubRect(screen.getByTestId('note-toast'), { left: 0, top: 300 });
+            window.dispatchEvent(new Event('resize'));
+            await tick();
+            expect(anchor).toHaveStyle({ top: '300px' });
+
+            // A wide-landscape toast beside the trigger (no horizontal
+            // overlap) is never clamped into the dialogue for no reason.
+            stubRect(screen.getByTestId('note-toast'), { left: 500 });
+            window.dispatchEvent(new Event('resize'));
+            await tick();
+            expect(anchor).toHaveStyle({ top: '28px' });
+
+            // Unmount releases the observers and the resize listener.
+            const removeSpy = vi.spyOn(window, 'removeEventListener');
+            view.unmount();
+            toolbarWatchers.forEach(instance =>
+                expect(instance.disconnect).toHaveBeenCalled()
+            );
+            expect(removeSpy).toHaveBeenCalledWith(
+                'resize',
+                expect.any(Function)
+            );
+            ro.restore();
+        });
+
+        it('keeps the toast when View is rejected while a leaf overlay is open', async () => {
+            stubMatchMedia(true);
+            resetNoteNotifications();
+            const progress = seedReader({ dialogueIndex: 4 });
+            render(ReaderShell, {
+                props: { getCurrentStoryProgressSnapshot: () => progress },
+            });
+            await settleNotes();
+            readerState.dialogueIndex = 5;
+            await tick();
+            expect(screen.getByTestId('note-toast')).toBeInTheDocument();
+
+            // Expand the chrome and open the acts drawer: a leaf overlay.
+            await fireEvent.click(
+                document.getElementById('mobile-reader-menu-trigger')!
+            );
+            await tick();
+            await fireEvent.click(
+                screen.getByRole('button', { name: 'Open acts panel' })
+            );
+            await tick();
+            // The stack stays mounted but must not render above the drawer.
+            const anchor = document.getElementById('reader-toast-anchor')!;
+            expect(anchor).toHaveStyle({ visibility: 'hidden' });
+
+            // The hidden toast's View is unreachable by pointer/keyboard,
+            // but a programmatic click must hit the same guard: rejected.
+            await fireEvent.click(
+                anchor.querySelector<HTMLButtonElement>('.toast-view')!
+            );
+            await tick();
+            // A rejected View must neither dismiss the toast nor open Notes:
+            // dismissal is part of the accepted open only.
+            expect(screen.getByTestId('note-toast')).toBeInTheDocument();
+            expect(
+                screen.queryByRole('dialog', { name: 'Notes' })
+            ).not.toBeInTheDocument();
+        });
+
+        it('retries a failed notes load when Notes is opened explicitly', async () => {
+            stubMatchMedia(false);
+            resetNoteNotifications();
+            readerState.storyId = 'train_adventure';
+            readerState.dialogue = Array.from({ length: 12 }, () => ({
+                dialogue: 'Line',
+            }));
+            readerState.dialogueIndex = 8;
+            const payload = await loadStoryNotes('train_adventure');
+            vi.mocked(loadStoryNotes).mockRejectedValueOnce(
+                new StoryLoadError('load-failed', 'boom')
+            );
+            render(ReaderShell);
+            await tick();
+            await Promise.resolve();
+            await tick();
+            const callsBefore = vi.mocked(loadStoryNotes).mock.calls.length;
+            vi.mocked(loadStoryNotes).mockResolvedValueOnce(payload);
+            await fireEvent.click(
+                document.getElementById('reader-notes-trigger')!
+            );
+            // The open must retry the failed load, not replay the error.
+            expect(vi.mocked(loadStoryNotes).mock.calls.length).toBe(
+                callsBefore + 1
+            );
+            await tick();
+            await Promise.resolve();
+            await tick();
+            const sheet = screen.getByRole('dialog', { name: 'Notes' });
+            expect(
+                within(sheet).getByText('Loudmouth Student')
+            ).toBeInTheDocument();
+            expect(
+                screen.queryByText('Notes could not be loaded.')
+            ).not.toBeInTheDocument();
+        });
+
+        it('presents a single mystery toast by its discovered title and View opens that mystery', async () => {
+            stubMatchMedia(false);
+            resetNoteNotifications();
+            const progress = seedReader({
+                sceneId: 'act2',
+                dialogueIndex: 20,
+                visited: ['act1', 'act2'],
+            });
+            render(ReaderShell, {
+                props: { getCurrentStoryProgressSnapshot: () => progress },
+            });
+            await settleNotes();
+            readerState.dialogueIndex = 21; // second tunnel clue: one mystery key
+            await tick();
+            const toast = screen.getByTestId('note-toast');
+            // A single key of kind mysteries presents the discovered title,
+            // never a hidden canonical name and not the generic count.
+            expect(toast).toHaveTextContent('The Endless Tunnel');
+            expect(toast).not.toHaveTextContent('new note');
+
+            await fireEvent.click(screen.getByRole('button', { name: 'View' }));
+            await tick();
+            await tick();
+            const dialog = screen.getByRole('dialog', { name: 'Notes' });
+            expect(
+                within(dialog).getByRole('tab', { name: 'Mysteries' })
+            ).toHaveAttribute('aria-selected', 'true');
+            expect(
+                within(dialog).getByRole('heading', {
+                    name: 'The Endless Tunnel',
+                })
+            ).toBeInTheDocument();
+        });
+
+        it('absorbs notifications opened by another document on a pageshow restore', async () => {
+            stubMatchMedia(true);
+            resetNoteNotifications();
+            const progress = seedReader({ dialogueIndex: 4 });
+            render(ReaderShell, {
+                props: { getCurrentStoryProgressSnapshot: () => progress },
+            });
+            await settleNotes();
+            const trigger = document.getElementById(
+                'mobile-reader-menu-trigger'
+            )!;
+            // Reached but never opened: the dot is up.
+            expect(
+                trigger.querySelector('[data-testid="mobile-notes-dot"]')
+            ).not.toBeNull();
+
+            // Another document (the standalone Notes page) opened every
+            // reached note meanwhile and persisted the record: at the
+            // seeded destination every reached key is announced, so
+            // opening exactly those keys covers all reached notes.
+            const store = getNoteNotifications();
+            localStorage.setItem(
+                NOTE_NOTIFICATIONS_KEY,
+                JSON.stringify({
+                    version: 1,
+                    announced: [...store.announced],
+                    opened: [...store.announced],
+                })
+            );
+
+            const pageshow = new Event('pageshow');
+            Object.defineProperty(pageshow, 'persisted', { value: true });
+            window.dispatchEvent(pageshow);
+            await tick();
+            // The absorbed record marks the notes opened: the dot clears.
+            expect(
+                trigger.querySelector('[data-testid="mobile-notes-dot"]')
+            ).toBeNull();
         });
     });
 
@@ -4120,6 +4413,65 @@ describe('ReaderShell', () => {
         expect(ready).toHaveAttribute('inert');
         expect(visualStatus).toBeVisible();
         expect(ready).not.toContainElement(visualStatus);
+    });
+
+    it('measures the visual status stack for the dialogue reserve and releases it when the stack clears', async () => {
+        stubMatchMedia(false);
+        const ro = installResizeObserver();
+        // No asset host, so even an allowlisted story has no visual source:
+        // the keyed line fails synchronously and an omitted line goes idle.
+        vi.stubEnv('PUBLIC_ASSET_BASE_URL', '');
+        readerState.storyId = 'train_adventure';
+        readerState.dialogue = [
+            {
+                characterId: 'narrator',
+                dialogue: 'A keyed visual line.',
+                background: 'train/platform',
+            },
+        ];
+        localStorage.setItem(READER_MODE_KEY, 'visual');
+        // The shell's own runtime (no harness): with no asset host its
+        // resolver is null, so a keyed line fails synchronously and an
+        // omitted line goes idle.
+        render(ReaderShell);
+
+        // The status stack lives inside the shell's toast anchor.
+        await screen.findByTestId('visual-status');
+        const anchor = document.getElementById('reader-toast-anchor')!;
+        stubRect(anchor, { height: 60, top: 100 });
+        const anchorObserver = ro.observing(anchor);
+        expect(anchorObserver).toBeDefined();
+        // The stack height (plus gap) becomes the VN dialogue reserve, and
+        // its viewport top is exported too.
+        anchorObserver!.callback();
+        await tick();
+        const vnRoot = screen.getByTestId('visual-novel-reader');
+        expect(vnRoot.style.getPropertyValue('--vn-anchor-reserve')).toBe(
+            '64px'
+        );
+        expect(vnRoot.style.getPropertyValue('--vn-anchor-top')).toBe('100px');
+
+        // A taller stack updates the reservation instead of sticking to the
+        // first measurement.
+        stubRect(anchor, { height: 80, top: 120 });
+        anchorObserver!.callback();
+        await tick();
+        expect(vnRoot.style.getPropertyValue('--vn-anchor-reserve')).toBe(
+            '84px'
+        );
+        expect(vnRoot.style.getPropertyValue('--vn-anchor-top')).toBe('120px');
+
+        // An omitted line clears the keyed status: the anchor unmounts
+        // and the reservation releases to zero.
+        readerState.dialogue = [{ dialogue: 'Intentionally omitted.' }];
+        await waitFor(() =>
+            expect(document.getElementById('reader-toast-anchor')).toBeNull()
+        );
+        expect(vnRoot.style.getPropertyValue('--vn-anchor-reserve')).toBe(
+            '0px'
+        );
+        expect(anchorObserver!.disconnect).toHaveBeenCalled();
+        ro.restore();
     });
 
     it('hosts release identity on reader-ready across mode changes and breakpoint swaps', async () => {

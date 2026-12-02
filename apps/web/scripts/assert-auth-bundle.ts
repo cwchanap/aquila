@@ -9,23 +9,28 @@
  * "succeeds". That happened once, when a Vercel incremental install dropped a
  * nested zod v4 that better-auth needed back then.
  *
- * This imports better-auth from next to the function's entry file with Node
- * (the production runtime), so the package is found exactly where the function
- * would find it, whatever layout bun installed (hoisted or isolated). It also
- * requires the package to resolve inside the function: Node would happily
- * fall back to the checkout's node_modules, which the deployed function does
- * not have. A failed build leaves the previous deployment live instead of
- * shipping a site nobody can sign in to.
+ * This imports better-auth with Node (the production runtime) from next to the
+ * function's entry file, so the package is found exactly where the function
+ * would find it, whatever layout bun installed (hoisted or isolated). It does
+ * that in a copy of the function under the OS temp dir: Node resolves bare
+ * imports by walking up ancestor directories, and the built function sits
+ * inside the checkout, whose node_modules the deployed function does not have.
+ * In the copy anything the function is missing, better-auth or one of its own
+ * dependencies like zod, fails to resolve instead of being quietly borrowed
+ * from the checkout. A failed build leaves the previous deployment live
+ * instead of shipping a site nobody can sign in to.
  */
 import { spawnSync } from 'node:child_process';
 import {
+    cpSync,
     existsSync,
+    mkdtempSync,
     readFileSync,
-    realpathSync,
     rmSync,
     writeFileSync,
 } from 'node:fs';
-import { dirname, resolve, sep } from 'node:path';
+import { tmpdir } from 'node:os';
+import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const webRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -46,27 +51,25 @@ function readHandler(functionDir: string): string | undefined {
 }
 
 /**
- * A probe module next to the entry file resolves `better-auth` the way the
- * function does at cold start, and prints where it found it. It is removed
- * again so it never ships.
+ * Imports better-auth from a probe module next to the entry file of an
+ * isolated copy of the function, the way the function does at cold start.
+ * `verbatimSymlinks` keeps the relative links of bun's isolated layout and of
+ * the workspace packages pointing inside the copy. The copy is removed again,
+ * so nothing is added to the function that ships.
  */
-function runProbe(probe: string, functionDir: string, nodeBin: string) {
-    writeFileSync(
-        probe,
-        [
-            "const resolved = import.meta.resolve('better-auth');",
-            "await import('better-auth');",
-            'console.log(resolved);',
-            '',
-        ].join('\n')
-    );
+function runProbe(functionDir: string, handler: string, nodeBin: string) {
+    const copy = mkdtempSync(join(tmpdir(), 'auth-probe-'));
     try {
-        return spawnSync(nodeBin, [probe], {
-            cwd: functionDir,
-            encoding: 'utf8',
-        });
+        cpSync(functionDir, copy, { recursive: true, verbatimSymlinks: true });
+        const probe = resolve(
+            copy,
+            dirname(handler),
+            '.assert-auth-bundle.mjs'
+        );
+        writeFileSync(probe, "await import('better-auth');\n");
+        return spawnSync(nodeBin, [probe], { cwd: copy, encoding: 'utf8' });
     } finally {
-        rmSync(probe, { force: true });
+        rmSync(copy, { recursive: true, force: true });
     }
 }
 
@@ -83,19 +86,12 @@ export function findAuthBundleProblem(
         return `${functionDir}/.vc-config.json has no handler, so the auth bundle cannot be checked.`;
     }
 
-    const probe = resolve(
-        dirname(resolve(functionDir, handler)),
-        '.assert-auth-bundle.mjs'
-    );
-    const result = runProbe(probe, functionDir, nodeBin);
+    const result = runProbe(functionDir, handler, nodeBin);
     if (result.error) {
         return `Could not run node to check the auth bundle: ${result.error.message}`;
     }
     if (result.status === 0) {
-        const found = realpathSync(fileURLToPath(result.stdout.trim()));
-        return found.startsWith(realpathSync(functionDir) + sep)
-            ? undefined
-            : `better-auth resolved to ${found}, outside ${functionDir}, so the deployed function would not find it.`;
+        return undefined;
     }
 
     if (/Cannot find package 'better-auth' imported from/.test(result.stderr)) {
@@ -103,10 +99,10 @@ export function findAuthBundleProblem(
     }
     const detail = result.stderr
         .split('\n')
-        .find(line => /\w*Error:/.test(line));
+        .find(line => /^\w*Error(?: \[\w+\])?:/.test(line));
     return (
         `better-auth fails to load from the built function: ${detail?.trim() ?? `node exited with ${result.status}`}\n` +
-        'This usually means better-auth resolved zod v3 instead of v4. ' +
+        'Either a dependency of better-auth is missing from the function, or better-auth resolved zod v3 instead of v4. ' +
         'Check that every workspace pins zod ^4 and reinstall node_modules from scratch.'
     );
 }

@@ -3,13 +3,16 @@
  *
  * Builds tiny fake function directories so the guard is exercised against the
  * states it has to tell apart: better-auth loads (wherever the install layout
- * put it), better-auth is missing, and better-auth throws on import (the
- * production failure, where zod v3 was picked up instead of v4).
+ * put it), better-auth or one of its dependencies is missing (also when the
+ * checkout the function sits in could supply it), and better-auth throws on
+ * import (the production failure, where zod v3 was picked up instead of v4).
  */
 import {
     mkdirSync,
     mkdtempSync,
+    readdirSync,
     rmSync,
+    symlinkSync,
     writeFileSync,
     existsSync,
 } from 'node:fs';
@@ -55,19 +58,25 @@ function fakeFunctionDir({
         );
     }
     if (betterAuthSource !== undefined) {
-        const pkg = join(dir, nodeModulesAt, 'better-auth');
-        mkdirSync(pkg, { recursive: true });
-        writeFileSync(
-            join(pkg, 'package.json'),
-            JSON.stringify({
-                name: 'better-auth',
-                type: 'module',
-                exports: './index.mjs',
-            })
-        );
-        writeFileSync(join(pkg, 'index.mjs'), betterAuthSource);
+        addPackage(dir, 'better-auth', betterAuthSource, nodeModulesAt);
     }
     return dir;
+}
+
+/** Writes an ES module package at `<dir>/<nodeModulesAt>/<name>`. */
+function addPackage(
+    dir: string,
+    name: string,
+    source: string,
+    nodeModulesAt = 'node_modules'
+): void {
+    const pkg = join(dir, nodeModulesAt, name);
+    mkdirSync(pkg, { recursive: true });
+    writeFileSync(
+        join(pkg, 'package.json'),
+        JSON.stringify({ name, type: 'module', exports: './index.mjs' })
+    );
+    writeFileSync(join(pkg, 'index.mjs'), source);
 }
 
 afterEach(() => {
@@ -93,17 +102,82 @@ describe('findAuthBundleProblem', () => {
         expect(findAuthBundleProblem(dir)).toBeUndefined();
     });
 
-    it('rejects a better-auth that only resolves from outside the function', () => {
+    it('does not borrow better-auth from the checkout the function sits in', () => {
         // The checkout's node_modules is an ancestor of the function dir; the
         // deployed function would not have it.
         const checkout = fakeFunctionDir({ betterAuthSource: LOADS });
         const fn = fakeFunctionDir({ parent: checkout });
-        expect(findAuthBundleProblem(fn)).toContain('outside');
+        expect(findAuthBundleProblem(fn)).toContain(
+            'better-auth is missing from'
+        );
     });
 
-    it('leaves no probe file behind', () => {
+    describe('dependencies of better-auth', () => {
+        const AUTH_NEEDS_CORE = "import '@better-auth/core';";
+        const CORE_NEEDS_ZOD = "import 'zod';";
+        const ZOD = 'export const z = {};';
+
+        it('accepts a function that carries them all', () => {
+            const dir = fakeFunctionDir({ betterAuthSource: AUTH_NEEDS_CORE });
+            addPackage(dir, '@better-auth/core', CORE_NEEDS_ZOD);
+            addPackage(dir, 'zod', ZOD);
+            expect(findAuthBundleProblem(dir)).toBeUndefined();
+        });
+
+        it('does not borrow zod from the checkout the function sits in', () => {
+            // better-auth and @better-auth/core ship inside the function; zod
+            // only exists in the checkout, which the deployed function lacks.
+            const checkout = fakeFunctionDir();
+            addPackage(checkout, 'zod', ZOD);
+            const fn = fakeFunctionDir({
+                parent: checkout,
+                betterAuthSource: AUTH_NEEDS_CORE,
+            });
+            addPackage(fn, '@better-auth/core', CORE_NEEDS_ZOD);
+            expect(findAuthBundleProblem(fn)).toContain(
+                "Cannot find package 'zod'"
+            );
+        });
+
+        it('follows relative symlinks inside the function, like the isolated layout', () => {
+            const fn = fakeFunctionDir();
+            // node_modules/better-auth -> .store/better-auth, with its own
+            // dependencies next to it in .store/node_modules.
+            addPackage(fn, 'better-auth', "import 'zod';", '.store');
+            addPackage(fn, 'zod', ZOD, '.store/node_modules');
+            mkdirSync(join(fn, 'node_modules'), { recursive: true });
+            symlinkSync(
+                '../.store/better-auth',
+                join(fn, 'node_modules/better-auth')
+            );
+            expect(findAuthBundleProblem(fn)).toBeUndefined();
+        });
+
+        it('keeps symlinks relative, so a link cannot lead back into the checkout', () => {
+            const checkout = fakeFunctionDir();
+            addPackage(checkout, 'zod', ZOD);
+            const fn = fakeFunctionDir({ parent: checkout });
+            addPackage(fn, 'better-auth', "import 'zod';", '.store');
+            mkdirSync(join(fn, 'node_modules'), { recursive: true });
+            symlinkSync(
+                '../.store/better-auth',
+                join(fn, 'node_modules/better-auth')
+            );
+            expect(findAuthBundleProblem(fn)).toContain(
+                "Cannot find package 'zod'"
+            );
+        });
+    });
+
+    it('leaves the function untouched and no probe copy behind', () => {
+        const probeCopies = () =>
+            readdirSync(tmpdir()).filter(name =>
+                name.startsWith('auth-probe-')
+            );
+        const before = probeCopies();
         const dir = fakeFunctionDir({ betterAuthSource: LOADS });
         findAuthBundleProblem(dir);
+        expect(probeCopies()).toEqual(before);
         expect(
             existsSync(
                 join(dir, 'apps/web/dist/server/.assert-auth-bundle.mjs')

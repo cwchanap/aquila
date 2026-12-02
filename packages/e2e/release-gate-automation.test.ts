@@ -16,18 +16,17 @@ import {
     RELEASE_GATE_STORAGE_STATE_DIR,
     RELEASE_GATE_STORAGE_STATE_DIR_ENV,
     RELEASE_GATE_STORAGE_STATE_PATH,
-    RELEASE_GATE_VERCEL_COOKIE_HEADER_FILE_ENV,
+    RELEASE_GATE_VERCEL_STORAGE_STATE_FILE_ENV,
     assertReleaseGateCredentialArtifactsSafe,
     bypassStorageStateCookies,
     cookieHeaderForUrl,
     getWithProtectedRedirects,
-    parseVercelJwtSetCookies,
     probeErrorCode,
     publishReleaseGateStorageStateDir,
     readProbeJsonBody,
-    readVercelJwtCookieHeaderFile,
+    readVercelJwtStorageStateFile,
     releaseGateCredentialMode,
-    releaseGateProtocolDebugEnabled,
+    releaseGatePwNamespaceDebugEnabled,
     releaseGateRequiresCredentialState,
     removeReleaseGateStorageStateDir,
     resolveAutomationBypassHeaders,
@@ -589,17 +588,15 @@ describe('releaseGateCredentialMode', () => {
         expect(
             releaseGateCredentialMode({
                 VERCEL_AUTOMATION_BYPASS_SECRET: 'dummy-secret',
-                [RELEASE_GATE_VERCEL_COOKIE_HEADER_FILE_ENV]:
-                    '/tmp/headers.txt',
+                [RELEASE_GATE_VERCEL_STORAGE_STATE_FILE_ENV]: '/tmp/state.json',
             })
         ).toBe('bypass-secret');
     });
 
-    test('cookie-file mode requires a non-empty header file path', () => {
+    test('cookie-file mode requires a non-empty storage-state file path', () => {
         expect(
             releaseGateCredentialMode({
-                [RELEASE_GATE_VERCEL_COOKIE_HEADER_FILE_ENV]:
-                    '/tmp/headers.txt',
+                [RELEASE_GATE_VERCEL_STORAGE_STATE_FILE_ENV]: '/tmp/state.json',
             })
         ).toBe('cookie-file');
         // An empty value is not a credential — same falsy check the
@@ -607,12 +604,12 @@ describe('releaseGateCredentialMode', () => {
         // mode and is then rejected by the file reader's own validation.
         expect(
             releaseGateCredentialMode({
-                [RELEASE_GATE_VERCEL_COOKIE_HEADER_FILE_ENV]: '',
+                [RELEASE_GATE_VERCEL_STORAGE_STATE_FILE_ENV]: '',
             })
         ).toBe('public');
         expect(
             releaseGateCredentialMode({
-                [RELEASE_GATE_VERCEL_COOKIE_HEADER_FILE_ENV]: '   ',
+                [RELEASE_GATE_VERCEL_STORAGE_STATE_FILE_ENV]: '   ',
             })
         ).toBe('cookie-file');
         expect(releaseGateCredentialMode({})).toBe('public');
@@ -628,8 +625,7 @@ describe('releaseGateCredentialMode', () => {
         expect(
             releaseGateCredentialMode({
                 VERCEL_AUTOMATION_BYPASS_SECRET: '',
-                [RELEASE_GATE_VERCEL_COOKIE_HEADER_FILE_ENV]:
-                    '/tmp/headers.txt',
+                [RELEASE_GATE_VERCEL_STORAGE_STATE_FILE_ENV]: '/tmp/state.json',
             })
         ).toBe('cookie-file');
     });
@@ -644,329 +640,64 @@ describe('releaseGateRequiresCredentialState', () => {
         ).toBe(true);
         expect(
             releaseGateRequiresCredentialState({
-                [RELEASE_GATE_VERCEL_COOKIE_HEADER_FILE_ENV]:
-                    '/tmp/headers.txt',
+                [RELEASE_GATE_VERCEL_STORAGE_STATE_FILE_ENV]: '/tmp/state.json',
             })
         ).toBe(true);
         expect(
             releaseGateRequiresCredentialState({
                 VERCEL_AUTOMATION_BYPASS_SECRET: 'dummy-secret',
-                [RELEASE_GATE_VERCEL_COOKIE_HEADER_FILE_ENV]:
-                    '/tmp/headers.txt',
+                [RELEASE_GATE_VERCEL_STORAGE_STATE_FILE_ENV]: '/tmp/state.json',
             })
         ).toBe(true);
         expect(releaseGateRequiresCredentialState({})).toBe(false);
     });
 });
 
-describe('parseVercelJwtSetCookies', () => {
+describe('readVercelJwtStorageStateFile', () => {
     const protectedUrl = new URL('https://preview.example.com/');
     const nowMs = Date.parse('2026-06-01T00:00:00Z');
     const nowSec = Math.floor(nowMs / 1000);
 
-    function headerDump(setCookieLines: string[]): string {
-        return [
-            'HTTP/2 307',
-            'location: /en',
-            'x-vercel-id: iad1::dummy',
-            ...setCookieLines.map(line => `set-cookie: ${line}`),
-            '',
-            '',
-        ].join('\r\n');
+    function tempDir(): string {
+        return mkdtempSync(join(tmpdir(), 'rg-storage-state-'));
     }
 
-    const validCookie =
-        '_vercel_jwt=DUMMY-JWT-TOKEN; Path=/; Secure; HttpOnly; ' +
-        'Max-Age=3600; SameSite=Lax';
-
-    test('parses a valid host-only cookie scoped to the deployment hostname', () => {
-        const cookies = parseVercelJwtSetCookies(
-            headerDump([validCookie]),
-            protectedUrl,
-            nowMs
-        );
-        expect(cookies).toEqual([
-            {
-                name: '_vercel_jwt',
-                value: 'DUMMY-JWT-TOKEN',
-                domain: 'preview.example.com',
-                path: '/',
-                expires: nowSec + 3600,
-                httpOnly: true,
-                secure: true,
-                sameSite: 'Lax',
-            },
-        ]);
-    });
-
-    test('accepts an Expires lifetime and prefers Max-Age when both exist', () => {
-        const expiresAt = new Date(nowMs + 3_600_000).toUTCString();
-        const cookies = parseVercelJwtSetCookies(
-            headerDump([
-                `_vercel_jwt=DUMMY-JWT-TOKEN; Path=/; Secure; HttpOnly; Expires=${expiresAt}`,
-            ]),
-            protectedUrl,
-            nowMs
-        );
-        expect(cookies).toHaveLength(1);
-        expect(cookies[0]?.expires).toBe(nowSec + 3600);
-
-        const both = parseVercelJwtSetCookies(
-            headerDump([
-                `_vercel_jwt=DUMMY-JWT-TOKEN; Path=/; Secure; HttpOnly; Max-Age=60; Expires=${expiresAt}`,
-            ]),
-            protectedUrl,
-            nowMs
-        );
-        expect(both[0]?.expires).toBe(nowSec + 60);
-    });
-
-    test('returns an empty list when no _vercel_jwt cookie was minted', () => {
-        expect(
-            parseVercelJwtSetCookies(headerDump([]), protectedUrl, nowMs)
-        ).toEqual([]);
-        expect(
-            parseVercelJwtSetCookies(
-                headerDump(['other=1; Path=/; Secure; HttpOnly; Max-Age=60']),
-                protectedUrl,
-                nowMs
-            )
-        ).toEqual([]);
-        expect(parseVercelJwtSetCookies('', protectedUrl, nowMs)).toEqual([]);
-    });
-
-    test('rejects a Domain attribute that is not host-appropriate', () => {
-        expect(
-            parseVercelJwtSetCookies(
-                headerDump([
-                    '_vercel_jwt=DUMMY-JWT-TOKEN; Domain=other.example.com; ' +
-                        'Path=/; Secure; HttpOnly; Max-Age=3600',
-                ]),
-                protectedUrl,
-                nowMs
-            )
-        ).toEqual([]);
-        // Parent domains — with or without the leading dot — would widen the
-        // credential beyond the immutable deployment host and are rejected.
-        for (const parentDomain of ['example.com', '.example.com']) {
-            expect(
-                parseVercelJwtSetCookies(
-                    headerDump([
-                        `_vercel_jwt=DUMMY-JWT-TOKEN; Domain=${parentDomain}; ` +
-                            'Path=/; Secure; HttpOnly; Max-Age=3600',
-                    ]),
-                    protectedUrl,
-                    nowMs
-                )
-            ).toEqual([]);
-        }
-    });
-
-    test('accepts an exact-host Domain attribute', () => {
-        const cookies = parseVercelJwtSetCookies(
-            headerDump([
-                '_vercel_jwt=DUMMY-JWT-TOKEN; Domain=preview.example.com; ' +
-                    'Path=/; Secure; HttpOnly; Max-Age=3600',
-            ]),
-            protectedUrl,
-            nowMs
-        );
-        expect(cookies).toHaveLength(1);
-        expect(cookies[0]?.domain).toBe('preview.example.com');
-    });
-
-    test('rejects cookies missing Secure or HttpOnly', () => {
-        expect(
-            parseVercelJwtSetCookies(
-                headerDump([
-                    '_vercel_jwt=DUMMY-JWT-TOKEN; Path=/; HttpOnly; Max-Age=3600',
-                ]),
-                protectedUrl,
-                nowMs
-            )
-        ).toEqual([]);
-        expect(
-            parseVercelJwtSetCookies(
-                headerDump([
-                    '_vercel_jwt=DUMMY-JWT-TOKEN; Path=/; Secure; Max-Age=3600',
-                ]),
-                protectedUrl,
-                nowMs
-            )
-        ).toEqual([]);
-    });
-
-    test('rejects expired, zero, negative and session cookies', () => {
-        const past = new Date(nowMs - 3_600_000).toUTCString();
-        for (const lifetime of [
-            'Max-Age=0',
-            'Max-Age=-10',
-            `Expires=${past}`,
-            '',
-        ]) {
-            const attrs = lifetime === '' ? '' : `; ${lifetime}`;
-            expect(
-                parseVercelJwtSetCookies(
-                    headerDump([
-                        `_vercel_jwt=DUMMY-JWT-TOKEN; Path=/; Secure; HttpOnly${attrs}`,
-                    ]),
-                    protectedUrl,
-                    nowMs
-                )
-            ).toEqual([]);
-        }
-    });
-
-    test('rejects malformed Max-Age and Expires values', () => {
-        for (const lifetime of [
-            'Max-Age=abc',
-            'Max-Age=1.5',
-            'Max-Age=',
-            'Max-Age=  ',
-            'Expires=not-a-date',
-            'Expires=',
-        ]) {
-            expect(
-                parseVercelJwtSetCookies(
-                    headerDump([
-                        `_vercel_jwt=DUMMY-JWT-TOKEN; Path=/; Secure; HttpOnly; ${lifetime}`,
-                    ]),
-                    protectedUrl,
-                    nowMs
-                )
-            ).toEqual([]);
-        }
-    });
-
-    test('rejects Max-Age values that overflow the safe integer range', () => {
-        for (const lifetime of [
-            // MAX_SAFE_INTEGER itself: nowSec + maxAge leaves the safe
-            // range even though maxAge parses exactly.
-            `Max-Age=${Number.MAX_SAFE_INTEGER}`,
-            // Beyond safe-integer precision.
-            `Max-Age=${Number.MAX_SAFE_INTEGER + 1}`,
-            // ~1e30 and Infinity — non-safe-integer and non-finite.
-            `Max-Age=${'9'.repeat(30)}`,
-            `Max-Age=${'9'.repeat(400)}`,
-        ]) {
-            expect(
-                parseVercelJwtSetCookies(
-                    headerDump([
-                        `_vercel_jwt=DUMMY-JWT-TOKEN; Path=/; Secure; HttpOnly; ${lifetime}`,
-                    ]),
-                    protectedUrl,
-                    nowMs
-                )
-            ).toEqual([]);
-        }
-    });
-
-    test('accepts a Max-Age exactly at the safe-integer expiry boundary', () => {
-        // expires = nowSec + maxAge must remain a safe integer: the largest
-        // accepted Max-Age lands expires on MAX_SAFE_INTEGER itself, and
-        // one second more overflows.
-        const maxAge = Number.MAX_SAFE_INTEGER - nowSec;
-        const cookies = parseVercelJwtSetCookies(
-            headerDump([
-                `_vercel_jwt=DUMMY-JWT-TOKEN; Path=/; Secure; HttpOnly; Max-Age=${maxAge}`,
-            ]),
-            protectedUrl,
-            nowMs
-        );
-        expect(cookies).toHaveLength(1);
-        expect(cookies[0]?.expires).toBe(Number.MAX_SAFE_INTEGER);
-
-        expect(
-            parseVercelJwtSetCookies(
-                headerDump([
-                    `_vercel_jwt=DUMMY-JWT-TOKEN; Path=/; Secure; HttpOnly; Max-Age=${maxAge + 1}`,
-                ]),
-                protectedUrl,
-                nowMs
-            )
-        ).toEqual([]);
-    });
-
-    test('rejects a cookie path narrower than the whole origin', () => {
-        expect(
-            parseVercelJwtSetCookies(
-                headerDump([
-                    '_vercel_jwt=DUMMY-JWT-TOKEN; Path=/api; Secure; HttpOnly; Max-Age=3600',
-                ]),
-                protectedUrl,
-                nowMs
-            )
-        ).toEqual([]);
-        // An absent Path defaults to '/' for a request to the bare origin.
-        const cookies = parseVercelJwtSetCookies(
-            headerDump([
-                '_vercel_jwt=DUMMY-JWT-TOKEN; Secure; HttpOnly; Max-Age=3600',
-            ]),
-            protectedUrl,
-            nowMs
-        );
-        expect(cookies).toHaveLength(1);
-        expect(cookies[0]?.path).toBe('/');
-    });
-
-    test('matches Set-Cookie case-insensitively and keeps unrelated cookies out', () => {
-        const dump = [
-            'HTTP/2 200',
-            'SET-COOKIE: session=abc; Path=/; Secure; HttpOnly; Max-Age=60',
-            'set-cookie: _vercel_jwt=DUMMY-JWT-TOKEN; Path=/; Secure; HttpOnly; Max-Age=3600',
-            '',
-        ].join('\n');
-        const cookies = parseVercelJwtSetCookies(dump, protectedUrl, nowMs);
-        expect(cookies).toHaveLength(1);
-        expect(cookies[0]?.name).toBe('_vercel_jwt');
-    });
-});
-
-describe('readVercelJwtCookieHeaderFile', () => {
-    const protectedUrl = new URL('https://preview.example.com/');
-    const nowMs = Date.parse('2026-06-01T00:00:00Z');
-    const nowSec = Math.floor(nowMs / 1000);
-
-    function headerDump(setCookieLines: string[]): string {
-        return [
-            'HTTP/2 307',
-            'location: /en',
-            'x-vercel-id: iad1::dummy',
-            ...setCookieLines.map(line => `set-cookie: ${line}`),
-            '',
-            '',
-        ].join('\r\n');
+    function writeStateFile(
+        dir: string,
+        mutate?: (state: Record<string, unknown>) => void
+    ): string {
+        const state: Record<string, unknown> = {
+            cookies: [
+                {
+                    name: '_vercel_jwt',
+                    value: 'DUMMY-JWT-TOKEN',
+                    domain: 'preview.example.com',
+                    path: '/',
+                    expires: nowSec + 3600,
+                    httpOnly: true,
+                    secure: true,
+                    sameSite: 'Lax',
+                },
+            ],
+            origins: [],
+        };
+        mutate?.(state);
+        const file = join(dir, 'state.json');
+        writeFileSync(file, JSON.stringify(state), { mode: 0o600 });
+        return file;
     }
 
-    const validCookie =
-        '_vercel_jwt=DUMMY-JWT-TOKEN; Path=/; Secure; HttpOnly; ' +
-        'Max-Age=3600; SameSite=Lax';
-    const validDump = headerDump([validCookie]);
+    function cookieOf(state: Record<string, unknown>): Record<string, unknown> {
+        return (state.cookies as Record<string, unknown>[])[0];
+    }
 
-    /**
-     * Write `contents` to a fresh owner-only file and hand its path to
-     * `fn`. The file is a real curl --dump-header-shaped capture; dummy
-     * cookie values only — no network, no real secrets.
-     */
-    function withHeaderFile(
-        contents: string,
-        fn: (path: string) => void
-    ): void {
-        const dir = mkdtempSync(join(tmpdir(), 'aquila-cookie-file-'));
+    test('returns the single usable cookie and preserves the source file', () => {
+        const dir = tempDir();
         try {
-            const path = join(dir, 'headers.txt');
-            writeFileSync(path, contents);
-            chmodSync(path, 0o600);
-            fn(path);
-        } finally {
-            rmSync(dir, { recursive: true, force: true });
-        }
-    }
-
-    test('returns the single usable cookie without touching the source file', () => {
-        withHeaderFile(validDump, path => {
-            const cookie = readVercelJwtCookieHeaderFile({
-                headerFilePath: path,
+            const file = writeStateFile(dir);
+            const before = readFileSync(file, 'utf8');
+            const cookie = readVercelJwtStorageStateFile({
+                storageStatePath: file,
                 protectedUrl,
                 nowMs,
             });
@@ -980,17 +711,35 @@ describe('readVercelJwtCookieHeaderFile', () => {
                 secure: true,
                 sameSite: 'Lax',
             });
-            // The operator's capture is read-only input: contents and
-            // existence are unchanged afterwards.
-            expect(readFileSync(path, 'utf8')).toBe(validDump);
-        });
+            // The operator's file is read-only input: byte-identical after.
+            expect(readFileSync(file, 'utf8')).toBe(before);
+        } finally {
+            rmSync(dir, { recursive: true, force: true });
+        }
+    });
+
+    test('accepts a case-insensitive domain match and emits the canonical host', () => {
+        const dir = tempDir();
+        try {
+            const file = writeStateFile(dir, state => {
+                cookieOf(state).domain = 'PREVIEW.Example.COM';
+            });
+            const cookie = readVercelJwtStorageStateFile({
+                storageStatePath: file,
+                protectedUrl,
+                nowMs,
+            });
+            expect(cookie.domain).toBe('preview.example.com');
+        } finally {
+            rmSync(dir, { recursive: true, force: true });
+        }
     });
 
     test('rejects an empty or whitespace-only path', () => {
-        for (const headerFilePath of ['', '   ']) {
+        for (const storageStatePath of ['', '   ']) {
             expect(() =>
-                readVercelJwtCookieHeaderFile({
-                    headerFilePath,
+                readVercelJwtStorageStateFile({
+                    storageStatePath,
                     protectedUrl,
                     nowMs,
                 })
@@ -998,253 +747,450 @@ describe('readVercelJwtCookieHeaderFile', () => {
         }
     });
 
-    test('rejects a path that cannot be inspected with a fixed diagnostic', () => {
-        const failure = (() => {
-            try {
-                readVercelJwtCookieHeaderFile({
-                    headerFilePath: '/nonexistent/headers.txt',
-                    protectedUrl,
-                    nowMs,
-                });
-                throw new Error('expected rejection');
-            } catch (error) {
-                return error;
-            }
-        })();
-        expect(failure).toBeInstanceOf(Error);
-        const message = (failure as Error).message;
-        expect(message).toContain('could not be inspected');
-        expect(message).toContain('/nonexistent/headers.txt');
-        expect(message).toContain('ENOENT');
-    });
-
-    test('rejects a directory and a symlink', () => {
-        const dir = mkdtempSync(join(tmpdir(), 'aquila-cookie-file-'));
+    test('rejects a missing file with a fixed diagnostic', () => {
+        const dir = tempDir();
         try {
             expect(() =>
-                readVercelJwtCookieHeaderFile({
-                    headerFilePath: dir,
+                readVercelJwtStorageStateFile({
+                    storageStatePath: join(dir, 'absent.json'),
                     protectedUrl,
                     nowMs,
                 })
-            ).toThrow(/not a regular file/);
-
-            const target = join(dir, 'target.txt');
-            writeFileSync(target, validDump);
-            chmodSync(target, 0o600);
-            const link = join(dir, 'link.txt');
-            try {
-                symlinkSync(target, link);
-            } catch {
-                // Platforms that cannot create symlinks in this environment
-                // skip only the link half — the directory check already ran.
-                return;
-            }
-            expect(() =>
-                readVercelJwtCookieHeaderFile({
-                    headerFilePath: link,
-                    protectedUrl,
-                    nowMs,
-                })
-            ).toThrow(/must not be a symbolic link/);
+            ).toThrow(/could not be opened \(ENOENT\)/);
         } finally {
             rmSync(dir, { recursive: true, force: true });
         }
     });
 
-    // POSIX-only: stat mode bits are meaningless on Windows, where the
-    // implementation deliberately skips the owner-only check.
-    const posixOnly = process.platform === 'win32' ? test.skip : test;
-
-    posixOnly(
-        'rejects group/other permission bits and accepts owner-only modes',
-        () => {
-            withHeaderFile(validDump, path => {
-                for (const mode of [0o644, 0o604, 0o640, 0o601, 0o460]) {
-                    chmodSync(path, mode);
-                    expect(() =>
-                        readVercelJwtCookieHeaderFile({
-                            headerFilePath: path,
-                            protectedUrl,
-                            nowMs,
-                        })
-                    ).toThrow(/only by its owner/);
-                }
-                for (const mode of [0o600, 0o400, 0o700]) {
-                    chmodSync(path, mode);
-                    expect(
-                        readVercelJwtCookieHeaderFile({
-                            headerFilePath: path,
-                            protectedUrl,
-                            nowMs,
-                        }).value
-                    ).toBe('DUMMY-JWT-TOKEN');
-                }
-            });
+    test('rejects a directory', () => {
+        const dir = tempDir();
+        try {
+            expect(() =>
+                readVercelJwtStorageStateFile({
+                    storageStatePath: dir,
+                    protectedUrl,
+                    nowMs,
+                })
+            ).toThrow(/not a regular file/);
+        } finally {
+            rmSync(dir, { recursive: true, force: true });
         }
-    );
+    });
 
-    test('rejects a capture with no usable _vercel_jwt cookie', () => {
-        for (const dump of [
-            'HTTP/2 200\r\nx-vercel-id: iad1::dummy\r\n\r\n',
-            '',
-            headerDump([
-                'other=1; Path=/; Secure; HttpOnly; Max-Age=60',
-                '_vercel_jwt=DUMMY-JWT-TOKEN; Path=/; HttpOnly; Max-Age=60',
-            ]),
-        ]) {
-            withHeaderFile(dump, path => {
+    test('rejects a symlink without following it', () => {
+        const dir = tempDir();
+        try {
+            const target = writeStateFile(dir);
+            const link = join(dir, 'link.json');
+            symlinkSync(target, link);
+            expect(() =>
+                readVercelJwtStorageStateFile({
+                    storageStatePath: link,
+                    protectedUrl,
+                    nowMs,
+                })
+            ).toThrow(/could not be opened/);
+        } finally {
+            rmSync(dir, { recursive: true, force: true });
+        }
+    });
+
+    test('rejects group/other permission bits on POSIX', () => {
+        if (process.platform === 'win32') {
+            return;
+        }
+        const dir = tempDir();
+        try {
+            const file = writeStateFile(dir);
+            chmodSync(file, 0o644);
+            expect(() =>
+                readVercelJwtStorageStateFile({
+                    storageStatePath: file,
+                    protectedUrl,
+                    nowMs,
+                })
+            ).toThrow(/accessible only by its owner/);
+        } finally {
+            rmSync(dir, { recursive: true, force: true });
+        }
+    });
+
+    test('rejects invalid and truncated JSON with a fixed diagnostic', () => {
+        const dir = tempDir();
+        try {
+            for (const content of [
+                '{"cookies":[{"name":',
+                'not json at all',
+                '',
+            ]) {
+                const file = join(dir, `bad-${content.length}.json`);
+                writeFileSync(file, content, { mode: 0o600 });
                 expect(() =>
-                    readVercelJwtCookieHeaderFile({
-                        headerFilePath: path,
+                    readVercelJwtStorageStateFile({
+                        storageStatePath: file,
                         protectedUrl,
                         nowMs,
                     })
-                ).toThrow(/exactly one usable _vercel_jwt.*found 0/);
-            });
+                ).toThrow(/not valid JSON/);
+            }
+        } finally {
+            rmSync(dir, { recursive: true, force: true });
         }
     });
 
-    test('rejects an ambiguous capture with two usable cookies', () => {
-        // A multi-block dump (e.g. curl --location) can set the cookie
-        // once per hop; which credential the run should carry is then
-        // ambiguous and must fail closed.
-        const dump = [
-            'HTTP/2 302',
-            'set-cookie: _vercel_jwt=DUMMY-JWT-ONE; Path=/; Secure; HttpOnly; Max-Age=60',
-            '',
-            'HTTP/2 200',
-            'set-cookie: _vercel_jwt=DUMMY-JWT-TWO; Path=/; Secure; HttpOnly; Max-Age=60',
-            '',
-            '',
-        ].join('\r\n');
-        withHeaderFile(dump, path => {
-            const failure = (() => {
-                try {
-                    readVercelJwtCookieHeaderFile({
-                        headerFilePath: path,
-                        protectedUrl,
-                        nowMs,
-                    });
-                    throw new Error('expected rejection');
-                } catch (error) {
-                    return error;
-                }
-            })();
-            expect(failure).toBeInstanceOf(Error);
-            const message = (failure as Error).message;
-            expect(message).toContain('exactly one usable _vercel_jwt');
-            expect(message).toContain('found 2');
-            expect(message).not.toContain('DUMMY-JWT-ONE');
-            expect(message).not.toContain('DUMMY-JWT-TWO');
-        });
+    test('rejects oversized files before parsing', () => {
+        const dir = tempDir();
+        try {
+            const file = join(dir, 'huge.json');
+            writeFileSync(file, ' '.repeat(64 * 1024 + 1), {
+                mode: 0o600,
+            });
+            expect(() =>
+                readVercelJwtStorageStateFile({
+                    storageStatePath: file,
+                    protectedUrl,
+                    nowMs,
+                })
+            ).toThrow(/exceeds the 65536-byte limit/);
+        } finally {
+            rmSync(dir, { recursive: true, force: true });
+        }
     });
 
-    test('accepts exactly one usable cookie alongside unusable lines', () => {
-        // Unusable _vercel_jwt lines (wrong host, missing Secure, expired)
-        // are ignored by the parser — only the count of USABLE cookies
-        // decides ambiguity.
-        const dump = headerDump([
-            '_vercel_jwt=DUMMY-JWT-TOKEN; Domain=other.example.com; Path=/; Secure; HttpOnly; Max-Age=60',
-            '_vercel_jwt=DUMMY-JWT-TOKEN; Path=/; Secure; HttpOnly; Max-Age=60',
-        ]);
-        withHeaderFile(dump, path => {
-            const cookie = readVercelJwtCookieHeaderFile({
-                headerFilePath: path,
+    test('rejects non-object documents, wrong cookie counts and origins', () => {
+        const dir = tempDir();
+        try {
+            const cases: Array<(state: Record<string, unknown>) => void> = [
+                state => {
+                    state.cookies = 'nope';
+                },
+                state => {
+                    state.cookies = [];
+                },
+                state => {
+                    (state.cookies as unknown[]).push({
+                        name: '_vercel_jwt',
+                    });
+                },
+                state => {
+                    state.origins = [{ origin: 'https://x', localStorage: [] }];
+                },
+                state => {
+                    state.origins = 'nope';
+                },
+            ];
+            for (const [index, mutate] of cases.entries()) {
+                const file = writeStateFile(dir, mutate);
+                expect(() =>
+                    readVercelJwtStorageStateFile({
+                        storageStatePath: file,
+                        protectedUrl,
+                        nowMs,
+                    })
+                ).toThrow(
+                    index < 3 ? /exactly one cookie/ : /origins\/localStorage/
+                );
+            }
+            // A top-level array is not a storage-state object.
+            const arrayFile = join(dir, 'array.json');
+            writeFileSync(arrayFile, '[]', { mode: 0o600 });
+            expect(() =>
+                readVercelJwtStorageStateFile({
+                    storageStatePath: arrayFile,
+                    protectedUrl,
+                    nowMs,
+                })
+            ).toThrow(/JSON object/);
+        } finally {
+            rmSync(dir, { recursive: true, force: true });
+        }
+    });
+
+    test('rejects wrong name, value, domain, path, secure and httpOnly', () => {
+        const dir = tempDir();
+        try {
+            const mutations: Array<{
+                mutate: (state: Record<string, unknown>) => void;
+                pattern: RegExp;
+            }> = [
+                {
+                    mutate: s => {
+                        cookieOf(s).name = 'session';
+                    },
+                    pattern: /cookie name/,
+                },
+                {
+                    mutate: s => {
+                        cookieOf(s).value = '';
+                    },
+                    pattern: /non-empty token/,
+                },
+                {
+                    mutate: s => {
+                        cookieOf(s).value = 42;
+                    },
+                    pattern: /non-empty token/,
+                },
+                {
+                    mutate: s => {
+                        cookieOf(s).value = 'a;b=c';
+                    },
+                    pattern: /non-empty token/,
+                },
+                {
+                    mutate: s => {
+                        cookieOf(s).domain = 'example.com';
+                    },
+                    pattern: /hostname exactly/,
+                },
+                {
+                    mutate: s => {
+                        cookieOf(s).domain = '.preview.example.com';
+                    },
+                    pattern: /hostname exactly/,
+                },
+                {
+                    mutate: s => {
+                        cookieOf(s).domain = 'app.preview.example.com';
+                    },
+                    pattern: /hostname exactly/,
+                },
+                {
+                    mutate: s => {
+                        cookieOf(s).domain = 'other.example.com';
+                    },
+                    pattern: /hostname exactly/,
+                },
+                {
+                    mutate: s => {
+                        cookieOf(s).path = '/app';
+                    },
+                    pattern: /path must be/,
+                },
+                {
+                    mutate: s => {
+                        cookieOf(s).secure = false;
+                    },
+                    pattern: /must be Secure/,
+                },
+                {
+                    mutate: s => {
+                        cookieOf(s).httpOnly = false;
+                    },
+                    pattern: /must be HttpOnly/,
+                },
+            ];
+            for (const [index, { mutate, pattern }] of mutations.entries()) {
+                const file = join(dir, `case-${index}.json`);
+                writeFileSync(
+                    file,
+                    JSON.stringify(
+                        JSON.parse(
+                            readFileSync(writeStateFile(dir, mutate), 'utf8')
+                        )
+                    ),
+                    { mode: 0o600 }
+                );
+                expect(() =>
+                    readVercelJwtStorageStateFile({
+                        storageStatePath: file,
+                        protectedUrl,
+                        nowMs,
+                    })
+                ).toThrow(pattern);
+            }
+        } finally {
+            rmSync(dir, { recursive: true, force: true });
+        }
+    });
+
+    test('rejects session, expired, malformed and unsafe expires', () => {
+        const dir = tempDir();
+        try {
+            const mutations: Array<{
+                mutate: (cookie: Record<string, unknown>) => void;
+            }> = [
+                // Session cookie: expires absent entirely.
+                { mutate: c => delete c.expires },
+                { mutate: c => (c.expires = -1) },
+                { mutate: c => (c.expires = 0) },
+                { mutate: c => (c.expires = nowSec - 10) },
+                { mutate: c => (c.expires = nowSec + 0.5) },
+                { mutate: c => (c.expires = '12345') },
+                { mutate: c => (c.expires = null) },
+                { mutate: c => (c.expires = Number.MAX_SAFE_INTEGER + 2) },
+            ];
+            for (const [index, { mutate }] of mutations.entries()) {
+                const file = join(dir, `exp-${index}.json`);
+                const state: Record<string, unknown> = {
+                    cookies: [
+                        {
+                            name: '_vercel_jwt',
+                            value: 'DUMMY-JWT-TOKEN',
+                            domain: 'preview.example.com',
+                            path: '/',
+                            expires: nowSec + 3600,
+                            httpOnly: true,
+                            secure: true,
+                        },
+                    ],
+                };
+                mutate(cookieOf(state));
+                writeFileSync(file, JSON.stringify(state), { mode: 0o600 });
+                expect(() =>
+                    readVercelJwtStorageStateFile({
+                        storageStatePath: file,
+                        protectedUrl,
+                        nowMs,
+                    })
+                ).toThrow(/safe-integer unix timestamp/);
+            }
+        } finally {
+            rmSync(dir, { recursive: true, force: true });
+        }
+    });
+
+    test('rejects invalid sameSite values', () => {
+        const dir = tempDir();
+        try {
+            for (const sameSite of ['strict', 'lax', 'none', 'bogus', 1]) {
+                const file = writeStateFile(dir, state => {
+                    cookieOf(state).sameSite = sameSite;
+                });
+                expect(() =>
+                    readVercelJwtStorageStateFile({
+                        storageStatePath: file,
+                        protectedUrl,
+                        nowMs,
+                    })
+                ).toThrow(/sameSite/);
+            }
+        } finally {
+            rmSync(dir, { recursive: true, force: true });
+        }
+    });
+
+    test('omits sameSite when absent and accepts Strict/None', () => {
+        const dir = tempDir();
+        try {
+            const file = writeStateFile(dir, state => {
+                delete cookieOf(state).sameSite;
+            });
+            const cookie = readVercelJwtStorageStateFile({
+                storageStatePath: file,
                 protectedUrl,
                 nowMs,
             });
-            expect(cookie.value).toBe('DUMMY-JWT-TOKEN');
-        });
+            expect(cookie.sameSite).toBeUndefined();
+            for (const sameSite of ['Strict', 'None']) {
+                const f = writeStateFile(dir, state => {
+                    cookieOf(state).sameSite = sameSite;
+                });
+                expect(
+                    readVercelJwtStorageStateFile({
+                        storageStatePath: f,
+                        protectedUrl,
+                        nowMs,
+                    }).sameSite
+                ).toBe(sameSite);
+            }
+        } finally {
+            rmSync(dir, { recursive: true, force: true });
+        }
     });
 
     test('never leaks file contents or cookie values in errors', () => {
-        const marker = 'DUMMY-LEAK-ME-7f3a9c';
-        // A _vercel_jwt missing Secure is unusable, so the count error
-        // fires — and must not quote the marker or any header text.
-        const dump = headerDump([
-            `_vercel_jwt=${marker}; Path=/; HttpOnly; Max-Age=60`,
-        ]);
-        withHeaderFile(dump, path => {
-            const failure = (() => {
-                try {
-                    readVercelJwtCookieHeaderFile({
-                        headerFilePath: path,
-                        protectedUrl,
-                        nowMs,
-                    });
-                    throw new Error('expected rejection');
-                } catch (error) {
-                    return error;
-                }
-            })();
-            expect(failure).toBeInstanceOf(Error);
-            const message = (failure as Error).message;
-            expect(message).toContain('exactly one usable _vercel_jwt');
+        const dir = tempDir();
+        try {
+            const marker = 'DUMMY-LEAK-MARKER-7f3a';
+            const file = writeStateFile(dir, state => {
+                cookieOf(state).value = marker;
+                state.origins = [{ origin: 'https://x' }];
+            });
+            let message = '';
+            try {
+                readVercelJwtStorageStateFile({
+                    storageStatePath: file,
+                    protectedUrl,
+                    nowMs,
+                });
+            } catch (error) {
+                message = String((error as Error).message);
+            }
+            expect(message).toContain('origins/localStorage');
             expect(message).not.toContain(marker);
-            expect(message).not.toContain('set-cookie');
-            expect(message).not.toContain('HttpOnly');
-        });
+            expect(message).not.toContain('preview.example.com');
+        } finally {
+            rmSync(dir, { recursive: true, force: true });
+        }
     });
 });
 
-describe('releaseGateProtocolDebugEnabled', () => {
-    test('is false when DEBUG is unset or names unrelated namespaces', () => {
-        expect(releaseGateProtocolDebugEnabled({})).toBe(false);
-        expect(releaseGateProtocolDebugEnabled({ DEBUG: '' })).toBe(false);
+describe('releaseGatePwNamespaceDebugEnabled', () => {
+    test('is false when DEBUG is unset, empty, or names only non-pw namespaces', () => {
+        expect(releaseGatePwNamespaceDebugEnabled({})).toBe(false);
+        expect(releaseGatePwNamespaceDebugEnabled({ DEBUG: '' })).toBe(false);
         for (const debug of [
-            'pw:api',
-            'pw:test',
-            'pw:test:protocol',
-            'pw:browser',
-            'PW:PROTOCOL',
-            'pw:protocol:extra',
+            'api',
+            'express*',
+            'pwx',
+            'pw-',
+            'PW:API',
+            'mcp:*',
         ]) {
-            expect(releaseGateProtocolDebugEnabled({ DEBUG: debug })).toBe(
+            expect(releaseGatePwNamespaceDebugEnabled({ DEBUG: debug })).toBe(
                 false
             );
         }
     });
 
-    test('is true for positive selectors that enable pw:protocol', () => {
+    test('is true for any positive selector that can reach a pw namespace', () => {
         for (const debug of [
             'pw:protocol',
-            'pw:protocol*',
+            'pw:api',
+            'pw:channel',
+            'pw:test',
+            'pw:test:protocol',
             'pw:*',
-            '*',
-            'pw:prot*',
+            'pw',
+            'pw:',
+            'pw:api*',
+            'pw*',
             'p*',
-            '*protocol*',
-            'pw:api,pw:protocol',
-            'pw:api pw:protocol',
-            '  pw:protocol  ',
+            '*',
+            '*pw:*',
+            '*abc',
+            'pw:api,pw:test',
+            'pw:api pw:channel',
+            '  pw:api  ',
         ]) {
-            expect(releaseGateProtocolDebugEnabled({ DEBUG: debug })).toBe(
+            expect(releaseGatePwNamespaceDebugEnabled({ DEBUG: debug })).toBe(
                 true
             );
         }
     });
 
-    test('honors skip selectors exactly like the debug package', () => {
-        // Skips are checked before names regardless of order, so a matching
-        // -pw:protocol disables the namespace even alongside pw:*.
-        for (const debug of [
-            '-pw:protocol',
-            'pw:*, -pw:protocol',
-            '-pw:protocol, pw:*',
-            'pw:protocol, -pw:protocol',
-            '-pw:*',
-        ]) {
-            expect(releaseGateProtocolDebugEnabled({ DEBUG: debug })).toBe(
+    test('negative-only selectors enable nothing and pass', () => {
+        for (const debug of ['-pw:*', '-pw:api', '-*', '-pw:api,-pw:*']) {
+            expect(releaseGatePwNamespaceDebugEnabled({ DEBUG: debug })).toBe(
                 false
             );
         }
-        // A skip that does not cover pw:protocol leaves it enabled.
-        expect(
-            releaseGateProtocolDebugEnabled({
-                DEBUG: 'pw:*, -pw:api',
-            })
-        ).toBe(true);
+    });
+
+    test('a matching skip cannot rescue a pw-capable positive selector', () => {
+        // The gate cannot enumerate every pw:* channel a skip would need
+        // to cover, so ANY pw-capable positive selector fails the run.
+        for (const debug of [
+            'pw:*, -pw:protocol',
+            'pw:api, -pw:api',
+            '-pw:*, pw:api',
+            'pw:test:protocol, -pw:*',
+        ]) {
+            expect(releaseGatePwNamespaceDebugEnabled({ DEBUG: debug })).toBe(
+                true
+            );
+        }
     });
 });
 
@@ -1306,24 +1252,65 @@ describe('assertReleaseGateCredentialArtifactsSafe', () => {
         ).toThrow(/mobile-chromium/);
     });
 
-    test('rejects DEBUG selectors that enable protocol logging', () => {
-        for (const debug of ['pw:protocol', 'pw:*', '*']) {
+    test('rejects DEBUG selectors that can enable any pw namespace', () => {
+        for (const debug of [
+            'pw:protocol',
+            'pw:*',
+            '*',
+            'pw:api',
+            'pw:channel',
+            'pw:test',
+            'p*',
+            'pw:*, -pw:protocol',
+        ]) {
             expect(() =>
                 assertReleaseGateCredentialArtifactsSafe(offProjects, {
                     DEBUG: debug,
                 })
-            ).toThrow(/protocol logging/);
+            ).toThrow(/pw debug logging/);
         }
-        // Unrelated DEBUG namespaces and honored skips pass.
+        // Unrelated DEBUG namespaces and negative-only values pass.
+        for (const debug of ['api', 'express*', '-pw:*', '-pw:api']) {
+            expect(() =>
+                assertReleaseGateCredentialArtifactsSafe(offProjects, {
+                    DEBUG: debug,
+                })
+            ).not.toThrow();
+        }
+    });
+
+    test('rejects credentialed UI/test-server argv shapes', () => {
+        for (const argv of [
+            ['node', 'cli.js', 'test', '--ui'],
+            ['node', 'cli.js', 'test', '--ui-host', '0.0.0.0'],
+            ['node', 'cli.js', 'test', '--ui-port=1234'],
+            ['node', 'cli.js', 'test-server'],
+            ['node', 'cli.js', 'test-server', '--port', '0'],
+        ]) {
+            expect(() =>
+                assertReleaseGateCredentialArtifactsSafe(offProjects, {}, argv)
+            ).toThrow(/UI\/test-server/);
+        }
+    });
+
+    test('accepts a normal playwright test argv', () => {
         expect(() =>
-            assertReleaseGateCredentialArtifactsSafe(offProjects, {
-                DEBUG: 'pw:api',
-            })
+            assertReleaseGateCredentialArtifactsSafe(offProjects, {}, [
+                'node',
+                'cli.js',
+                'test',
+                '--config',
+                'playwright.release-gate.config.ts',
+            ])
         ).not.toThrow();
+        // 'test-server' as a positional test filter is not the subcommand.
         expect(() =>
-            assertReleaseGateCredentialArtifactsSafe(offProjects, {
-                DEBUG: 'pw:*, -pw:protocol',
-            })
+            assertReleaseGateCredentialArtifactsSafe(offProjects, {}, [
+                'node',
+                'cli.js',
+                'test',
+                'test-server',
+            ])
         ).not.toThrow();
     });
 });

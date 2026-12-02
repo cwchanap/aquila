@@ -90,15 +90,18 @@ const baseURL = resolveBaseUrl(process.env.BASE_URL);
 // validates and re-homes — the gate itself never invokes the Vercel CLI.
 const credentialMode = releaseGateCredentialMode();
 const hasCredential = credentialMode !== 'public';
-if (credentialMode === 'cookie-file') {
-    // Config evaluation runs BEFORE Playwright's output cleanup and
-    // before any test-server listener exists: refuse here, at the
-    // earliest point, an operator state file that sits under a directory
-    // the runner can serve to a browser or delete as output. The check
-    // reads paths only — never the credential contents.
+// The outside-roots guard runs whenever the operator path is CONFIGURED,
+// independent of which credential mode wins: even when the bypass secret
+// takes precedence, an explicitly set storage-state file could still sit
+// under a directory Playwright serves or cleans — or be the last-run
+// output the runner overwrites. Config evaluation runs BEFORE Playwright's
+// output cleanup and before any test-server listener exists: refuse here,
+// at the earliest point. The check reads paths only — never contents.
+const operatorStateFile =
+    process.env[RELEASE_GATE_VERCEL_STORAGE_STATE_FILE_ENV];
+if (operatorStateFile !== undefined && operatorStateFile !== '') {
     assertReleaseGateStateFileOutsideRoots({
-        storageStatePath:
-            process.env[RELEASE_GATE_VERCEL_STORAGE_STATE_FILE_ENV] ?? '',
+        storageStatePath: operatorStateFile,
         configDir: dirname(fileURLToPath(import.meta.url)),
         testDir: 'tests',
         argv: process.argv,

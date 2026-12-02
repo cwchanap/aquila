@@ -29,6 +29,7 @@ import {
     readVercelJwtStorageStateFile,
     releaseGateCredentialMode,
     releaseGateCredentialStorageState,
+    releaseGateLastRunOutputPaths,
     releaseGatePwNamespaceDebugEnabled,
     releaseGateStateFileServedRoots,
     releaseGateRequiresCredentialState,
@@ -1471,6 +1472,13 @@ describe('releaseGateStateFileServedRoots / outside-roots guard', () => {
                 file: stateFile(join(configDir, 'html-report')),
                 env: { PLAYWRIGHT_HTML_REPORT: 'html-report' },
             },
+            // A served/cleaned root AT the filesystem root contains
+            // every operator file — the old startsWith(root + sep)
+            // check missed this ('/' + sep never prefixes anything).
+            {
+                file: stateFile(outside),
+                argv: ['test', '--output=/'],
+            },
         ];
         for (const { file, argv, env } of cases) {
             expect(() =>
@@ -1496,6 +1504,92 @@ describe('releaseGateStateFileServedRoots / outside-roots guard', () => {
                 env: { PLAYWRIGHT_HTML_OUTPUT_DIR: 'html-out' },
             })
         ).not.toThrow();
+    });
+
+    test('rejects an operator file that IS the last-run output path', () => {
+        const { cwd, configDir, outside } = fixture();
+        const operatorFile = stateFile(outside, 'operator-state.json');
+        const base = {
+            storageStatePath: operatorFile,
+            cwd,
+            configDir,
+            testDir: 'tests',
+        };
+        // Every spelling Playwright accepts must be caught: separate and
+        // = argv forms, the env override, and a relative argv value that
+        // canonicalizes onto the operator file.
+        const collisions: Array<{
+            argv?: string[];
+            env?: Record<string, string>;
+        }> = [
+            { argv: ['test', '--last-failed-file', operatorFile] },
+            { argv: ['test', `--last-failed-file=${operatorFile}`] },
+            {
+                env: { PLAYWRIGHT_LAST_RUN_OUTPUT_FILE: operatorFile },
+            },
+            // Relative argv value resolved against cwd: ../operator from
+            // <root>/repo lands on <root>/operator.
+            {
+                argv: [
+                    'test',
+                    '--last-failed-file',
+                    '../operator/operator-state.json',
+                ],
+            },
+        ];
+        for (const { argv, env } of collisions) {
+            expect(() =>
+                assertReleaseGateStateFileOutsideRoots({ ...base, argv, env })
+            ).toThrow(/last-run/);
+        }
+        // A last-run target in the SAME directory but a different name is
+        // unrelated — file equality, never directory containment.
+        expect(() =>
+            assertReleaseGateStateFileOutsideRoots({
+                ...base,
+                argv: [
+                    'test',
+                    '--last-failed-file',
+                    join(outside, 'other.json'),
+                ],
+            })
+        ).not.toThrow();
+        // A last-run target inside a served root is Playwright's own
+        // output — allowed (the operator file is outside it anyway).
+        expect(() =>
+            assertReleaseGateStateFileOutsideRoots({
+                ...base,
+                argv: [
+                    'test',
+                    '--last-failed-file',
+                    join(cwd, 'test-results', '.last-run.json'),
+                ],
+            })
+        ).not.toThrow();
+    });
+
+    test('releaseGateLastRunOutputPaths resolves argv and env candidates', () => {
+        const { cwd, configDir, outside } = fixture();
+        const abs = join(outside, 'lr.json');
+        const paths = releaseGateLastRunOutputPaths({
+            cwd,
+            configDir,
+            argv: [
+                'test',
+                '--last-failed-file',
+                'rel-run.json',
+                '--last-failed-file=eq-run.json',
+            ],
+            env: { PLAYWRIGHT_LAST_RUN_OUTPUT_FILE: abs },
+        });
+        // Absolute env value plus both plausible bases for each relative
+        // argv form — five candidates total.
+        expect(paths).toHaveLength(5);
+        expect(paths).toContain(abs);
+        for (const base of [cwd, configDir]) {
+            expect(paths).toContain(join(base, 'rel-run.json'));
+            expect(paths).toContain(join(base, 'eq-run.json'));
+        }
     });
 });
 
@@ -1540,6 +1634,46 @@ describe('releaseGateWrapperPreflight', () => {
                 env: secretEnv,
             })
         ).toMatch(/always uses/);
+    });
+
+    test('refuses every -c config override form, attached and clustered', () => {
+        // Commander parses -c with an attached value (-cfoo, -c=foo)
+        // and inside short-option clusters (-ucfoo) — exact cluster
+        // semantics depend on preceding option arity, so the wrapper
+        // fails closed on ANY single-dash token containing 'c'.
+        for (const args of [
+            ['-c', 'other.config.ts'],
+            ['-c=other.config.ts'],
+            ['-cplaywright.config.ts'],
+            ['-cOTHER'],
+            ['-uc', 'other.config.ts'],
+            ['-ucother.config.ts'],
+            // Even '-gc' — where commander MIGHT read 'c' as -g's
+            // attached grep value — is refused: ambiguity fails closed.
+            ['-gc'],
+            // '-config' is '-c' with attached value 'onfig'.
+            ['-config'],
+        ]) {
+            for (const env of [{}, secretEnv]) {
+                expect(releaseGateWrapperPreflight({ args, env })).toMatch(
+                    /always uses/
+                );
+            }
+        }
+        // Short tokens WITHOUT 'c' still pass the config pin.
+        expect(
+            releaseGateWrapperPreflight({ args: ['-g', 'smoke'], env: {} })
+        ).toBeNull();
+        expect(
+            releaseGateWrapperPreflight({ args: ['-gx'], env: {} })
+        ).toBeNull();
+        // Long options are unaffected — '--grep=c' is a grep pattern.
+        expect(
+            releaseGateWrapperPreflight({
+                args: ['--grep=c'],
+                env: {},
+            })
+        ).toBeNull();
     });
 
     test('refuses UI/test-server args for credentialed runs', () => {
@@ -1625,5 +1759,47 @@ describe('releaseGateWrapperPreflight', () => {
         expect(
             releaseGateWrapperPreflight({ args: [], env: fileEnv })
         ).toBeNull();
+    });
+});
+
+describe('playwright.release-gate.config outside-roots wiring', () => {
+    test('validates a configured operator path even when bypass-secret wins', async () => {
+        const keys = [
+            'BASE_URL',
+            'VERCEL_AUTOMATION_BYPASS_SECRET',
+            RELEASE_GATE_VERCEL_STORAGE_STATE_FILE_ENV,
+        ] as const;
+        const saved = new Map(keys.map(key => [key, process.env[key]]));
+        const restore = () => {
+            for (const key of keys) {
+                const value = saved.get(key);
+                if (value === undefined) {
+                    delete process.env[key];
+                } else {
+                    process.env[key] = value;
+                }
+            }
+        };
+        try {
+            process.env.BASE_URL = 'https://gate.example.com';
+            // bypass-secret takes credential-mode precedence, but an
+            // explicitly configured operator path must STILL be refused
+            // when it sits inside a served/cleaned root.
+            process.env.VERCEL_AUTOMATION_BYPASS_SECRET = 'dummy';
+            process.env[RELEASE_GATE_VERCEL_STORAGE_STATE_FILE_ENV] = join(
+                process.cwd(),
+                'release-gate-automation.ts'
+            );
+            let message = '';
+            try {
+                await import('./playwright.release-gate.config.ts');
+            } catch (error) {
+                message =
+                    error instanceof Error ? error.message : String(error);
+            }
+            expect(message).toContain('inside');
+        } finally {
+            restore();
+        }
     });
 });

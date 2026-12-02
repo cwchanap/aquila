@@ -25,8 +25,10 @@ import {
  *   credential-bearing headers, cookies and storage state);
  * - refuses Windows for credentialed runs (POSIX owner-only bits are the
  *   privacy mechanism) and cookie-file mode where O_NOFOLLOW is missing;
- * - always pins `playwright.release-gate.config.ts` — a user `--config`
- *   is rejected rather than allowed to substitute a different suite.
+ * - always pins `playwright.release-gate.config.ts` — every config
+ *   override form (`--config`, `--config=`, `-c`, `-c=`, attached
+ *   `-cfoo`, clustered short tokens containing `c`) is rejected rather
+ *   than allowed to substitute a different suite.
  *
  * Public (uncredentialed) runs skip the credential checks but keep the
  * config pinning. All remaining args forward verbatim to
@@ -43,18 +45,21 @@ export function releaseGateWrapperPreflight(options: {
 
     // The wrapper exists to pin the release-gate config; a substituted
     // config would bypass its testMatch, global setup and storage-state
-    // wiring entirely.
-    for (let i = 0; i < args.length; i += 1) {
-        const arg = args[i];
+    // wiring entirely. Commander accepts --config/--config= plus EVERY
+    // short -c form: -c, -c=, attached -cfoo and clustered tokens like
+    // -ucfoo where c still consumes a value. Exact cluster semantics
+    // depend on the arity of preceding options, so ANY single-dash
+    // token containing 'c' fails closed rather than risk a bypass.
+    for (const arg of args) {
         if (
             arg === '--config' ||
-            arg === '-c' ||
             arg.startsWith('--config=') ||
-            arg.startsWith('-c=')
+            (arg.startsWith('-') && !arg.startsWith('--') && arg.includes('c'))
         ) {
             return (
                 'the release-gate wrapper always uses ' +
-                'playwright.release-gate.config.ts — drop --config/-c'
+                'playwright.release-gate.config.ts — drop every ' +
+                '--config/-c override form'
             );
         }
     }

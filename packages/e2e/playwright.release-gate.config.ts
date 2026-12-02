@@ -28,22 +28,26 @@ function resolveBaseUrl(raw: string | undefined): string {
     try {
         url = new URL(raw);
     } catch {
-        throw new Error(`${CONFIG_NAME}: BASE_URL "${raw}" is not a valid URL`);
+        // The raw value is never echoed: an unparseable URL can carry
+        // credentials or tokens in userinfo/query that must not reach
+        // logs or reports.
+        throw new Error(`${CONFIG_NAME}: BASE_URL is not a valid URL`);
     }
     if (url.protocol !== 'https:') {
         throw new Error(
-            `${CONFIG_NAME}: BASE_URL must be HTTPS, received "${raw}"`
+            `${CONFIG_NAME}: BASE_URL must be HTTPS, received "${url.host}"`
         );
     }
-    // The raw input (which may carry credentials) is echoed in error messages,
-    // so reject credential-bearing URLs before anything else: `url.origin`
-    // would silently strip `user:pass@host` and let the raw, logged form
-    // through — the gate never runs against an authenticated origin.
+    // Error messages echo only `url.host` (hostname + port) — never the
+    // raw input, whose userinfo/query could carry secrets. Credential-
+    // bearing URLs are still rejected before `url.origin` could silently
+    // strip `user:pass@host`: the gate never runs against an authenticated
+    // origin.
     if (url.username !== '' || url.password !== '') {
         throw new Error(
             `${CONFIG_NAME}: BASE_URL must not carry credentials, received ` +
-                `"${raw}" — the release gate never runs against an ` +
-                'authenticated origin'
+                `"${url.host}" — url.host never includes userinfo — the ` +
+                'release gate never runs against an authenticated origin'
         );
     }
     const host = url.hostname.toLowerCase();
@@ -63,13 +67,13 @@ function resolveBaseUrl(raw: string | undefined): string {
     if (isLoopbackOrUnspecified) {
         throw new Error(
             `${CONFIG_NAME}: BASE_URL must be a deployed origin, received ` +
-                `"${raw}" — the release gate never runs against a local server`
+                `"${url.host}" — the release gate never runs against a local server`
         );
     }
     if (url.pathname !== '/' || url.search !== '' || url.hash !== '') {
         throw new Error(
             `${CONFIG_NAME}: BASE_URL must be a bare origin (no path, query, ` +
-                `or fragment), received "${raw}"`
+                `or fragment), received "${url.host}"`
         );
     }
     return url.origin;
@@ -77,8 +81,8 @@ function resolveBaseUrl(raw: string | undefined): string {
 
 const baseURL = resolveBaseUrl(process.env.BASE_URL);
 // Credentialed when EITHER bootstrap is configured: the long-lived bypass
-// secret, or RELEASE_GATE_VERCEL_COOKIE_HEADER_FILE pointing at an
-// operator-prepared `_vercel_jwt` header capture that global setup
+// secret, or RELEASE_GATE_VERCEL_STORAGE_STATE_FILE pointing at an
+// operator-prepared `_vercel_jwt` storage-state JSON that global setup
 // validates and re-homes — the gate itself never invokes the Vercel CLI.
 const hasCredential = releaseGateRequiresCredentialState();
 
@@ -112,8 +116,8 @@ export default defineConfig({
         // off whenever either credential mode is configured. Public runs
         // carry no credential and keep failure traces. Global setup
         // additionally refuses credentialed runs where a CLI/config
-        // override or DEBUG selector would re-enable tracing or protocol
-        // logging, so this 'off' cannot be silently bypassed.
+        // override or DEBUG selector could enable pw debug logging, so this
+        // 'off' cannot be silently bypassed.
         trace: hasCredential ? 'off' : 'retain-on-failure',
         screenshot: 'only-on-failure',
     },

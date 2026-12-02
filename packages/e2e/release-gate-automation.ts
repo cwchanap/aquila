@@ -1,9 +1,13 @@
 import { randomUUID } from 'node:crypto';
 import {
     chmodSync,
-    lstatSync,
+    closeSync,
+    constants,
+    fstatSync,
     mkdirSync,
+    openSync,
     readFileSync,
+    readSync,
     realpathSync,
     rmSync,
     writeFileSync,
@@ -464,17 +468,17 @@ export function bypassStorageStateCookies(
 }
 
 /**
- * Environment variable pointing at an operator-prepared curl
- * `--dump-header` capture holding the scoped `_vercel_jwt` Set-Cookie for
- * the protected deployment. In this mode the release gate never mints or
+ * Environment variable pointing at an operator-prepared Playwright-style
+ * storage-state JSON file holding the scoped `_vercel_jwt` cookie for the
+ * protected deployment. In this mode the release gate never mints or
  * transports the long-lived bypass secret and never invokes the Vercel
- * CLI — it only validates the capture and re-homes the single cookie into
+ * CLI — it only validates the file and re-homes the single cookie into
  * its private per-run storage state. The file must be a regular file
  * (never a symlink) accessible only by its owner; see
- * readVercelJwtCookieHeaderFile for the enforced checks.
+ * readVercelJwtStorageStateFile for the enforced checks.
  */
-export const RELEASE_GATE_VERCEL_COOKIE_HEADER_FILE_ENV =
-    'RELEASE_GATE_VERCEL_COOKIE_HEADER_FILE';
+export const RELEASE_GATE_VERCEL_STORAGE_STATE_FILE_ENV =
+    'RELEASE_GATE_VERCEL_STORAGE_STATE_FILE';
 
 /**
  * How the release gate authenticates to a protected deployment, in
@@ -483,9 +487,9 @@ export const RELEASE_GATE_VERCEL_COOKIE_HEADER_FILE_ENV =
  * 1. `bypass-secret` — `VERCEL_AUTOMATION_BYPASS_SECRET` is set: global
  *    setup bootstraps through Playwright requests carrying the long-lived
  *    secret, exactly as before. This path always wins when both are set.
- * 2. `cookie-file` — `RELEASE_GATE_VERCEL_COOKIE_HEADER_FILE` is set and
+ * 2. `cookie-file` — `RELEASE_GATE_VERCEL_STORAGE_STATE_FILE` is set and
  *    no bypass secret is: global setup validates the operator-prepared
- *    header capture and persists the scoped `_vercel_jwt` it contains.
+ *    storage-state file and persists the `_vercel_jwt` cookie it holds.
  * 3. `public` — neither is set: the run stays unauthenticated.
  */
 export type ReleaseGateCredentialMode =
@@ -497,7 +501,7 @@ export function releaseGateCredentialMode(
     if (env.VERCEL_AUTOMATION_BYPASS_SECRET) {
         return 'bypass-secret';
     }
-    if (env[RELEASE_GATE_VERCEL_COOKIE_HEADER_FILE_ENV]) {
+    if (env[RELEASE_GATE_VERCEL_STORAGE_STATE_FILE_ENV]) {
         return 'cookie-file';
     }
     return 'public';
@@ -514,186 +518,6 @@ export function releaseGateRequiresCredentialState(
     return releaseGateCredentialMode(env) !== 'public';
 }
 
-type ParsedSetCookie = {
-    name: string;
-    value: string;
-    /** Lowercased attribute name → raw value; valueless flags map to ''. */
-    attributes: Map<string, string>;
-};
-
-/**
- * Split one Set-Cookie field value into name/value plus attributes. Cookie
- * attributes never legitimately contain ';', and the `_vercel_jwt` value is
- * a bare token, so a plain ';' split is sufficient — anything exotic simply
- * fails validation downstream rather than being misparsed into a credential.
- */
-function parseSetCookieField(cookieText: string): ParsedSetCookie | undefined {
-    const parts = cookieText.split(';');
-    const nameValue = parts[0] ?? '';
-    const eq = nameValue.indexOf('=');
-    if (eq <= 0) {
-        return undefined;
-    }
-    const name = nameValue.slice(0, eq).trim();
-    let value = nameValue.slice(eq + 1).trim();
-    if (value.length > 1 && value.startsWith('"') && value.endsWith('"')) {
-        value = value.slice(1, -1);
-    }
-    if (name === '' || value === '') {
-        return undefined;
-    }
-    const attributes = new Map<string, string>();
-    for (const part of parts.slice(1)) {
-        const trimmed = part.trim();
-        if (trimmed === '') {
-            continue;
-        }
-        const attrEq = trimmed.indexOf('=');
-        if (attrEq === -1) {
-            attributes.set(trimmed.toLowerCase(), '');
-        } else {
-            attributes.set(
-                trimmed.slice(0, attrEq).trim().toLowerCase(),
-                trimmed.slice(attrEq + 1).trim()
-            );
-        }
-    }
-    return { name, value, attributes };
-}
-
-/**
- * Validate one parsed `_vercel_jwt` Set-Cookie against the protected origin
- * and reduce it to a Playwright storage-state cookie, or return undefined
- * when any requirement fails. Required: Secure and HttpOnly (the credential
- * must never reach page scripts or travel plaintext), a host-appropriate
- * Domain (absent → host-only on the exact deployment hostname, matching
- * Vercel's observed behavior), Path=/ so the cookie covers every route the
- * gate exercises, and a bounded lifetime (Max-Age or Expires — a session
- * cookie is not the credential this mode is allowed to persist).
- */
-function toVercelJwtStorageCookie(
-    parsed: ParsedSetCookie,
-    protectedUrl: URL,
-    nowMs: number
-): StorageStateCookie | undefined {
-    const { attributes } = parsed;
-    if (!attributes.has('secure') || !attributes.has('httponly')) {
-        return undefined;
-    }
-
-    const domainAttr = attributes.get('domain');
-    // Vercel normally omits Domain, making the cookie host-only. Accept an
-    // explicit exact-host Domain too, but never persist a parent/dot domain:
-    // that would widen the credential beyond the immutable deployment host.
-    const normalizedDomain = domainAttr?.toLowerCase();
-    if (
-        normalizedDomain !== undefined &&
-        normalizedDomain !== '' &&
-        normalizedDomain !== protectedUrl.hostname.toLowerCase() &&
-        normalizedDomain !== `.${protectedUrl.hostname.toLowerCase()}`
-    ) {
-        return undefined;
-    }
-    const domain = protectedUrl.hostname;
-
-    const pathAttr = attributes.get('path');
-    const cookiePath =
-        pathAttr === undefined || pathAttr === '' ? '/' : pathAttr;
-    if (cookiePath !== '/') {
-        return undefined;
-    }
-
-    const nowSec = Math.floor(nowMs / 1000);
-    const maxAgeAttr = attributes.get('max-age');
-    const expiresAttr = attributes.get('expires');
-    let expires: number;
-    if (maxAgeAttr !== undefined) {
-        // RFC 6265: Max-Age wins over Expires when both are present.
-        if (!/^-?\d+$/.test(maxAgeAttr)) {
-            return undefined;
-        }
-        const maxAge = Number(maxAgeAttr);
-        const expiresCandidate = nowSec + maxAge;
-        // A digit string can parse to Infinity or an unsafe integer, and
-        // the nowSec + maxAge sum can itself leave the safe range — an
-        // unusable `expires` would silently poison isLiveCookie's math.
-        // Reject non-finite, non-safe-integer, non-positive and
-        // overflowing lifetimes alike.
-        if (
-            !Number.isSafeInteger(maxAge) ||
-            maxAge <= 0 ||
-            !Number.isSafeInteger(expiresCandidate)
-        ) {
-            return undefined;
-        }
-        expires = expiresCandidate;
-    } else if (expiresAttr !== undefined) {
-        const expiresMs = Date.parse(expiresAttr);
-        if (Number.isNaN(expiresMs)) {
-            return undefined;
-        }
-        expires = Math.floor(expiresMs / 1000);
-        if (expires <= nowSec) {
-            return undefined;
-        }
-    } else {
-        return undefined;
-    }
-
-    const sameSiteAttr = attributes.get('samesite')?.toLowerCase();
-    const sameSite =
-        sameSiteAttr === 'strict'
-            ? 'Strict'
-            : sameSiteAttr === 'lax'
-              ? 'Lax'
-              : sameSiteAttr === 'none'
-                ? 'None'
-                : undefined;
-
-    return {
-        name: parsed.name,
-        value: parsed.value,
-        domain,
-        path: cookiePath,
-        expires,
-        httpOnly: true,
-        secure: true,
-        ...(sameSite === undefined ? {} : { sameSite }),
-    };
-}
-
-/**
- * Extract every valid `_vercel_jwt` cookie from a curl `--dump-header`
- * capture. Only header blocks' `Set-Cookie` fields are inspected; response
- * bodies, status lines and unrelated cookies are ignored. Returns an empty
- * list when the response minted no usable protection cookie.
- */
-export function parseVercelJwtSetCookies(
-    headersText: string,
-    protectedUrl: URL,
-    nowMs: number = Date.now()
-): StorageStateCookie[] {
-    const cookies: StorageStateCookie[] = [];
-    for (const rawLine of headersText.split(/\r?\n/)) {
-        const line = rawLine.trim();
-        if (!line.toLowerCase().startsWith('set-cookie:')) {
-            continue;
-        }
-        const parsed = parseSetCookieField(line.slice('set-cookie:'.length));
-        if (
-            parsed === undefined ||
-            parsed.name !== VERCEL_PROTECTION_COOKIE_NAME
-        ) {
-            continue;
-        }
-        const cookie = toVercelJwtStorageCookie(parsed, protectedUrl, nowMs);
-        if (cookie !== undefined) {
-            cookies.push(cookie);
-        }
-    }
-    return cookies;
-}
-
 /**
  * Suffix appended to fixed file diagnostics when the underlying fs error
  * carries an errno-style `code` (ENOENT, EACCES, …). Codes are safe tokens;
@@ -706,198 +530,301 @@ function fsErrorCodeSuffix(error: unknown): string {
         : '';
 }
 
+const STORAGE_STATE_FILE_MAX_BYTES = 64 * 1024;
+
+/** Playwright storage-state `sameSite` accepts exactly these values. */
+const STORAGE_STATE_SAME_SITE_VALUES = new Set(['Strict', 'Lax', 'None']);
+
 /**
- * Read and validate the operator-prepared curl `--dump-header` capture
- * named by RELEASE_GATE_VERCEL_COOKIE_HEADER_FILE, returning the single
- * usable `_vercel_jwt` cookie for `protectedUrl`.
+ * RFC 6265 cookie-octet guard for the persisted token: every character
+ * must be a legal cookie-octet, so whitespace, control bytes and the
+ * structural characters (';', ',', '"', '\\') can never smuggle a second
+ * cookie into the Cookie header.
+ */
+const STORAGE_STATE_COOKIE_VALUE =
+    /^[\x21\x23-\x2b\x2d-\x3a\x3c-\x5b\x5d-\x7e]+$/;
+
+function isPlainRecord(value: unknown): value is Record<string, unknown> {
+    return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+/**
+ * Read and validate the operator-prepared Playwright-style storage-state
+ * JSON file named by RELEASE_GATE_VERCEL_STORAGE_STATE_FILE, returning
+ * the single `_vercel_jwt` cookie re-homed for `protectedUrl`.
  *
- * The capture holds credential material adjacent to the bypass secret, so
- * it is accepted only in the most conservative shape:
+ * The file sits next to credential material, so it is accepted only in
+ * the most conservative shape:
  *
- * - a non-empty path naming a REGULAR file — lstat (never stat) means a
- *   symlink is rejected outright rather than silently followed to a
- *   different file, and directories or special files fail the same way;
- * - owner-only permissions on POSIX — any group/other read, write or
- *   execute bit fails the check (operators should create it under
+ * - a non-empty path opened READ-ONLY, without following symlinks where
+ *   the platform supports it (O_NOFOLLOW) — a link fails the open itself
+ *   rather than being silently followed, closing the lstat-then-read
+ *   TOCTOU window;
+ * - the SAME open descriptor verified with fstat: a regular file with
+ *   owner-only permissions on POSIX (operators should create it under
  *   `umask 077`); Windows exposes no meaningful mode bits, so the check
- *   applies only where it can be enforced;
- * - exactly ONE live, exact-host `_vercel_jwt` cookie after the same
- *   Set-Cookie parsing and origin scoping the bypass-secret bootstrap
- *   applies — zero means the capture is unusable, more than one is
- *   ambiguous about which credential the run should carry.
+ *   applies only where it can be enforced. O_NONBLOCK keeps exotic node
+ *   types (FIFO, device) from hanging the open before fstat rejects them;
+ * - at most 64 KiB read from that descriptor — oversized input is
+ *   rejected, and truncated JSON fails the parse with a fixed
+ *   diagnostic that never quotes the offending bytes;
+ * - exactly one cookie and NO origins/localStorage — extra cookies are
+ *   rejected outright (an app session cookie is never silently filtered
+ *   away), and the single cookie is pinned to the deployment: name
+ *   `_vercel_jwt`, domain equal to the BASE_URL hostname exactly (no
+ *   inference, no parent or dot domain), path `/`, Secure and HttpOnly,
+ *   a non-empty token value, an optional sameSite of Strict/Lax/None,
+ *   and an absolute safe-integer `expires` in unix seconds still in the
+ *   future when read — session cookies, malformed or non-finite
+ *   expiries, and wrong field types are all refused.
  *
  * Diagnostics are fixed strings plus the operator-supplied path: file
- * contents and cookie values never appear in errors, and the source file
- * is only ever read — never deleted, truncated or overwritten.
+ * contents, field values and the cookie value never appear in errors,
+ * and the source file is only ever read — never deleted, truncated or
+ * overwritten.
  */
-export function readVercelJwtCookieHeaderFile(options: {
-    headerFilePath: string;
+export function readVercelJwtStorageStateFile(options: {
+    storageStatePath: string;
     protectedUrl: URL;
     nowMs?: number;
 }): StorageStateCookie {
-    const headerFilePath = options.headerFilePath;
-    if (headerFilePath.trim() === '') {
-        throw new Error(
+    const storageStatePath = options.storageStatePath;
+    const describe = (reason: string): Error =>
+        new Error(
             'release-gate-automation: ' +
-                `${RELEASE_GATE_VERCEL_COOKIE_HEADER_FILE_ENV} is empty — ` +
-                'point it at a private curl --dump-header capture'
+                `${RELEASE_GATE_VERCEL_STORAGE_STATE_FILE_ENV} file ` +
+                `${storageStatePath} ${reason}`
+        );
+    if (storageStatePath.trim() === '') {
+        throw describe(
+            'path is empty — point it at a private storage-state JSON file'
         );
     }
 
-    let stats: ReturnType<typeof lstatSync>;
+    const openFlags =
+        constants.O_RDONLY |
+        (constants.O_NOFOLLOW ?? 0) |
+        (constants.O_NONBLOCK ?? 0);
+    let fd: number;
     try {
-        stats = lstatSync(headerFilePath);
+        fd = openSync(storageStatePath, openFlags);
     } catch (error) {
-        throw new Error(
-            'release-gate-automation: ' +
-                `${RELEASE_GATE_VERCEL_COOKIE_HEADER_FILE_ENV} file ` +
-                `${headerFilePath} could not be inspected` +
-                fsErrorCodeSuffix(error)
-        );
-    }
-    if (stats.isSymbolicLink()) {
-        throw new Error(
-            'release-gate-automation: ' +
-                `${RELEASE_GATE_VERCEL_COOKIE_HEADER_FILE_ENV} file ` +
-                `${headerFilePath} must not be a symbolic link`
-        );
-    }
-    if (!stats.isFile()) {
-        throw new Error(
-            'release-gate-automation: ' +
-                `${RELEASE_GATE_VERCEL_COOKIE_HEADER_FILE_ENV} path ` +
-                `${headerFilePath} is not a regular file`
-        );
-    }
-    if (process.platform !== 'win32' && (stats.mode & 0o077) !== 0) {
-        throw new Error(
-            'release-gate-automation: ' +
-                `${RELEASE_GATE_VERCEL_COOKIE_HEADER_FILE_ENV} file ` +
-                `${headerFilePath} must be accessible only by its owner ` +
-                '(no group/other permission bits — create it under ' +
-                'umask 077)'
-        );
+        throw describe(`could not be opened${fsErrorCodeSuffix(error)}`);
     }
 
-    let headersText: string;
+    let text: string;
     try {
-        headersText = readFileSync(headerFilePath, 'utf8');
-    } catch (error) {
-        throw new Error(
-            'release-gate-automation: ' +
-                `${RELEASE_GATE_VERCEL_COOKIE_HEADER_FILE_ENV} file ` +
-                `${headerFilePath} could not be read` +
-                fsErrorCodeSuffix(error)
-        );
-    }
-
-    const nowMs = options.nowMs ?? Date.now();
-    const usable = bypassStorageStateCookies(
-        parseVercelJwtSetCookies(headersText, options.protectedUrl, nowMs),
-        options.protectedUrl,
-        nowMs
-    );
-    if (usable.length !== 1) {
-        throw new Error(
-            'release-gate-automation: ' +
-                `${RELEASE_GATE_VERCEL_COOKIE_HEADER_FILE_ENV} file ` +
-                `${headerFilePath} must contain exactly one usable ` +
-                `${VERCEL_PROTECTION_COOKIE_NAME} cookie for the ` +
-                `protected origin — found ${usable.length}`
-        );
-    }
-    return usable[0];
-}
-
-/**
- * Playwright's debug logging follows the `debug` package semantics its
- * runner and workers share: DEBUG is split on commas and whitespace, a
- * leading '-' marks a skip selector, and '*' is the only wildcard. Any
- * matching skip disables a namespace regardless of selector order; then
- * any matching positive selector enables it. The browser-level protocol
- * channel (`pw:protocol`) logs raw CDP traffic — request headers carrying
- * the protection cookie included — so a credentialed run must never let
- * it switch on.
- */
-const PLAYWRIGHT_PROTOCOL_DEBUG_NAMESPACE = 'pw:protocol';
-
-/** Port of the `debug` package's glob match: `*` is the only wildcard. */
-function debugSelectorMatches(search: string, template: string): boolean {
-    let searchIndex = 0;
-    let templateIndex = 0;
-    let starIndex = -1;
-    let matchIndex = 0;
-    while (searchIndex < search.length) {
-        if (
-            templateIndex < template.length &&
-            (template[templateIndex] === search[searchIndex] ||
-                template[templateIndex] === '*')
-        ) {
-            if (template[templateIndex] === '*') {
-                starIndex = templateIndex;
-                matchIndex = searchIndex;
-                templateIndex += 1;
-            } else {
-                searchIndex += 1;
-                templateIndex += 1;
+        const stats = fstatSync(fd);
+        if (!stats.isFile()) {
+            throw describe('is not a regular file');
+        }
+        if (process.platform !== 'win32' && (stats.mode & 0o077) !== 0) {
+            throw describe(
+                'must be accessible only by its owner (no group/other ' +
+                    'permission bits — create it under umask 077)'
+            );
+        }
+        const buffer = Buffer.alloc(STORAGE_STATE_FILE_MAX_BYTES + 1);
+        let offset = 0;
+        while (offset < buffer.length) {
+            const count = readSync(
+                fd,
+                buffer,
+                offset,
+                buffer.length - offset,
+                null
+            );
+            if (count === 0) {
+                break;
             }
-        } else if (starIndex !== -1) {
-            templateIndex = starIndex + 1;
-            matchIndex += 1;
-            searchIndex = matchIndex;
-        } else {
-            return false;
+            offset += count;
+        }
+        if (offset > STORAGE_STATE_FILE_MAX_BYTES) {
+            throw describe(
+                `exceeds the ${STORAGE_STATE_FILE_MAX_BYTES}-byte limit`
+            );
+        }
+        text = buffer.subarray(0, offset).toString('utf8');
+    } catch (error) {
+        if (
+            error instanceof Error &&
+            error.message.startsWith('release-gate-automation:')
+        ) {
+            throw error;
+        }
+        throw describe(`could not be read${fsErrorCodeSuffix(error)}`);
+    } finally {
+        try {
+            closeSync(fd);
+        } catch {
+            // The descriptor is already gone; nothing left to clean up.
         }
     }
-    while (templateIndex < template.length && template[templateIndex] === '*') {
-        templateIndex += 1;
+
+    let parsed: unknown;
+    try {
+        parsed = JSON.parse(text);
+    } catch {
+        // A SyntaxError message quotes the offending input — never chain it.
+        throw describe('is not valid JSON');
     }
-    return templateIndex === template.length;
+    if (!isPlainRecord(parsed)) {
+        throw describe('must contain a JSON object');
+    }
+    const { cookies, origins } = parsed;
+    if (!Array.isArray(cookies) || cookies.length !== 1) {
+        throw describe('must contain exactly one cookie');
+    }
+    if (
+        origins !== undefined &&
+        (!Array.isArray(origins) || origins.length !== 0)
+    ) {
+        throw describe(
+            'must not carry origins/localStorage entries — the gate ' +
+                'persists cookies only'
+        );
+    }
+    const cookie = cookies[0];
+    if (!isPlainRecord(cookie)) {
+        throw describe('cookie must be a JSON object');
+    }
+    if (cookie.name !== VERCEL_PROTECTION_COOKIE_NAME) {
+        throw describe(`cookie name must be ${VERCEL_PROTECTION_COOKIE_NAME}`);
+    }
+    if (
+        typeof cookie.value !== 'string' ||
+        cookie.value === '' ||
+        !STORAGE_STATE_COOKIE_VALUE.test(cookie.value)
+    ) {
+        throw describe('cookie value must be a non-empty token string');
+    }
+    if (
+        typeof cookie.domain !== 'string' ||
+        cookie.domain.toLowerCase() !== options.protectedUrl.hostname
+    ) {
+        throw describe(
+            'cookie domain must equal the deployment hostname exactly'
+        );
+    }
+    if (cookie.path !== '/') {
+        throw describe("cookie path must be '/'");
+    }
+    if (cookie.secure !== true) {
+        throw describe('cookie must be Secure');
+    }
+    if (cookie.httpOnly !== true) {
+        throw describe('cookie must be HttpOnly');
+    }
+    const expires = cookie.expires;
+    const nowMs = options.nowMs ?? Date.now();
+    if (
+        typeof expires !== 'number' ||
+        !Number.isSafeInteger(expires) ||
+        expires * 1000 <= nowMs
+    ) {
+        throw describe(
+            'cookie expires must be a safe-integer unix timestamp in ' +
+                'the future — session cookies are not accepted'
+        );
+    }
+    let sameSite: string | undefined;
+    if (cookie.sameSite !== undefined) {
+        if (
+            typeof cookie.sameSite !== 'string' ||
+            !STORAGE_STATE_SAME_SITE_VALUES.has(cookie.sameSite)
+        ) {
+            throw describe('cookie sameSite must be Strict, Lax or None');
+        }
+        sameSite = cookie.sameSite;
+    }
+
+    return {
+        name: VERCEL_PROTECTION_COOKIE_NAME,
+        value: cookie.value,
+        domain: options.protectedUrl.hostname,
+        path: '/',
+        expires,
+        httpOnly: true,
+        secure: true,
+        ...(sameSite === undefined ? {} : { sameSite }),
+    };
 }
 
 /**
- * True when the DEBUG selectors in `env` would enable Playwright's
- * `pw:protocol` logging — the same evaluation the `debug` package performs
- * at log time, so skips like `-pw:protocol` are honored exactly.
+ * Playwright debug logging follows the `debug` package semantics its
+ * runner and workers share: DEBUG is split on commas and whitespace, a
+ * leading '-' marks a skip selector, and '*' is the only wildcard. Every
+ * Playwright namespace lives under `pw` — `pw` itself or `pw:<channel>`
+ * — and several of them (`pw:api`, `pw:channel`, `pw:protocol`, …)
+ * quote credential-bearing material: request headers carrying the
+ * protection cookie, returned cookies, and storage state. A credentialed
+ * run must therefore never let ANY positive selector reach the `pw`
+ * namespace tree, whatever channels a future Playwright version adds.
  */
-export function releaseGateProtocolDebugEnabled(
+
+/**
+ * True when a positive DEBUG selector glob could enable ANY Playwright
+ * `pw` namespace — `pw` itself or anything under `pw:` — decided from
+ * the glob's leading literal run so no namespace list has to stay
+ * current:
+ *
+ * - a selector starting with '*' can swallow the whole `pw:` prefix and
+ *   still land its literals on a `pw:*` suffix — always capable;
+ * - a literal prefix already starting `pw:` names the namespace tree
+ *   directly (`pw:api`, `pw:*`, `pw:test:protocol`, …);
+ * - `pw`, or `pw` followed by a star, reaches `pw` itself and every
+ *   `pw:*` child (`pw`, `pw*`, `pw:*`);
+ * - `p` followed by a star can consume `w:` inside the star and still
+ *   land on a `pw:*` name (`p*`, `p*x`);
+ * - anything else (`api`, `pwx`, `pw-foo`, bare `p`) can never match a
+ *   `pw` namespace.
+ */
+function debugSelectorCanReachPwNamespace(selector: string): boolean {
+    const starIndex = selector.indexOf('*');
+    const literalPrefix =
+        starIndex === -1 ? selector : selector.slice(0, starIndex);
+    if (literalPrefix.startsWith('pw:')) {
+        return true;
+    }
+    if (literalPrefix === 'pw') {
+        return true;
+    }
+    if (literalPrefix === 'p') {
+        return starIndex !== -1;
+    }
+    return literalPrefix === '';
+}
+
+/**
+ * True when the DEBUG selectors in `env` include ANY positive selector
+ * that could enable a Playwright `pw` debug namespace. Skips are
+ * deliberately not honored: the gate cannot enumerate every `pw:*`
+ * channel a skip selector would need to cover, so a matching negative
+ * cannot be trusted to neutralize a positive one — only a DEBUG value
+ * with no pw-capable positive selector at all passes. Negative-only
+ * values (e.g. `-pw:*`) enable nothing and pass.
+ */
+export function releaseGatePwNamespaceDebugEnabled(
     env: NodeJS.ProcessEnv = process.env
 ): boolean {
-    const names: string[] = [];
-    const skips: string[] = [];
     const debugValue = env.DEBUG;
-    if (debugValue !== undefined) {
-        // The debug package treats commas AND whitespace as separators.
-        const split = debugValue
-            .trim()
-            .replace(/\s+/g, ',')
-            .split(',')
-            .filter(Boolean);
-        for (const selector of split) {
-            if (selector.startsWith('-')) {
-                skips.push(selector.slice(1));
-            } else {
-                names.push(selector);
-            }
-        }
+    if (debugValue === undefined) {
+        return false;
     }
-    for (const skip of skips) {
-        if (debugSelectorMatches(PLAYWRIGHT_PROTOCOL_DEBUG_NAMESPACE, skip)) {
-            return false;
-        }
-    }
-    for (const name of names) {
-        if (debugSelectorMatches(PLAYWRIGHT_PROTOCOL_DEBUG_NAMESPACE, name)) {
-            return true;
-        }
-    }
-    return false;
+    // The debug package treats commas AND whitespace as separators; a
+    // leading '-' marks a skip selector, which cannot rescue the run.
+    return debugValue
+        .trim()
+        .replace(/\s+/g, ',')
+        .split(',')
+        .filter(selector => selector !== '' && !selector.startsWith('-'))
+        .some(debugSelectorCanReachPwNamespace);
 }
 
 /**
  * Credentialed artifact guard, run by global setup in BOTH credentialed
  * modes before any credential state is written or credential material is
- * read. Two independent leak channels are refused:
+ * read. Three independent leak channels are refused:
  *
  * - tracing: every selected project's RESOLVED `use.trace` must be off.
  *   Playwright merges the top-level `use`, each project's `use` and the
@@ -905,16 +832,40 @@ export function releaseGateProtocolDebugEnabled(
  *   runs, so anything other than an unset value (whose built-in default
  *   is 'off') or the exact string 'off' means a CLI/config override could
  *   record the protection cookie into a report artifact.
- * - protocol logging: a DEBUG selector enabling `pw:protocol` would quote
- *   credential-bearing headers into runner/worker logs.
+ * - interactive modes: UI mode and the test server can enable tracing
+ *   after global setup returns, so credentialed runs are refused on the
+ *   argv shapes they produce;
+ * - debug logging: any positive DEBUG selector that could enable a `pw`
+ *   namespace is refused — pw channels quote credential-bearing headers,
+ *   cookies and storage state into runner/worker logs.
  */
 export function assertReleaseGateCredentialArtifactsSafe(
     projects: readonly {
         name: string;
         use: { trace?: unknown };
     }[],
-    env: NodeJS.ProcessEnv = process.env
+    env: NodeJS.ProcessEnv = process.env,
+    argv: readonly string[] = process.argv
 ): void {
+    // UI mode and the test server run global setup inside a long-lived
+    // process where tracing can be enabled AFTER setup returns — the
+    // resolved-trace check below cannot see that, so credentialed runs
+    // are refused outright on the argv shapes those modes produce.
+    // Programmatic in-process uses of the same APIs leave no argv trace
+    // and cannot be detected here.
+    const interactiveArgv =
+        argv[2] === 'test-server' ||
+        argv.some(arg => arg === '--ui' || arg.startsWith('--ui-'));
+    if (interactiveArgv) {
+        throw new Error(
+            'release-gate-automation: credentialed release-gate run ' +
+                'refuses Playwright UI/test-server modes (--ui, ' +
+                '--ui-host, --ui-port, test-server): those modes can ' +
+                'enable tracing after global setup and record the ' +
+                'credential into report artifacts — run `playwright ' +
+                'test` against the release-gate config instead'
+        );
+    }
     for (const project of projects) {
         const trace = project.use.trace;
         if (trace !== undefined && trace !== 'off') {
@@ -931,13 +882,13 @@ export function assertReleaseGateCredentialArtifactsSafe(
             );
         }
     }
-    if (releaseGateProtocolDebugEnabled(env)) {
+    if (releaseGatePwNamespaceDebugEnabled(env)) {
         throw new Error(
             'release-gate-automation: credentialed release-gate run ' +
-                'refuses DEBUG selectors that enable Playwright protocol ' +
-                'logging (pw:protocol) — protocol logs can quote ' +
-                'credential-bearing headers; unset DEBUG or narrow it ' +
-                'before running the gate'
+                'refuses DEBUG selectors that can enable Playwright pw ' +
+                'debug logging — pw channels can quote ' +
+                'credential-bearing headers, cookies and storage ' +
+                'state; unset DEBUG or narrow it before running the gate'
         );
     }
 }

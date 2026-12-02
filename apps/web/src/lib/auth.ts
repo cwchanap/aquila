@@ -11,8 +11,8 @@ import {
 // Private env vars must be read via astro:env/server's getSecret, never via
 // import.meta.env: Astro 7's vite-plugin-import-meta-env embeds the build-time
 // value of any private key named in this module into the SSR bundle (and that
-// baked value then wins over the runtime process.env). getSecret reads
-// process.env at request time in production builds and the loaded env
+// baked value then wins over the runtime process.env). getSecret compiles to
+// runtime process.env lookups in production builds and reads the loaded env
 // (including .env files) in dev. Only standard/PUBLIC_ keys may use
 // import.meta.env, with direct member access.
 const isProduction = Boolean(

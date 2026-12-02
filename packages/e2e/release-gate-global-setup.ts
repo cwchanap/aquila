@@ -1,12 +1,12 @@
 import { request, type FullConfig } from '@playwright/test';
 import {
-    RELEASE_GATE_VERCEL_COOKIE_HEADER_FILE_ENV,
+    RELEASE_GATE_VERCEL_STORAGE_STATE_FILE_ENV,
     VERCEL_PROTECTION_COOKIE_NAME,
     assertReleaseGateCredentialArtifactsSafe,
     bypassStorageStateCookies,
     getWithProtectedRedirects,
     publishReleaseGateStorageStateDir,
-    readVercelJwtCookieHeaderFile,
+    readVercelJwtStorageStateFile,
     releaseGateCredentialMode,
     removeReleaseGateStorageStateDir,
     resolveAutomationBypassHeaders,
@@ -31,22 +31,27 @@ export default async function releaseGateGlobalSetup(
     const protectedOrigin = protectedUrl.origin;
 
     // Credentialed runs must never let Playwright record the protection
-    // cookie into a report artifact or quote it into protocol logs: refuse
-    // up front when a CLI/config override re-enabled tracing on any
-    // selected project, or when DEBUG selectors turn on pw:protocol —
-    // before any credential state is written or credential material read.
-    assertReleaseGateCredentialArtifactsSafe(config.filteredProjects);
+    // cookie into a report artifact, quote it into pw debug logs, or run
+    // under UI/test-server modes that can enable tracing after setup:
+    // refuse up front before any credential state is written or
+    // credential material read.
+    assertReleaseGateCredentialArtifactsSafe(
+        config.filteredProjects,
+        process.env,
+        process.argv
+    );
 
     if (mode === 'cookie-file') {
-        // The operator prepared a private curl --dump-header capture
-        // externally; the reader enforces the file checks and returns only
-        // fixed sanitized diagnostics — file contents and the cookie value
-        // never reach the report. On any failure no credential state may
-        // be left behind (global teardown does not run when setup throws).
+        // The operator prepared a private storage-state JSON file
+        // externally; the reader enforces the file checks and returns
+        // only fixed sanitized diagnostics — file contents and the cookie
+        // value never reach the report. On any failure no credential
+        // state may be left behind (global teardown does not run when
+        // setup throws).
         try {
-            const cookie = readVercelJwtCookieHeaderFile({
-                headerFilePath:
-                    process.env[RELEASE_GATE_VERCEL_COOKIE_HEADER_FILE_ENV] ??
+            const cookie = readVercelJwtStorageStateFile({
+                storageStatePath:
+                    process.env[RELEASE_GATE_VERCEL_STORAGE_STATE_FILE_ENV] ??
                     '',
                 protectedUrl,
             });

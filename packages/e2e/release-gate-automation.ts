@@ -1,9 +1,8 @@
 import { randomUUID } from 'node:crypto';
-import { spawn } from 'node:child_process';
 import {
     chmodSync,
+    lstatSync,
     mkdirSync,
-    mkdtempSync,
     readFileSync,
     realpathSync,
     rmSync,
@@ -465,12 +464,17 @@ export function bypassStorageStateCookies(
 }
 
 /**
- * Opt-in env flag selecting the Vercel-CLI credential path. Only the exact
- * value `1` enables it — `0`, `true`, or any other value keeps the public
- * (or bypass-secret) behavior so a stray non-empty value cannot silently
- * switch credential handling.
+ * Environment variable pointing at an operator-prepared curl
+ * `--dump-header` capture holding the scoped `_vercel_jwt` Set-Cookie for
+ * the protected deployment. In this mode the release gate never mints or
+ * transports the long-lived bypass secret and never invokes the Vercel
+ * CLI — it only validates the capture and re-homes the single cookie into
+ * its private per-run storage state. The file must be a regular file
+ * (never a symlink) accessible only by its owner; see
+ * readVercelJwtCookieHeaderFile for the enforced checks.
  */
-export const RELEASE_GATE_USE_VERCEL_CLI_ENV = 'RELEASE_GATE_USE_VERCEL_CLI';
+export const RELEASE_GATE_VERCEL_COOKIE_HEADER_FILE_ENV =
+    'RELEASE_GATE_VERCEL_COOKIE_HEADER_FILE';
 
 /**
  * How the release gate authenticates to a protected deployment, in
@@ -479,13 +483,13 @@ export const RELEASE_GATE_USE_VERCEL_CLI_ENV = 'RELEASE_GATE_USE_VERCEL_CLI';
  * 1. `bypass-secret` — `VERCEL_AUTOMATION_BYPASS_SECRET` is set: global
  *    setup bootstraps through Playwright requests carrying the long-lived
  *    secret, exactly as before. This path always wins when both are set.
- * 2. `vercel-cli` — the flag above is `1` and no bypass secret is set:
- *    global setup asks the locally authenticated Vercel CLI to mint a
- *    scoped `_vercel_jwt` cookie instead of handling the secret.
+ * 2. `cookie-file` — `RELEASE_GATE_VERCEL_COOKIE_HEADER_FILE` is set and
+ *    no bypass secret is: global setup validates the operator-prepared
+ *    header capture and persists the scoped `_vercel_jwt` it contains.
  * 3. `public` — neither is set: the run stays unauthenticated.
  */
 export type ReleaseGateCredentialMode =
-    'bypass-secret' | 'vercel-cli' | 'public';
+    'bypass-secret' | 'cookie-file' | 'public';
 
 export function releaseGateCredentialMode(
     env: NodeJS.ProcessEnv = process.env
@@ -493,8 +497,8 @@ export function releaseGateCredentialMode(
     if (env.VERCEL_AUTOMATION_BYPASS_SECRET) {
         return 'bypass-secret';
     }
-    if (env[RELEASE_GATE_USE_VERCEL_CLI_ENV] === '1') {
-        return 'vercel-cli';
+    if (env[RELEASE_GATE_VERCEL_COOKIE_HEADER_FILE_ENV]) {
+        return 'cookie-file';
     }
     return 'public';
 }
@@ -609,10 +613,20 @@ function toVercelJwtStorageCookie(
             return undefined;
         }
         const maxAge = Number(maxAgeAttr);
-        if (maxAge <= 0) {
+        const expiresCandidate = nowSec + maxAge;
+        // A digit string can parse to Infinity or an unsafe integer, and
+        // the nowSec + maxAge sum can itself leave the safe range — an
+        // unusable `expires` would silently poison isLiveCookie's math.
+        // Reject non-finite, non-safe-integer, non-positive and
+        // overflowing lifetimes alike.
+        if (
+            !Number.isSafeInteger(maxAge) ||
+            maxAge <= 0 ||
+            !Number.isSafeInteger(expiresCandidate)
+        ) {
             return undefined;
         }
-        expires = nowSec + maxAge;
+        expires = expiresCandidate;
     } else if (expiresAttr !== undefined) {
         const expiresMs = Date.parse(expiresAttr);
         if (Number.isNaN(expiresMs)) {
@@ -680,158 +694,251 @@ export function parseVercelJwtSetCookies(
     return cookies;
 }
 
-/** Pinned Vercel CLI release — exact version, no range, so the gate never
- *  picks up an unreviewed CLI. 65.16.0 refuses redirect-following while a
- *  bypass token is attached (>= 65.12.0 behavior). */
-const VERCEL_CLI_PACKAGE_SPEC = 'vercel@65.16.0';
-/** curl's own bound on the request; the outer spawn timeout covers bunx's
- *  first-run package fetch on top of it. */
-const VERCEL_CLI_CURL_MAX_TIME_SECONDS = 60;
-const VERCEL_CLI_SPAWN_TIMEOUT_MS = 180_000;
+/**
+ * Suffix appended to fixed file diagnostics when the underlying fs error
+ * carries an errno-style `code` (ENOENT, EACCES, …). Codes are safe tokens;
+ * error messages and file contents are not and never appear here.
+ */
+function fsErrorCodeSuffix(error: unknown): string {
+    const code = (error as { code?: unknown }).code;
+    return typeof code === 'string' && ERRNO_CODE.test(code)
+        ? ` (${code})`
+        : '';
+}
 
 /**
- * Mint a scoped `_vercel_jwt` cookie for the protected deployment through
- * the locally authenticated Vercel CLI, for hosts where the long-lived
- * `VERCEL_AUTOMATION_BYPASS_SECRET` is unavailable.
+ * Read and validate the operator-prepared curl `--dump-header` capture
+ * named by RELEASE_GATE_VERCEL_COOKIE_HEADER_FILE, returning the single
+ * usable `_vercel_jwt` cookie for `protectedUrl`.
  *
- * Runs `bunx --bun vercel@65.16.0 curl <origin>/` (Bun is already the
- * project runtime; the native CLI fails on linux/arm64) with NO shell —
- * every argument is a discrete array element, so nothing is interpolated.
- * `vercel curl` resolves the deployment's owning project from the URL,
- * sources a protection-bypass token from the caller's CLI auth, and spawns
- * the system curl with it. Our curl args dump the response headers and
- * body to private temp files, send `x-vercel-set-bypass-cookie: true` so
- * Vercel returns the scoped cookie, stay non-following (the CLI enforces
- * this for bypass-token requests in >= 65.12.0 and we never pass -L), and
- * bound the request with --max-time.
+ * The capture holds credential material adjacent to the bypass secret, so
+ * it is accepted only in the most conservative shape:
  *
- * Only the parsed `_vercel_jwt` cookie leaves this function — CLI
- * stdout/stderr, the header dump and the body are never echoed into
- * errors, because they can quote credential material. Every failure is a
- * fixed diagnostic. The header/body temp files live in a private
- * runner-temp dir removed in `finally`.
+ * - a non-empty path naming a REGULAR file — lstat (never stat) means a
+ *   symlink is rejected outright rather than silently followed to a
+ *   different file, and directories or special files fail the same way;
+ * - owner-only permissions on POSIX — any group/other read, write or
+ *   execute bit fails the check (operators should create it under
+ *   `umask 077`); Windows exposes no meaningful mode bits, so the check
+ *   applies only where it can be enforced;
+ * - exactly ONE live, exact-host `_vercel_jwt` cookie after the same
+ *   Set-Cookie parsing and origin scoping the bypass-secret bootstrap
+ *   applies — zero means the capture is unusable, more than one is
+ *   ambiguous about which credential the run should carry.
+ *
+ * Diagnostics are fixed strings plus the operator-supplied path: file
+ * contents and cookie values never appear in errors, and the source file
+ * is only ever read — never deleted, truncated or overwritten.
  */
-export async function mintVercelCliBypassCookies(options: {
+export function readVercelJwtCookieHeaderFile(options: {
+    headerFilePath: string;
     protectedUrl: URL;
-    /** Child environment; defaults to this process's env minus the bypass
-     *  secret (which `vercel curl` would otherwise forward as its token). */
-    env?: NodeJS.ProcessEnv;
-}): Promise<StorageStateCookie[]> {
-    const protectedUrl = options.protectedUrl;
-    const targetUrl = new URL('/', protectedUrl).toString();
+    nowMs?: number;
+}): StorageStateCookie {
+    const headerFilePath = options.headerFilePath;
+    if (headerFilePath.trim() === '') {
+        throw new Error(
+            'release-gate-automation: ' +
+                `${RELEASE_GATE_VERCEL_COOKIE_HEADER_FILE_ENV} is empty — ` +
+                'point it at a private curl --dump-header capture'
+        );
+    }
 
-    const workDir = mkdtempSync(
-        join(runnerTempRoot(), 'aquila-release-gate-cli-')
-    );
-    // mkdtemp's mode is umask-filtered; the header dump holds the minted
-    // credential, so enforce 0700 explicitly like the storage-state dir.
-    chmodSync(workDir, 0o700);
-    const headersPath = join(workDir, 'headers.txt');
-    const bodyPath = join(workDir, 'body.txt');
-
+    let stats: ReturnType<typeof lstatSync>;
     try {
-        const childEnv: NodeJS.ProcessEnv = {
-            ...(options.env ?? process.env),
-        };
-        delete childEnv.VERCEL_AUTOMATION_BYPASS_SECRET;
-
-        const child = spawn(
-            'bunx',
-            [
-                '--bun',
-                VERCEL_CLI_PACKAGE_SPEC,
-                'curl',
-                targetUrl,
-                // Everything after `--` is passed to curl verbatim.
-                '--',
-                '--dump-header',
-                headersPath,
-                '--output',
-                bodyPath,
-                '--header',
-                'x-vercel-set-bypass-cookie: true',
-                '--max-time',
-                String(VERCEL_CLI_CURL_MAX_TIME_SECONDS),
-            ],
-            { env: childEnv, stdio: 'ignore' }
+        stats = lstatSync(headerFilePath);
+    } catch (error) {
+        throw new Error(
+            'release-gate-automation: ' +
+                `${RELEASE_GATE_VERCEL_COOKIE_HEADER_FILE_ENV} file ` +
+                `${headerFilePath} could not be inspected` +
+                fsErrorCodeSuffix(error)
         );
-
-        let timedOut = false;
-        const timer = setTimeout(() => {
-            timedOut = true;
-            // SIGKILL only reaches bunx; an orphaned curl still exits on
-            // its own --max-time bound.
-            child.kill('SIGKILL');
-        }, VERCEL_CLI_SPAWN_TIMEOUT_MS);
-
-        let code: number | null;
-        let signal: NodeJS.Signals | null;
-        try {
-            ({ code, signal } = await new Promise<{
-                code: number | null;
-                signal: NodeJS.Signals | null;
-            }>((resolve, reject) => {
-                child.once('error', () => {
-                    reject(
-                        new Error(
-                            'release-gate-automation: Vercel CLI bootstrap ' +
-                                'could not start — is `bunx` on PATH and ' +
-                                `able to run ${VERCEL_CLI_PACKAGE_SPEC}?`
-                        )
-                    );
-                });
-                child.once('close', (closeCode, closeSignal) => {
-                    resolve({ code: closeCode, signal: closeSignal });
-                });
-            }));
-        } finally {
-            clearTimeout(timer);
-        }
-
-        if (timedOut) {
-            throw new Error(
-                'release-gate-automation: Vercel CLI bootstrap timed out ' +
-                    `after ${VERCEL_CLI_SPAWN_TIMEOUT_MS}ms`
-            );
-        }
-        if (code !== 0) {
-            // Exit code/signal are safe tokens; stdout/stderr/header/body
-            // contents are not — they can quote credential material.
-            throw new Error(
-                'release-gate-automation: Vercel CLI bootstrap failed ' +
-                    `(code=${code ?? 'null'}, signal=${signal ?? 'none'}) — ` +
-                    'output withheld because it can quote credential ' +
-                    'material; run `bunx --bun ' +
-                    VERCEL_CLI_PACKAGE_SPEC +
-                    ' curl` manually to debug'
-            );
-        }
-
-        let headersText: string;
-        try {
-            headersText = readFileSync(headersPath, 'utf8');
-        } catch {
-            throw new Error(
-                'release-gate-automation: Vercel CLI bootstrap produced ' +
-                    'no header dump'
-            );
-        }
-        const cookies = bypassStorageStateCookies(
-            parseVercelJwtSetCookies(headersText, protectedUrl),
-            protectedUrl
+    }
+    if (stats.isSymbolicLink()) {
+        throw new Error(
+            'release-gate-automation: ' +
+                `${RELEASE_GATE_VERCEL_COOKIE_HEADER_FILE_ENV} file ` +
+                `${headerFilePath} must not be a symbolic link`
         );
-        if (cookies.length === 0) {
+    }
+    if (!stats.isFile()) {
+        throw new Error(
+            'release-gate-automation: ' +
+                `${RELEASE_GATE_VERCEL_COOKIE_HEADER_FILE_ENV} path ` +
+                `${headerFilePath} is not a regular file`
+        );
+    }
+    if (process.platform !== 'win32' && (stats.mode & 0o077) !== 0) {
+        throw new Error(
+            'release-gate-automation: ' +
+                `${RELEASE_GATE_VERCEL_COOKIE_HEADER_FILE_ENV} file ` +
+                `${headerFilePath} must be accessible only by its owner ` +
+                '(no group/other permission bits — create it under ' +
+                'umask 077)'
+        );
+    }
+
+    let headersText: string;
+    try {
+        headersText = readFileSync(headerFilePath, 'utf8');
+    } catch (error) {
+        throw new Error(
+            'release-gate-automation: ' +
+                `${RELEASE_GATE_VERCEL_COOKIE_HEADER_FILE_ENV} file ` +
+                `${headerFilePath} could not be read` +
+                fsErrorCodeSuffix(error)
+        );
+    }
+
+    const nowMs = options.nowMs ?? Date.now();
+    const usable = bypassStorageStateCookies(
+        parseVercelJwtSetCookies(headersText, options.protectedUrl, nowMs),
+        options.protectedUrl,
+        nowMs
+    );
+    if (usable.length !== 1) {
+        throw new Error(
+            'release-gate-automation: ' +
+                `${RELEASE_GATE_VERCEL_COOKIE_HEADER_FILE_ENV} file ` +
+                `${headerFilePath} must contain exactly one usable ` +
+                `${VERCEL_PROTECTION_COOKIE_NAME} cookie for the ` +
+                `protected origin — found ${usable.length}`
+        );
+    }
+    return usable[0];
+}
+
+/**
+ * Playwright's debug logging follows the `debug` package semantics its
+ * runner and workers share: DEBUG is split on commas and whitespace, a
+ * leading '-' marks a skip selector, and '*' is the only wildcard. Any
+ * matching skip disables a namespace regardless of selector order; then
+ * any matching positive selector enables it. The browser-level protocol
+ * channel (`pw:protocol`) logs raw CDP traffic — request headers carrying
+ * the protection cookie included — so a credentialed run must never let
+ * it switch on.
+ */
+const PLAYWRIGHT_PROTOCOL_DEBUG_NAMESPACE = 'pw:protocol';
+
+/** Port of the `debug` package's glob match: `*` is the only wildcard. */
+function debugSelectorMatches(search: string, template: string): boolean {
+    let searchIndex = 0;
+    let templateIndex = 0;
+    let starIndex = -1;
+    let matchIndex = 0;
+    while (searchIndex < search.length) {
+        if (
+            templateIndex < template.length &&
+            (template[templateIndex] === search[searchIndex] ||
+                template[templateIndex] === '*')
+        ) {
+            if (template[templateIndex] === '*') {
+                starIndex = templateIndex;
+                matchIndex = searchIndex;
+                templateIndex += 1;
+            } else {
+                searchIndex += 1;
+                templateIndex += 1;
+            }
+        } else if (starIndex !== -1) {
+            templateIndex = starIndex + 1;
+            matchIndex += 1;
+            searchIndex = matchIndex;
+        } else {
+            return false;
+        }
+    }
+    while (templateIndex < template.length && template[templateIndex] === '*') {
+        templateIndex += 1;
+    }
+    return templateIndex === template.length;
+}
+
+/**
+ * True when the DEBUG selectors in `env` would enable Playwright's
+ * `pw:protocol` logging — the same evaluation the `debug` package performs
+ * at log time, so skips like `-pw:protocol` are honored exactly.
+ */
+export function releaseGateProtocolDebugEnabled(
+    env: NodeJS.ProcessEnv = process.env
+): boolean {
+    const names: string[] = [];
+    const skips: string[] = [];
+    const debugValue = env.DEBUG;
+    if (debugValue !== undefined) {
+        // The debug package treats commas AND whitespace as separators.
+        const split = debugValue
+            .trim()
+            .replace(/\s+/g, ',')
+            .split(',')
+            .filter(Boolean);
+        for (const selector of split) {
+            if (selector.startsWith('-')) {
+                skips.push(selector.slice(1));
+            } else {
+                names.push(selector);
+            }
+        }
+    }
+    for (const skip of skips) {
+        if (debugSelectorMatches(PLAYWRIGHT_PROTOCOL_DEBUG_NAMESPACE, skip)) {
+            return false;
+        }
+    }
+    for (const name of names) {
+        if (debugSelectorMatches(PLAYWRIGHT_PROTOCOL_DEBUG_NAMESPACE, name)) {
+            return true;
+        }
+    }
+    return false;
+}
+
+/**
+ * Credentialed artifact guard, run by global setup in BOTH credentialed
+ * modes before any credential state is written or credential material is
+ * read. Two independent leak channels are refused:
+ *
+ * - tracing: every selected project's RESOLVED `use.trace` must be off.
+ *   Playwright merges the top-level `use`, each project's `use` and the
+ *   `--trace` CLI override into `project.use.trace` before global setup
+ *   runs, so anything other than an unset value (whose built-in default
+ *   is 'off') or the exact string 'off' means a CLI/config override could
+ *   record the protection cookie into a report artifact.
+ * - protocol logging: a DEBUG selector enabling `pw:protocol` would quote
+ *   credential-bearing headers into runner/worker logs.
+ */
+export function assertReleaseGateCredentialArtifactsSafe(
+    projects: readonly {
+        name: string;
+        use: { trace?: unknown };
+    }[],
+    env: NodeJS.ProcessEnv = process.env
+): void {
+    for (const project of projects) {
+        const trace = project.use.trace;
+        if (trace !== undefined && trace !== 'off') {
+            const described =
+                typeof trace === 'string'
+                    ? `"${trace}"`
+                    : 'a non-string option';
             throw new Error(
-                'release-gate-automation: Vercel CLI bootstrap did not ' +
-                    `return a usable ${VERCEL_PROTECTION_COOKIE_NAME} ` +
-                    'cookie for the protected origin — check that the ' +
-                    'Vercel CLI is authenticated and the deployment is ' +
-                    'reachable'
+                'release-gate-automation: credentialed release-gate run ' +
+                    'requires tracing off on every selected project — ' +
+                    `project "${project.name}" resolved trace ` +
+                    `${described}; refusing to write credential state ` +
+                    'Playwright could record into a report artifact'
             );
         }
-        return cookies;
-    } finally {
-        rmSync(workDir, { recursive: true, force: true });
+    }
+    if (releaseGateProtocolDebugEnabled(env)) {
+        throw new Error(
+            'release-gate-automation: credentialed release-gate run ' +
+                'refuses DEBUG selectors that enable Playwright protocol ' +
+                'logging (pw:protocol) — protocol logs can quote ' +
+                'credential-bearing headers; unset DEBUG or narrow it ' +
+                'before running the gate'
+        );
     }
 }
 

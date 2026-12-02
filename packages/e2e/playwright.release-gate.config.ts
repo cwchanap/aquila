@@ -1,5 +1,8 @@
 import { defineConfig, devices } from '@playwright/test';
-import { RELEASE_GATE_STORAGE_STATE_PATH } from './release-gate-automation';
+import {
+    RELEASE_GATE_STORAGE_STATE_PATH,
+    releaseGateRequiresCredentialState,
+} from './release-gate-automation';
 
 /**
  * Remote-only release-gate configuration (HPA-233).
@@ -73,9 +76,10 @@ function resolveBaseUrl(raw: string | undefined): string {
 }
 
 const baseURL = resolveBaseUrl(process.env.BASE_URL);
-const hasAutomationBypass = Boolean(
-    process.env.VERCEL_AUTOMATION_BYPASS_SECRET
-);
+// Credentialed when EITHER bootstrap is configured: the long-lived bypass
+// secret, or RELEASE_GATE_USE_VERCEL_CLI=1 which mints a scoped
+// `_vercel_jwt` through the authenticated Vercel CLI in global setup.
+const hasCredential = releaseGateRequiresCredentialState();
 
 export default defineConfig({
     testDir: './tests',
@@ -96,17 +100,17 @@ export default defineConfig({
     reporter: [['html', { open: 'never' }], ['list']],
     use: {
         baseURL,
-        ...(hasAutomationBypass
+        ...(hasCredential
             ? { storageState: RELEASE_GATE_STORAGE_STATE_PATH }
             : {}),
         // A gate failure must leave the evidence behind: traces are kept on
         // failure and screenshots are taken on failure. Credentialed runs
         // are the exception — Playwright records raw browser request headers
-        // (the bypass cookie included) into trace attachments, and the
+        // (the protection cookie included) into trace attachments, and the
         // release workflow uploads the failed HTML report, so traces stay
-        // off whenever the bypass secret is configured. Public runs carry
-        // no credential and keep failure traces.
-        trace: hasAutomationBypass ? 'off' : 'retain-on-failure',
+        // off whenever either credential mode is configured. Public runs
+        // carry no credential and keep failure traces.
+        trace: hasCredential ? 'off' : 'retain-on-failure',
         screenshot: 'only-on-failure',
     },
     projects: [

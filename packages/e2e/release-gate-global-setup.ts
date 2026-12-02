@@ -3,7 +3,9 @@ import {
     VERCEL_PROTECTION_COOKIE_NAME,
     bypassStorageStateCookies,
     getWithProtectedRedirects,
+    mintVercelCliBypassCookies,
     publishReleaseGateStorageStateDir,
+    releaseGateCredentialMode,
     removeReleaseGateStorageStateDir,
     resolveAutomationBypassHeaders,
     writeReleaseGateStorageState,
@@ -12,8 +14,8 @@ import {
 export default async function releaseGateGlobalSetup(
     config: FullConfig
 ): Promise<void> {
-    const secret = process.env.VERCEL_AUTOMATION_BYPASS_SECRET;
-    if (!secret) {
+    const mode = releaseGateCredentialMode();
+    if (mode === 'public') {
         return;
     }
 
@@ -26,6 +28,31 @@ export default async function releaseGateGlobalSetup(
     const protectedUrl = new URL(baseURL);
     const protectedOrigin = protectedUrl.origin;
 
+    if (mode === 'vercel-cli') {
+        // The long-lived bypass secret is unavailable on this host; the
+        // authenticated Vercel CLI mints a scoped `_vercel_jwt` instead.
+        // mintVercelCliBypassCookies returns only fixed sanitized
+        // diagnostics — CLI stdout/stderr and the header/body dumps can
+        // quote credential material and never reach the report. On any
+        // failure no credential state may be left behind (global teardown
+        // does not run when setup throws).
+        try {
+            const cookies = await mintVercelCliBypassCookies({
+                protectedUrl,
+            });
+            writeReleaseGateStorageState({ cookies });
+            // Workers re-evaluate the config module in their own processes
+            // and must resolve the same random path this runner chose —
+            // publish it through the environment before any worker spawns.
+            publishReleaseGateStorageStateDir();
+        } catch (error) {
+            removeReleaseGateStorageStateDir();
+            throw error;
+        }
+        return;
+    }
+
+    const secret = process.env.VERCEL_AUTOMATION_BYPASS_SECRET;
     const headers = resolveAutomationBypassHeaders(
         secret,
         baseURL,

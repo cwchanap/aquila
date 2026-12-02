@@ -114,9 +114,30 @@ describe('findAuthBundleProblem', () => {
         expect(problem).toContain('resolved zod v3 instead of v4');
     });
 
+    it('names the exit code when better-auth fails without an error message', () => {
+        const dir = fakeFunctionDir({ betterAuthSource: 'process.exit(3);' });
+        expect(findAuthBundleProblem(dir)).toContain('node exited with 3');
+    });
+
     it('reports a function without a handler', () => {
         const dir = fakeFunctionDir({ handler: null });
         expect(findAuthBundleProblem(dir)).toContain('has no handler');
+    });
+
+    it('reports a handler that is not a string', () => {
+        const dir = fakeFunctionDir({ betterAuthSource: LOADS });
+        writeFileSync(
+            join(dir, '.vc-config.json'),
+            JSON.stringify({ handler: 42 })
+        );
+        expect(findAuthBundleProblem(dir)).toContain('has no handler');
+    });
+
+    it('reports when node itself cannot run', () => {
+        const dir = fakeFunctionDir({ betterAuthSource: LOADS });
+        expect(findAuthBundleProblem(dir, 'no-such-node-binary')).toContain(
+            'Could not run node'
+        );
     });
 });
 

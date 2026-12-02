@@ -38,31 +38,39 @@ function readHandler(functionDir: string): string | undefined {
 }
 
 /**
- * Returns a human-readable problem, or `undefined` when better-auth loads.
+ * A probe module next to the entry file resolves `better-auth` the way the
+ * function does at cold start. It is removed again so it never ships.
  */
-export function findAuthBundleProblem(functionDir: string): string | undefined {
-    const handler = readHandler(functionDir);
-    if (!handler) {
-        return `${functionDir}/.vc-config.json has no handler, so the auth bundle cannot be checked.`;
-    }
-
-    // A probe module next to the entry file resolves `better-auth` the way the
-    // function does at cold start. It is removed again so it never ships.
-    const probe = resolve(
-        dirname(resolve(functionDir, handler)),
-        '.assert-auth-bundle.mjs'
-    );
+function runProbe(probe: string, functionDir: string, nodeBin: string) {
     writeFileSync(probe, "await import('better-auth');\n");
-    let result: ReturnType<typeof spawnSync>;
     try {
-        result = spawnSync('node', [probe], {
+        return spawnSync(nodeBin, [probe], {
             cwd: functionDir,
             encoding: 'utf8',
         });
     } finally {
         rmSync(probe, { force: true });
     }
+}
 
+/**
+ * Returns a human-readable problem, or `undefined` when better-auth loads.
+ * `nodeBin` exists so a test can point at a binary that cannot run.
+ */
+export function findAuthBundleProblem(
+    functionDir: string,
+    nodeBin = 'node'
+): string | undefined {
+    const handler = readHandler(functionDir);
+    if (!handler) {
+        return `${functionDir}/.vc-config.json has no handler, so the auth bundle cannot be checked.`;
+    }
+
+    const probe = resolve(
+        dirname(resolve(functionDir, handler)),
+        '.assert-auth-bundle.mjs'
+    );
+    const result = runProbe(probe, functionDir, nodeBin);
     if (result.error) {
         return `Could not run node to check the auth bundle: ${result.error.message}`;
     }
@@ -70,11 +78,12 @@ export function findAuthBundleProblem(functionDir: string): string | undefined {
         return undefined;
     }
 
-    const stderr = String(result.stderr ?? '');
-    if (/Cannot find package 'better-auth' imported from/.test(stderr)) {
+    if (/Cannot find package 'better-auth' imported from/.test(result.stderr)) {
         return `better-auth is missing from ${functionDir}, so the deployed function cannot start auth.`;
     }
-    const detail = stderr.split('\n').find(line => /\w*Error:/.test(line));
+    const detail = result.stderr
+        .split('\n')
+        .find(line => /\w*Error:/.test(line));
     return (
         `better-auth fails to load from the built function: ${detail?.trim() ?? `node exited with ${result.status}`}\n` +
         'This usually means better-auth resolved zod v3 instead of v4. ' +

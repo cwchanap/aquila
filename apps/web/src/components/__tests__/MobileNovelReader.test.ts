@@ -1806,13 +1806,23 @@ describe('MobileNovelReader second language', () => {
                 '#reader-toast-anchor [data-reader-toast]'
             ) as HTMLElement;
             const rectReads = vi.spyOn(toast, 'getBoundingClientRect');
-            const passesBefore = rectReads.mock.calls.length;
-            resizeObservers.forEach(instance => {
-                instance.callback();
-                instance.callback();
-            });
-            await settle();
-            expect(rectReads.mock.calls.length).toBe(passesBefore + 1);
+            // Coalescing is relative, not an exact read count: compare a
+            // burst against a single notification under the same conditions
+            // — a burst must cost one measurement pass, not one per
+            // notification, whatever a single pass spends on geometry reads.
+            const readsAfter = async (notifications: number) => {
+                const before = rectReads.mock.calls.length;
+                resizeObservers.forEach(instance => {
+                    for (let i = 0; i < notifications; i += 1)
+                        instance.callback();
+                });
+                await settle();
+                return rectReads.mock.calls.length - before;
+            };
+            const singleReads = await readsAfter(1);
+            const burstReads = await readsAfter(2);
+            expect(singleReads).toBeGreaterThan(0);
+            expect(burstReads).toBeLessThanOrEqual(singleReads);
 
             rendered.unmount();
         });

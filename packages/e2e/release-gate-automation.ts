@@ -1,7 +1,9 @@
 import { randomUUID } from 'node:crypto';
+import { spawn } from 'node:child_process';
 import {
     chmodSync,
     mkdirSync,
+    mkdtempSync,
     readFileSync,
     realpathSync,
     rmSync,
@@ -460,6 +462,377 @@ export function bypassStorageStateCookies(
             cookieMatchesUrl(cookie, protectedUrl) &&
             isLiveCookie(cookie, nowMs)
     );
+}
+
+/**
+ * Opt-in env flag selecting the Vercel-CLI credential path. Only the exact
+ * value `1` enables it — `0`, `true`, or any other value keeps the public
+ * (or bypass-secret) behavior so a stray non-empty value cannot silently
+ * switch credential handling.
+ */
+export const RELEASE_GATE_USE_VERCEL_CLI_ENV = 'RELEASE_GATE_USE_VERCEL_CLI';
+
+/**
+ * How the release gate authenticates to a protected deployment, in
+ * precedence order:
+ *
+ * 1. `bypass-secret` — `VERCEL_AUTOMATION_BYPASS_SECRET` is set: global
+ *    setup bootstraps through Playwright requests carrying the long-lived
+ *    secret, exactly as before. This path always wins when both are set.
+ * 2. `vercel-cli` — the flag above is `1` and no bypass secret is set:
+ *    global setup asks the locally authenticated Vercel CLI to mint a
+ *    scoped `_vercel_jwt` cookie instead of handling the secret.
+ * 3. `public` — neither is set: the run stays unauthenticated.
+ */
+export type ReleaseGateCredentialMode =
+    'bypass-secret' | 'vercel-cli' | 'public';
+
+export function releaseGateCredentialMode(
+    env: NodeJS.ProcessEnv = process.env
+): ReleaseGateCredentialMode {
+    if (env.VERCEL_AUTOMATION_BYPASS_SECRET) {
+        return 'bypass-secret';
+    }
+    if (env[RELEASE_GATE_USE_VERCEL_CLI_ENV] === '1') {
+        return 'vercel-cli';
+    }
+    return 'public';
+}
+
+/**
+ * True when the run carries a credential the workers' browser context needs
+ * (`use.storageState` + traces off). Both credentialed modes qualify; only
+ * `public` does not.
+ */
+export function releaseGateRequiresCredentialState(
+    env: NodeJS.ProcessEnv = process.env
+): boolean {
+    return releaseGateCredentialMode(env) !== 'public';
+}
+
+type ParsedSetCookie = {
+    name: string;
+    value: string;
+    /** Lowercased attribute name → raw value; valueless flags map to ''. */
+    attributes: Map<string, string>;
+};
+
+/**
+ * Split one Set-Cookie field value into name/value plus attributes. Cookie
+ * attributes never legitimately contain ';', and the `_vercel_jwt` value is
+ * a bare token, so a plain ';' split is sufficient — anything exotic simply
+ * fails validation downstream rather than being misparsed into a credential.
+ */
+function parseSetCookieField(cookieText: string): ParsedSetCookie | undefined {
+    const parts = cookieText.split(';');
+    const nameValue = parts[0] ?? '';
+    const eq = nameValue.indexOf('=');
+    if (eq <= 0) {
+        return undefined;
+    }
+    const name = nameValue.slice(0, eq).trim();
+    let value = nameValue.slice(eq + 1).trim();
+    if (value.length > 1 && value.startsWith('"') && value.endsWith('"')) {
+        value = value.slice(1, -1);
+    }
+    if (name === '' || value === '') {
+        return undefined;
+    }
+    const attributes = new Map<string, string>();
+    for (const part of parts.slice(1)) {
+        const trimmed = part.trim();
+        if (trimmed === '') {
+            continue;
+        }
+        const attrEq = trimmed.indexOf('=');
+        if (attrEq === -1) {
+            attributes.set(trimmed.toLowerCase(), '');
+        } else {
+            attributes.set(
+                trimmed.slice(0, attrEq).trim().toLowerCase(),
+                trimmed.slice(attrEq + 1).trim()
+            );
+        }
+    }
+    return { name, value, attributes };
+}
+
+/**
+ * Validate one parsed `_vercel_jwt` Set-Cookie against the protected origin
+ * and reduce it to a Playwright storage-state cookie, or return undefined
+ * when any requirement fails. Required: Secure and HttpOnly (the credential
+ * must never reach page scripts or travel plaintext), a host-appropriate
+ * Domain (absent → host-only on the exact deployment hostname, matching
+ * Vercel's observed behavior), Path=/ so the cookie covers every route the
+ * gate exercises, and a bounded lifetime (Max-Age or Expires — a session
+ * cookie is not the credential this mode is allowed to persist).
+ */
+function toVercelJwtStorageCookie(
+    parsed: ParsedSetCookie,
+    protectedUrl: URL,
+    nowMs: number
+): StorageStateCookie | undefined {
+    const { attributes } = parsed;
+    if (!attributes.has('secure') || !attributes.has('httponly')) {
+        return undefined;
+    }
+
+    const domainAttr = attributes.get('domain');
+    // Vercel normally omits Domain, making the cookie host-only. Accept an
+    // explicit exact-host Domain too, but never persist a parent/dot domain:
+    // that would widen the credential beyond the immutable deployment host.
+    const normalizedDomain = domainAttr?.toLowerCase();
+    if (
+        normalizedDomain !== undefined &&
+        normalizedDomain !== '' &&
+        normalizedDomain !== protectedUrl.hostname.toLowerCase() &&
+        normalizedDomain !== `.${protectedUrl.hostname.toLowerCase()}`
+    ) {
+        return undefined;
+    }
+    const domain = protectedUrl.hostname;
+
+    const pathAttr = attributes.get('path');
+    const cookiePath =
+        pathAttr === undefined || pathAttr === '' ? '/' : pathAttr;
+    if (cookiePath !== '/') {
+        return undefined;
+    }
+
+    const nowSec = Math.floor(nowMs / 1000);
+    const maxAgeAttr = attributes.get('max-age');
+    const expiresAttr = attributes.get('expires');
+    let expires: number;
+    if (maxAgeAttr !== undefined) {
+        // RFC 6265: Max-Age wins over Expires when both are present.
+        if (!/^-?\d+$/.test(maxAgeAttr)) {
+            return undefined;
+        }
+        const maxAge = Number(maxAgeAttr);
+        if (maxAge <= 0) {
+            return undefined;
+        }
+        expires = nowSec + maxAge;
+    } else if (expiresAttr !== undefined) {
+        const expiresMs = Date.parse(expiresAttr);
+        if (Number.isNaN(expiresMs)) {
+            return undefined;
+        }
+        expires = Math.floor(expiresMs / 1000);
+        if (expires <= nowSec) {
+            return undefined;
+        }
+    } else {
+        return undefined;
+    }
+
+    const sameSiteAttr = attributes.get('samesite')?.toLowerCase();
+    const sameSite =
+        sameSiteAttr === 'strict'
+            ? 'Strict'
+            : sameSiteAttr === 'lax'
+              ? 'Lax'
+              : sameSiteAttr === 'none'
+                ? 'None'
+                : undefined;
+
+    return {
+        name: parsed.name,
+        value: parsed.value,
+        domain,
+        path: cookiePath,
+        expires,
+        httpOnly: true,
+        secure: true,
+        ...(sameSite === undefined ? {} : { sameSite }),
+    };
+}
+
+/**
+ * Extract every valid `_vercel_jwt` cookie from a curl `--dump-header`
+ * capture. Only header blocks' `Set-Cookie` fields are inspected; response
+ * bodies, status lines and unrelated cookies are ignored. Returns an empty
+ * list when the response minted no usable protection cookie.
+ */
+export function parseVercelJwtSetCookies(
+    headersText: string,
+    protectedUrl: URL,
+    nowMs: number = Date.now()
+): StorageStateCookie[] {
+    const cookies: StorageStateCookie[] = [];
+    for (const rawLine of headersText.split(/\r?\n/)) {
+        const line = rawLine.trim();
+        if (!line.toLowerCase().startsWith('set-cookie:')) {
+            continue;
+        }
+        const parsed = parseSetCookieField(line.slice('set-cookie:'.length));
+        if (
+            parsed === undefined ||
+            parsed.name !== VERCEL_PROTECTION_COOKIE_NAME
+        ) {
+            continue;
+        }
+        const cookie = toVercelJwtStorageCookie(parsed, protectedUrl, nowMs);
+        if (cookie !== undefined) {
+            cookies.push(cookie);
+        }
+    }
+    return cookies;
+}
+
+/** Pinned Vercel CLI release — exact version, no range, so the gate never
+ *  picks up an unreviewed CLI. 65.16.0 refuses redirect-following while a
+ *  bypass token is attached (>= 65.12.0 behavior). */
+const VERCEL_CLI_PACKAGE_SPEC = 'vercel@65.16.0';
+/** curl's own bound on the request; the outer spawn timeout covers bunx's
+ *  first-run package fetch on top of it. */
+const VERCEL_CLI_CURL_MAX_TIME_SECONDS = 60;
+const VERCEL_CLI_SPAWN_TIMEOUT_MS = 180_000;
+
+/**
+ * Mint a scoped `_vercel_jwt` cookie for the protected deployment through
+ * the locally authenticated Vercel CLI, for hosts where the long-lived
+ * `VERCEL_AUTOMATION_BYPASS_SECRET` is unavailable.
+ *
+ * Runs `bunx --bun vercel@65.16.0 curl <origin>/` (Bun is already the
+ * project runtime; the native CLI fails on linux/arm64) with NO shell —
+ * every argument is a discrete array element, so nothing is interpolated.
+ * `vercel curl` resolves the deployment's owning project from the URL,
+ * sources a protection-bypass token from the caller's CLI auth, and spawns
+ * the system curl with it. Our curl args dump the response headers and
+ * body to private temp files, send `x-vercel-set-bypass-cookie: true` so
+ * Vercel returns the scoped cookie, stay non-following (the CLI enforces
+ * this for bypass-token requests in >= 65.12.0 and we never pass -L), and
+ * bound the request with --max-time.
+ *
+ * Only the parsed `_vercel_jwt` cookie leaves this function — CLI
+ * stdout/stderr, the header dump and the body are never echoed into
+ * errors, because they can quote credential material. Every failure is a
+ * fixed diagnostic. The header/body temp files live in a private
+ * runner-temp dir removed in `finally`.
+ */
+export async function mintVercelCliBypassCookies(options: {
+    protectedUrl: URL;
+    /** Child environment; defaults to this process's env minus the bypass
+     *  secret (which `vercel curl` would otherwise forward as its token). */
+    env?: NodeJS.ProcessEnv;
+}): Promise<StorageStateCookie[]> {
+    const protectedUrl = options.protectedUrl;
+    const targetUrl = new URL('/', protectedUrl).toString();
+
+    const workDir = mkdtempSync(
+        join(runnerTempRoot(), 'aquila-release-gate-cli-')
+    );
+    // mkdtemp's mode is umask-filtered; the header dump holds the minted
+    // credential, so enforce 0700 explicitly like the storage-state dir.
+    chmodSync(workDir, 0o700);
+    const headersPath = join(workDir, 'headers.txt');
+    const bodyPath = join(workDir, 'body.txt');
+
+    try {
+        const childEnv: NodeJS.ProcessEnv = {
+            ...(options.env ?? process.env),
+        };
+        delete childEnv.VERCEL_AUTOMATION_BYPASS_SECRET;
+
+        const child = spawn(
+            'bunx',
+            [
+                '--bun',
+                VERCEL_CLI_PACKAGE_SPEC,
+                'curl',
+                targetUrl,
+                // Everything after `--` is passed to curl verbatim.
+                '--',
+                '--dump-header',
+                headersPath,
+                '--output',
+                bodyPath,
+                '--header',
+                'x-vercel-set-bypass-cookie: true',
+                '--max-time',
+                String(VERCEL_CLI_CURL_MAX_TIME_SECONDS),
+            ],
+            { env: childEnv, stdio: 'ignore' }
+        );
+
+        let timedOut = false;
+        const timer = setTimeout(() => {
+            timedOut = true;
+            // SIGKILL only reaches bunx; an orphaned curl still exits on
+            // its own --max-time bound.
+            child.kill('SIGKILL');
+        }, VERCEL_CLI_SPAWN_TIMEOUT_MS);
+
+        let code: number | null;
+        let signal: NodeJS.Signals | null;
+        try {
+            ({ code, signal } = await new Promise<{
+                code: number | null;
+                signal: NodeJS.Signals | null;
+            }>((resolve, reject) => {
+                child.once('error', () => {
+                    reject(
+                        new Error(
+                            'release-gate-automation: Vercel CLI bootstrap ' +
+                                'could not start — is `bunx` on PATH and ' +
+                                `able to run ${VERCEL_CLI_PACKAGE_SPEC}?`
+                        )
+                    );
+                });
+                child.once('close', (closeCode, closeSignal) => {
+                    resolve({ code: closeCode, signal: closeSignal });
+                });
+            }));
+        } finally {
+            clearTimeout(timer);
+        }
+
+        if (timedOut) {
+            throw new Error(
+                'release-gate-automation: Vercel CLI bootstrap timed out ' +
+                    `after ${VERCEL_CLI_SPAWN_TIMEOUT_MS}ms`
+            );
+        }
+        if (code !== 0) {
+            // Exit code/signal are safe tokens; stdout/stderr/header/body
+            // contents are not — they can quote credential material.
+            throw new Error(
+                'release-gate-automation: Vercel CLI bootstrap failed ' +
+                    `(code=${code ?? 'null'}, signal=${signal ?? 'none'}) — ` +
+                    'output withheld because it can quote credential ' +
+                    'material; run `bunx --bun ' +
+                    VERCEL_CLI_PACKAGE_SPEC +
+                    ' curl` manually to debug'
+            );
+        }
+
+        let headersText: string;
+        try {
+            headersText = readFileSync(headersPath, 'utf8');
+        } catch {
+            throw new Error(
+                'release-gate-automation: Vercel CLI bootstrap produced ' +
+                    'no header dump'
+            );
+        }
+        const cookies = bypassStorageStateCookies(
+            parseVercelJwtSetCookies(headersText, protectedUrl),
+            protectedUrl
+        );
+        if (cookies.length === 0) {
+            throw new Error(
+                'release-gate-automation: Vercel CLI bootstrap did not ' +
+                    `return a usable ${VERCEL_PROTECTION_COOKIE_NAME} ` +
+                    'cookie for the protected origin — check that the ' +
+                    'Vercel CLI is authenticated and the deployment is ' +
+                    'reachable'
+            );
+        }
+        return cookies;
+    } finally {
+        rmSync(workDir, { recursive: true, force: true });
+    }
 }
 
 /**

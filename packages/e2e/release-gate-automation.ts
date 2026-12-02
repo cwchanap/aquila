@@ -14,7 +14,7 @@ import {
 } from 'node:fs';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
-import { basename, dirname, join, resolve } from 'node:path';
+import { basename, dirname, isAbsolute, join, resolve, sep } from 'node:path';
 
 function runnerTempRoot(): string {
     // resolve() normalizes trailing slashes and dot segments so the
@@ -587,6 +587,10 @@ export function readVercelJwtStorageStateFile(options: {
     storageStatePath: string;
     protectedUrl: URL;
     nowMs?: number;
+    /** Test seam — defaults to process.platform. */
+    platform?: NodeJS.Platform;
+    /** Test seam — defaults to whether fs.constants.O_NOFOLLOW exists. */
+    noFollowSupported?: boolean;
 }): StorageStateCookie {
     const storageStatePath = options.storageStatePath;
     const describe = (reason: string): Error =>
@@ -601,9 +605,33 @@ export function readVercelJwtStorageStateFile(options: {
         );
     }
 
+    // Windows ACLs cannot express the owner-only bits this contract
+    // requires, so credentialed file reads are POSIX-only — enforced here
+    // as well as at the run level so a direct call fails closed too.
+    const platform = options.platform ?? process.platform;
+    if (platform === 'win32') {
+        throw describe(
+            'requires POSIX owner-only permission bits — credentialed ' +
+                'release-gate runs are not supported on Windows'
+        );
+    }
+    // Where O_NOFOLLOW does not exist a symlink cannot be refused at open
+    // time, so the file is never read without symlink protection.
+    const platformNoFollow: unknown = (
+        constants as unknown as Record<string, unknown>
+    ).O_NOFOLLOW;
+    const noFollowSupported =
+        options.noFollowSupported ??
+        (typeof platformNoFollow === 'number' && platformNoFollow !== 0);
+    if (!noFollowSupported) {
+        throw describe(
+            'platform does not support O_NOFOLLOW — refusing to read ' +
+                'without symlink protection'
+        );
+    }
     const openFlags =
         constants.O_RDONLY |
-        (constants.O_NOFOLLOW ?? 0) |
+        (typeof platformNoFollow === 'number' ? platformNoFollow : 0) |
         (constants.O_NONBLOCK ?? 0);
     let fd: number;
     try {
@@ -891,6 +919,182 @@ export function assertReleaseGateCredentialArtifactsSafe(
                 'state; unset DEBUG or narrow it before running the gate'
         );
     }
+}
+
+/**
+ * Platform enforcement for credentialed runs: POSIX owner-only mode bits
+ * are what make the operator storage-state file private, and Windows
+ * cannot express them — so every credentialed mode is refused there.
+ * Public runs stay platform-neutral.
+ */
+export function assertReleaseGateCredentialPlatformSupported(
+    mode: ReleaseGateCredentialMode,
+    platform: NodeJS.Platform = process.platform
+): void {
+    if (mode !== 'public' && platform === 'win32') {
+        throw new Error(
+            'release-gate-automation: credentialed release-gate runs ' +
+                'require POSIX owner-only permission bits, which ' +
+                'Windows cannot enforce — run the gate on Linux or ' +
+                'macOS, or use public mode'
+        );
+    }
+}
+
+/**
+ * Canonicalize a path for containment checks: resolve() it absolute,
+ * then realpath the deepest EXISTING ancestor so symlinked prefixes
+ * (e.g. /tmp -> /private/tmp, or a symlinked cwd) cannot hide an overlap.
+ * Non-existent tails are rejoined lexically.
+ */
+function canonicalGatePath(path: string): string {
+    const absolute = resolve(path);
+    let current = absolute;
+    const missing: string[] = [];
+    for (;;) {
+        try {
+            const real = realpathSync(current);
+            return missing.length === 0
+                ? real
+                : join(real, ...missing.reverse());
+        } catch {
+            const parent = dirname(current);
+            if (parent === current) {
+                return absolute;
+            }
+            missing.push(basename(current));
+            current = parent;
+        }
+    }
+}
+
+/**
+ * Directories a Playwright UI/test-server process can SERVE to a browser
+ * or DELETE during output cleanup — a credential-bearing operator file
+ * must never live under any of them:
+ *
+ * - the process cwd and the config directory (TestServer's allowed file
+ *   roots include both);
+ * - the test directory (also an allowed file root);
+ * - the default and CLI/env-overridden test output dir (`--output`,
+ *   `--output=`) — Playwright clears it before and after runs;
+ * - the default and env-overridden HTML report dir
+ *   (`PLAYWRIGHT_HTML_OUTPUT_DIR`, `PLAYWRIGHT_HTML_REPORT`) — the report
+ *   is uploaded as a CI artifact, so a state file inside it could leak.
+ *
+ * Overridden paths are resolved against BOTH cwd and the config dir:
+ * Playwright's own resolution varies by option, and checking both is the
+ * conservative direction. The operator file is expected outside the
+ * repository/workspace entirely for the production gate.
+ */
+export function releaseGateStateFileServedRoots(options: {
+    cwd: string;
+    configDir: string;
+    testDir?: string;
+    argv?: readonly string[];
+    env?: NodeJS.ProcessEnv;
+}): string[] {
+    const cwd = resolve(options.cwd);
+    const configDir = resolve(options.configDir);
+    const roots = new Set<string>([cwd, configDir]);
+    const addPossiblyRelative = (value: string): void => {
+        if (value.trim() === '') {
+            return;
+        }
+        if (isAbsolute(value)) {
+            roots.add(value);
+            return;
+        }
+        // Relative overrides are resolved against BOTH plausible bases —
+        // Playwright's own resolution varies by option, and checking both
+        // is the conservative direction.
+        roots.add(resolve(cwd, value));
+        roots.add(resolve(configDir, value));
+    };
+    // Default output dir and report dir under both plausible bases.
+    for (const base of [cwd, configDir]) {
+        roots.add(join(base, 'test-results'));
+        roots.add(join(base, 'playwright-report'));
+    }
+    if (options.testDir !== undefined) {
+        roots.add(resolve(configDir, options.testDir));
+    }
+    const argv = options.argv ?? [];
+    for (let i = 0; i < argv.length; i += 1) {
+        const arg = argv[i];
+        if (arg === '--output') {
+            const value = argv[i + 1];
+            if (value !== undefined) {
+                addPossiblyRelative(value);
+                i += 1;
+            }
+        } else if (arg.startsWith('--output=')) {
+            addPossiblyRelative(arg.slice('--output='.length));
+        }
+    }
+    const env = options.env ?? process.env;
+    for (const key of [
+        'PLAYWRIGHT_HTML_OUTPUT_DIR',
+        'PLAYWRIGHT_HTML_REPORT',
+    ]) {
+        const value = env[key];
+        if (value !== undefined) {
+            addPossiblyRelative(value);
+        }
+    }
+    return [...roots].map(canonicalGatePath);
+}
+
+/**
+ * Refuse a cookie-file operator path that sits inside any served or
+ * cleaned root — evaluated at config load, BEFORE Playwright's output
+ * cleanup or a test-server listener could touch it. Reads no file
+ * contents; diagnostics name only local paths, never secrets.
+ */
+export function assertReleaseGateStateFileOutsideRoots(options: {
+    storageStatePath: string;
+    cwd?: string;
+    configDir?: string;
+    testDir?: string;
+    argv?: readonly string[];
+    env?: NodeJS.ProcessEnv;
+}): void {
+    const filePath = canonicalGatePath(options.storageStatePath);
+    const cwd = options.cwd ?? process.cwd();
+    const configDir = options.configDir ?? cwd;
+    for (const root of releaseGateStateFileServedRoots({
+        cwd,
+        configDir,
+        testDir: options.testDir,
+        argv: options.argv ?? process.argv,
+        env: options.env ?? process.env,
+    })) {
+        if (filePath === root || filePath.startsWith(`${root}${sep}`)) {
+            throw new Error(
+                'release-gate-automation: ' +
+                    `${RELEASE_GATE_VERCEL_STORAGE_STATE_FILE_ENV} ` +
+                    `file ${options.storageStatePath} is inside ` +
+                    `${root}, a directory Playwright can serve or ` +
+                    'clean — keep the operator state file outside the ' +
+                    'repository/workspace (e.g. under /tmp or the ' +
+                    "operator's home directory)"
+            );
+        }
+    }
+}
+
+/**
+ * The `use` fragment the release-gate config applies: credentialed runs
+ * get the runner-published private state path, public runs get nothing.
+ * Extracted so the conditional is unit-testable instead of being buried
+ * in config evaluation.
+ */
+export function releaseGateCredentialStorageState(
+    env: NodeJS.ProcessEnv = process.env
+): { storageState?: string } {
+    return releaseGateRequiresCredentialState(env)
+        ? { storageState: RELEASE_GATE_STORAGE_STATE_PATH }
+        : {};
 }
 
 /**

@@ -1,7 +1,10 @@
 import { expect, test } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { RELEASE_GATE_STORAGE_STATE_DIR_ENV } from '../release-gate-automation';
+import {
+    RELEASE_GATE_STORAGE_STATE_DIR_ENV,
+    RELEASE_GATE_VERCEL_STORAGE_STATE_FILE_ENV,
+} from '../release-gate-automation';
 
 /**
  * Runs inside a real Playwright worker process. Global setup ran in the
@@ -9,6 +12,11 @@ import { RELEASE_GATE_STORAGE_STATE_DIR_ENV } from '../release-gate-automation';
  * this worker re-evaluated the config module and must have resolved the SAME
  * path — proving `use.storageState` points at the file global setup actually
  * wrote, not a fresh per-process random path.
+ *
+ * The persisted cookie shape depends on the credential mode the runner
+ * selected: cookie-file mode re-homes the operator's exact dummy cookie,
+ * bypass-secret mode keeps whatever the dummy server minted. Both must be
+ * exactly the scoped `_vercel_jwt` — never session extras.
  */
 test('worker storage-state path matches the runner-written state', () => {
     const state = test.info().project.use.storageState;
@@ -26,9 +34,35 @@ test('worker storage-state path matches the runner-written state', () => {
     expect(state).toBe(join(inheritedDir, 'storage-state.json'));
 
     const persisted = JSON.parse(readFileSync(state, 'utf8')) as {
-        cookies: { name: string }[];
+        cookies: Record<string, unknown>[];
+        origins?: unknown[];
     };
-    expect(persisted.cookies.map(cookie => cookie.name)).toContain(
-        '_vercel_jwt'
-    );
+    expect(persisted.origins ?? []).toEqual([]);
+
+    const fileMode =
+        process.env[RELEASE_GATE_VERCEL_STORAGE_STATE_FILE_ENV] !== undefined;
+    if (fileMode) {
+        // Cookie-file mode: the operator file's single cookie is re-homed
+        // verbatim — exact value, host pin, flags and a live expiry.
+        expect(persisted.cookies).toHaveLength(1);
+        const cookie = persisted.cookies[0];
+        expect(cookie).toMatchObject({
+            name: '_vercel_jwt',
+            value: 'dummy-file-mode-jwt',
+            domain: '127.0.0.1',
+            path: '/',
+            httpOnly: true,
+            secure: true,
+            sameSite: 'Lax',
+        });
+        expect(typeof cookie.expires).toBe('number');
+        expect(cookie.expires as number).toBeGreaterThan(
+            Math.floor(Date.now() / 1000)
+        );
+    } else {
+        // Bypass-secret mode: the bootstrap's minted protection cookie.
+        expect(persisted.cookies.map(cookie => cookie.name)).toContain(
+            '_vercel_jwt'
+        );
+    }
 });

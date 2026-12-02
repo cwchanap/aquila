@@ -29,7 +29,7 @@ permissions:
 
 env:
   BUN_VERSION: '1.3.1'
-  NODE_VERSION: '22'
+  NODE_VERSION: '>=22.23.4 <23'
   TURBO_TELEMETRY_DISABLED: '1'
   PLAYWRIGHT_BROWSERS_PATH: '0'
   CI: 'true'
@@ -40,7 +40,6 @@ env:
   GATE_RELEASE_ID: ${{ inputs.release_id }}
   GATE_MANIFEST_SHA256: ${{ inputs.manifest_sha256 }}
   GATE_PREVIEW_ID: ${{ inputs.preview_id }}
-  GATE_PREVIEW_URL: ${{ inputs.preview_url }}
 
 jobs:
   visual-novel-release-gate:
@@ -78,6 +77,56 @@ jobs:
             echo 'Shared R2 release secrets are not configured.' >&2
             exit 1
           fi
+
+      - name: Validate preview URL
+        # inputs.preview_url is operator-supplied and must never reach
+        # workflow-wide env or logs raw: it is validated here — HTTPS bare
+        # origin only, no userinfo/query/fragment, no loopback or
+        # unspecified host — and only the canonical url.origin is exported
+        # for later steps. Runs before ANY R2 step so a bad origin can
+        # never be combined with a mutation. Diagnostics are fixed strings;
+        # the raw input is never printed.
+        shell: bash
+        env:
+          PREVIEW_URL_INPUT: ${{ inputs.preview_url }}
+        run: |
+          bun -e '
+            const raw = process.env.PREVIEW_URL_INPUT ?? "";
+            const fail = reason => {
+              console.error(`preview_url rejected: ${reason}`);
+              process.exit(1);
+            };
+            let url;
+            try {
+              url = new URL(raw);
+            } catch {
+              fail("not a valid URL");
+            }
+            if (url.protocol !== "https:") fail("must be HTTPS");
+            if (url.username !== "" || url.password !== "") {
+              fail("must not carry credentials");
+            }
+            if (url.pathname !== "/" || url.search !== "" || url.hash !== "") {
+              fail("must be a bare origin (no path, query or fragment)");
+            }
+            const host = url.hostname.toLowerCase();
+            const loopbackOrUnspecified =
+              host === "localhost" ||
+              host.endsWith(".localhost") ||
+              host === "0.0.0.0" ||
+              host === "[::1]" ||
+              host === "[::]" ||
+              /^127\.\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(host);
+            if (loopbackOrUnspecified) {
+              fail("must be a deployed origin, not loopback/unspecified");
+            }
+            const { appendFileSync } = await import("node:fs");
+            appendFileSync(
+              process.env.GITHUB_ENV,
+              `GATE_PREVIEW_URL=${url.origin}\n`
+            );
+            console.log(`preview origin accepted: ${url.origin}`);
+          '
 
       - name: Verify release in deep storage
         # The candidate was created with `--no-activate`: its objects and
@@ -169,7 +218,6 @@ jobs:
       - name: Run deployed reader release-gate spec
         working-directory: packages/e2e
         env:
-          BASE_URL: ${{ inputs.preview_url }}
           RELEASE_GATE_STORY_ID: ${{ inputs.story }}
           RELEASE_GATE_RELEASE_ID: ${{ inputs.release_id }}
           RELEASE_GATE_MANIFEST_SHA256: ${{ inputs.manifest_sha256 }}
@@ -185,7 +233,10 @@ jobs:
           # auth-deployed.spec.ts`); it becomes mandatory for publisher runs
           # only after a healthy immutable preview passes it.
           set +e
-          bun run test:release-gate visual-novel-deployed.spec.ts
+          # BASE_URL comes from the validated canonical origin exported by
+          # the Validate preview URL step — never the raw workflow input.
+          BASE_URL="$GATE_PREVIEW_URL" \
+            bun run test:release-gate visual-novel-deployed.spec.ts
           exit_code=$?
           set -e
           GATE_SPEC_EXIT="$exit_code" GATE_REPORT_PATH="$GITHUB_WORKSPACE/.tmp/reports/deployed-spec.json" bun -e '

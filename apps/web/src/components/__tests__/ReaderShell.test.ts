@@ -1942,6 +1942,12 @@ describe('ReaderShell', () => {
             resetNoteNotifications();
             const progress = seedReader({ dialogueIndex: 4 });
             const ro = installResizeObserver();
+            // Capture resize registrations from before mount: the shell and
+            // the mobile reader each register their own window listener, so
+            // the cleanup check below can demand the shell's own callback
+            // back, not just any resize listener.
+            const addSpy = vi.spyOn(window, 'addEventListener');
+            const removeSpy = vi.spyOn(window, 'removeEventListener');
             const view = render(ReaderShell, {
                 props: { getCurrentStoryProgressSnapshot: () => progress },
             });
@@ -2002,16 +2008,30 @@ describe('ReaderShell', () => {
             await tick();
             expect(anchor).toHaveStyle({ top: '28px' });
 
-            // Unmount releases the observers and the resize listener.
-            const removeSpy = vi.spyOn(window, 'removeEventListener');
-            view.unmount();
-            toolbarWatchers.forEach(instance =>
-                expect(instance.disconnect).toHaveBeenCalled()
-            );
-            expect(removeSpy).toHaveBeenCalledWith(
-                'resize',
-                expect.any(Function)
-            );
+            // Unmount releases the observers and every resize listener the
+            // components registered — including the shell's own, which the
+            // mobile reader's cleanup cannot remove on its behalf.
+            try {
+                view.unmount();
+                toolbarWatchers.forEach(instance =>
+                    expect(instance.disconnect).toHaveBeenCalled()
+                );
+                const removed = new Set(
+                    removeSpy.mock.calls
+                        .filter(([type]) => type === 'resize')
+                        .map(([, listener]) => listener)
+                );
+                for (const listener of addSpy.mock.calls
+                    .filter(([type]) => type === 'resize')
+                    .map(([, listener]) => listener)) {
+                    expect(removed.has(listener)).toBe(true);
+                }
+            } finally {
+                // Restore even when an assertion above fails: a spy left on
+                // the window would sit under the remaining tests.
+                addSpy.mockRestore();
+                removeSpy.mockRestore();
+            }
             ro.restore();
         });
 

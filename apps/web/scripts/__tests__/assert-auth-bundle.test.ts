@@ -58,6 +58,6 @@ describe('findAuthBundleProblem', () => {
         );
         const problem = findAuthBundleProblem(dir);
         expect(problem).toContain('sessionSchema.loose is not a function');
-        expect(problem).toContain('nested zod v4');
+        expect(problem).toContain('resolved zod v3 instead of v4');
     });
 });

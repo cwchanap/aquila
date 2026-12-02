@@ -127,7 +127,7 @@ export type ChapterCreate = z.infer<typeof ChapterCreateSchema>;
 export const ProgressSyncSchema = z.object({
     // Envelope shape only; individual records are sanitized by
     // normalizeStoryProgressMap so one bad story cannot fail the whole sync.
-    progress: z.record(z.unknown()),
+    progress: z.record(z.string(), z.unknown()),
     // The account the uploader believes it is writing to. Checked against
     // the session server-side so a tab that outlived its sign-in cannot
     // merge the previous account's map into the new session's row.

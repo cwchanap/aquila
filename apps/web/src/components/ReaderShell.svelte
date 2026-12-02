@@ -1257,7 +1257,18 @@
       toolbarResizeVersion += 1;
     });
     observer.observe(toolbar);
-    return () => observer.disconnect();
+    // A viewport resize re-lays the toolbar out synchronously, but the RO
+    // notification is delivered a frame later; on a busy main thread the toast
+    // would otherwise sit on the old toolbar edge for that frame. Re-anchor
+    // in the resize task itself as well.
+    const onResize = () => {
+      toolbarResizeVersion += 1;
+    };
+    window.addEventListener('resize', onResize);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener('resize', onResize);
+    };
   });
 
   // Measured clearance the VN dialogue box must leave below the fixed

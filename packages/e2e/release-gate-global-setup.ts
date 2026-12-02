@@ -3,6 +3,7 @@ import {
     RELEASE_GATE_VERCEL_STORAGE_STATE_FILE_ENV,
     VERCEL_PROTECTION_COOKIE_NAME,
     assertReleaseGateCredentialArtifactsSafe,
+    assertReleaseGateCredentialPlatformSupported,
     bypassStorageStateCookies,
     getWithProtectedRedirects,
     publishReleaseGateStorageStateDir,
@@ -29,6 +30,10 @@ export default async function releaseGateGlobalSetup(
     }
     const protectedUrl = new URL(baseURL);
     const protectedOrigin = protectedUrl.origin;
+
+    // Credentialed runs require POSIX owner-only permission bits —
+    // Windows cannot express them, so refuse before any credential work.
+    assertReleaseGateCredentialPlatformSupported(mode);
 
     // Credentialed runs must never let Playwright record the protection
     // cookie into a report artifact, quote it into pw debug logs, or run

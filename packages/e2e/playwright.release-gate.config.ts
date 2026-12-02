@@ -1,7 +1,11 @@
+import { dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { defineConfig, devices } from '@playwright/test';
 import {
-    RELEASE_GATE_STORAGE_STATE_PATH,
-    releaseGateRequiresCredentialState,
+    RELEASE_GATE_VERCEL_STORAGE_STATE_FILE_ENV,
+    assertReleaseGateStateFileOutsideRoots,
+    releaseGateCredentialMode,
+    releaseGateCredentialStorageState,
 } from './release-gate-automation';
 
 /**
@@ -84,7 +88,23 @@ const baseURL = resolveBaseUrl(process.env.BASE_URL);
 // secret, or RELEASE_GATE_VERCEL_STORAGE_STATE_FILE pointing at an
 // operator-prepared `_vercel_jwt` storage-state JSON that global setup
 // validates and re-homes — the gate itself never invokes the Vercel CLI.
-const hasCredential = releaseGateRequiresCredentialState();
+const credentialMode = releaseGateCredentialMode();
+const hasCredential = credentialMode !== 'public';
+if (credentialMode === 'cookie-file') {
+    // Config evaluation runs BEFORE Playwright's output cleanup and
+    // before any test-server listener exists: refuse here, at the
+    // earliest point, an operator state file that sits under a directory
+    // the runner can serve to a browser or delete as output. The check
+    // reads paths only — never the credential contents.
+    assertReleaseGateStateFileOutsideRoots({
+        storageStatePath:
+            process.env[RELEASE_GATE_VERCEL_STORAGE_STATE_FILE_ENV] ?? '',
+        configDir: dirname(fileURLToPath(import.meta.url)),
+        testDir: 'tests',
+        argv: process.argv,
+        env: process.env,
+    });
+}
 
 export default defineConfig({
     testDir: './tests',
@@ -105,9 +125,7 @@ export default defineConfig({
     reporter: [['html', { open: 'never' }], ['list']],
     use: {
         baseURL,
-        ...(hasCredential
-            ? { storageState: RELEASE_GATE_STORAGE_STATE_PATH }
-            : {}),
+        ...releaseGateCredentialStorageState(),
         // A gate failure must leave the evidence behind: traces are kept on
         // failure and screenshots are taken on failure. Credentialed runs
         // are the exception — Playwright records raw browser request headers

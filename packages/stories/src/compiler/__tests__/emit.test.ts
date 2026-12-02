@@ -1,5 +1,11 @@
 import { describe, it, expect, afterAll } from 'vitest';
-import { mkdtempSync, rmSync, readFileSync, existsSync } from 'node:fs';
+import {
+    mkdtempSync,
+    rmSync,
+    readFileSync,
+    existsSync,
+    writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { emitStory } from '../emit';
@@ -398,6 +404,21 @@ describe('emitStory', () => {
         expect(() => emitStory(story, dir, constructorDir)).toThrow(
             /reserved.*constructor/s
         );
+    });
+
+    it('removes stale generated files without removing current outputs', () => {
+        const isolated = mkdtempSync(join(tmpdir(), 'emit-stale-'));
+        try {
+            emitStory(story, isolated, mockCharDir);
+            const currentScene = join(isolated, 'scenes', 'act1.ts');
+            expect(existsSync(currentScene)).toBe(true);
+            writeFileSync(join(isolated, 'stale-scene.ts'), 'stale');
+            emitStory(story, isolated, mockCharDir);
+            expect(existsSync(currentScene)).toBe(true);
+            expect(existsSync(join(isolated, 'stale-scene.ts'))).toBe(false);
+        } finally {
+            rmSync(isolated, { recursive: true, force: true });
+        }
     });
 
     it('throws when two character IDs collapse to the same enum key', () => {

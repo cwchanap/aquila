@@ -9,6 +9,7 @@ import {
     publishReleaseGateStorageStateDir,
     readVercelJwtStorageStateFile,
     releaseGateCredentialMode,
+    releaseGateTeardownStarted,
     removeReleaseGateStorageStateDir,
     resolveAutomationBypassHeaders,
     writeReleaseGateStorageState,
@@ -122,6 +123,18 @@ export default async function releaseGateGlobalSetup(
                 'release-gate-global-setup.ts: Vercel automation bypass ' +
                     `bootstrap did not establish a live ${VERCEL_PROTECTION_COOKIE_NAME} ` +
                     'cookie for the protected origin'
+            );
+        }
+        // An interrupted run can start teardown while this bootstrap was in
+        // flight: teardown already removed the state dir, so writing or
+        // publishing now would leave the bypass cookie on the runner with
+        // nothing left to clean it up. write+publish below is synchronous —
+        // teardown cannot interleave once this check passes.
+        if (releaseGateTeardownStarted()) {
+            throw new Error(
+                'release-gate-global-setup.ts: global teardown began while ' +
+                    'the bypass bootstrap was in flight — refusing to ' +
+                    'write credential state nothing would clean up'
             );
         }
         writeReleaseGateStorageState({ cookies });

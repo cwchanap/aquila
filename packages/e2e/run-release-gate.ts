@@ -157,15 +157,17 @@ function main(): void {
 
 // Only run when invoked as a script — importing the module (tests) must
 // not spawn anything. Both sides are realpath'd so a relative argv[1] or
-// a symlinked checkout still compares equal.
+// a symlinked checkout still compares equal. The catch covers ONLY the
+// comparison: a throw from main() must fail the run, never exit silent.
+let invokedAsScript = false;
 try {
-    if (
+    invokedAsScript =
         process.argv[1] !== undefined &&
         realpathSync(resolve(process.argv[1])) ===
-            realpathSync(fileURLToPath(import.meta.url))
-    ) {
-        main();
-    }
+            realpathSync(fileURLToPath(import.meta.url));
 } catch {
     // argv[1] unresolvable — not our invocation, stay inert.
+}
+if (invokedAsScript) {
+    main();
 }

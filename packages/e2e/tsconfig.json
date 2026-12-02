@@ -17,7 +17,8 @@
     "playwright.config.ts",
     "playwright.release-gate.config.ts",
     "release-gate-global-setup.ts",
-    "release-gate-global-teardown.ts"
+    "release-gate-global-teardown.ts",
+    "run-release-gate.ts"
   ],
   "exclude": ["node_modules", "dist"]
 }

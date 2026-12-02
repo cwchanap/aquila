@@ -18,6 +18,8 @@ import {
     RELEASE_GATE_STORAGE_STATE_PATH,
     RELEASE_GATE_VERCEL_STORAGE_STATE_FILE_ENV,
     assertReleaseGateCredentialArtifactsSafe,
+    assertReleaseGateCredentialPlatformSupported,
+    assertReleaseGateStateFileOutsideRoots,
     bypassStorageStateCookies,
     cookieHeaderForUrl,
     getWithProtectedRedirects,
@@ -26,7 +28,9 @@ import {
     readProbeJsonBody,
     readVercelJwtStorageStateFile,
     releaseGateCredentialMode,
+    releaseGateCredentialStorageState,
     releaseGatePwNamespaceDebugEnabled,
+    releaseGateStateFileServedRoots,
     releaseGateRequiresCredentialState,
     removeReleaseGateStorageStateDir,
     resolveAutomationBypassHeaders,
@@ -34,6 +38,7 @@ import {
     type BootstrapHopGet,
     type StorageStateCookie,
 } from './release-gate-automation';
+import { releaseGateWrapperPreflight } from './run-release-gate';
 
 describe('resolveAutomationBypassHeaders', () => {
     test('sends the Vercel automation bypass and persists it for page resources', () => {
@@ -1312,5 +1317,313 @@ describe('assertReleaseGateCredentialArtifactsSafe', () => {
                 'test-server',
             ])
         ).not.toThrow();
+    });
+});
+
+describe('assertReleaseGateCredentialPlatformSupported', () => {
+    test('refuses credentialed modes on Windows only', () => {
+        for (const mode of ['bypass-secret', 'cookie-file'] as const) {
+            expect(() =>
+                assertReleaseGateCredentialPlatformSupported(mode, 'win32')
+            ).toThrow(/POSIX owner-only permission bits/);
+            for (const platform of ['linux', 'darwin'] as const) {
+                expect(() =>
+                    assertReleaseGateCredentialPlatformSupported(mode, platform)
+                ).not.toThrow();
+            }
+        }
+        // Public runs stay platform-neutral.
+        expect(() =>
+            assertReleaseGateCredentialPlatformSupported('public', 'win32')
+        ).not.toThrow();
+    });
+});
+
+describe('readVercelJwtStorageStateFile platform seams', () => {
+    const protectedUrl = new URL('https://preview.example.com/');
+
+    function validFile(dir: string): string {
+        const file = join(dir, 'state.json');
+        writeFileSync(
+            file,
+            JSON.stringify({
+                cookies: [
+                    {
+                        name: '_vercel_jwt',
+                        value: 'DUMMY-JWT-TOKEN',
+                        domain: 'preview.example.com',
+                        path: '/',
+                        expires: Math.floor(Date.now() / 1000) + 3600,
+                        httpOnly: true,
+                        secure: true,
+                    },
+                ],
+                origins: [],
+            }),
+            { mode: 0o600 }
+        );
+        return file;
+    }
+
+    test('refuses Windows and missing O_NOFOLLOW via injected seams', () => {
+        const dir = mkdtempSync(join(tmpdir(), 'rg-platform-'));
+        try {
+            const file = validFile(dir);
+            expect(() =>
+                readVercelJwtStorageStateFile({
+                    storageStatePath: file,
+                    protectedUrl,
+                    platform: 'win32',
+                })
+            ).toThrow(/POSIX owner-only permission bits/);
+            expect(() =>
+                readVercelJwtStorageStateFile({
+                    storageStatePath: file,
+                    protectedUrl,
+                    noFollowSupported: false,
+                })
+            ).toThrow(/O_NOFOLLOW/);
+            // Explicitly supported seams still read the file.
+            expect(
+                readVercelJwtStorageStateFile({
+                    storageStatePath: file,
+                    protectedUrl,
+                    platform: 'linux',
+                    noFollowSupported: true,
+                }).name
+            ).toBe('_vercel_jwt');
+        } finally {
+            rmSync(dir, { recursive: true, force: true });
+        }
+    });
+});
+
+describe('releaseGateStateFileServedRoots / outside-roots guard', () => {
+    function fixture(): { cwd: string; configDir: string; outside: string } {
+        const root = mkdtempSync(join(tmpdir(), 'rg-roots-'));
+        const cwd = join(root, 'repo');
+        const configDir = join(cwd, 'packages', 'e2e');
+        const outside = join(root, 'operator');
+        mkdirSync(configDir, { recursive: true });
+        mkdirSync(outside, { recursive: true });
+        return { cwd, configDir, outside };
+    }
+
+    function stateFile(dir: string, name = 'state.json'): string {
+        mkdirSync(dir, { recursive: true });
+        const file = join(dir, name);
+        writeFileSync(file, '{}', { mode: 0o600 });
+        return file;
+    }
+
+    test('lists cwd, config dir, test dir and default output/report roots', () => {
+        const { cwd, configDir } = fixture();
+        const roots = releaseGateStateFileServedRoots({
+            cwd,
+            configDir,
+            testDir: 'tests',
+        });
+        for (const expected of [
+            cwd,
+            configDir,
+            join(configDir, 'tests'),
+            join(configDir, 'test-results'),
+            join(configDir, 'playwright-report'),
+        ]) {
+            expect(roots).toContain(expected);
+        }
+    });
+
+    test('rejects a state file inside any served or cleaned root', () => {
+        const { cwd, configDir, outside } = fixture();
+        const cases: Array<{
+            file: string;
+            argv?: string[];
+            env?: Record<string, string>;
+        }> = [
+            // Directly inside cwd and configDir.
+            { file: stateFile(cwd) },
+            { file: stateFile(configDir) },
+            // Default output and report dirs.
+            {
+                file: stateFile(join(configDir, 'test-results')),
+            },
+            {
+                file: stateFile(join(cwd, 'playwright-report')),
+            },
+            // testDir (an allowed TestServer file root).
+            { file: stateFile(join(configDir, 'tests')) },
+            // --output overrides resolved against both bases.
+            {
+                file: stateFile(join(cwd, 'custom-out')),
+                argv: ['test', '--output', 'custom-out'],
+            },
+            {
+                file: stateFile(join(configDir, 'eq-out')),
+                argv: ['test', '--output=eq-out'],
+            },
+            // HTML report env overrides.
+            {
+                file: stateFile(join(cwd, 'html-out')),
+                env: { PLAYWRIGHT_HTML_OUTPUT_DIR: 'html-out' },
+            },
+            {
+                file: stateFile(join(configDir, 'html-report')),
+                env: { PLAYWRIGHT_HTML_REPORT: 'html-report' },
+            },
+        ];
+        for (const { file, argv, env } of cases) {
+            expect(() =>
+                assertReleaseGateStateFileOutsideRoots({
+                    storageStatePath: file,
+                    cwd,
+                    configDir,
+                    testDir: 'tests',
+                    argv,
+                    env,
+                })
+            ).toThrow(/inside/);
+        }
+        // A file outside every root — the required production shape —
+        // passes, as does a path under an unrelated sibling directory.
+        expect(() =>
+            assertReleaseGateStateFileOutsideRoots({
+                storageStatePath: stateFile(outside),
+                cwd,
+                configDir,
+                testDir: 'tests',
+                argv: ['test', '--output', 'custom-out'],
+                env: { PLAYWRIGHT_HTML_OUTPUT_DIR: 'html-out' },
+            })
+        ).not.toThrow();
+    });
+});
+
+describe('releaseGateCredentialStorageState', () => {
+    test('returns the private state path only when credentialed', () => {
+        expect(
+            releaseGateCredentialStorageState({
+                VERCEL_AUTOMATION_BYPASS_SECRET: 'dummy',
+            })
+        ).toEqual({ storageState: RELEASE_GATE_STORAGE_STATE_PATH });
+        expect(
+            releaseGateCredentialStorageState({
+                [RELEASE_GATE_VERCEL_STORAGE_STATE_FILE_ENV]: '/tmp/s.json',
+            })
+        ).toEqual({ storageState: RELEASE_GATE_STORAGE_STATE_PATH });
+        expect(releaseGateCredentialStorageState({})).toEqual({});
+    });
+});
+
+describe('releaseGateWrapperPreflight', () => {
+    const secretEnv = { VERCEL_AUTOMATION_BYPASS_SECRET: 'dummy' };
+    const fileEnv = {
+        [RELEASE_GATE_VERCEL_STORAGE_STATE_FILE_ENV]: '/tmp/state.json',
+    };
+
+    test('is inert for public runs but still pins the config', () => {
+        expect(releaseGateWrapperPreflight({ args: [], env: {} })).toBeNull();
+        // Public runs may use UI mode — no credential to protect.
+        expect(
+            releaseGateWrapperPreflight({ args: ['--ui'], env: {} })
+        ).toBeNull();
+        // --config substitution is refused in every mode.
+        expect(
+            releaseGateWrapperPreflight({
+                args: ['--config', 'other.config.ts'],
+                env: {},
+            })
+        ).toMatch(/always uses/);
+        expect(
+            releaseGateWrapperPreflight({
+                args: ['--config=other.config.ts'],
+                env: secretEnv,
+            })
+        ).toMatch(/always uses/);
+    });
+
+    test('refuses UI/test-server args for credentialed runs', () => {
+        for (const env of [secretEnv, fileEnv]) {
+            for (const args of [
+                ['--ui'],
+                ['test', '--ui'],
+                ['--ui-host', '0.0.0.0'],
+                ['--ui-port=1234'],
+                ['test-server'],
+            ]) {
+                expect(releaseGateWrapperPreflight({ args, env })).toMatch(
+                    /UI\/test-server/
+                );
+            }
+        }
+    });
+
+    test('refuses pw-capable DEBUG and Windows for credentialed runs', () => {
+        expect(
+            releaseGateWrapperPreflight({
+                args: [],
+                env: { ...secretEnv, DEBUG: 'pw:api' },
+            })
+        ).toMatch(/pw debug logging/);
+        expect(
+            releaseGateWrapperPreflight({
+                args: [],
+                env: { ...secretEnv, DEBUG: 'api' },
+                platform: 'win32',
+            })
+        ).toMatch(/POSIX owner-only/);
+        expect(
+            releaseGateWrapperPreflight({
+                args: [],
+                env: secretEnv,
+                platform: 'linux',
+            })
+        ).toBeNull();
+        expect(
+            releaseGateWrapperPreflight({
+                args: [],
+                env: secretEnv,
+                platform: 'darwin',
+            })
+        ).toBeNull();
+    });
+
+    test('refuses cookie-file mode without O_NOFOLLOW support', () => {
+        expect(
+            releaseGateWrapperPreflight({
+                args: [],
+                env: fileEnv,
+                noFollowSupported: false,
+            })
+        ).toMatch(/O_NOFOLLOW/);
+        expect(
+            releaseGateWrapperPreflight({
+                args: [],
+                env: fileEnv,
+                noFollowSupported: true,
+                platform: 'linux',
+            })
+        ).toBeNull();
+        // bypass-secret mode does not read the operator file — the seam
+        // does not apply to it.
+        expect(
+            releaseGateWrapperPreflight({
+                args: [],
+                env: secretEnv,
+                noFollowSupported: false,
+            })
+        ).toBeNull();
+    });
+
+    test('passes clean credentialed invocations', () => {
+        expect(
+            releaseGateWrapperPreflight({
+                args: ['visual-novel-deployed.spec.ts', '--grep', 'smoke'],
+                env: secretEnv,
+            })
+        ).toBeNull();
+        expect(
+            releaseGateWrapperPreflight({ args: [], env: fileEnv })
+        ).toBeNull();
     });
 });

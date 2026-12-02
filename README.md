@@ -25,7 +25,7 @@ Aquila is a narrative-driven game featuring dialogue-based storytelling with cha
 ### Prerequisites
 
 - [Bun](https://bun.sh/) v1.1.26 or higher
-- Node.js >=22.23.4 <23 (required by the web app's Astro 7 toolchain)
+- Node.js 22.x, at least 22.23.4, to match CI (required by the web app's Astro 7 toolchain)
 - PostgreSQL-compatible database (for web app development)
 
 ### Installation

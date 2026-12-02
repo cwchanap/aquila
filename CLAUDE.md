@@ -67,6 +67,7 @@ Aquila is a **monorepo** using Turbo and Bun workspaces containing:
 - **Environment Variables**: Ensure `DATABASE_URL` is set for local dev, CI, and production
 - **Optional Tuning**: `DB_ALLOW_SELF_SIGNED=true` for non-production self-signed certs, `DB_POOL_MAX` for connection pool size (defaults to 10)
 - **Authentication**: Better Auth uses PostgreSQL via Drizzle, configured in `apps/web/src/lib/auth.ts`
+- **Auth build guard**: better-auth needs its own nested zod v4 (the app pins v3). Vercel installs from scratch (`vercel.json` `installCommand`) because an incremental install over the restored build cache once shipped a function without it, which broke every sign-in with `sessionSchema.loose is not a function`; `apps/web/scripts/assert-auth-bundle.ts` fails the build if better-auth cannot load from the built function
 
 ### Game Development
 

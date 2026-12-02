@@ -227,7 +227,7 @@ jobs:
         working-directory: packages/e2e
         run: bunx playwright install --with-deps chromium
 
-      - name: Run deployed reader release-gate spec
+      - name: Run deployed reader release-gate specs
         working-directory: packages/e2e
         env:
           RELEASE_GATE_STORY_ID: ${{ inputs.story }}
@@ -237,18 +237,15 @@ jobs:
           VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
         shell: bash
         run: |
-          # HPA-916: while the web framework major is paused, this publisher
-          # workflow runs ONLY the visual release spec — it moves the preview
-          # pointer, so it must not gate on specs whose deployed baseline is
-          # still unproven. auth-deployed.spec.ts stays runnable as a
-          # standalone read-only check (`bun run test:release-gate
-          # auth-deployed.spec.ts`); it becomes mandatory for publisher runs
-          # only after a healthy immutable preview passes it.
+          # HPA-916: both deployed specs are mandatory now that the healthy
+          # immutable baseline passed auth and visual validation. The visual
+          # spec guards the preview release this workflow activated; the auth
+          # spec remains a read-only guest-contract probe.
           set +e
           # BASE_URL comes from the validated canonical origin exported by
           # the Validate preview URL step — never the raw workflow input.
           BASE_URL="$GATE_PREVIEW_URL" \
-            bun run test:release-gate visual-novel-deployed.spec.ts
+            bun run test:release-gate
           exit_code=$?
           set -e
           GATE_SPEC_EXIT="$exit_code" GATE_REPORT_PATH="$GITHUB_WORKSPACE/.tmp/reports/deployed-spec.json" bun -e '

@@ -23,9 +23,10 @@ if (!outputDir) {
 
 // Mirror the production config's config-eval guard: whenever the operator
 // state path is configured it must sit outside every directory Playwright
-// can serve or clean and must not BE the last-run output — the harness
-// exercises the real check so a colliding --last-failed-file /
-// PLAYWRIGHT_LAST_RUN_OUTPUT_FILE is refused here exactly as in the gate.
+// can serve or clean — the harness's own outputDir included — and must not
+// BE the last-run output. The harness exercises the real check so a
+// colliding --last-failed-file / PLAYWRIGHT_LAST_RUN_OUTPUT_FILE or a file
+// under HARNESS_OUTPUT_DIR is refused here exactly as in the gate.
 const operatorStateFile =
     process.env[RELEASE_GATE_VERCEL_STORAGE_STATE_FILE_ENV];
 if (operatorStateFile !== undefined && operatorStateFile !== '') {
@@ -33,6 +34,7 @@ if (operatorStateFile !== undefined && operatorStateFile !== '') {
         storageStatePath: operatorStateFile,
         configDir: dirname(fileURLToPath(import.meta.url)),
         testDir: '.',
+        outputDir,
         argv: process.argv,
         env: process.env,
     });

@@ -1,12 +1,13 @@
 import { describe, expect, test } from 'bun:test';
 import {
+    chmodSync,
     existsSync,
     mkdirSync,
     mkdtempSync,
-    readdirSync,
     readFileSync,
     rmSync,
     statSync,
+    symlinkSync,
     writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -15,16 +16,18 @@ import {
     RELEASE_GATE_STORAGE_STATE_DIR,
     RELEASE_GATE_STORAGE_STATE_DIR_ENV,
     RELEASE_GATE_STORAGE_STATE_PATH,
-    RELEASE_GATE_USE_VERCEL_CLI_ENV,
+    RELEASE_GATE_VERCEL_COOKIE_HEADER_FILE_ENV,
+    assertReleaseGateCredentialArtifactsSafe,
     bypassStorageStateCookies,
     cookieHeaderForUrl,
     getWithProtectedRedirects,
-    mintVercelCliBypassCookies,
     parseVercelJwtSetCookies,
     probeErrorCode,
     publishReleaseGateStorageStateDir,
     readProbeJsonBody,
+    readVercelJwtCookieHeaderFile,
     releaseGateCredentialMode,
+    releaseGateProtocolDebugEnabled,
     releaseGateRequiresCredentialState,
     removeReleaseGateStorageStateDir,
     resolveAutomationBypassHeaders,
@@ -586,24 +589,32 @@ describe('releaseGateCredentialMode', () => {
         expect(
             releaseGateCredentialMode({
                 VERCEL_AUTOMATION_BYPASS_SECRET: 'dummy-secret',
-                [RELEASE_GATE_USE_VERCEL_CLI_ENV]: '1',
+                [RELEASE_GATE_VERCEL_COOKIE_HEADER_FILE_ENV]:
+                    '/tmp/headers.txt',
             })
         ).toBe('bypass-secret');
     });
 
-    test('vercel-cli mode requires the explicit value 1', () => {
+    test('cookie-file mode requires a non-empty header file path', () => {
         expect(
             releaseGateCredentialMode({
-                [RELEASE_GATE_USE_VERCEL_CLI_ENV]: '1',
+                [RELEASE_GATE_VERCEL_COOKIE_HEADER_FILE_ENV]:
+                    '/tmp/headers.txt',
             })
-        ).toBe('vercel-cli');
-        for (const value of ['0', 'true', 'yes', '']) {
-            expect(
-                releaseGateCredentialMode({
-                    [RELEASE_GATE_USE_VERCEL_CLI_ENV]: value,
-                })
-            ).toBe('public');
-        }
+        ).toBe('cookie-file');
+        // An empty value is not a credential — same falsy check the
+        // bypass-secret mode applies. A whitespace path still selects the
+        // mode and is then rejected by the file reader's own validation.
+        expect(
+            releaseGateCredentialMode({
+                [RELEASE_GATE_VERCEL_COOKIE_HEADER_FILE_ENV]: '',
+            })
+        ).toBe('public');
+        expect(
+            releaseGateCredentialMode({
+                [RELEASE_GATE_VERCEL_COOKIE_HEADER_FILE_ENV]: '   ',
+            })
+        ).toBe('cookie-file');
         expect(releaseGateCredentialMode({})).toBe('public');
     });
 
@@ -613,14 +624,14 @@ describe('releaseGateCredentialMode', () => {
                 VERCEL_AUTOMATION_BYPASS_SECRET: 'dummy-secret',
             })
         ).toBe('bypass-secret');
-        // An empty secret is not a credential — same falsy check the
-        // original setup applied.
+        // An empty secret is not a credential — the cookie file then wins.
         expect(
             releaseGateCredentialMode({
                 VERCEL_AUTOMATION_BYPASS_SECRET: '',
-                [RELEASE_GATE_USE_VERCEL_CLI_ENV]: '1',
+                [RELEASE_GATE_VERCEL_COOKIE_HEADER_FILE_ENV]:
+                    '/tmp/headers.txt',
             })
-        ).toBe('vercel-cli');
+        ).toBe('cookie-file');
     });
 });
 
@@ -633,13 +644,15 @@ describe('releaseGateRequiresCredentialState', () => {
         ).toBe(true);
         expect(
             releaseGateRequiresCredentialState({
-                [RELEASE_GATE_USE_VERCEL_CLI_ENV]: '1',
+                [RELEASE_GATE_VERCEL_COOKIE_HEADER_FILE_ENV]:
+                    '/tmp/headers.txt',
             })
         ).toBe(true);
         expect(
             releaseGateRequiresCredentialState({
                 VERCEL_AUTOMATION_BYPASS_SECRET: 'dummy-secret',
-                [RELEASE_GATE_USE_VERCEL_CLI_ENV]: '1',
+                [RELEASE_GATE_VERCEL_COOKIE_HEADER_FILE_ENV]:
+                    '/tmp/headers.txt',
             })
         ).toBe(true);
         expect(releaseGateRequiresCredentialState({})).toBe(false);
@@ -825,6 +838,55 @@ describe('parseVercelJwtSetCookies', () => {
         }
     });
 
+    test('rejects Max-Age values that overflow the safe integer range', () => {
+        for (const lifetime of [
+            // MAX_SAFE_INTEGER itself: nowSec + maxAge leaves the safe
+            // range even though maxAge parses exactly.
+            `Max-Age=${Number.MAX_SAFE_INTEGER}`,
+            // Beyond safe-integer precision.
+            `Max-Age=${Number.MAX_SAFE_INTEGER + 1}`,
+            // ~1e30 and Infinity — non-safe-integer and non-finite.
+            `Max-Age=${'9'.repeat(30)}`,
+            `Max-Age=${'9'.repeat(400)}`,
+        ]) {
+            expect(
+                parseVercelJwtSetCookies(
+                    headerDump([
+                        `_vercel_jwt=DUMMY-JWT-TOKEN; Path=/; Secure; HttpOnly; ${lifetime}`,
+                    ]),
+                    protectedUrl,
+                    nowMs
+                )
+            ).toEqual([]);
+        }
+    });
+
+    test('accepts a Max-Age exactly at the safe-integer expiry boundary', () => {
+        // expires = nowSec + maxAge must remain a safe integer: the largest
+        // accepted Max-Age lands expires on MAX_SAFE_INTEGER itself, and
+        // one second more overflows.
+        const maxAge = Number.MAX_SAFE_INTEGER - nowSec;
+        const cookies = parseVercelJwtSetCookies(
+            headerDump([
+                `_vercel_jwt=DUMMY-JWT-TOKEN; Path=/; Secure; HttpOnly; Max-Age=${maxAge}`,
+            ]),
+            protectedUrl,
+            nowMs
+        );
+        expect(cookies).toHaveLength(1);
+        expect(cookies[0]?.expires).toBe(Number.MAX_SAFE_INTEGER);
+
+        expect(
+            parseVercelJwtSetCookies(
+                headerDump([
+                    `_vercel_jwt=DUMMY-JWT-TOKEN; Path=/; Secure; HttpOnly; Max-Age=${maxAge + 1}`,
+                ]),
+                protectedUrl,
+                nowMs
+            )
+        ).toEqual([]);
+    });
+
     test('rejects a cookie path narrower than the whole origin', () => {
         expect(
             parseVercelJwtSetCookies(
@@ -860,246 +922,408 @@ describe('parseVercelJwtSetCookies', () => {
     });
 });
 
-// A fake `bunx` on a test-owned PATH: records argv, writes canned header
-// and body dumps at the paths it is given, prints marker strings on
-// stdout/stderr, and fails loudly if the long-lived bypass secret ever
-// reaches the child environment.
-const FAKE_BUNX_SCRIPT = `#!/bin/sh
-: > "$FAKE_BUNX_ARGV_LOG"
-for a in "$@"; do echo "$a" >> "$FAKE_BUNX_ARGV_LOG"; done
-if [ -n "\${VERCEL_AUTOMATION_BYPASS_SECRET:-}" ]; then
-    echo 'fake-bunx observed VERCEL_AUTOMATION_BYPASS_SECRET' >&2
-    exit 42
-fi
-echo 'fake-bunx stdout DUMMY-STDOUT-MARKER'
-echo 'fake-bunx stderr DUMMY-STDERR-MARKER' >&2
-if [ "\${FAKE_BUNX_SKIP_DUMP:-}" != '1' ]; then
-    prev=''
-    for a in "$@"; do
-        if [ "$prev" = '--dump-header' ]; then
-            printf '%s' "$FAKE_BUNX_HEADERS" > "$a"
-        fi
-        if [ "$prev" = '--output' ]; then
-            printf 'fake-body' > "$a"
-        fi
-        prev="$a"
-    done
-fi
-exit "\${FAKE_BUNX_EXIT:-0}"
-`;
+describe('readVercelJwtCookieHeaderFile', () => {
+    const protectedUrl = new URL('https://preview.example.com/');
+    const nowMs = Date.parse('2026-06-01T00:00:00Z');
+    const nowSec = Math.floor(nowMs / 1000);
 
-type FakeBunx = {
-    env: NodeJS.ProcessEnv;
-    argvLogPath: string;
-    cleanup: () => void;
-};
-
-function installFakeBunx(options: {
-    headers?: string;
-    exitCode?: string;
-    skipDump?: boolean;
-}): FakeBunx {
-    const root = mkdtempSync(join(tmpdir(), 'aquila-fake-bunx-'));
-    const binDir = join(root, 'bin');
-    mkdirSync(binDir);
-    writeFileSync(join(binDir, 'bunx'), FAKE_BUNX_SCRIPT, { mode: 0o755 });
-    const argvLogPath = join(root, 'argv.log');
-    const env: NodeJS.ProcessEnv = {
-        PATH: `${binDir}:/usr/bin:/bin`,
-        FAKE_BUNX_ARGV_LOG: argvLogPath,
-        FAKE_BUNX_HEADERS: options.headers ?? '',
-        FAKE_BUNX_EXIT: options.exitCode ?? '0',
-        ...(options.skipDump ? { FAKE_BUNX_SKIP_DUMP: '1' } : {}),
-        // The fake exits 42 if this ever reaches the child: mint must
-        // strip the long-lived secret before spawning.
-        VERCEL_AUTOMATION_BYPASS_SECRET: 'DUMMY-LONG-LIVED-SECRET',
-    };
-    return {
-        env,
-        argvLogPath,
-        cleanup: () => rmSync(root, { recursive: true, force: true }),
-    };
-}
-
-async function withIsolatedRunnerTemp<T>(
-    fn: (runnerTemp: string) => Promise<T>
-): Promise<T> {
-    const runnerTemp = mkdtempSync(join(tmpdir(), 'aquila-cli-test-'));
-    const previous = process.env.RUNNER_TEMP;
-    process.env.RUNNER_TEMP = runnerTemp;
-    try {
-        return await fn(runnerTemp);
-    } finally {
-        if (previous === undefined) {
-            delete process.env.RUNNER_TEMP;
-        } else {
-            process.env.RUNNER_TEMP = previous;
-        }
-        rmSync(runnerTemp, { recursive: true, force: true });
+    function headerDump(setCookieLines: string[]): string {
+        return [
+            'HTTP/2 307',
+            'location: /en',
+            'x-vercel-id: iad1::dummy',
+            ...setCookieLines.map(line => `set-cookie: ${line}`),
+            '',
+            '',
+        ].join('\r\n');
     }
-}
 
-function cliTempDirs(runnerTemp: string): string[] {
-    return readdirSync(runnerTemp).filter(name =>
-        name.startsWith('aquila-release-gate-cli-')
-    );
-}
+    const validCookie =
+        '_vercel_jwt=DUMMY-JWT-TOKEN; Path=/; Secure; HttpOnly; ' +
+        'Max-Age=3600; SameSite=Lax';
+    const validDump = headerDump([validCookie]);
 
-const PROTECTED_URL = new URL('https://preview.example.com/');
+    /**
+     * Write `contents` to a fresh owner-only file and hand its path to
+     * `fn`. The file is a real curl --dump-header-shaped capture; dummy
+     * cookie values only — no network, no real secrets.
+     */
+    function withHeaderFile(
+        contents: string,
+        fn: (path: string) => void
+    ): void {
+        const dir = mkdtempSync(join(tmpdir(), 'aquila-cookie-file-'));
+        try {
+            const path = join(dir, 'headers.txt');
+            writeFileSync(path, contents);
+            chmodSync(path, 0o600);
+            fn(path);
+        } finally {
+            rmSync(dir, { recursive: true, force: true });
+        }
+    }
 
-const FAKE_VALID_HEADERS = [
-    'HTTP/2 307',
-    'location: /en',
-    'set-cookie: _vercel_jwt=DUMMY-JWT-TOKEN; Path=/; Secure; HttpOnly; Max-Age=3600; SameSite=Lax',
-    '',
-    '',
-].join('\r\n');
+    test('returns the single usable cookie without touching the source file', () => {
+        withHeaderFile(validDump, path => {
+            const cookie = readVercelJwtCookieHeaderFile({
+                headerFilePath: path,
+                protectedUrl,
+                nowMs,
+            });
+            expect(cookie).toEqual({
+                name: '_vercel_jwt',
+                value: 'DUMMY-JWT-TOKEN',
+                domain: 'preview.example.com',
+                path: '/',
+                expires: nowSec + 3600,
+                httpOnly: true,
+                secure: true,
+                sameSite: 'Lax',
+            });
+            // The operator's capture is read-only input: contents and
+            // existence are unchanged afterwards.
+            expect(readFileSync(path, 'utf8')).toBe(validDump);
+        });
+    });
 
-describe('mintVercelCliBypassCookies', () => {
-    test('returns the minted cookie and invokes the CLI with safe curl args', async () => {
-        await withIsolatedRunnerTemp(async runnerTemp => {
-            const fake = installFakeBunx({ headers: FAKE_VALID_HEADERS });
+    test('rejects an empty or whitespace-only path', () => {
+        for (const headerFilePath of ['', '   ']) {
+            expect(() =>
+                readVercelJwtCookieHeaderFile({
+                    headerFilePath,
+                    protectedUrl,
+                    nowMs,
+                })
+            ).toThrow(/is empty/);
+        }
+    });
+
+    test('rejects a path that cannot be inspected with a fixed diagnostic', () => {
+        const failure = (() => {
             try {
-                const cookies = await mintVercelCliBypassCookies({
-                    protectedUrl: PROTECTED_URL,
-                    env: fake.env,
+                readVercelJwtCookieHeaderFile({
+                    headerFilePath: '/nonexistent/headers.txt',
+                    protectedUrl,
+                    nowMs,
                 });
-                expect(cookies).toHaveLength(1);
-                expect(cookies[0]).toMatchObject({
-                    name: '_vercel_jwt',
-                    value: 'DUMMY-JWT-TOKEN',
-                    domain: 'preview.example.com',
-                    path: '/',
-                    httpOnly: true,
-                    secure: true,
-                    sameSite: 'Lax',
-                });
-                expect(cookies[0]?.expires).toBeGreaterThan(
-                    Math.floor(Date.now() / 1000)
-                );
+                throw new Error('expected rejection');
+            } catch (error) {
+                return error;
+            }
+        })();
+        expect(failure).toBeInstanceOf(Error);
+        const message = (failure as Error).message;
+        expect(message).toContain('could not be inspected');
+        expect(message).toContain('/nonexistent/headers.txt');
+        expect(message).toContain('ENOENT');
+    });
 
-                const argv = readFileSync(fake.argvLogPath, 'utf8')
-                    .split('\n')
-                    .filter(line => line !== '');
-                expect(argv.slice(0, 4)).toEqual([
-                    '--bun',
-                    'vercel@65.16.0',
-                    'curl',
-                    'https://preview.example.com/',
-                ]);
-                const urlIndex = argv.indexOf('https://preview.example.com/');
-                const separatorIndex = argv.indexOf('--', urlIndex);
-                expect(separatorIndex).toBeGreaterThan(urlIndex);
-                const headerIndex = argv.indexOf(
-                    'x-vercel-set-bypass-cookie: true'
-                );
-                expect(argv[headerIndex - 1]).toBe('--header');
-                expect(argv).toContain('--dump-header');
-                expect(argv).toContain('--output');
-                expect(argv).toContain('--max-time');
-                // Never follow redirects or smuggle curl config flags.
-                for (const forbidden of [
-                    '-L',
-                    '--location',
-                    '--next',
-                    '--config',
-                    '-K',
-                ]) {
-                    expect(argv).not.toContain(forbidden);
+    test('rejects a directory and a symlink', () => {
+        const dir = mkdtempSync(join(tmpdir(), 'aquila-cookie-file-'));
+        try {
+            expect(() =>
+                readVercelJwtCookieHeaderFile({
+                    headerFilePath: dir,
+                    protectedUrl,
+                    nowMs,
+                })
+            ).toThrow(/not a regular file/);
+
+            const target = join(dir, 'target.txt');
+            writeFileSync(target, validDump);
+            chmodSync(target, 0o600);
+            const link = join(dir, 'link.txt');
+            try {
+                symlinkSync(target, link);
+            } catch {
+                // Platforms that cannot create symlinks in this environment
+                // skip only the link half — the directory check already ran.
+                return;
+            }
+            expect(() =>
+                readVercelJwtCookieHeaderFile({
+                    headerFilePath: link,
+                    protectedUrl,
+                    nowMs,
+                })
+            ).toThrow(/must not be a symbolic link/);
+        } finally {
+            rmSync(dir, { recursive: true, force: true });
+        }
+    });
+
+    // POSIX-only: stat mode bits are meaningless on Windows, where the
+    // implementation deliberately skips the owner-only check.
+    const posixOnly = process.platform === 'win32' ? test.skip : test;
+
+    posixOnly(
+        'rejects group/other permission bits and accepts owner-only modes',
+        () => {
+            withHeaderFile(validDump, path => {
+                for (const mode of [0o644, 0o604, 0o640, 0o601, 0o460]) {
+                    chmodSync(path, mode);
+                    expect(() =>
+                        readVercelJwtCookieHeaderFile({
+                            headerFilePath: path,
+                            protectedUrl,
+                            nowMs,
+                        })
+                    ).toThrow(/only by its owner/);
                 }
-
-                // The private header/body scratch dir is removed.
-                expect(cliTempDirs(runnerTemp)).toEqual([]);
-            } finally {
-                fake.cleanup();
-            }
-        });
-    });
-
-    test('fails with a sanitized diagnostic when the CLI exits non-zero', async () => {
-        await withIsolatedRunnerTemp(async runnerTemp => {
-            const fake = installFakeBunx({
-                headers: FAKE_VALID_HEADERS.replace(
-                    'DUMMY-JWT-TOKEN',
-                    'DUMMY-LEAK-ME-7f3a9c'
-                ),
-                exitCode: '1',
+                for (const mode of [0o600, 0o400, 0o700]) {
+                    chmodSync(path, mode);
+                    expect(
+                        readVercelJwtCookieHeaderFile({
+                            headerFilePath: path,
+                            protectedUrl,
+                            nowMs,
+                        }).value
+                    ).toBe('DUMMY-JWT-TOKEN');
+                }
             });
-            try {
-                const failure = await mintVercelCliBypassCookies({
-                    protectedUrl: PROTECTED_URL,
-                    env: fake.env,
-                }).then(
-                    () => {
-                        throw new Error('expected rejection');
-                    },
-                    (error: unknown) => error
-                );
-                expect(failure).toBeInstanceOf(Error);
-                const message = (failure as Error).message;
-                expect(message).toContain('Vercel CLI bootstrap failed');
-                expect(message).toContain('code=1');
-                expect(message).not.toContain('DUMMY-STDOUT-MARKER');
-                expect(message).not.toContain('DUMMY-STDERR-MARKER');
-                expect(message).not.toContain('DUMMY-LEAK-ME-7f3a9c');
-                expect(message).not.toContain('fake-body');
-                expect(cliTempDirs(runnerTemp)).toEqual([]);
-            } finally {
-                fake.cleanup();
-            }
-        });
-    });
+        }
+    );
 
-    test('fails with a fixed diagnostic when no usable cookie comes back', async () => {
-        await withIsolatedRunnerTemp(async runnerTemp => {
-            const fake = installFakeBunx({
-                headers: 'HTTP/2 200\r\nx-vercel-id: iad1::dummy\r\n\r\n',
+    test('rejects a capture with no usable _vercel_jwt cookie', () => {
+        for (const dump of [
+            'HTTP/2 200\r\nx-vercel-id: iad1::dummy\r\n\r\n',
+            '',
+            headerDump([
+                'other=1; Path=/; Secure; HttpOnly; Max-Age=60',
+                '_vercel_jwt=DUMMY-JWT-TOKEN; Path=/; HttpOnly; Max-Age=60',
+            ]),
+        ]) {
+            withHeaderFile(dump, path => {
+                expect(() =>
+                    readVercelJwtCookieHeaderFile({
+                        headerFilePath: path,
+                        protectedUrl,
+                        nowMs,
+                    })
+                ).toThrow(/exactly one usable _vercel_jwt.*found 0/);
             });
-            try {
-                await expect(
-                    mintVercelCliBypassCookies({
-                        protectedUrl: PROTECTED_URL,
-                        env: fake.env,
-                    })
-                ).rejects.toThrow(/did not return a usable _vercel_jwt/);
-                expect(cliTempDirs(runnerTemp)).toEqual([]);
-            } finally {
-                fake.cleanup();
-            }
+        }
+    });
+
+    test('rejects an ambiguous capture with two usable cookies', () => {
+        // A multi-block dump (e.g. curl --location) can set the cookie
+        // once per hop; which credential the run should carry is then
+        // ambiguous and must fail closed.
+        const dump = [
+            'HTTP/2 302',
+            'set-cookie: _vercel_jwt=DUMMY-JWT-ONE; Path=/; Secure; HttpOnly; Max-Age=60',
+            '',
+            'HTTP/2 200',
+            'set-cookie: _vercel_jwt=DUMMY-JWT-TWO; Path=/; Secure; HttpOnly; Max-Age=60',
+            '',
+            '',
+        ].join('\r\n');
+        withHeaderFile(dump, path => {
+            const failure = (() => {
+                try {
+                    readVercelJwtCookieHeaderFile({
+                        headerFilePath: path,
+                        protectedUrl,
+                        nowMs,
+                    });
+                    throw new Error('expected rejection');
+                } catch (error) {
+                    return error;
+                }
+            })();
+            expect(failure).toBeInstanceOf(Error);
+            const message = (failure as Error).message;
+            expect(message).toContain('exactly one usable _vercel_jwt');
+            expect(message).toContain('found 2');
+            expect(message).not.toContain('DUMMY-JWT-ONE');
+            expect(message).not.toContain('DUMMY-JWT-TWO');
         });
     });
 
-    test('fails with a fixed diagnostic when the header dump is missing', async () => {
-        await withIsolatedRunnerTemp(async runnerTemp => {
-            const fake = installFakeBunx({ skipDump: true });
-            try {
-                await expect(
-                    mintVercelCliBypassCookies({
-                        protectedUrl: PROTECTED_URL,
-                        env: fake.env,
-                    })
-                ).rejects.toThrow(/no header dump/);
-                expect(cliTempDirs(runnerTemp)).toEqual([]);
-            } finally {
-                fake.cleanup();
-            }
+    test('accepts exactly one usable cookie alongside unusable lines', () => {
+        // Unusable _vercel_jwt lines (wrong host, missing Secure, expired)
+        // are ignored by the parser — only the count of USABLE cookies
+        // decides ambiguity.
+        const dump = headerDump([
+            '_vercel_jwt=DUMMY-JWT-TOKEN; Domain=other.example.com; Path=/; Secure; HttpOnly; Max-Age=60',
+            '_vercel_jwt=DUMMY-JWT-TOKEN; Path=/; Secure; HttpOnly; Max-Age=60',
+        ]);
+        withHeaderFile(dump, path => {
+            const cookie = readVercelJwtCookieHeaderFile({
+                headerFilePath: path,
+                protectedUrl,
+                nowMs,
+            });
+            expect(cookie.value).toBe('DUMMY-JWT-TOKEN');
         });
     });
 
-    test('fails with a fixed diagnostic when bunx cannot be spawned', async () => {
-        await withIsolatedRunnerTemp(async runnerTemp => {
-            const emptyBin = mkdtempSync(join(tmpdir(), 'aquila-empty-bin-'));
-            try {
-                await expect(
-                    mintVercelCliBypassCookies({
-                        protectedUrl: PROTECTED_URL,
-                        env: { PATH: emptyBin },
-                    })
-                ).rejects.toThrow(/could not start/);
-                expect(cliTempDirs(runnerTemp)).toEqual([]);
-            } finally {
-                rmSync(emptyBin, { recursive: true, force: true });
-            }
+    test('never leaks file contents or cookie values in errors', () => {
+        const marker = 'DUMMY-LEAK-ME-7f3a9c';
+        // A _vercel_jwt missing Secure is unusable, so the count error
+        // fires — and must not quote the marker or any header text.
+        const dump = headerDump([
+            `_vercel_jwt=${marker}; Path=/; HttpOnly; Max-Age=60`,
+        ]);
+        withHeaderFile(dump, path => {
+            const failure = (() => {
+                try {
+                    readVercelJwtCookieHeaderFile({
+                        headerFilePath: path,
+                        protectedUrl,
+                        nowMs,
+                    });
+                    throw new Error('expected rejection');
+                } catch (error) {
+                    return error;
+                }
+            })();
+            expect(failure).toBeInstanceOf(Error);
+            const message = (failure as Error).message;
+            expect(message).toContain('exactly one usable _vercel_jwt');
+            expect(message).not.toContain(marker);
+            expect(message).not.toContain('set-cookie');
+            expect(message).not.toContain('HttpOnly');
         });
+    });
+});
+
+describe('releaseGateProtocolDebugEnabled', () => {
+    test('is false when DEBUG is unset or names unrelated namespaces', () => {
+        expect(releaseGateProtocolDebugEnabled({})).toBe(false);
+        expect(releaseGateProtocolDebugEnabled({ DEBUG: '' })).toBe(false);
+        for (const debug of [
+            'pw:api',
+            'pw:test',
+            'pw:test:protocol',
+            'pw:browser',
+            'PW:PROTOCOL',
+            'pw:protocol:extra',
+        ]) {
+            expect(releaseGateProtocolDebugEnabled({ DEBUG: debug })).toBe(
+                false
+            );
+        }
+    });
+
+    test('is true for positive selectors that enable pw:protocol', () => {
+        for (const debug of [
+            'pw:protocol',
+            'pw:protocol*',
+            'pw:*',
+            '*',
+            'pw:prot*',
+            'p*',
+            '*protocol*',
+            'pw:api,pw:protocol',
+            'pw:api pw:protocol',
+            '  pw:protocol  ',
+        ]) {
+            expect(releaseGateProtocolDebugEnabled({ DEBUG: debug })).toBe(
+                true
+            );
+        }
+    });
+
+    test('honors skip selectors exactly like the debug package', () => {
+        // Skips are checked before names regardless of order, so a matching
+        // -pw:protocol disables the namespace even alongside pw:*.
+        for (const debug of [
+            '-pw:protocol',
+            'pw:*, -pw:protocol',
+            '-pw:protocol, pw:*',
+            'pw:protocol, -pw:protocol',
+            '-pw:*',
+        ]) {
+            expect(releaseGateProtocolDebugEnabled({ DEBUG: debug })).toBe(
+                false
+            );
+        }
+        // A skip that does not cover pw:protocol leaves it enabled.
+        expect(
+            releaseGateProtocolDebugEnabled({
+                DEBUG: 'pw:*, -pw:api',
+            })
+        ).toBe(true);
+    });
+});
+
+describe('assertReleaseGateCredentialArtifactsSafe', () => {
+    const offProjects = [
+        { name: 'desktop-chromium', use: { trace: 'off' } },
+        { name: 'mobile-chromium', use: { trace: 'off' } },
+    ];
+
+    test('accepts selected projects whose resolved trace is off', () => {
+        expect(() =>
+            assertReleaseGateCredentialArtifactsSafe(offProjects, {})
+        ).not.toThrow();
+    });
+
+    test('accepts an unset trace — Playwright default is off', () => {
+        // harness/state-path.config.ts exercises this path: it reuses the
+        // real global setup without configuring trace, and the worker
+        // fixture default resolves it to 'off'.
+        expect(() =>
+            assertReleaseGateCredentialArtifactsSafe(
+                [{ name: 'state-path', use: {} }],
+                {}
+            )
+        ).not.toThrow();
+    });
+
+    test('rejects any non-off resolved trace on a selected project', () => {
+        for (const trace of [
+            'on',
+            'retain-on-failure',
+            'on-first-retry',
+            'on-all-retries',
+            'retain-on-first-failure',
+            'retain-on-failure-and-retries',
+            'retry-with-trace',
+            // Object form is not the exact string 'off' — rejected even
+            // when its mode is off, keeping the contract literal.
+            { mode: 'off' },
+            { mode: 'on' },
+            null,
+        ]) {
+            expect(() =>
+                assertReleaseGateCredentialArtifactsSafe(
+                    [{ name: 'desktop-chromium', use: { trace } }],
+                    {}
+                )
+            ).toThrow(/tracing off on every selected project/);
+        }
+        // The project name identifies the offender.
+        expect(() =>
+            assertReleaseGateCredentialArtifactsSafe(
+                [
+                    { name: 'desktop-chromium', use: { trace: 'off' } },
+                    { name: 'mobile-chromium', use: { trace: 'on' } },
+                ],
+                {}
+            )
+        ).toThrow(/mobile-chromium/);
+    });
+
+    test('rejects DEBUG selectors that enable protocol logging', () => {
+        for (const debug of ['pw:protocol', 'pw:*', '*']) {
+            expect(() =>
+                assertReleaseGateCredentialArtifactsSafe(offProjects, {
+                    DEBUG: debug,
+                })
+            ).toThrow(/protocol logging/);
+        }
+        // Unrelated DEBUG namespaces and honored skips pass.
+        expect(() =>
+            assertReleaseGateCredentialArtifactsSafe(offProjects, {
+                DEBUG: 'pw:api',
+            })
+        ).not.toThrow();
+        expect(() =>
+            assertReleaseGateCredentialArtifactsSafe(offProjects, {
+                DEBUG: 'pw:*, -pw:protocol',
+            })
+        ).not.toThrow();
     });
 });

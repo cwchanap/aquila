@@ -77,8 +77,9 @@ function resolveBaseUrl(raw: string | undefined): string {
 
 const baseURL = resolveBaseUrl(process.env.BASE_URL);
 // Credentialed when EITHER bootstrap is configured: the long-lived bypass
-// secret, or RELEASE_GATE_USE_VERCEL_CLI=1 which mints a scoped
-// `_vercel_jwt` through the authenticated Vercel CLI in global setup.
+// secret, or RELEASE_GATE_VERCEL_COOKIE_HEADER_FILE pointing at an
+// operator-prepared `_vercel_jwt` header capture that global setup
+// validates and re-homes — the gate itself never invokes the Vercel CLI.
 const hasCredential = releaseGateRequiresCredentialState();
 
 export default defineConfig({
@@ -109,7 +110,10 @@ export default defineConfig({
         // (the protection cookie included) into trace attachments, and the
         // release workflow uploads the failed HTML report, so traces stay
         // off whenever either credential mode is configured. Public runs
-        // carry no credential and keep failure traces.
+        // carry no credential and keep failure traces. Global setup
+        // additionally refuses credentialed runs where a CLI/config
+        // override or DEBUG selector would re-enable tracing or protocol
+        // logging, so this 'off' cannot be silently bypassed.
         trace: hasCredential ? 'off' : 'retain-on-failure',
         screenshot: 'only-on-failure',
     },

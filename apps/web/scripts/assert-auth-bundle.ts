@@ -11,13 +11,21 @@
  *
  * This imports better-auth from next to the function's entry file with Node
  * (the production runtime), so the package is found exactly where the function
- * would find it, whatever layout bun installed (hoisted or isolated). A failed
- * build leaves the previous deployment live instead of shipping a site nobody
- * can sign in to.
+ * would find it, whatever layout bun installed (hoisted or isolated). It also
+ * requires the package to resolve inside the function: Node would happily
+ * fall back to the checkout's node_modules, which the deployed function does
+ * not have. A failed build leaves the previous deployment live instead of
+ * shipping a site nobody can sign in to.
  */
 import { spawnSync } from 'node:child_process';
-import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { dirname, resolve } from 'node:path';
+import {
+    existsSync,
+    readFileSync,
+    realpathSync,
+    rmSync,
+    writeFileSync,
+} from 'node:fs';
+import { dirname, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const webRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -39,10 +47,19 @@ function readHandler(functionDir: string): string | undefined {
 
 /**
  * A probe module next to the entry file resolves `better-auth` the way the
- * function does at cold start. It is removed again so it never ships.
+ * function does at cold start, and prints where it found it. It is removed
+ * again so it never ships.
  */
 function runProbe(probe: string, functionDir: string, nodeBin: string) {
-    writeFileSync(probe, "await import('better-auth');\n");
+    writeFileSync(
+        probe,
+        [
+            "const resolved = import.meta.resolve('better-auth');",
+            "await import('better-auth');",
+            'console.log(resolved);',
+            '',
+        ].join('\n')
+    );
     try {
         return spawnSync(nodeBin, [probe], {
             cwd: functionDir,
@@ -75,7 +92,10 @@ export function findAuthBundleProblem(
         return `Could not run node to check the auth bundle: ${result.error.message}`;
     }
     if (result.status === 0) {
-        return undefined;
+        const found = realpathSync(fileURLToPath(result.stdout.trim()));
+        return found.startsWith(realpathSync(functionDir) + sep)
+            ? undefined
+            : `better-auth resolved to ${found}, outside ${functionDir}, so the deployed function would not find it.`;
     }
 
     if (/Cannot find package 'better-auth' imported from/.test(result.stderr)) {

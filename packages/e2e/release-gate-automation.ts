@@ -220,18 +220,19 @@ export type ReleaseGateStorageState =
       }
     | undefined;
 
-// Playwright's own cookie scoping (server/network.ts cookieMatchesURL):
-// a cookie is sent when its domain matches the host exactly or as a
-// dot-prefixed parent domain, its path prefixes the request path, and it is
-// not Secure-only over plain HTTP.
+// Mirror Playwright's cookie scoping semantics: a cookie is sent when its
+// domain matches the host exactly or as a dot-prefixed parent domain, its
+// path prefixes the request path, and it is not Secure-only over plain HTTP.
+// Domain names are case-insensitive.
 function domainMatches(hostname: string, cookieDomain: string): boolean {
-    if (hostname === cookieDomain) {
+    const normalizedCookieDomain = cookieDomain.toLowerCase();
+    if (hostname === normalizedCookieDomain) {
         return true;
     }
-    if (!cookieDomain.startsWith('.')) {
+    if (!normalizedCookieDomain.startsWith('.')) {
         return false;
     }
-    return `.${hostname}`.endsWith(cookieDomain);
+    return `.${hostname}`.endsWith(normalizedCookieDomain);
 }
 
 function pathMatches(requestPath: string, cookiePath: string): boolean {
@@ -275,7 +276,9 @@ function readStorageState(path: string): {
     } catch {
         throw new Error(
             `release-gate-automation: storage state not readable at ${path} — ` +
-                'global setup writes it only when VERCEL_AUTOMATION_BYPASS_SECRET is set'
+                'global setup writes it in credentialed modes ' +
+                '(VERCEL_AUTOMATION_BYPASS_SECRET or ' +
+                `${RELEASE_GATE_VERCEL_STORAGE_STATE_FILE_ENV})`
         );
     }
     return JSON.parse(raw) as {
@@ -307,13 +310,21 @@ export function cookieHeaderForUrl(
         typeof storageState === 'string'
             ? readStorageState(storageState)
             : storageState;
-    const cookies = (state.cookies ?? []).filter(
+    const protectionCookies = (state.cookies ?? []).filter(
         cookie =>
             cookie.name === VERCEL_PROTECTION_COOKIE_NAME &&
-            cookieMatchesUrl(cookie, url) &&
-            isLiveCookie(cookie)
+            cookieMatchesUrl(cookie, url)
     );
+    const cookies = protectionCookies.filter(cookie => isLiveCookie(cookie));
     if (cookies.length === 0) {
+        if (protectionCookies.length > 0) {
+            throw new Error(
+                'release-gate-automation: the configured ' +
+                    `${VERCEL_PROTECTION_COOKIE_NAME} cookie for this ` +
+                    'deployment has expired — refresh the release-gate ' +
+                    'credential instead of probing unauthenticated'
+            );
+        }
         return undefined;
     }
     return cookies.map(cookie => `${cookie.name}=${cookie.value}`).join('; ');
@@ -595,8 +606,9 @@ function isPlainRecord(value: unknown): value is Record<string, unknown> {
  *   `_vercel_jwt`, domain equal to the BASE_URL hostname exactly (no
  *   inference, no parent or dot domain), path `/`, Secure and HttpOnly,
  *   a non-empty token value, an optional sameSite of Strict/Lax/None,
- *   and an absolute safe-integer `expires` in unix seconds still in the
- *   future when read and within the range Playwright can restore —
+ *   and a finite `expires` in unix seconds still in the future when read
+ *   and within the range Playwright can restore — fractional expiries are
+ *   floored because Playwright/Chromium exports Max-Age cookies that way;
  *   session cookies, malformed or non-finite expiries, and wrong field
  *   types are all refused.
  *
@@ -668,7 +680,7 @@ export function readVercelJwtStorageStateFile(options: {
         if (!stats.isFile()) {
             throw describe('is not a regular file');
         }
-        if (process.platform !== 'win32' && (stats.mode & 0o077) !== 0) {
+        if ((stats.mode & 0o077) !== 0) {
             throw describe(
                 'must be accessible only by its owner (no group/other ' +
                     'permission bits — create it under umask 077)'
@@ -767,15 +779,18 @@ export function readVercelJwtStorageStateFile(options: {
     }
     const expires = cookie.expires;
     const nowMs = options.nowMs ?? Date.now();
+    const expiresSeconds =
+        typeof expires === 'number' && Number.isFinite(expires)
+            ? Math.floor(expires)
+            : Number.NaN;
     if (
-        typeof expires !== 'number' ||
-        !Number.isSafeInteger(expires) ||
-        expires > STORAGE_STATE_MAX_EXPIRES ||
-        expires * 1000 <= nowMs
+        !Number.isFinite(expiresSeconds) ||
+        expiresSeconds > STORAGE_STATE_MAX_EXPIRES ||
+        expiresSeconds * 1000 <= nowMs
     ) {
         throw describe(
-            'cookie expires must be a safe-integer unix timestamp in ' +
-                `the future and at most ${STORAGE_STATE_MAX_EXPIRES} — ` +
+            'cookie expires must be a finite unix timestamp in seconds ' +
+                `in the future and at most ${STORAGE_STATE_MAX_EXPIRES} — ` +
                 'session cookies are not accepted'
         );
     }
@@ -795,7 +810,7 @@ export function readVercelJwtStorageStateFile(options: {
         value: cookie.value,
         domain: options.protectedUrl.hostname,
         path: '/',
-        expires,
+        expires: expiresSeconds,
         httpOnly: true,
         secure: true,
         ...(sameSite === undefined ? {} : { sameSite }),

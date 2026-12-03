@@ -65,7 +65,9 @@
     "backLabel": "Go back to the previous page",
     "backToHome": "← Back to Home",
     "backToHomeLabel": "Back to Home",
-    "retry": "Retry"
+    "retry": "Retry",
+    "pageNotFound": "Page Not Found",
+    "route": "Route"
   },
   "nav": {
     "profile": "Profile"

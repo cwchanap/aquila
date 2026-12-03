@@ -1137,9 +1137,10 @@ describe('ReaderShell', () => {
         it('seeds the latest silent destination silently when the payload resolves after a cross-scene jump', async () => {
             stubMatchMedia(false);
             resetNoteNotifications();
-            // No active flow yet: the mount-time capture cannot freeze a
-            // spoiler gate, so the pending destination stays un-gated.
-            readerState.activeFlow = null;
+            // The reader is ready at mount, so the eager load consumes the
+            // deferred once-mock immediately: the request is genuinely in
+            // flight while the jump below happens.
+            readerState.activeFlow = bgmFlow;
             seedReader({ dialogueIndex: 4 });
             let currentProgress = mapProgress(['act1'], [], 4);
             const snapshot = vi.fn(() => currentProgress);
@@ -1148,12 +1149,18 @@ describe('ReaderShell', () => {
             vi.mocked(loadStoryNotes).mockImplementationOnce(
                 () => gate.promise
             );
+            const callsBeforeLoad = vi.mocked(loadStoryNotes).mock.calls.length;
             render(ReaderShell, {
                 props: { getCurrentStoryProgressSnapshot: snapshot },
             });
             await tick();
+            // Confirm the deferred request is in flight BEFORE the jump:
+            // the ready activation's eager load owns the gated once-mock.
+            expect(vi.mocked(loadStoryNotes).mock.calls).toHaveLength(
+                callsBeforeLoad + 1
+            );
 
-            // A silent jump across scenes while the load is still pending:
+            // A silent jump across scenes while that load is still pending:
             // the captured destination is replaced by the newest silent
             // navigation, and the pending seed neither freezes a gate nor
             // toasts — the destination view is seeded silently.
@@ -2274,6 +2281,48 @@ describe('ReaderShell', () => {
             expect(
                 trigger.querySelector('[data-testid="mobile-notes-dot"]')
             ).toBeNull();
+        });
+
+        it('keeps the unread dot on an ordinary pageshow even when storage holds newer opened keys', async () => {
+            stubMatchMedia(true);
+            resetNoteNotifications();
+            const progress = seedReader({ dialogueIndex: 4 });
+            render(ReaderShell, {
+                props: { getCurrentStoryProgressSnapshot: () => progress },
+            });
+            await settleNotes();
+            const trigger = document.getElementById(
+                'mobile-reader-menu-trigger'
+            )!;
+            // Reached but never opened: the dot is up.
+            expect(
+                trigger.querySelector('[data-testid="mobile-notes-dot"]')
+            ).not.toBeNull();
+
+            // Another document opened every reached note and persisted the
+            // record, but this is an ORDINARY pageshow (no page restore):
+            // the shell's non-persisted arm must not merge the on-disk
+            // record into this document's in-memory sets.
+            const store = getNoteNotifications();
+            localStorage.setItem(
+                NOTE_NOTIFICATIONS_KEY,
+                JSON.stringify({
+                    version: 1,
+                    announced: [...store.announced],
+                    opened: [...store.announced],
+                })
+            );
+
+            const pageshow = new Event('pageshow');
+            Object.defineProperty(pageshow, 'persisted', { value: false });
+            window.dispatchEvent(pageshow);
+            await tick();
+            // No absorb: the reached keys stay unopened in memory, so the
+            // dot stays up and nothing is marked opened.
+            expect(
+                trigger.querySelector('[data-testid="mobile-notes-dot"]')
+            ).not.toBeNull();
+            expect(getNoteNotifications().opened.size).toBe(0);
         });
     });
 

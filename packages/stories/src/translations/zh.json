@@ -65,7 +65,9 @@
     "backLabel": "返回上一頁",
     "backToHome": "← 返回主頁",
     "backToHomeLabel": "返回主頁",
-    "retry": "重試"
+    "retry": "重試",
+    "pageNotFound": "找不到頁面",
+    "route": "路徑"
   },
   "nav": {
     "profile": "個人資料"

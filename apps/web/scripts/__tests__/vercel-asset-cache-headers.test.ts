@@ -13,7 +13,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import { patchAssetCacheHeaders } from '../vercel-asset-cache-headers';
+import { main, patchAssetCacheHeaders } from '../vercel-asset-cache-headers';
 
 const tempDirs: string[] = [];
 
@@ -129,5 +129,65 @@ describe('patchAssetCacheHeaders', () => {
         await expect(
             patchAssetCacheHeaders(path, { VERCEL_ENV: 'production' })
         ).rejects.toMatchObject({ code: 'ENOTDIR' });
+    });
+});
+
+function captureStream(): {
+    chunks: string[];
+    stream: { write(chunk: string): void };
+} {
+    const chunks: string[] = [];
+    return {
+        chunks,
+        stream: {
+            write(chunk: string) {
+                chunks.push(chunk);
+            },
+        },
+    };
+}
+
+describe('main', () => {
+    it('patches the supplied config path and reports success', async () => {
+        const dir = tempDir();
+        const path = writeConfig(dir);
+        const stdout = captureStream();
+        const stderr = captureStream();
+
+        await expect(
+            main({}, stdout.stream, stderr.stream, path)
+        ).resolves.toBe(0);
+
+        expect(readConfig(path).routes).toHaveLength(2);
+        expect(stdout.chunks.join('')).toContain('Patched');
+        expect(stderr.chunks).toEqual([]);
+    });
+
+    it('reports a missing supplied config as skipped outside deployments', async () => {
+        const dir = tempDir();
+        const stdout = captureStream();
+        const stderr = captureStream();
+
+        await expect(
+            main({}, stdout.stream, stderr.stream, configPathIn(dir))
+        ).resolves.toBe(0);
+
+        expect(stdout.chunks.join('')).toContain('skipping');
+        expect(stderr.chunks).toEqual([]);
+    });
+
+    it('reports patch failures on stderr and returns 1', async () => {
+        const dir = tempDir();
+        const path = configPathIn(dir);
+        writeFileSync(path, 'not json{', 'utf8');
+        const stdout = captureStream();
+        const stderr = captureStream();
+
+        await expect(
+            main({}, stdout.stream, stderr.stream, path)
+        ).resolves.toBe(1);
+
+        expect(stdout.chunks).toEqual([]);
+        expect(stderr.chunks.join('')).toContain('vercel-asset-cache-headers:');
     });
 });

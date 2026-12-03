@@ -1099,6 +1099,87 @@ describe('ReaderShell', () => {
             expect(toast).toHaveTextContent('LJ');
         });
 
+        it('toasts a single mystery clue with the safe title and its icon', async () => {
+            stubMatchMedia(false);
+            resetNoteNotifications();
+            readerState.activeFlow = bgmFlow;
+            seedReader({
+                sceneId: 'act3',
+                dialogueIndex: 30,
+                visited: ['act1', 'act2', 'act3'],
+            });
+            render(ReaderShell, {
+                props: {
+                    getCurrentStoryProgressSnapshot: () =>
+                        mapProgress(['act1', 'act2', 'act3'], [], 30),
+                },
+            });
+            await settleNotes();
+            // The station's open event (act3 entry 30) seeds silently with
+            // the rest of the destination view.
+            expect(screen.queryByTestId('note-toast')).not.toBeInTheDocument();
+
+            readerState.dialogueIndex = 31; // no event between open and clue
+            await tick();
+            expect(screen.queryByTestId('note-toast')).not.toBeInTheDocument();
+
+            readerState.dialogueIndex = 32; // dead_silence: ONE fresh key
+            await tick();
+            const toast = screen.getByTestId('note-toast');
+            expect(toast).toBeInTheDocument();
+            // A mystery single-item toast carries the discovered title and
+            // the mystery's icon — never a canonical name, never a count.
+            expect(toast).toHaveTextContent('The "Jakkai" Station');
+            expect(toast).not.toHaveTextContent('new note');
+            expect(toast.querySelector('.lucide-map-pin')).not.toBeNull();
+        });
+
+        it('seeds the latest silent destination silently when the payload resolves after a cross-scene jump', async () => {
+            stubMatchMedia(false);
+            resetNoteNotifications();
+            // No active flow yet: the mount-time capture cannot freeze a
+            // spoiler gate, so the pending destination stays un-gated.
+            readerState.activeFlow = null;
+            seedReader({ dialogueIndex: 4 });
+            let currentProgress = mapProgress(['act1'], [], 4);
+            const snapshot = vi.fn(() => currentProgress);
+            const payload = await loadStoryNotes('train_adventure');
+            const gate = deferPayload();
+            vi.mocked(loadStoryNotes).mockImplementationOnce(
+                () => gate.promise
+            );
+            render(ReaderShell, {
+                props: { getCurrentStoryProgressSnapshot: snapshot },
+            });
+            await tick();
+
+            // A silent jump across scenes while the load is still pending:
+            // the captured destination is replaced by the newest silent
+            // navigation, and the pending seed neither freezes a gate nor
+            // toasts — the destination view is seeded silently.
+            readerState.activeFlow = bgmFlow;
+            readerState.currentSceneId = 'act2';
+            readerState.dialogueIndex = 20;
+            readerState.silentPositionSeq += 1;
+            currentProgress = mapProgress(['act1', 'act2'], [], 20);
+            await tick();
+
+            gate.resolve(payload);
+            await settleNotes();
+            // The latest silent destination (act2 entry 20) is what seeds:
+            // its whole reached view — both acts' characters and the tunnel
+            // mystery's opening keys — is announced silently, so nothing
+            // toasts and no unread marker lights up.
+            expect(screen.queryByTestId('note-toast')).not.toBeInTheDocument();
+            const announced = [...getNoteNotifications().announced];
+            expect(announced).toContain('train_adventure/c/li_jie/met');
+            expect(announced).toContain('train_adventure/c/li_jie/fact/age');
+            expect(announced).toContain(
+                'train_adventure/m/long_tunnel/clue/elapsed_time'
+            );
+            expect(announced).toContain('train_adventure/m/long_tunnel/open');
+        });
+
         it('seeds the destination when the payload resolves after an ordinary advance', async () => {
             stubMatchMedia(false);
             resetNoteNotifications();

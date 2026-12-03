@@ -5,7 +5,10 @@ import {
     existsSync,
     readdirSync,
     renameSync,
+    rmdirSync,
 } from 'node:fs';
+import type { Dirent } from 'node:fs';
+import { randomBytes } from 'node:crypto';
 import { dirname, join } from 'node:path';
 import type { DialogueEntryIR, StoryIR } from './ir';
 import { MIRROR_LOCALES, type MirrorLocale } from './localize';
@@ -437,10 +440,72 @@ export function emitStory(
     outDir: string,
     characterDir: ParsedCharacterDirectory
 ): void {
+    const files: { path: string; contents: string }[] = [];
+    const addGeneratedFile = (path: string, contents: string): void => {
+        files.push({ path, contents });
+    };
+
+    // Generate characters.ts
+    addGeneratedFile(
+        join(outDir, 'characters.ts'),
+        emitCharacters(characterDir)
+    );
+
+    const portraitEnum = buildPortraitEnum(story);
+    const portraitsCode = emitPortraits(portraitEnum);
+    if (portraitsCode) {
+        addGeneratedFile(join(outDir, 'portraits.ts'), portraitsCode);
+    }
+
+    const backgroundEnum = buildBackgroundEnum(story);
+    const backgroundsCode = emitBackgrounds(backgroundEnum);
+    if (backgroundsCode) {
+        addGeneratedFile(join(outDir, 'backgrounds.ts'), backgroundsCode);
+    }
+
+    const assetEnums = {
+        portraits: portraitEnum.size > 0 ? portraitEnum : undefined,
+        backgrounds: backgroundEnum.size > 0 ? backgroundEnum : undefined,
+    };
+
+    for (const scene of story.scenes) {
+        addGeneratedFile(
+            join(outDir, 'scenes', `${scene.id}.ts`),
+            emitSceneFile(scene.entries, assetEnums)
+        );
+    }
+    addGeneratedFile(join(outDir, 'dialogue.zh.ts'), emitDialogueIndex(story));
+    for (const locale of MIRROR_LOCALES) {
+        const mirror = story.mirrors?.[locale];
+        if (!mirror) continue;
+        for (const scene of mirror) {
+            addGeneratedFile(
+                join(outDir, 'scenes', locale, `${scene.id}.ts`),
+                emitSceneFile(scene.entries, assetEnums, '../../')
+            );
+        }
+        addGeneratedFile(
+            join(outDir, `dialogue.${locale}.ts`),
+            emitDialogueIndex(story, locale)
+        );
+    }
+    if (story.stats) {
+        addGeneratedFile(join(outDir, 'stats.ts'), emitStats(story));
+    }
+    addGeneratedFile(join(outDir, 'flow.ts'), emitFlow(story));
+    addGeneratedFile(join(outDir, 'notes.ts'), emitNotes(story));
+    addGeneratedFile(join(outDir, 'choices.todo.zh.ts'), emitChoiceTodo(story));
+    if (story.assetManifest) {
+        addGeneratedFile(
+            join(outDir, 'image-assets.json'),
+            JSON.stringify(story.assetManifest, null, 2) + '\n'
+        );
+    }
+
     const writtenFiles = new Set<string>();
     const writeGeneratedFile = (path: string, contents: string): void => {
         mkdirSync(dirname(path), { recursive: true });
-        const temporaryPath = `${path}.${process.pid}.tmp`;
+        const temporaryPath = `${path}.${process.pid}.${randomBytes(6).toString('hex')}.tmp`;
         try {
             writeFileSync(temporaryPath, contents);
             renameSync(temporaryPath, path);
@@ -450,83 +515,72 @@ export function emitStory(
         }
         writtenFiles.add(path);
     };
-    const removeStaleFiles = (directory: string): void => {
-        for (const entry of readdirSync(directory, { withFileTypes: true })) {
-            const path = join(directory, entry.name);
-            if (entry.isDirectory()) {
-                removeStaleFiles(path);
-            } else if (
-                !writtenFiles.has(path) &&
-                !entry.name.endsWith('.tmp')
-            ) {
-                rmSync(path, { force: true });
-            }
+
+    const isLiveProcessTemporaryFile = (name: string): boolean => {
+        const match = /\.(\d+)(?:\.[^.]+)?\.tmp$/.exec(name);
+        if (!match) {
+            return true;
         }
-    };
-    mkdirSync(join(outDir, 'scenes'), { recursive: true });
-
-    // Generate characters.ts
-    writeGeneratedFile(
-        join(outDir, 'characters.ts'),
-        emitCharacters(characterDir)
-    );
-
-    const portraitEnum = buildPortraitEnum(story);
-    const portraitsCode = emitPortraits(portraitEnum);
-    if (portraitsCode) {
-        writeGeneratedFile(join(outDir, 'portraits.ts'), portraitsCode);
-    }
-
-    const backgroundEnum = buildBackgroundEnum(story);
-    const backgroundsCode = emitBackgrounds(backgroundEnum);
-    if (backgroundsCode) {
-        writeGeneratedFile(join(outDir, 'backgrounds.ts'), backgroundsCode);
-    }
-
-    const assetEnums = {
-        portraits: portraitEnum.size > 0 ? portraitEnum : undefined,
-        backgrounds: backgroundEnum.size > 0 ? backgroundEnum : undefined,
-    };
-
-    for (const scene of story.scenes) {
-        writeGeneratedFile(
-            join(outDir, 'scenes', `${scene.id}.ts`),
-            emitSceneFile(scene.entries, assetEnums)
-        );
-    }
-    writeGeneratedFile(
-        join(outDir, 'dialogue.zh.ts'),
-        emitDialogueIndex(story)
-    );
-    for (const locale of MIRROR_LOCALES) {
-        const mirror = story.mirrors?.[locale];
-        if (!mirror) continue;
-        mkdirSync(join(outDir, 'scenes', locale), { recursive: true });
-        for (const scene of mirror) {
-            writeGeneratedFile(
-                join(outDir, 'scenes', locale, `${scene.id}.ts`),
-                emitSceneFile(scene.entries, assetEnums, '../../')
+        const pid = Number(match[1]);
+        if (!Number.isSafeInteger(pid) || pid <= 0) {
+            return false;
+        }
+        try {
+            process.kill(pid, 0);
+            return true;
+        } catch (error) {
+            return (
+                typeof error === 'object' &&
+                error !== null &&
+                (error as NodeJS.ErrnoException).code === 'EPERM'
             );
         }
-        writeGeneratedFile(
-            join(outDir, `dialogue.${locale}.ts`),
-            emitDialogueIndex(story, locale)
-        );
-    }
-    if (story.stats) {
-        writeGeneratedFile(join(outDir, 'stats.ts'), emitStats(story));
-    }
-    writeGeneratedFile(join(outDir, 'flow.ts'), emitFlow(story));
-    writeGeneratedFile(join(outDir, 'notes.ts'), emitNotes(story));
-    writeGeneratedFile(
-        join(outDir, 'choices.todo.zh.ts'),
-        emitChoiceTodo(story)
-    );
-    if (story.assetManifest) {
-        writeGeneratedFile(
-            join(outDir, 'image-assets.json'),
-            JSON.stringify(story.assetManifest, null, 2) + '\n'
-        );
+    };
+
+    const removeStaleFiles = (directory: string): boolean => {
+        let entries: Dirent[];
+        try {
+            entries = readdirSync(directory, { withFileTypes: true });
+        } catch (error) {
+            if ((error as NodeJS.ErrnoException).code === 'ENOENT') {
+                return true;
+            }
+            throw error;
+        }
+
+        let empty = true;
+        for (const entry of entries) {
+            const path = join(directory, entry.name);
+            if (entry.isDirectory()) {
+                if (removeStaleFiles(path)) {
+                    try {
+                        rmdirSync(path);
+                    } catch (error) {
+                        const code = (error as NodeJS.ErrnoException).code;
+                        if (code === 'ENOTEMPTY' || code === 'EEXIST') {
+                            empty = false;
+                        } else if (code !== 'ENOENT') {
+                            throw error;
+                        }
+                    }
+                } else {
+                    empty = false;
+                }
+            } else if (
+                !writtenFiles.has(path) &&
+                (!entry.name.endsWith('.tmp') ||
+                    !isLiveProcessTemporaryFile(entry.name))
+            ) {
+                rmSync(path, { force: true });
+            } else {
+                empty = false;
+            }
+        }
+        return empty;
+    };
+
+    for (const file of files) {
+        writeGeneratedFile(file.path, file.contents);
     }
     if (existsSync(outDir)) {
         removeStaleFiles(outDir);

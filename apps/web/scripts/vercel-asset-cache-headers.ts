@@ -74,10 +74,11 @@ export async function patchAssetCacheHeaders(
 export async function main(
     env: Record<string, string | undefined>,
     stdout: { write(chunk: string): void },
-    stderr: { write(chunk: string): void }
+    stderr: { write(chunk: string): void },
+    targetConfigPath = configPath
 ): Promise<number> {
     try {
-        const result = await patchAssetCacheHeaders(configPath, env);
+        const result = await patchAssetCacheHeaders(targetConfigPath, env);
         if (result === 'skipped') {
             stdout.write(
                 '.vercel/output/config.json not found; skipping asset cache headers\n'

@@ -1,6 +1,7 @@
 import { describe, it, expect, afterAll } from 'vitest';
 import {
     mkdtempSync,
+    mkdirSync,
     rmSync,
     readFileSync,
     existsSync,
@@ -446,5 +447,98 @@ describe('emitStory', () => {
         expect(() => emitStory(story, dir, collidingDir)).toThrow(
             /collision after enum-key derivation.*FooBar.*foo_bar.*fooBar/s
         );
+    });
+
+    it('does not create an empty scenes directory for a sceneless story', () => {
+        const isolated = mkdtempSync(join(tmpdir(), 'emit-sceneless-'));
+        try {
+            emitStory({ ...story, scenes: [] }, isolated, mockCharDir);
+
+            expect(existsSync(join(isolated, 'flow.ts'))).toBe(true);
+            expect(existsSync(join(isolated, 'scenes'))).toBe(false);
+        } finally {
+            rmSync(isolated, { recursive: true, force: true });
+        }
+    });
+
+    it('leaves existing output untouched when background validation fails', () => {
+        const isolated = mkdtempSync(join(tmpdir(), 'emit-atomic-'));
+        try {
+            emitStory(story, isolated, mockCharDir);
+            expect(existsSync(join(isolated, 'portraits.ts'))).toBe(false);
+            const sceneBefore = readFileSync(
+                join(isolated, 'scenes', 'act1.ts'),
+                'utf8'
+            );
+
+            const colliding: StoryIR = {
+                storyId: 'demo_story',
+                name: 'demoStory',
+                start: 'act1',
+                scenes: [
+                    {
+                        id: 'act1',
+                        entries: [
+                            {
+                                characterId: 'li_jie',
+                                displayName: '李杰',
+                                dialogue: 'rewritten',
+                                portrait: 'li_jie/angry',
+                                background: 'a/b_c',
+                            },
+                            {
+                                characterId: 'narrator',
+                                displayName: '旁白',
+                                dialogue: 'collision',
+                                background: 'a_b/c',
+                            },
+                        ],
+                        next: null,
+                        sourcePath: 'act1.md',
+                    },
+                ],
+                choices: [],
+            };
+
+            expect(() => emitStory(colliding, isolated, mockCharDir)).toThrow(
+                /background ID collision/
+            );
+            expect(existsSync(join(isolated, 'portraits.ts'))).toBe(false);
+            expect(
+                readFileSync(join(isolated, 'scenes', 'act1.ts'), 'utf8')
+            ).toBe(sceneBefore);
+        } finally {
+            rmSync(isolated, { recursive: true, force: true });
+        }
+    });
+
+    it('removes dead-process temp files and empty stale directories', () => {
+        const isolated = mkdtempSync(join(tmpdir(), 'emit-clean-'));
+        try {
+            emitStory(story, isolated, mockCharDir);
+            writeFileSync(
+                join(isolated, 'characters.ts.99999999.tmp'),
+                'crashed write'
+            );
+            writeFileSync(
+                join(isolated, 'flow.ts.99999999.0123456789ab.tmp'),
+                'crashed write with nonce'
+            );
+            const staleLocale = join(isolated, 'scenes', 'ja');
+            mkdirSync(staleLocale, { recursive: true });
+            writeFileSync(join(staleLocale, 'dropped.ts'), 'stale');
+
+            emitStory(story, isolated, mockCharDir);
+
+            expect(
+                existsSync(join(isolated, 'characters.ts.99999999.tmp'))
+            ).toBe(false);
+            expect(
+                existsSync(join(isolated, 'flow.ts.99999999.0123456789ab.tmp'))
+            ).toBe(false);
+            expect(existsSync(staleLocale)).toBe(false);
+        } finally {
+            rmSync(isolated, { recursive: true, force: true });
+        }
     });
 });

@@ -1,12 +1,16 @@
 // @vitest-environment jsdom
 import { describe, expect, it, vi } from 'vitest';
+import { tick } from 'svelte';
 import { render, screen } from '@testing-library/svelte';
 import '@testing-library/jest-dom';
+import { loadStoryNotes } from '@aquila/stories/async';
+import { getTranslations } from '@aquila/stories/translations';
 import { storyProgressKey } from '@/lib/story-progress-store';
-import { NOTE_NOTIFICATIONS_KEY } from '@/lib/note-notifications';
+import { NOTE_NOTIFICATIONS_KEY, revealKeys } from '@/lib/note-notifications';
+import { selectCharacterNotes } from '@/lib/character-notes';
+import { selectMysteryNotes } from '@/lib/mystery-notes';
 import { getNoteNotifications } from '@/lib/note-notifications-store.svelte';
 import NotesPage from '../NotesPage.svelte';
-import { loadStoryNotes } from '@aquila/stories/async';
 
 vi.mock('@aquila/stories/async', async importOriginal => {
     const actual =
@@ -199,6 +203,169 @@ describe('NotesPage', () => {
                 key.startsWith('train_adventure/c/tanaka_kenta/')
             )
         ).toBe(false);
+        store.announced.clear();
+        store.opened.clear();
+        localStorage.clear();
+    });
+
+    it('absorbs another document’s persisted notifications on a BFCache pageshow', async () => {
+        localStorage.clear();
+        // The singleton's in-memory sets survive localStorage.clear().
+        const store = getNoteNotifications();
+        store.announced.clear();
+        store.opened.clear();
+        localStorage.removeItem(NOTE_NOTIFICATIONS_KEY);
+        localStorage.setItem(
+            storyProgressKey(),
+            JSON.stringify({
+                train_adventure: {
+                    sceneId: 'act2',
+                    dialogueIndex: 5,
+                    visited: ['act1', 'act2'],
+                    endings: [],
+                    updatedAt: 10,
+                    finished: false,
+                },
+            })
+        );
+        render(NotesPage, {
+            props: {
+                storyId: 'train_adventure',
+                locale: 'en',
+                authState: 'signed-out',
+                userId: null,
+            },
+        });
+        await screen.findAllByText('Loudmouth Student');
+        const kenta = () =>
+            screen.getByRole('button', { name: /Loudmouth Student/ });
+        expect(kenta()).toHaveTextContent('New');
+
+        // A pageshow without a persisted state must not merge anything:
+        // even a newer record on disk stays invisible to this document.
+        const { notes, flow } = await loadStoryNotes('train_adventure');
+        const progress = {
+            sceneId: 'act2',
+            dialogueIndex: 5,
+            visited: ['act1', 'act2'],
+            endings: [],
+        };
+        const t = getTranslations('en');
+        const reached = [
+            ...revealKeys(
+                'train_adventure',
+                selectCharacterNotes({
+                    notes,
+                    flow,
+                    progress,
+                    locale: 'en',
+                    t,
+                }),
+                selectMysteryNotes({ notes, flow, progress, locale: 'en', t })
+            ),
+        ];
+        localStorage.setItem(
+            NOTE_NOTIFICATIONS_KEY,
+            JSON.stringify({ version: 1, opened: reached, announced: reached })
+        );
+        window.dispatchEvent(
+            Object.assign(new Event('pageshow'), { persisted: false })
+        );
+        await tick();
+        expect(kenta()).toHaveTextContent('New');
+
+        // The page-restore show of the same record must merge it in, so the
+        // New tags reflect what the reader sheet opened elsewhere.
+        window.dispatchEvent(
+            Object.assign(new Event('pageshow'), { persisted: true })
+        );
+        await tick();
+        expect(kenta()).not.toHaveTextContent('New');
+
+        store.announced.clear();
+        store.opened.clear();
+        localStorage.clear();
+    });
+
+    it('keeps the loading state while the notes payload is in flight', () => {
+        localStorage.clear();
+        localStorage.setItem(
+            storyProgressKey(),
+            JSON.stringify({
+                train_adventure: {
+                    sceneId: 'act1',
+                    dialogueIndex: 4,
+                    visited: ['act1'],
+                    endings: [],
+                    updatedAt: 10,
+                    finished: false,
+                },
+            })
+        );
+        // Never resolves: the page must stay on the status line and must
+        // not render either notes tab while the import is pending.
+        vi.mocked(loadStoryNotes).mockImplementationOnce(
+            () => new Promise(() => {})
+        );
+        render(NotesPage, {
+            props: {
+                storyId: 'train_adventure',
+                locale: 'en',
+                authState: 'signed-out',
+                userId: null,
+            },
+        });
+        expect(screen.getByRole('status')).toHaveTextContent('Loading notes…');
+        expect(
+            screen.queryByRole('tab', { name: 'Characters' })
+        ).not.toBeInTheDocument();
+        expect(
+            screen.queryByRole('tab', { name: 'Mysteries' })
+        ).not.toBeInTheDocument();
+        localStorage.clear();
+    });
+
+    it('derives per-clue New tags on the mysteries tab from reached keys', async () => {
+        localStorage.clear();
+        const store = getNoteNotifications();
+        store.announced.clear();
+        store.opened.clear();
+        localStorage.removeItem(NOTE_NOTIFICATIONS_KEY);
+        localStorage.setItem(
+            storyProgressKey(),
+            JSON.stringify({
+                train_adventure: {
+                    sceneId: 'act3',
+                    dialogueIndex: 40,
+                    visited: ['act1', 'act2', 'act3'],
+                    endings: [],
+                    updatedAt: 10,
+                    finished: false,
+                },
+            })
+        );
+        render(NotesPage, {
+            props: {
+                storyId: 'train_adventure',
+                locale: 'en',
+                authState: 'signed-out',
+                userId: null,
+                tab: 'mysteries',
+            },
+        });
+        await screen.findByRole('tab', { name: 'Mysteries' });
+        // The desktop detail auto-opens its mystery (that item's keys open
+        // below), while clues reached in the other mysteries stay New:
+        // each clue key must be reached AND still unopened.
+        expect(screen.getAllByText('New').length).toBeGreaterThan(0);
+        // Opening a mystery reports it with the stable mystery key format.
+        const saved = JSON.parse(
+            localStorage.getItem(NOTE_NOTIFICATIONS_KEY) ?? '{}'
+        ) as { opened?: string[] };
+        expect(
+            saved.opened?.some(key => key.startsWith('train_adventure/m/'))
+        ).toBe(true);
+
         store.announced.clear();
         store.opened.clear();
         localStorage.clear();

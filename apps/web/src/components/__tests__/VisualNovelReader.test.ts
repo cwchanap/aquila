@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { tick } from 'svelte';
 import {
     fireEvent,
     render,
@@ -168,6 +169,137 @@ function makeController(initialSnapshot: VisualSnapshot = readySnapshot) {
         unsubscribe,
         emit(snapshot: VisualSnapshot) {
             listener?.(snapshot);
+        },
+    };
+}
+
+/** Stub one element's scrollport (happy-dom reports 0×0 scrollports), so
+ *  the readability scroll decision runs against real numbers. */
+function stubScrollport(
+    body: HTMLElement,
+    clientHeight: number,
+    scrollHeight: number
+): void {
+    Object.defineProperty(body, 'clientHeight', {
+        configurable: true,
+        value: clientHeight,
+    });
+    Object.defineProperty(body, 'scrollHeight', {
+        configurable: true,
+        value: scrollHeight,
+    });
+}
+
+interface RectRule {
+    matches: (element: Element) => boolean;
+    rect: { top?: number; bottom?: number; height?: number };
+}
+interface StyleRule {
+    matches: (element: Element) => boolean;
+    style: Record<string, string>;
+}
+const emptyRect = () =>
+    ({
+        top: 0,
+        bottom: 0,
+        left: 0,
+        right: 0,
+        width: 0,
+        height: 0,
+        x: 0,
+        y: 0,
+        toJSON: () => '',
+    }) as DOMRect;
+
+/** Predicates and rules are evaluated at call time, so they can be pinned
+ *  before render and still match elements the component creates later. */
+const isDialogueBody = (element: Element) =>
+    element.getAttribute('data-testid') === 'visual-dialogue-body';
+const isTypewriterCursor = (element: Element) =>
+    element.getAttribute('data-testid') === 'visual-typewriter-cursor';
+const isSpeaker = (element: Element) => element.classList.contains('speaker');
+const isDialogueText = (element: Element) =>
+    element.classList.contains('dialogue-text');
+const isDialogueBox = (element: Element) =>
+    element.getAttribute('data-testid') === 'visual-dialogue-box';
+const isDialogueFooter = (element: Element) =>
+    element.getAttribute('data-testid') === 'visual-dialogue-footer';
+const isDocumentRoot = (element: Element) =>
+    element === document.documentElement;
+
+/** Pin getBoundingClientRect for matched elements at the browser-API
+ *  boundary; unmatched elements report an empty rect at the origin. The
+ *  LAST matching rule wins, so a test can re-pin mid-flight. */
+function makeRectStubs() {
+    const rules: RectRule[] = [];
+    const spy = vi.spyOn(Element.prototype, 'getBoundingClientRect');
+    spy.mockImplementation(function (this: Element) {
+        const rule = [...rules].reverse().find(rule => rule.matches(this));
+        return { ...emptyRect(), ...(rule?.rect ?? {}) };
+    });
+    return {
+        pin(matches: (element: Element) => boolean, rect: RectRule['rect']) {
+            rules.push({ matches, rect });
+        },
+        restore() {
+            spy.mockRestore();
+        },
+    };
+}
+
+/** Override getComputedStyle for matched elements (the line heights,
+ *  margins and font sizes the readability scroll and the compact-controls
+ *  measurement consume); other elements keep their real computed values. */
+function makeComputedStyleStubs() {
+    const rules: StyleRule[] = [];
+    const real = window.getComputedStyle.bind(window);
+    const spy = vi.spyOn(window, 'getComputedStyle');
+    spy.mockImplementation((element: Element) => {
+        const rule = [...rules].reverse().find(rule => rule.matches(element));
+        if (rule) return rule.style as unknown as CSSStyleDeclaration;
+        return real(element);
+    });
+    return {
+        pin(matches: (element: Element) => boolean, style: StyleRule['style']) {
+            rules.push({ matches, style });
+        },
+        restore() {
+            spy.mockRestore();
+        },
+    };
+}
+
+/** Capturing ResizeObserver double (happy-dom's never delivers): lets a test
+ *  fire real measurement passes at the browser-API boundary. */
+function installCapturingResizeObserver() {
+    const browser = window as unknown as Record<string, unknown>;
+    const original = browser.ResizeObserver;
+    const instances: {
+        observe: ReturnType<typeof vi.fn>;
+        disconnect: ReturnType<typeof vi.fn>;
+        callback: VoidFunction;
+    }[] = [];
+    class TestResizeObserver {
+        observe = vi.fn();
+        disconnect = vi.fn();
+        callback: VoidFunction;
+        constructor(callback: VoidFunction) {
+            this.callback = callback;
+            instances.push(this);
+        }
+    }
+    browser.ResizeObserver = TestResizeObserver;
+    return {
+        observing(target: Element) {
+            return instances.find(instance =>
+                instance.observe.mock.calls.some(
+                    ([observed]) => observed === target
+                )
+            );
+        },
+        restore() {
+            if (original === undefined) delete browser.ResizeObserver;
+            else browser.ResizeObserver = original;
         },
     };
 }
@@ -1649,5 +1781,312 @@ describe('VisualNovelReader dialogue box toggle', () => {
         expect(screen.getByTestId('visual-reader-content')).not.toHaveAttribute(
             'hidden'
         );
+    });
+
+    describe('readability scrolling', () => {
+        // Geometry/size doubles are installed per test and ALWAYS restored:
+        // the afterEach below runs on failure too, so no prototype spy or
+        // browser double can leak into the remaining suites.
+        let rects: ReturnType<typeof makeRectStubs> | null = null;
+        let styles: ReturnType<typeof makeComputedStyleStubs> | null = null;
+        let resizeObserver: ReturnType<
+            typeof installCapturingResizeObserver
+        > | null = null;
+
+        function pinRect(
+            matches: (element: Element) => boolean,
+            rect: { top?: number; bottom?: number; height?: number }
+        ): void {
+            rects ??= makeRectStubs();
+            rects.pin(matches, rect);
+        }
+
+        function pinStyle(
+            matches: (element: Element) => boolean,
+            style: Record<string, string>
+        ): void {
+            styles ??= makeComputedStyleStubs();
+            styles.pin(matches, style);
+        }
+
+        afterEach(() => {
+            rects?.restore();
+            styles?.restore();
+            resizeObserver?.restore();
+            rects = null;
+            styles = null;
+            resizeObserver = null;
+        });
+
+        /** Speaker 28px tall (20px + 8px margin) and a 24px line height:
+         *  the whole line fits a 52px scrollport, so a 40px one is cramped
+         *  and a 200px one is roomy. */
+        function pinLineMetrics(): void {
+            pinRect(isSpeaker, { top: 0, bottom: 28, height: 28 });
+            pinRect(isDialogueText, { top: 28, bottom: 52, height: 24 });
+            pinStyle(isDialogueText, { lineHeight: '24px' });
+            pinStyle(isSpeaker, { marginBottom: '8px' });
+        }
+
+        function dialogueBody(): HTMLElement {
+            return screen.getByTestId('visual-dialogue-body');
+        }
+
+        it('follows the typing cursor through the cramped scrollport', async () => {
+            setReducedMotion(false);
+            pinRect(isDialogueBody, { top: 0, bottom: 40, height: 40 });
+            pinRect(isTypewriterCursor, { bottom: 200, height: 4 });
+            pinLineMetrics();
+            const { unmount } = renderReader();
+            try {
+                const body = dialogueBody();
+                stubScrollport(body, 40, 400);
+                body.scrollTop = 0;
+                await vi.advanceTimersByTimeAsync(30);
+                expect(
+                    screen.getByTestId('visual-typewriter-cursor')
+                ).toBeInTheDocument();
+                // cursorBottom 200 − clientHeight 40, below the scrollable
+                // ceiling 360: the raw follow value.
+                expect(body.scrollTop).toBe(160);
+                // The next tick re-measures from the new scroll offset and
+                // keeps the cursor in view.
+                await vi.advanceTimersByTimeAsync(30);
+                expect(body.scrollTop).toBe(320);
+            } finally {
+                unmount();
+            }
+        });
+
+        it('clamps the cursor follow at the scrollable floor', async () => {
+            setReducedMotion(false);
+            pinRect(isDialogueBody, { top: 0, bottom: 40, height: 40 });
+            pinRect(isTypewriterCursor, { bottom: 200, height: 4 });
+            pinLineMetrics();
+            const { unmount } = renderReader();
+            try {
+                const body = dialogueBody();
+                stubScrollport(body, 40, 400);
+                body.scrollTop = 300;
+                await vi.advanceTimersByTimeAsync(30);
+                // cursorBottom 500 − clientHeight 40 wants 460; the hidden
+                // passage reserve caps the scroll at 400 − 40.
+                expect(body.scrollTop).toBe(360);
+            } finally {
+                unmount();
+            }
+        });
+
+        it('keeps a cursor above the fold pinned to the top', async () => {
+            setReducedMotion(false);
+            pinRect(isDialogueBody, { top: 0, bottom: 40, height: 40 });
+            pinRect(isTypewriterCursor, { bottom: 10, height: 4 });
+            pinLineMetrics();
+            const { unmount } = renderReader();
+            try {
+                const body = dialogueBody();
+                stubScrollport(body, 40, 400);
+                body.scrollTop = 0;
+                await vi.advanceTimersByTimeAsync(30);
+                // cursorBottom 10 − clientHeight 40 is negative: never
+                // scroll above the first line.
+                expect(body.scrollTop).toBe(0);
+            } finally {
+                unmount();
+            }
+        });
+
+        it('snaps to the bottom once the line finishes typing', async () => {
+            setReducedMotion(false);
+            pinRect(isDialogueBody, { top: 0, bottom: 40, height: 40 });
+            pinLineMetrics();
+            const { unmount } = renderReader({
+                dialogue: [{ characterId: 'narrator', dialogue: 'Hi' }],
+            });
+            try {
+                const body = dialogueBody();
+                stubScrollport(body, 40, 400);
+                body.scrollTop = 0;
+                await vi.runAllTimersAsync();
+                expect(
+                    screen.queryByTestId('visual-typewriter-cursor')
+                ).not.toBeInTheDocument();
+                // No cursor to follow: show the whole (fixed) passage.
+                expect(body.scrollTop).toBe(400);
+            } finally {
+                unmount();
+            }
+        });
+
+        it('suspends the typing follower on a manual wheel scroll', async () => {
+            setReducedMotion(false);
+            pinRect(isDialogueBody, { top: 0, bottom: 40, height: 40 });
+            pinRect(isTypewriterCursor, { bottom: 200, height: 4 });
+            pinLineMetrics();
+            const { unmount } = renderReader();
+            try {
+                const body = dialogueBody();
+                stubScrollport(body, 40, 400);
+                body.scrollTop = 120;
+                await fireEvent.wheel(body);
+                await vi.advanceTimersByTimeAsync(30);
+                await vi.advanceTimersByTimeAsync(30);
+                // The reader positioned themselves; the follower must not
+                // fight them while the line keeps typing.
+                expect(body.scrollTop).toBe(120);
+                await vi.runAllTimersAsync();
+                // ...and not when the line completes either.
+                expect(body.scrollTop).toBe(120);
+            } finally {
+                unmount();
+            }
+        });
+
+        it('scrolls a roomy body back to the speaker label', async () => {
+            setReducedMotion(false);
+            pinRect(isDialogueBody, { top: 0, bottom: 200, height: 200 });
+            pinLineMetrics();
+            const { unmount } = renderReader();
+            try {
+                const body = dialogueBody();
+                stubScrollport(body, 200, 400);
+                body.scrollTop = 350;
+                await vi.advanceTimersByTimeAsync(30);
+                // The whole line fits the scrollport: room to read means
+                // the label leads, no following or bottom snap.
+                expect(body.scrollTop).toBe(0);
+            } finally {
+                unmount();
+            }
+        });
+
+        it('pins the body to the top when the line height is not a number', async () => {
+            setReducedMotion(false);
+            pinRect(isDialogueBody, { top: 0, bottom: 40, height: 40 });
+            pinStyle(isDialogueText, { lineHeight: 'normal' });
+            const { unmount } = renderReader();
+            try {
+                const body = dialogueBody();
+                stubScrollport(body, 40, 400);
+                body.scrollTop = 300;
+                await vi.advanceTimersByTimeAsync(30);
+                // Without a numeric line height the fit decision is
+                // undefined: default to the top-first reading position.
+                expect(body.scrollTop).toBe(0);
+            } finally {
+                unmount();
+            }
+        });
+    });
+
+    describe('compact controls measurement', () => {
+        let rects: ReturnType<typeof makeRectStubs> | null = null;
+        let styles: ReturnType<typeof makeComputedStyleStubs> | null = null;
+        let resizeObserver: ReturnType<
+            typeof installCapturingResizeObserver
+        > | null = null;
+        let clientRectsSpies: ReturnType<typeof vi.spyOn>[] = [];
+
+        function pinRect(
+            matches: (element: Element) => boolean,
+            rect: { top?: number; bottom?: number; height?: number }
+        ): void {
+            rects ??= makeRectStubs();
+            rects.pin(matches, rect);
+        }
+
+        function pinStyle(
+            matches: (element: Element) => boolean,
+            style: Record<string, string>
+        ): void {
+            styles ??= makeComputedStyleStubs();
+            styles.pin(matches, style);
+        }
+
+        afterEach(() => {
+            rects?.restore();
+            styles?.restore();
+            resizeObserver?.restore();
+            for (const spy of clientRectsSpies) spy.mockRestore();
+            rects = null;
+            styles = null;
+            resizeObserver = null;
+            clientRectsSpies = [];
+        });
+
+        /** happy-dom reports no client rects (no layout); the measurement
+         *  only proceeds for a box that lays out. Pinned at the prototype
+         *  level so the mount-time measure already sees a laid-out box. */
+        function pinVisibleBoxes(): void {
+            const spy = vi
+                .spyOn(Element.prototype, 'getClientRects')
+                .mockReturnValue([emptyRect()] as unknown as DOMRectList);
+            clientRectsSpies.push(spy);
+        }
+
+        // Border 4px + the row's 3.5rem (56px at the pinned 16px root) = a
+        // 60px reach line; the footer sits 50px below the box (compact) or
+        // 150px (roomy).
+        function pinCompactGeometry(footerTop: number): void {
+            pinRect(isDialogueBox, { top: 100 });
+            pinRect(isDialogueFooter, { top: footerTop });
+            pinStyle(isDialogueBox, { borderTopWidth: '4px' });
+            pinStyle(isDocumentRoot, { fontSize: '16px' });
+        }
+
+        it('compacts the control row when it would reach the footer and un-compacts once cleared', async () => {
+            setReducedMotion(false);
+            resizeObserver = installCapturingResizeObserver();
+            pinCompactGeometry(150);
+            pinVisibleBoxes();
+            const { unmount } = renderReader();
+            try {
+                const box = screen.getByTestId('visual-dialogue-box');
+                expect(box).toHaveClass('controls-compact');
+
+                // A real measurement pass fires when the box is resized:
+                // widening the gap past the reach line drops the compact
+                // styling instead of leaving the row parked on the footer.
+                pinRect(isDialogueFooter, { top: 250 });
+                const observer = resizeObserver.observing(box);
+                expect(observer).toBeTruthy();
+                observer!.callback();
+                await tick();
+                expect(box).not.toHaveClass('controls-compact');
+
+                // And shrinking again re-compacts through the same pass.
+                pinRect(isDialogueFooter, { top: 120 });
+                observer!.callback();
+                await tick();
+                expect(box).toHaveClass('controls-compact');
+            } finally {
+                unmount();
+            }
+        });
+
+        it('keeps the last compact decision while the box is hidden', async () => {
+            setReducedMotion(false);
+            resizeObserver = installCapturingResizeObserver();
+            pinCompactGeometry(150);
+            pinVisibleBoxes();
+            const { unmount } = renderReader();
+            try {
+                const box = screen.getByTestId('visual-dialogue-box');
+                expect(box).toHaveClass('controls-compact');
+
+                // A hidden box measures to zero; the measurement returns
+                // early instead of clobbering the decision with zeros.
+                const spy = vi
+                    .spyOn(box, 'getClientRects')
+                    .mockReturnValue([] as unknown as DOMRectList);
+                clientRectsSpies.push(spy);
+                pinRect(isDialogueFooter, { top: 250 });
+                resizeObserver.observing(box)!.callback();
+                await tick();
+                expect(box).toHaveClass('controls-compact');
+            } finally {
+                unmount();
+            }
+        });
     });
 });

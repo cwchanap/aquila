@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { tick } from 'svelte';
 import { render, screen } from '@testing-library/svelte';
 import '@testing-library/jest-dom';
@@ -19,6 +19,16 @@ vi.mock('@aquila/stories/async', async importOriginal => {
 });
 
 describe('NotesPage', () => {
+    afterEach(() => {
+        // Failure-safe reset: the notification singleton's in-memory sets
+        // survive localStorage.clear(), so clear both halves after every
+        // test — not only on the success path.
+        const store = getNoteNotifications();
+        store.announced.clear();
+        store.opened.clear();
+        localStorage.clear();
+    });
+
     it('replaces loading with a localized alert if the notes import rejects', async () => {
         let rejectLoad!: (error: Error) => void;
         vi.mocked(loadStoryNotes).mockImplementationOnce(
@@ -281,10 +291,6 @@ describe('NotesPage', () => {
         );
         await tick();
         expect(kenta()).not.toHaveTextContent('New');
-
-        store.announced.clear();
-        store.opened.clear();
-        localStorage.clear();
     });
 
     it('keeps the loading state while the notes payload is in flight', () => {
@@ -325,7 +331,7 @@ describe('NotesPage', () => {
         localStorage.clear();
     });
 
-    it('derives per-clue New tags on the mysteries tab from reached keys', async () => {
+    it('auto-opens the first discovered mystery and reports its keys in the stable mystery format', async () => {
         localStorage.clear();
         const store = getNoteNotifications();
         store.announced.clear();
@@ -354,20 +360,25 @@ describe('NotesPage', () => {
             },
         });
         await screen.findByRole('tab', { name: 'Mysteries' });
-        // The desktop detail auto-opens its mystery (that item's keys open
-        // below), while clues reached in the other mysteries stay New:
-        // each clue key must be reached AND still unopened.
-        expect(screen.getAllByText('New').length).toBeGreaterThan(0);
-        // Opening a mystery reports it with the stable mystery key format.
+        // The desktop detail auto-opens the first DISCOVERED mystery
+        // (long_tunnel), so its reached clue rows render. Pinned to a named
+        // clue: the auto-open has already marked the tunnel's keys opened,
+        // so its clue row shows no New tag — while another reached-but-
+        // unopened mystery's tile still does.
+        const tunnelClue = screen.getByText(/normally takes five minutes/);
+        expect(tunnelClue.closest('li')).not.toHaveTextContent('New');
+        expect(
+            screen.getByRole('button', { name: /Two Violet Moons/ })
+        ).toHaveTextContent('New');
+        // Opening a mystery reports it with the stable mystery key format:
+        // the auto-opened tunnel's own keys, not merely some mystery's.
         const saved = JSON.parse(
             localStorage.getItem(NOTE_NOTIFICATIONS_KEY) ?? '{}'
         ) as { opened?: string[] };
         expect(
-            saved.opened?.some(key => key.startsWith('train_adventure/m/'))
+            saved.opened?.some(key =>
+                key.startsWith('train_adventure/m/long_tunnel/')
+            )
         ).toBe(true);
-
-        store.announced.clear();
-        store.opened.clear();
-        localStorage.clear();
     });
 });

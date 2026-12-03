@@ -174,7 +174,9 @@ function makeController(initialSnapshot: VisualSnapshot = readySnapshot) {
 }
 
 /** Stub one element's scrollport (happy-dom reports 0×0 scrollports), so
- *  the readability scroll decision runs against real numbers. */
+ *  the readability scroll decision runs against real numbers. scrollTop
+ *  clamps to the scroll range like a browser (happy-dom stores raw
+ *  assignments), so a bottom snap lands at scrollHeight − clientHeight. */
 function stubScrollport(
     body: HTMLElement,
     clientHeight: number,
@@ -187,6 +189,17 @@ function stubScrollport(
     Object.defineProperty(body, 'scrollHeight', {
         configurable: true,
         value: scrollHeight,
+    });
+    let scrollTop = 0;
+    Object.defineProperty(body, 'scrollTop', {
+        configurable: true,
+        get: () => scrollTop,
+        set: (value: number) => {
+            scrollTop = Math.max(
+                0,
+                Math.min(value, scrollHeight - clientHeight)
+            );
+        },
     });
 }
 
@@ -304,6 +317,11 @@ function installCapturingResizeObserver() {
     };
 }
 
+const originalMatchMedia = Object.getOwnPropertyDescriptor(
+    window,
+    'matchMedia'
+);
+
 function setReducedMotion(matches: boolean): void {
     Object.defineProperty(window, 'matchMedia', {
         configurable: true,
@@ -318,6 +336,16 @@ function setReducedMotion(matches: boolean): void {
             dispatchEvent: vi.fn(),
         })),
     });
+}
+
+/** Undo setReducedMotion even on failure: a replaced window.matchMedia
+ *  must not leak into the remaining suites. */
+function restoreMatchMedia(): void {
+    if (originalMatchMedia) {
+        Object.defineProperty(window, 'matchMedia', originalMatchMedia);
+    } else {
+        delete (window as { matchMedia?: unknown }).matchMedia;
+    }
 }
 
 function renderReader(overrides: Record<string, unknown> = {}) {
@@ -1813,6 +1841,7 @@ describe('VisualNovelReader dialogue box toggle', () => {
             rects?.restore();
             styles?.restore();
             resizeObserver?.restore();
+            restoreMatchMedia();
             rects = null;
             styles = null;
             resizeObserver = null;
@@ -1828,6 +1857,22 @@ describe('VisualNovelReader dialogue box toggle', () => {
             pinStyle(isSpeaker, { marginBottom: '8px' });
         }
 
+        /** Pin the typing cursor to a fixed DOCUMENT-space bottom: its
+         *  viewport rect moves with the body's scroll offset like real
+         *  layout, so a follow scroll re-measures a cursor that actually
+         *  came into view instead of a frozen mock. */
+        function pinCursorDocumentBottom(documentBottom: number): void {
+            pinRect(isTypewriterCursor, {
+                get bottom() {
+                    const body = document.querySelector<HTMLElement>(
+                        '[data-testid="visual-dialogue-body"]'
+                    );
+                    return documentBottom - (body?.scrollTop ?? 0);
+                },
+                height: 4,
+            });
+        }
+
         function dialogueBody(): HTMLElement {
             return screen.getByTestId('visual-dialogue-body');
         }
@@ -1835,7 +1880,7 @@ describe('VisualNovelReader dialogue box toggle', () => {
         it('follows the typing cursor through the cramped scrollport', async () => {
             setReducedMotion(false);
             pinRect(isDialogueBody, { top: 0, bottom: 40, height: 40 });
-            pinRect(isTypewriterCursor, { bottom: 200, height: 4 });
+            pinCursorDocumentBottom(200);
             pinLineMetrics();
             const { unmount } = renderReader();
             try {
@@ -1843,16 +1888,22 @@ describe('VisualNovelReader dialogue box toggle', () => {
                 stubScrollport(body, 40, 400);
                 body.scrollTop = 0;
                 await vi.advanceTimersByTimeAsync(30);
-                expect(
-                    screen.getByTestId('visual-typewriter-cursor')
-                ).toBeInTheDocument();
                 // cursorBottom 200 − clientHeight 40, below the scrollable
                 // ceiling 360: the raw follow value.
                 expect(body.scrollTop).toBe(160);
-                // The next tick re-measures from the new scroll offset and
-                // keeps the cursor in view.
+                // The next tick re-measures from the new scroll offset: the
+                // cursor now rides the scrollport's bottom edge, so the
+                // follow holds instead of ratcheting on.
                 await vi.advanceTimersByTimeAsync(30);
-                expect(body.scrollTop).toBe(320);
+                expect(body.scrollTop).toBe(160);
+                // The follow really brought the cursor into view — its
+                // bottom sits at the scrollport's bottom edge — not just
+                // moved the offset while the mock stayed put.
+                const cursor = screen.getByTestId('visual-typewriter-cursor');
+                expect(cursor).toBeInTheDocument();
+                expect(
+                    cursor.getBoundingClientRect().bottom
+                ).toBeLessThanOrEqual(body.getBoundingClientRect().bottom);
             } finally {
                 unmount();
             }
@@ -1861,7 +1912,7 @@ describe('VisualNovelReader dialogue box toggle', () => {
         it('clamps the cursor follow at the scrollable floor', async () => {
             setReducedMotion(false);
             pinRect(isDialogueBody, { top: 0, bottom: 40, height: 40 });
-            pinRect(isTypewriterCursor, { bottom: 200, height: 4 });
+            pinCursorDocumentBottom(500);
             pinLineMetrics();
             const { unmount } = renderReader();
             try {
@@ -1911,8 +1962,10 @@ describe('VisualNovelReader dialogue box toggle', () => {
                 expect(
                     screen.queryByTestId('visual-typewriter-cursor')
                 ).not.toBeInTheDocument();
-                // No cursor to follow: show the whole (fixed) passage.
-                expect(body.scrollTop).toBe(400);
+                // No cursor to follow: show the whole (fixed) passage. The
+                // snap request exceeds the scroll range, so a browser clamps
+                // it to 400 − 40.
+                expect(body.scrollTop).toBe(360);
             } finally {
                 unmount();
             }
@@ -2007,6 +2060,7 @@ describe('VisualNovelReader dialogue box toggle', () => {
             rects?.restore();
             styles?.restore();
             resizeObserver?.restore();
+            restoreMatchMedia();
             for (const spy of clientRectsSpies) spy.mockRestore();
             rects = null;
             styles = null;

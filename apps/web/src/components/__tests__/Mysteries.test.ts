@@ -617,17 +617,24 @@ describe('Mysteries', () => {
         const cancel = new Event('cancel', { cancelable: true });
         const preventDefault = vi.spyOn(cancel, 'preventDefault');
         const stopPropagation = vi.spyOn(cancel, 'stopPropagation');
-        dialog.dispatchEvent(cancel);
-        expect(preventDefault).toHaveBeenCalledOnce();
-        expect(stopPropagation).toHaveBeenCalledOnce();
-        expect(cancel.defaultPrevented).toBe(true);
-        await tick();
-        expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-        expect(onMobileDetailChange).toHaveBeenLastCalledWith(false);
-        // Focus lands on the still-pressed tile, resolved after the dialog
-        // has left the DOM.
-        expect(tile).toHaveAttribute('aria-pressed', 'true');
-        expect(document.activeElement).toBe(tile);
+        try {
+            dialog.dispatchEvent(cancel);
+            expect(preventDefault).toHaveBeenCalledOnce();
+            expect(stopPropagation).toHaveBeenCalledOnce();
+            expect(cancel.defaultPrevented).toBe(true);
+            await tick();
+            expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+            expect(onMobileDetailChange).toHaveBeenLastCalledWith(false);
+            // Focus lands on the still-pressed tile, resolved after the
+            // dialog has left the DOM.
+            expect(tile).toHaveAttribute('aria-pressed', 'true');
+            expect(document.activeElement).toBe(tile);
+        } finally {
+            // Failure-safe: the cancel spies restore even when an assertion
+            // above throws.
+            preventDefault.mockRestore();
+            stopPropagation.mockRestore();
+        }
     });
 
     it('degrades the open phone dialog to the anonymous placeholder when every mystery relocks', async () => {

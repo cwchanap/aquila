@@ -36,6 +36,9 @@ PLAN_STEPS = [
 ]
 NAMES = ["李杰", "田中健太", "佐藤拓海", "伊藤誠", "山本浩二", "中村隼人", "小林雄大", "斎藤蓮"]
 
+# One page, one state (Final: 八個名字,其中七個被劃上橫線; only 山本浩二, the fifth, is circled and not struck).
+SEVEN_STRUCK = {0, 1, 2, 3, 5, 6, 7}
+
 SS = 2  # supersampling of the flat page
 
 
@@ -184,30 +187,34 @@ def layout_plan(w, h, rng):
 
 def layout_names(w, h, rng, struck, circled, focus=None, blur_others=0.0, size=0.075):
     """Eight names, one per line. struck/circled are name indexes; focus=index keeps only
-    that line sharp (blur_others px on the rest)."""
+    that line (and its strike) sharp, blur_others px on the rest. Every line has its own
+    seeded pen, so the same page looks identical in every shot that shows it."""
     fonts = Fonts(int(h * size * SS))
-    ink, sharp, strike, red = new_mask(w, h), new_mask(w, h), new_mask(w, h), new_mask(w, h)
+    ink, sharp = new_mask(w, h), new_mask(w, h)
+    strike, strike_sharp, red = new_mask(w, h), new_mask(w, h), new_mask(w, h)
     x0, y = int(w * 0.14 * SS), int(h * 0.12 * SS)
     lead = int(fonts.main.size * 1.55)
     for i, name in enumerate(NAMES):
-        target = sharp if (focus is not None and i == focus) else ink
-        bx0, by0, bx1, by1 = write_line(target, name, x0, y, fonts, rng)
+        in_focus = focus is not None and i == focus
+        pen = random.Random(7000 + i)
+        bx0, by0, bx1, by1 = write_line(sharp if in_focus else ink, name, x0, y, fonts, pen)
         mid = (by0 + by1) / 2 + fonts.main.size * 0.20
         if i in struck:
-            wavy_line(strike, bx0 - fonts.main.size * 0.25, mid, bx1 + fonts.main.size * 0.3, fonts.main.size * 0.11, rng)
+            wavy_line(strike_sharp if in_focus else strike, bx0 - fonts.main.size * 0.25, mid,
+                      bx1 + fonts.main.size * 0.3, fonts.main.size * 0.11, pen)
         if i in circled:
             pad = fonts.main.size * 0.4
-            red_circle(red, (bx0 - pad, by0 - pad * 0.7, bx1 + pad, by1 + pad * 0.7), rng, fonts.main.size * 0.07)
+            red_circle(red, (bx0 - pad, by0 - pad * 0.7, bx1 + pad, by1 + pad * 0.7), pen, fonts.main.size * 0.07)
         y += lead
-    layers = []
     if focus is None:
-        layers.append((ink, INK, 0.92, 0.0))
-    else:
-        layers.append((ink, INK, 0.85, blur_others))
-        layers.append((sharp, INK, 0.95, 0.0))
-    layers.append((strike, STRIKE, 0.93, 0.0))
-    layers.append((red, RED, 0.9, 0.0))
-    return layers
+        return [(ink, INK, 0.92, 0.0), (strike, STRIKE, 0.93, 0.0), (red, RED, 0.9, 0.0)]
+    return [
+        (ink, INK, 0.85, blur_others),
+        (strike, STRIKE, 0.85, blur_others),
+        (sharp, INK, 0.95, 0.0),
+        (strike_sharp, STRIKE, 0.93, 0.0),
+        (red, RED, 0.9, blur_others),
+    ]
 
 
 # shot -> flat page size, builder, page quad (TL, TR, BR, BL in image pixels, found by eye / edge
@@ -220,17 +227,17 @@ SHOTS = {
     ),
     "name_list": dict(
         size=(880, 1100),
-        build=lambda w, h, r: layout_names(w, h, r, {0, 6}, {4}),
+        build=lambda w, h, r: layout_names(w, h, r, SEVEN_STRUCK, {4}),
         quad=[(727, 71), (1360, 71), (1396, 861), (716, 862)],
     ),
     "notebook_fallen": dict(
         size=(880, 1100),
-        build=lambda w, h, r: layout_names(w, h, r, {0, 1, 2, 3, 5, 6, 7}, {4}),
+        build=lambda w, h, r: layout_names(w, h, r, SEVEN_STRUCK, {4}),
         quad=[(791, 245), (1295, 247), (1360, 862), (765, 863)],
     ),
     "last_name": dict(
         size=(880, 1100),
-        build=lambda w, h, r: layout_names(w, h, r, {0}, set(), focus=0, blur_others=9.0),
+        build=lambda w, h, r: layout_names(w, h, r, SEVEN_STRUCK, {4}, focus=0, blur_others=9.0),
         quad=[(288, 125), (1912, 108), (1930, 2160), (285, 2166)],
     ),
 }

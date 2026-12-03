@@ -602,6 +602,54 @@ describe('Mysteries', () => {
         expect(onMobileDetailChange.mock.calls).toEqual([[true], [false]]);
     });
 
+    it('closes the phone detail on the dialog cancel event and restores the selected tile', async () => {
+        vi.stubGlobal('matchMedia', () => ({ matches: true }));
+        const onMobileDetailChange = vi.fn();
+        renderMysteries(await pilotModel(24), { onMobileDetailChange });
+        const tile = screen.getByRole('button', {
+            name: /The Endless Tunnel/,
+        });
+        await fireEvent.click(tile);
+        const dialog = screen.getByRole('dialog');
+        // The dialog's cancel event (Back key, Escape, OS back) must be
+        // swallowed locally: it closes the detail without re-opening the
+        // host's own dismissers behind it.
+        const cancel = new Event('cancel', { cancelable: true });
+        const preventDefault = vi.spyOn(cancel, 'preventDefault');
+        const stopPropagation = vi.spyOn(cancel, 'stopPropagation');
+        dialog.dispatchEvent(cancel);
+        expect(preventDefault).toHaveBeenCalledOnce();
+        expect(stopPropagation).toHaveBeenCalledOnce();
+        expect(cancel.defaultPrevented).toBe(true);
+        await tick();
+        expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+        expect(onMobileDetailChange).toHaveBeenLastCalledWith(false);
+        // Focus lands on the still-pressed tile, resolved after the dialog
+        // has left the DOM.
+        expect(tile).toHaveAttribute('aria-pressed', 'true');
+        expect(document.activeElement).toBe(tile);
+    });
+
+    it('degrades the open phone dialog to the anonymous placeholder when every mystery relocks', async () => {
+        vi.stubGlobal('matchMedia', () => ({ matches: true }));
+        const rendered = renderMysteries(await pilotModel(24));
+        await fireEvent.click(
+            screen.getByRole('button', { name: /The Endless Tunnel/ })
+        );
+        expect(screen.getByRole('dialog')).toBeInTheDocument();
+        // A fresh model where nothing is discovered (progress reset) must
+        // not leak the locked mystery's title through the still-open dialog.
+        await rendered.rerender({ model: await pilotModel(0), locale: 'en' });
+        const dialog = screen.getByRole('dialog');
+        expect(dialog).toHaveAttribute('aria-label', 'Undiscovered mystery');
+        expect(
+            within(dialog).getByText('Select a mystery')
+        ).toBeInTheDocument();
+        expect(
+            within(dialog).queryByText(/Endless Tunnel/)
+        ).not.toBeInTheDocument();
+    });
+
     it('marks reached unopened clues New in the detail until their keys open', async () => {
         const openModel: MysteryNotesView = {
             total: 1,

@@ -1865,19 +1865,23 @@ describe('playwright.release-gate.config outside-roots wiring', () => {
         }
     });
 
-    test('rejects IPv4-mapped IPv6 loopback base URLs', () => {
+    test('rejects loopback base URLs in equivalent spellings', () => {
         // The config validates BASE_URL at module evaluation, and an
         // errored evaluation is cached — so each spelling is checked in a
         // fresh subprocess, exactly how the gate itself loads the config.
         const e2eDir = dirname(fileURLToPath(import.meta.url));
         // [::ffff:7f00:1] IS 127.0.0.1 — the bracketed IPv6 form must not
-        // slip past the IPv4 loopback checks; [::ffff:808:808] (8.8.8.8)
-        // is an ordinary deployed origin and stays valid.
+        // slip past the IPv4 loopback checks. A terminal DNS root dot does
+        // not make localhost non-local either; [::ffff:808:808] (8.8.8.8)
+        // and ordinary root-dot deployment names stay valid.
         const cases: Array<{ baseUrl: string; rejected: boolean }> = [
             { baseUrl: 'https://[::ffff:7f00:1]', rejected: true },
             { baseUrl: 'https://[::ffff:0:0]', rejected: true },
             { baseUrl: 'https://[::1]', rejected: true },
+            { baseUrl: 'https://localhost.', rejected: true },
+            { baseUrl: 'https://app.localhost.', rejected: true },
             { baseUrl: 'https://[::ffff:808:808]', rejected: false },
+            { baseUrl: 'https://example.com.', rejected: false },
         ];
         for (const { baseUrl, rejected } of cases) {
             const result = spawnSync(

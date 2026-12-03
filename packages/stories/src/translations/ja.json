@@ -65,7 +65,9 @@
     "backLabel": "前のページに戻る",
     "backToHome": "← ホームに戻る",
     "backToHomeLabel": "ホームに戻る",
-    "retry": "再試行"
+    "retry": "再試行",
+    "pageNotFound": "ページが見つかりません",
+    "route": "パス"
   },
   "nav": {
     "profile": "プロフィール"

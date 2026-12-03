@@ -123,6 +123,19 @@ describe('cookieHeaderForUrl', () => {
         ).toBeUndefined();
     });
 
+    test('matches cookie domains case-insensitively', () => {
+        expect(
+            cookieHeaderForUrl(
+                {
+                    cookies: [
+                        { ...bypassCookie, domain: 'PREVIEW.EXAMPLE.COM' },
+                    ],
+                },
+                target
+            )
+        ).toBe('_vercel_jwt=dummy-bypass-secret');
+    });
+
     test('does not match a host that only shares a domain suffix', () => {
         expect(
             cookieHeaderForUrl(
@@ -188,8 +201,8 @@ describe('cookieHeaderForUrl', () => {
         ).toThrow(/storage state not readable/);
     });
 
-    test('excludes an expired protection cookie', () => {
-        expect(
+    test('throws a credential diagnostic for an expired protection cookie', () => {
+        expect(() =>
             cookieHeaderForUrl(
                 {
                     cookies: [
@@ -201,7 +214,7 @@ describe('cookieHeaderForUrl', () => {
                 },
                 target
             )
-        ).toBeUndefined();
+        ).toThrow(/expired.*refresh the release-gate credential/);
     });
 
     test('keeps a not-yet-expired protection cookie', () => {
@@ -758,6 +771,23 @@ describe('readVercelJwtStorageStateFile', () => {
         }
     });
 
+    test('accepts a fractional Playwright expiry and floors it', () => {
+        const dir = tempDir();
+        try {
+            const file = writeStateFile(dir, state => {
+                cookieOf(state).expires = nowSec + 3600.873456;
+            });
+            const cookie = readVercelJwtStorageStateFile({
+                storageStatePath: file,
+                protectedUrl,
+                nowMs,
+            });
+            expect(cookie.expires).toBe(nowSec + 3600);
+        } finally {
+            rmSync(dir, { recursive: true, force: true });
+        }
+    });
+
     test('accepts a case-insensitive domain match and emits the canonical host', () => {
         const dir = tempDir();
         try {
@@ -1088,7 +1118,7 @@ describe('readVercelJwtStorageStateFile', () => {
                         protectedUrl,
                         nowMs,
                     })
-                ).toThrow(/safe-integer unix timestamp/);
+                ).toThrow(/finite unix timestamp/);
             }
         } finally {
             rmSync(dir, { recursive: true, force: true });

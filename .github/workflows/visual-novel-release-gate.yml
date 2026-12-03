@@ -123,11 +123,15 @@ jobs:
               fail("must be a bare origin (no path, query or fragment)");
             }
             const host = url.hostname.toLowerCase();
+            // A terminal DNS root dot does not make a loopback name non-local.
+            const unrootedHost = host.endsWith(".")
+              ? host.slice(0, -1)
+              : host;
             // IPv4-mapped IPv6 ([::ffff:7f00:1] is 127.0.0.1) keeps its
             // brackets and skips the IPv4 checks — WHATWG serializes every
             // mapped spelling to this exact hex pair, so unwrap it and
             // judge the embedded IPv4.
-            const mapped = host.match(
+            const mapped = unrootedHost.match(
               /^\[::ffff:([0-9a-f]{1,4}):([0-9a-f]{1,4})\]$/
             );
             const effectiveHost = mapped
@@ -140,7 +144,7 @@ jobs:
                       0xff
                   )
                   .join(".")
-              : host;
+              : unrootedHost;
             const loopbackOrUnspecified =
               effectiveHost === "localhost" ||
               effectiveHost.endsWith(".localhost") ||

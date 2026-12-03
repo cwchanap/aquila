@@ -19,12 +19,10 @@ import {
  *
  * The EXPECTED guest contract comes from better-auth's handler semantics:
  * `/api/auth/get-session` answers HTTP 200 `application/json` with the JSON
- * literal `null` when the request carries no session cookie. That contract
- * is currently only an expectation — no healthy deployed main-based preview
- * has been accessible to prove it (the deployed-baseline gate is paused on
- * Vercel protection), so this spec IS the proof mechanism: until a deployed
- * run passes, deployed auth behavior remains unverified, not confirmed. The
- * request is a fresh guest — it carries only Vercel's scoped
+ * literal `null` when the request carries no session cookie. A healthy
+ * deployed main-based baseline has already proven that contract once; this
+ * spec remains the mandatory regression proof for each upgraded candidate.
+ * The request is a fresh guest — it carries only Vercel's scoped
  * protection-bypass cookie when the release gate is configured with one,
  * never app credentials, and performs no writes.
  *
@@ -68,6 +66,17 @@ test.describe('Deployed guest auth', () => {
             // allowlisted error code may reach the serialized report.
             const code = probeErrorCode(error);
             throw new Error(`GET ${url} failed${code ? ` (${code})` : ''}`);
+        }
+
+        if (response.status === 401 || response.status === 403) {
+            throw new Error(
+                `GET ${url} returned HTTP ${response.status} — this is ` +
+                    'ambiguous between Vercel deployment protection ' +
+                    'rejecting the probe (missing, expired, or invalid ' +
+                    'protection cookie) and the bundled app/middleware ' +
+                    'auth layer rejecting the request; identify which ' +
+                    'layer answered before treating this as a credential failure'
+            );
         }
 
         expect(

@@ -24,7 +24,7 @@ A desktop application for The Platform at the End of the World visual novel game
 ### Prerequisites
 
 - Bun 1.3.1 (the version pinned by the monorepo root `packageManager`)
-- Node.js 22.17 or later (the Node 22 line used by CI)
+- Node.js 22.x, at least 22.23.4, to match CI and the web app's Astro 7 toolchain
 - Rust toolchain via [rustup](https://rustup.rs/), plus the Tauri system
   dependencies for your OS (see the
   [Tauri prerequisites](https://v2.tauri.app/start/prerequisites/))

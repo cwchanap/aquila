@@ -455,8 +455,9 @@ describe('MobileNovelReader', () => {
         let rendered: ReturnType<typeof renderReader> | undefined;
         try {
             rendered = renderReader({ hasActiveToast: true });
-            window.queueMicrotask = originalQueueMicrotask;
-            pending.forEach(callback => callback());
+            while (pending.length > 0) {
+                pending.splice(0).forEach(callback => callback());
+            }
             expect(mutationObservers).toHaveLength(2);
 
             toolbar.remove();
@@ -464,7 +465,8 @@ describe('MobileNovelReader', () => {
             replacement.id = 'mobile-reader-toolbar';
             document.body.append(replacement);
             window.dispatchEvent(new Event('resize'));
-            pending.forEach(callback => callback());
+            expect(pending).toHaveLength(1);
+            pending.splice(0).forEach(callback => callback());
 
             expect(mutationObservers[1].disconnect).toHaveBeenCalledOnce();
             expect(mutationObservers[2].observe).toHaveBeenCalledWith(

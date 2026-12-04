@@ -172,6 +172,7 @@
     measure();
     const observer = new window.ResizeObserver(measure);
     observer.observe(box);
+    observer.observe(footer);
     return () => observer.disconnect();
   });
 
@@ -216,8 +217,9 @@
   let lastIndex = dialogueIndex;
   let selfAdvanceTarget: number | null = null;
   // Set by a manual scroll (wheel/touch/scroll keys) on the dialogue body;
-  // the typing follower pauses until the next line starts typing.
+  // the typing follower pauses until the reading position changes.
   let typingFollowSuspended = false;
+  let readabilityPositionKey: string | null = null;
 
   /** Whole-line readability scroll for the dialogue body (visual mode only;
    *  text modes reserve their own gaps). Roomy scrollports never overflow
@@ -271,7 +273,20 @@
         );
         return;
     }
-    body.scrollTop = body.scrollHeight;
+    const primaryPassage = body.querySelector('.passage-visible .dialogue-text');
+    if (!primaryPassage) {
+        body.scrollTop = 0;
+        return;
+    }
+    const bodyRect = body.getBoundingClientRect();
+    const primaryTop =
+        primaryPassage.getBoundingClientRect().top -
+        bodyRect.top +
+        body.scrollTop;
+    body.scrollTop = Math.max(
+        0,
+        Math.min(primaryTop, body.scrollHeight - body.clientHeight)
+    );
   }
 
   $effect(() => {
@@ -283,6 +298,11 @@
     // props re-run this decision too.
     void anchorReserve;
     void anchorTop;
+    const positionKey = `${storyId}\n${currentSceneId}\n${dialogueIndex}`;
+    if (readabilityPositionKey !== positionKey) {
+        readabilityPositionKey = positionKey;
+        typingFollowSuspended = false;
+    }
     scrollForReadability();
   });
 

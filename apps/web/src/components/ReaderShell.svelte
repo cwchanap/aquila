@@ -105,6 +105,7 @@
   import Button from '@/components/ui/Button.svelte';
   import { X, Users } from 'lucide-svelte';
   import { isEndingPosition } from '@/lib/reader-interaction';
+  import { noteToastHeadline } from '@/lib/note-toast-text';
 
   function defaultOnNext(): void {
     if (
@@ -1005,19 +1006,20 @@
   // notification seed/diff has a payload before Notes is ever opened.
   // Nonblocking; a failed load is retried on the next explicit open or on
   // the story's next ready activation (a new silent-navigation sequence).
-  let notesLoadingStoryId: string | null = null;
+  let notesLoadingStoryId = $state<string | null>(null);
   // Request ownership: a completion that is not the newest request may
   // neither write payload/error over it nor clear its in-flight marker.
   let notesLoadToken = 0;
   // The silent-navigation sequence the failure was keyed to, so a same-story
   // ready activation (new sequence) retries the load without any user open.
-  let notesFailedSeq: number | null = null;
+  let notesFailedSeq = $state<number | null>(null);
   function requestNotesLoad(id: string): void {
     if (notesLoadingStoryId === id) return;
     notesFailedStoryId = null;
     notesFailedSeq = null;
     notesLoadingStoryId = id;
     const token = ++notesLoadToken;
+    const requestSeq = readerState.silentPositionSeq;
     loadStoryNotes(id).then(data => {
       if (token !== notesLoadToken) return;
       notesLoadingStoryId = null;
@@ -1029,7 +1031,7 @@
       // completion cannot flag the story that is active now.
       if (!destroyed && storyId === id) {
         notesFailedStoryId = id;
-        notesFailedSeq = readerState.silentPositionSeq;
+        notesFailedSeq = requestSeq;
       }
     });
   }
@@ -1198,6 +1200,17 @@
 
   let activeToastSingle = $derived(activeToast ? toastSingleItem(activeToast.keys) : null);
   let activeToastPresentation = $derived(toastPresentation(activeToastSingle));
+  let activeToastAnnouncement = $derived(
+    activeToast
+      ? noteToastHeadline(
+          t.notes,
+          locale,
+          activeToast.keys.size,
+          activeToastSingle !== null,
+          activeToastPresentation.label
+        )
+      : ''
+  );
 
   // Re-measure the phone placement while the toolbar's box changes; only
   // mounted while the expanded-toolbar branch of the anchor is live.
@@ -1709,6 +1722,21 @@
     onOpenStoryMap={openStoryMap}
   />
 {/if}
+
+<!-- Persistent announcement region: the visual toast is replaceable, but
+     the live region itself stays mounted so each discovery is a text change
+     instead of initial content in a newly-created region. The keyed span
+     re-inserts even an identical replacement message. -->
+<div
+  role="status"
+  aria-live="polite"
+  class="sr-only"
+  data-testid="note-toast-live"
+>
+  {#if activeToast}
+    {#key activeToast}<span>{activeToastAnnouncement}</span>{/key}
+  {/if}
+</div>
 
 {#if visualStatusText || activeToast}
   <!-- VN leaf overlays (History backlog, act panel) open over this fixed

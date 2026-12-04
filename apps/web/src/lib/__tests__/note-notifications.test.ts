@@ -378,6 +378,27 @@ describe('createNoteNotificationStore', () => {
         expect(store.announced.has('s/c/a/met')).toBe(true);
     });
 
+    it('does not overwrite stored history while reads fail', () => {
+        const storage = new FakeStorage();
+        createNoteNotificationStore(storage).seed(new Set(['s/c/a/met']));
+        const before = storage.getItem(NOTE_NOTIFICATIONS_KEY);
+        const store = createNoteNotificationStore(storage);
+        storage.failReads = true;
+
+        expect(store.diff(new Set(['s/c/a/met', 's/m/b/open']))).toEqual(
+            new Set(['s/m/b/open'])
+        );
+        expect(store.announced).toEqual(new Set(['s/c/a/met', 's/m/b/open']));
+        storage.failReads = false;
+        expect(storage.getItem(NOTE_NOTIFICATIONS_KEY)).toBe(before);
+
+        store.seed(new Set(['s/m/c/open']));
+        const record = savedRecord(storage);
+        expect(new Set(record.announced)).toEqual(
+            new Set(['s/c/a/met', 's/m/b/open', 's/m/c/open'])
+        );
+    });
+
     it('keeps working in memory when writes throw', () => {
         const storage = new FakeStorage();
         storage.failWrites = true;

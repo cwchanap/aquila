@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { ReaderManager } from '../reader-manager';
 import { readerState } from '../reader-state.svelte';
@@ -2242,7 +2243,6 @@ describe('ReaderManager', () => {
             await vi.waitFor(() => expect(mockMount).toHaveBeenCalled());
             const onRetry = mockMount.mock.calls.at(-1)![1].props
                 .onRetry as () => void;
-
             onRetry();
 
             expect(window.location.reload).toHaveBeenCalledOnce();

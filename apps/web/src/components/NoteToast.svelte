@@ -3,6 +3,7 @@
   import { onMount } from 'svelte';
   import type { Locale, MysteryIcon } from '@aquila/stories';
   import { getTranslations } from '@aquila/stories/translations';
+  import { noteToastHeadline } from '@/lib/note-toast-text';
   import { Eclipse, Hourglass, MapPin, Moon, MoonStar, Orbit, Tornado, X } from 'lucide-svelte';
 
   /** One toast for the whole fresh group; replaces any active toast and
@@ -32,16 +33,9 @@
   } = $props();
 
   let t = $derived(getTranslations(locale).notes);
-  let headline = $derived.by(() => {
-    if (single) return singleLabel || t.newNote;
-    const template = new Intl.PluralRules(locale).select(count) === 'one'
-      ? t.newNotes.one
-      : t.newNotes.other;
-    return template.replace('{count}', String(count));
-  });
-  // role="status" announces this string once; the visible row is aria-hidden
-  // so screen readers do not double-announce it.
-  let announcement = $derived(headline);
+  let headline = $derived(
+    noteToastHeadline(t, locale, count, single !== null, singleLabel)
+  );
 
   const icons: Record<MysteryIcon, typeof Orbit> = {
     orbit: Orbit,
@@ -69,13 +63,10 @@
 </script>
 
 <aside
-  role="status"
-  aria-live="polite"
   data-testid="note-toast"
   data-reader-toast
   class="toast-card pointer-events-none overflow-hidden rounded-2xl bg-slate-950/90 text-left text-white shadow-2xl backdrop-blur-sm"
 >
-  <span class="sr-only">{announcement}</span>
   <div class="toast-row flex min-h-[4.75rem] items-center gap-3 px-3 py-4">
     {#if single}
       <span class="toast-icon flex h-12 w-12 flex-none items-center justify-center rounded-full border border-sky-300/60 bg-[#61728b] text-sm font-semibold shadow-inner" aria-hidden="true">
@@ -104,9 +95,9 @@
     ><X size={18} aria-hidden="true" /></button>
   </div>
   {#if !reducedMotion}
-    <div class="toast-timer-bar h-[3px] bg-sky-300" aria-hidden="true"></div>
+    <div class="toast-timer toast-timer-bar h-[3px] bg-sky-300" aria-hidden="true"></div>
   {:else}
-    <div class="h-[3px] bg-sky-300" aria-hidden="true"></div>
+    <div class="toast-timer h-[3px] bg-sky-300" aria-hidden="true"></div>
   {/if}
 </aside>
 

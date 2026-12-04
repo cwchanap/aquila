@@ -964,7 +964,7 @@ test.describe('Deployed visual-novel release gate', () => {
         await expectCanonicalVisualLine(page, anchors.backgroundPage);
         // Fallback surfaced without blocking: the banner names the condition,
         // the prior background stays, and the controls remain usable.
-        await expect(page.getByRole('status')).toHaveText(
+        await expect(page.getByTestId('visual-status')).toHaveText(
             t.visualAssetFallback
         );
         if (fallbackSrcBefore !== null) {

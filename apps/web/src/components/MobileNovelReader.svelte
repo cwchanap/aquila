@@ -950,6 +950,7 @@
        advance layer except when choices need to be clickable. -->
   <div
     class="mobile-bottom-panel absolute inset-x-0 bottom-0 z-20 mx-auto max-w-2xl px-4 pointer-events-none"
+    class:toast-clearance={toastClearanceHeight !== null}
   >
       <!-- Persistent back-one-line control, above the dialogue box. Its own
            pointer-events-auto re-enables clicks (the panel is none while reading). -->
@@ -1147,30 +1148,24 @@
   }
 
   @media (max-width: 1023px) and (max-height: 520.5px) {
-    .mobile-dialogue-box {
-      --dialogue-viewport-cap: calc(100dvh - 14rem - env(safe-area-inset-top) - env(safe-area-inset-bottom));
-      --dialogue-available-cap: var(--dialogue-viewport-cap);
-      min-height: min(13rem, var(--dialogue-available-cap));
-      max-height: var(--dialogue-available-cap);
+    .mobile-dialogue-box.toast-clearance {
+      /* The measured clearance (already floored at the 44px passage
+         minimum) only applies while a toast is active; without one the
+         reader keeps its ordinary viewport deduction and passage space. */
+      min-height: min(13rem, var(--toast-clearance-height));
+      max-height: var(--toast-clearance-height);
       padding: 0;
     }
-    .mobile-dialogue-box.toast-clearance {
-      /* The JS-measured clearance (already floored at the 44px passage
-         minimum) is authoritative while a toast is active: the rem-based
-         viewport cap goes negative at high zoom (14rem can exceed the
-         viewport height), and min() would pick it and collapse the box. */
-      --dialogue-available-cap: var(--toast-clearance-height);
-    }
-    .mobile-dialogue-box .mobile-speaker {
+    .mobile-dialogue-box.toast-clearance .mobile-speaker {
       margin-bottom: 0;
       padding-block: 0;
       font-size: .75rem;
       line-height: 1.1;
     }
-    .mobile-dialogue-box .dialogue-footer {
+    .mobile-dialogue-box.toast-clearance .dialogue-footer {
       margin-top: 0;
     }
-    .mobile-bottom-panel {
+    .mobile-bottom-panel.toast-clearance {
       padding-bottom: calc(.25rem + env(safe-area-inset-bottom));
     }
   }
@@ -1213,9 +1208,4 @@
     inset: 0;
   }
 
-  @media (max-width: 1023px) and (max-height: 520.5px) and (orientation: landscape) {
-    .mobile-dialogue-box {
-      --dialogue-viewport-cap: calc(100dvh - 7.5rem - env(safe-area-inset-top) - env(safe-area-inset-bottom));
-    }
-  }
 </style>

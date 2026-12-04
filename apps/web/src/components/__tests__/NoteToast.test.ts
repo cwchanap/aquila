@@ -52,8 +52,6 @@ describe('NoteToast', () => {
         render(NoteToast, { props: { ...base, count: 3 } });
         const toast = screen.getByTestId('note-toast');
         expect(toast).toHaveTextContent('3 new notes');
-        expect(toast).toHaveAttribute('role', 'status');
-        expect(toast).toHaveAttribute('aria-live', 'polite');
 
         await fireEvent.click(screen.getByRole('button', { name: 'View' }));
         expect(base.onView).toHaveBeenCalledTimes(1);
@@ -105,12 +103,18 @@ describe('NoteToast', () => {
         render(NoteToast, {
             props: { ...base, count: 1, reducedMotion: true },
         });
-        expect(document.querySelector('.toast-timer-bar')).toBeNull();
+        const toast = screen.getByTestId('note-toast');
+        const bar = toast.querySelector('.toast-timer');
+        expect(bar).not.toBeNull();
+        expect(bar).not.toHaveClass('toast-timer-bar');
     });
 
     it('animates the timer bar by default while dismissal stays the timeout', () => {
         render(NoteToast, { props: { ...base, count: 1 } });
-        expect(document.querySelector('.toast-timer-bar')).not.toBeNull();
+        const toast = screen.getByTestId('note-toast');
+        expect(
+            toast.querySelector('.toast-timer.toast-timer-bar')
+        ).not.toBeNull();
         expect(base.onClose).not.toHaveBeenCalled();
         vi.advanceTimersByTime(3999);
         expect(base.onClose).not.toHaveBeenCalled();

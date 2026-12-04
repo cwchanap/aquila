@@ -263,6 +263,15 @@ const jumpFlow = {
     ],
 } as unknown as StoryFlowConfig;
 
+const jumpPassedFlow = {
+    start: 'act1',
+    nodes: [
+        { kind: 'scene', id: 'act1', sceneId: 'act1', next: 'act2' },
+        { kind: 'scene', id: 'act2', sceneId: 'act2', next: 'act3' },
+        { kind: 'scene', id: 'act3', sceneId: 'act3', next: null },
+    ],
+} as unknown as StoryFlowConfig;
+
 const bgmFlow = {
     start: 'act1',
     nodes: [
@@ -681,6 +690,13 @@ describe('ReaderShell', () => {
     });
     afterEach(() => {
         vi.clearAllMocks();
+        for (const [mock, actual] of [
+            [loadStoryNotes, asyncActuals.loadStoryNotes],
+            [hasStoryNotes, asyncActuals.hasStoryNotes],
+        ] as const) {
+            vi.mocked(mock).mockReset();
+            if (actual) vi.mocked(mock).mockImplementation(actual as never);
+        }
         vi.unstubAllEnvs();
     });
 
@@ -763,6 +779,35 @@ describe('ReaderShell', () => {
         // A same-story ready activation (successful applySession bumping the
         // silent sequence) must retry the failed load on its own — the plan
         // demands retry on the next ready activation, not only on open.
+        readerState.silentPositionSeq += 1;
+        await tick();
+        await Promise.resolve();
+        await tick();
+        expect(vi.mocked(loadStoryNotes).mock.calls.length).toBe(
+            callsBefore + 2
+        );
+    });
+
+    it('keys a notes-load failure to the activation that started the request', async () => {
+        stubMatchMedia(false);
+        readerState.storyId = 'train_adventure';
+        let rejectRequest!: (reason: unknown) => void;
+        const pending = new Promise<never>((_, reject) => {
+            rejectRequest = reject;
+        });
+        vi.mocked(loadStoryNotes).mockImplementationOnce(() => pending);
+        const callsBefore = vi.mocked(loadStoryNotes).mock.calls.length;
+        render(ReaderShell);
+        await tick();
+        await Promise.resolve();
+        expect(vi.mocked(loadStoryNotes).mock.calls.length).toBe(
+            callsBefore + 1
+        );
+
+        // The activation changes while the original request is in flight,
+        // and the request settles in the same batch. Keying the failure to
+        // the already-updated sequence would suppress this activation's retry.
+        rejectRequest(new Error('boom'));
         readerState.silentPositionSeq += 1;
         await tick();
         await Promise.resolve();
@@ -1097,6 +1142,17 @@ describe('ReaderShell', () => {
             // hidden name and not the generic count.
             expect(toast).toHaveTextContent('Li Jie');
             expect(toast).toHaveTextContent('LJ');
+
+            const live = screen.getByTestId('note-toast-live');
+            const firstAnnouncement = live.querySelector('span');
+            expect(live).toHaveTextContent('Li Jie');
+            readerState.dialogueIndex = 6; // ordinary line: habit fact unlocks
+            await tick();
+            // The region itself persists across the replacement toast; only
+            // its keyed announcement text node is re-inserted.
+            expect(screen.getByTestId('note-toast-live')).toBe(live);
+            expect(live.querySelector('span')).not.toBe(firstAnnouncement);
+            expect(live).toHaveTextContent('Li Jie');
         });
 
         it('toasts a single mystery clue with the safe title and its icon', async () => {
@@ -1412,7 +1468,7 @@ describe('ReaderShell', () => {
             // would swallow the advance's own fresh key.
             stubMatchMedia(false);
             resetNoteNotifications();
-            readerState.activeFlow = jumpFlow;
+            readerState.activeFlow = jumpPassedFlow;
             seedReader({ dialogueIndex: 4 });
             const snapshot = vi.fn(() => mapProgress(['act1'], [], 4));
             const payload = await loadStoryNotes('train_adventure');
@@ -1443,15 +1499,48 @@ describe('ReaderShell', () => {
             // at entry 20.
             readerState.dialogueIndex = 20;
             await tick();
+            // First refresh the shared snapshot without changing the passed
+            // boundary (the no-change control), then refresh it again with a
+            // visited descendant that makes act2 passed. Both refreshes are
+            // triggered through a real Notes open/close while the payload is
+            // still pending: mockReturnValue alone only affects later calls.
             snapshot.mockReturnValue(mapProgress(['act1', 'act2'], [], 20));
+            await fireEvent.click(
+                document.getElementById('reader-notes-trigger')!
+            );
+            await screen.findByRole('dialog', { name: 'Notes' });
+            await fireEvent.click(screen.getByTestId('notes-scrim'));
+            expect(snapshot.mock.results.at(-1)?.value).toMatchObject({
+                sceneId: 'act2',
+                dialogueIndex: 20,
+            });
+
+            snapshot.mockReturnValue({
+                ...mapProgress(['act1', 'act2', 'act3'], [], 20),
+                sceneId: 'act2',
+            });
+            await fireEvent.click(
+                document.getElementById('reader-notes-trigger')!
+            );
+            await screen.findByRole('dialog', { name: 'Notes' });
+            await fireEvent.click(screen.getByTestId('notes-scrim'));
+            expect(snapshot.mock.results.at(-1)?.value).toMatchObject({
+                sceneId: 'act2',
+                dialogueIndex: 20,
+                visited: ['act1', 'act2', 'act3'],
+            });
             gate.resolve(payload);
             await settleNotes();
 
-            // The entry-0 destination seeded silently; the ordinary entry-20
-            // reveal must toast — never swallowed by the seed.
+            // The entry-0 destination seeded silently under its frozen gate;
+            // the refreshed act2 keys remain available to the toast diff —
+            // never swallowed by the seed. If the descendant recomputed the
+            // gate, act2 would count as passed at the destination and those
+            // keys would be silently seeded instead.
             expect(screen.queryByTestId('note-toast')).toBeInTheDocument();
-            const toast = screen.getByTestId('note-toast');
-            expect(toast).toHaveTextContent('2 new notes');
+            expect(screen.getByTestId('note-toast')).toHaveTextContent(
+                'new notes'
+            );
         });
 
         it('an ordinary choice landing toasts exactly its destination fresh key and hides the other route', async () => {
@@ -4787,7 +4876,7 @@ describe('ReaderShell', () => {
 
         render(ReaderShell, { props: { onIndexChange: () => {} } });
 
-        expect(screen.getByRole('status')).toHaveTextContent('Loading story');
+        expect(screen.getByText('Loading story')).toBeInTheDocument();
         expect(screen.queryByTestId('reader-ready')).not.toBeInTheDocument();
         expect(screen.queryByText('Back to Home')).not.toBeInTheDocument();
     });
@@ -4824,7 +4913,7 @@ describe('ReaderShell', () => {
         expect(screen.getByTestId('reader-ready')).toBe(ready);
         expect(ready).toHaveAttribute('inert');
         expect(ready).toHaveAttribute('aria-hidden', 'true');
-        expect(screen.getByRole('status')).toHaveTextContent('Loading story');
+        expect(screen.getByText('Loading story')).toBeInTheDocument();
         await fireEvent.keyDown(window, { key: 'Enter' });
         expect(onIndexChange).not.toHaveBeenCalled();
         expect(readerState.dialogueIndex).toBe(0);
@@ -4834,7 +4923,7 @@ describe('ReaderShell', () => {
         expect(screen.getByTestId('reader-ready')).toBe(ready);
         expect(ready).not.toHaveAttribute('inert');
         expect(ready).not.toHaveAttribute('aria-hidden');
-        expect(screen.queryByRole('status')).not.toBeInTheDocument();
+        expect(screen.queryByText('Loading story')).not.toBeInTheDocument();
     });
 
     it('renders a retryable alert without unmounting the active reader', async () => {

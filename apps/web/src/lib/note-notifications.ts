@@ -130,17 +130,24 @@ function readKeys(value: unknown): string[] {
         : [];
 }
 
-/** Malformed or unavailable storage reads as empty, never throws. */
-function readRecord(storage: Storage | null): NoteNotificationRecord {
+/** Malformed storage reads as empty; a failed read is distinguishable so a
+ *  later write cannot replace existing keys with an incomplete snapshot. */
+function readRecord(storage: Storage | null): NoteNotificationRecord | null {
     const empty: NoteNotificationRecord = {
         version: 1,
         announced: [],
         opened: [],
     };
     if (!storage) return empty;
+    let raw: string;
+    try {
+        raw = storage.getItem(NOTE_NOTIFICATIONS_KEY) ?? '';
+    } catch {
+        return null;
+    }
     try {
         const parsed = JSON.parse(
-            storage.getItem(NOTE_NOTIFICATIONS_KEY) ?? ''
+            raw
         ) as Partial<NoteNotificationRecord> | null;
         if (!parsed || parsed.version !== 1) return empty;
         return {
@@ -165,7 +172,8 @@ export function createNoteNotificationStore(
     const opened = new Set<string>();
 
     // Opened is announced too; a legacy record may predate that invariant.
-    const absorb = (saved: NoteNotificationRecord): void => {
+    const absorb = (saved: NoteNotificationRecord | null): void => {
+        if (!saved) return;
         for (const key of saved.announced) announced.add(key);
         for (const key of saved.opened) {
             opened.add(key);
@@ -177,12 +185,15 @@ export function createNoteNotificationStore(
      *  concurrent tab's newer sets are unioned in (never removed): a stale
      *  snapshot can neither erase another tab's keys nor replay them. */
     // shortcut: simultaneous read–merge–write across two live tabs can drop one tab's keys, localStorage has no transaction primitive; upgrade to Web Locks only if multi-tab reading becomes a supported flow
-    const reconcile = (): void => {
-        absorb(readRecord(storage));
+    const reconcile = (): boolean => {
+        const saved = readRecord(storage);
+        if (!saved) return false;
+        absorb(saved);
+        return true;
     };
 
     const persist = (): void => {
-        reconcile();
+        if (!reconcile()) return;
         if (!storage) return;
         try {
             const record: NoteNotificationRecord = {

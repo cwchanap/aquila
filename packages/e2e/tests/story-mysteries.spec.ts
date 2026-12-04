@@ -3764,6 +3764,10 @@ test.describe('note notifications', () => {
             const loopback = ['localhost', '127.0.0.1', '[::1]'].includes(
                 hostname
             );
+            test.skip(
+                !loopback,
+                'requires the writable local Vite dev server; deployed/prebuilt servers cannot compile the synthetic fixture'
+            );
             const probe = await page.request.get(
                 '/src/components/Mysteries.svelte'
             );
@@ -3771,7 +3775,7 @@ test.describe('note notifications', () => {
                 probe.ok() &&
                 (probe.headers()['content-type'] ?? '').includes('javascript');
             test.skip(
-                !loopback || !viteCompilesSource,
+                !viteCompilesSource,
                 'requires the writable local Vite dev server; deployed/prebuilt servers cannot compile the synthetic fixture'
             );
 
@@ -4202,6 +4206,67 @@ test.describe('note notifications', () => {
                     .locator('.reader-scroll')
                     .evaluate(element => element.clientHeight)
             ).toBeGreaterThanOrEqual(44);
+        });
+
+        test('phone landscape keeps the previous-line control onscreen after the toast expires', async ({
+            page,
+        }) => {
+            await page.setViewportSize({ width: 640, height: 320 });
+            await seedReaderPrefs(page);
+            await seedProgress(page, { [STORY_ID]: MYSTERY_BOUNDARY });
+            await openReader(page, readerUrl(20, 'act2'));
+            await page.addStyleTag({
+                content: 'html { font-size: 150% !important; }',
+            });
+            await awaitNotesSeeded(page);
+            await page.clock.pauseAt(new Date(Date.now() + 60_000));
+            await advancePhoneText(page);
+            const toast = page.getByTestId('note-toast');
+            await expect(toast).toContainText('2 new notes');
+
+            await page.clock.runFor(4000);
+            await expect(toast).toHaveCount(0);
+            await expect(page.locator('.mobile-dialogue-box')).not.toHaveClass(
+                /toast-clearance/
+            );
+
+            const geometry = await readerToastGeometry(page);
+            const previousLine = geometry.previousLine;
+            const dialogue = geometry.dialogue;
+            expect(previousLine).not.toBeNull();
+            expect(dialogue).not.toBeNull();
+            if (!previousLine || !dialogue) return;
+            expect(previousLine.x).toBeGreaterThanOrEqual(0);
+            expect(previousLine.y).toBeGreaterThanOrEqual(0);
+            expect(previousLine.x + previousLine.width).toBeLessThanOrEqual(
+                geometry.viewportWidth
+            );
+            expect(previousLine.y + previousLine.height).toBeLessThanOrEqual(
+                geometry.viewportHeight
+            );
+            expect(
+                boxesIntersect(previousLine, dialogue),
+                `landscape previous-line control overlaps the dialogue after toast expiry: ${JSON.stringify(geometry)}`
+            ).toBe(false);
+            expect(geometry.menu).not.toBeNull();
+            if (geometry.menu) {
+                expect(
+                    boxesIntersect(previousLine, geometry.menu),
+                    `landscape previous-line control is covered by the menu after toast expiry: ${JSON.stringify(geometry)}`
+                ).toBe(false);
+            }
+            const centerHitLabel = await page.evaluate(
+                ({ x, y }) =>
+                    document
+                        .elementFromPoint(x, y)
+                        ?.closest('button')
+                        ?.getAttribute('aria-label') ?? null,
+                {
+                    x: previousLine.x + previousLine.width / 2,
+                    y: previousLine.y + previousLine.height / 2,
+                }
+            );
+            expect(centerHitLabel).toBe(t.reader.previousLine);
         });
 
         test('phone grouped toast at 390x844/150% keeps the previous-line control unobscured while collapsed', async ({
@@ -4654,7 +4719,10 @@ test.describe('note notifications', () => {
                     rule =>
                         rule.kind === 'max' &&
                         rule.threshold === 520.5 &&
-                        rule.plainBox
+                        rule.plainBox &&
+                        rule.declarations.includes(
+                            'max-height:var(--toast-clearance-height)'
+                        )
                 ),
                 `plain no-toast dialogue box is still capped in short viewports: ${JSON.stringify(dialogueRules)}`
             ).toEqual([]);

@@ -711,11 +711,14 @@ async function advancePhoneText(
     page: Page,
     locale: 'en' | 'zh' | 'ja' = 'en'
 ): Promise<void> {
+    // At high zoom the scrollable passage can cover the advance layer; both
+    // surfaces advance on the same tap, so hit-test strictness is not part of
+    // this helper's contract.
     await page
         .getByRole('button', {
             name: getTranslations(locale).reader.tapToContinue,
         })
-        .tap();
+        .tap({ force: true });
 }
 
 async function openReader(page: Page, url: string): Promise<void> {

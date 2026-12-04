@@ -1150,41 +1150,57 @@ describe('ReaderShell', () => {
                 () => gate.promise
             );
             const callsBeforeLoad = vi.mocked(loadStoryNotes).mock.calls.length;
-            render(ReaderShell, {
-                props: { getCurrentStoryProgressSnapshot: snapshot },
-            });
-            await tick();
-            // Confirm the deferred request is in flight BEFORE the jump:
-            // the ready activation's eager load owns the gated once-mock.
-            expect(vi.mocked(loadStoryNotes).mock.calls).toHaveLength(
-                callsBeforeLoad + 1
-            );
+            try {
+                render(ReaderShell, {
+                    props: { getCurrentStoryProgressSnapshot: snapshot },
+                });
+                await tick();
+                // Confirm the deferred request is in flight BEFORE the jump:
+                // the ready activation's eager load owns the gated once-mock.
+                expect(vi.mocked(loadStoryNotes).mock.calls).toHaveLength(
+                    callsBeforeLoad + 1
+                );
 
-            // A silent jump across scenes while that load is still pending:
-            // the captured destination is replaced by the newest silent
-            // navigation, and the pending seed neither freezes a gate nor
-            // toasts — the destination view is seeded silently.
-            readerState.activeFlow = bgmFlow;
-            readerState.currentSceneId = 'act2';
-            readerState.dialogueIndex = 20;
-            readerState.silentPositionSeq += 1;
-            currentProgress = mapProgress(['act1', 'act2'], [], 20);
-            await tick();
+                // A silent jump across scenes while that load is still pending:
+                // the captured destination is replaced by the newest silent
+                // navigation, and the pending seed neither freezes a gate nor
+                // toasts — the destination view is seeded silently.
+                readerState.activeFlow = bgmFlow;
+                readerState.currentSceneId = 'act2';
+                readerState.dialogueIndex = 20;
+                readerState.silentPositionSeq += 1;
+                currentProgress = mapProgress(['act1', 'act2'], [], 20);
+                await tick();
 
-            gate.resolve(payload);
-            await settleNotes();
-            // The latest silent destination (act2 entry 20) is what seeds:
-            // its whole reached view — both acts' characters and the tunnel
-            // mystery's opening keys — is announced silently, so nothing
-            // toasts and no unread marker lights up.
-            expect(screen.queryByTestId('note-toast')).not.toBeInTheDocument();
-            const announced = [...getNoteNotifications().announced];
-            expect(announced).toContain('train_adventure/c/li_jie/met');
-            expect(announced).toContain('train_adventure/c/li_jie/fact/age');
-            expect(announced).toContain(
-                'train_adventure/m/long_tunnel/clue/elapsed_time'
-            );
-            expect(announced).toContain('train_adventure/m/long_tunnel/open');
+                gate.resolve(payload);
+                await settleNotes();
+                // The latest silent destination (act2 entry 20) is what seeds:
+                // its whole reached view — both acts' characters and the tunnel
+                // mystery's opening keys — is announced silently, so nothing
+                // toasts and no unread marker lights up.
+                expect(
+                    screen.queryByTestId('note-toast')
+                ).not.toBeInTheDocument();
+                const announced = [...getNoteNotifications().announced];
+                expect(announced).toContain('train_adventure/c/li_jie/met');
+                expect(announced).toContain(
+                    'train_adventure/c/li_jie/fact/age'
+                );
+                expect(announced).toContain(
+                    'train_adventure/m/long_tunnel/clue/elapsed_time'
+                );
+                expect(announced).toContain(
+                    'train_adventure/m/long_tunnel/open'
+                );
+            } finally {
+                // If any step above throws, gate.resolve never runs and the
+                // deferred once-mock stays queued; clearAllMocks() in the
+                // afterEach only clears call history, so the next test would
+                // hang on the unresolved gate. mockReset() drops the queued
+                // once-mock and restores the mock's original (real)
+                // implementation on both the success and failure paths.
+                vi.mocked(loadStoryNotes).mockReset();
+            }
         });
 
         it('seeds the destination when the payload resolves after an ordinary advance', async () => {

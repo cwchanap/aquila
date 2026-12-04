@@ -10,12 +10,12 @@ COVER_LUM = 46.0
 SHOTS = {
     # sheet polygon (inset from the cover), x where the spiral zone starts, hand region polygon (or None),
     # sample box on the right page for the cream colour, seed
-    'name_list': dict(sheet=[(268,60),(694,104),(706,852),(224,808)], ring_x=670,
+    'name_list': dict(sheet=[(268,60),(690,104),(662,852),(224,808)], ring_x=99999,
                       hand=[(150,270),(325,270),(325,400),(285,430),(272,470),(272,740),(150,740)],
                       cream_box=(1050,120,1380,860), seed=11),
-    'notebook_fallen': dict(sheet=[(384,240),(728,272),(738,864),(312,848)], ring_x=688, hand=None,
+    'notebook_fallen': dict(sheet=[(384,240),(716,272),(712,864),(312,848)], ring_x=99999, hand=None,
                       cream_box=(1000,300,1320,860), seed=12),
-    'last_name': dict(sheet=[(-10,166),(238,166),(240,945),(-10,945)], ring_x=165, hand=None,
+    'last_name': dict(sheet=[(-10,166),(176,166),(176,945),(-10,945)], ring_x=99999, hand=None,   # edge stops left of the ring loops (they curve back into the cover from x~182)
                       cream_box=(400,150,1300,900), seed=13),
 }
 

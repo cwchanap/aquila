@@ -1,3 +1,40 @@
+// @vitest-environment jsdom
+// jsdom does not implement PointerEvent; the reader's tap advancement reads
+// pointerType/isPrimary/coordinates from real pointer events.
+if (
+    typeof window !== 'undefined' &&
+    typeof window.PointerEvent === 'undefined'
+) {
+    class TestPointerEvent extends MouseEvent {
+        readonly pointerId: number;
+        readonly pointerType: string;
+        readonly isPrimary: boolean;
+
+        constructor(type: string, init: PointerEventInit = {}) {
+            super(type, init);
+            this.pointerId = init.pointerId ?? 0;
+            this.pointerType = init.pointerType ?? '';
+            this.isPrimary = init.isPrimary ?? false;
+        }
+    }
+    Object.defineProperty(window, 'PointerEvent', {
+        value: TestPointerEvent,
+        configurable: true,
+    });
+}
+
+// jsdom likewise lacks the inert property reflection Svelte writes.
+if (typeof HTMLElement !== 'undefined' && !('inert' in HTMLElement.prototype)) {
+    Object.defineProperty(HTMLElement.prototype, 'inert', {
+        get(this: HTMLElement) {
+            return this.hasAttribute('inert');
+        },
+        set(this: HTMLElement, value: boolean) {
+            this.toggleAttribute('inert', Boolean(value));
+        },
+        configurable: true,
+    });
+}
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { tick } from 'svelte';
 import {
@@ -1852,7 +1889,21 @@ describe('VisualNovelReader dialogue box toggle', () => {
          *  and a 200px one is roomy. */
         function pinLineMetrics(): void {
             pinRect(isSpeaker, { top: 0, bottom: 28, height: 28 });
-            pinRect(isDialogueText, { top: 28, bottom: 52, height: 24 });
+            pinRect(isDialogueText, {
+                get top() {
+                    const body = document.querySelector<HTMLElement>(
+                        '[data-testid="visual-dialogue-body"]'
+                    );
+                    return 28 - (body?.scrollTop ?? 0);
+                },
+                get bottom() {
+                    const body = document.querySelector<HTMLElement>(
+                        '[data-testid="visual-dialogue-body"]'
+                    );
+                    return 52 - (body?.scrollTop ?? 0);
+                },
+                height: 24,
+            });
             pinStyle(isDialogueText, { lineHeight: '24px' });
             pinStyle(isSpeaker, { marginBottom: '8px' });
         }
@@ -1947,7 +1998,7 @@ describe('VisualNovelReader dialogue box toggle', () => {
             }
         });
 
-        it('snaps to the bottom once the line finishes typing', async () => {
+        it('aligns the start of the primary passage once the line finishes typing', async () => {
             setReducedMotion(false);
             pinRect(isDialogueBody, { top: 0, bottom: 40, height: 40 });
             pinLineMetrics();
@@ -1962,10 +2013,10 @@ describe('VisualNovelReader dialogue box toggle', () => {
                 expect(
                     screen.queryByTestId('visual-typewriter-cursor')
                 ).not.toBeInTheDocument();
-                // No cursor to follow: show the whole (fixed) passage. The
-                // snap request exceeds the scroll range, so a browser clamps
-                // it to 400 − 40.
-                expect(body.scrollTop).toBe(360);
+                // No cursor to follow: the primary passage starts at the top
+                // of the cramped scrollport instead of jumping to the bottom
+                // of any second-language overflow.
+                expect(body.scrollTop).toBe(28);
             } finally {
                 unmount();
             }
@@ -1992,6 +2043,29 @@ describe('VisualNovelReader dialogue box toggle', () => {
                 expect(body.scrollTop).toBe(120);
             } finally {
                 unmount();
+            }
+        });
+
+        it('resets a manual-scroll suspension when the reading position changes', async () => {
+            setReducedMotion(false);
+            pinRect(isDialogueBody, { top: 0, bottom: 40, height: 40 });
+            pinLineMetrics();
+            const rendered = renderReader({ isInitialMount: false });
+            try {
+                const body = dialogueBody();
+                stubScrollport(body, 40, 400);
+                body.scrollTop = 120;
+                await fireEvent.wheel(body);
+                await vi.advanceTimersByTimeAsync(30);
+                expect(body.scrollTop).toBe(120);
+
+                await rendered.rerender({ dialogueIndex: 1 });
+                await vi.advanceTimersByTimeAsync(30);
+                // Browser-history restoration does not start typing, but the
+                // position change still reopens the passage at its beginning.
+                expect(body.scrollTop).toBe(28);
+            } finally {
+                rendered.unmount();
             }
         });
 
@@ -2104,6 +2178,11 @@ describe('VisualNovelReader dialogue box toggle', () => {
                 pinRect(isDialogueFooter, { top: 250 });
                 const observer = resizeObserver.observing(box);
                 expect(observer).toBeTruthy();
+                expect(
+                    resizeObserver.observing(
+                        screen.getByTestId('visual-dialogue-footer')
+                    )
+                ).toBe(observer);
                 observer!.callback();
                 await tick();
                 expect(box).not.toHaveClass('controls-compact');

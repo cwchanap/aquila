@@ -954,7 +954,7 @@
   >
       <!-- Persistent back-one-line control, above the dialogue box. Its own
            pointer-events-auto re-enables clicks (the panel is none while reading). -->
-      <div class="mb-2 flex">
+      <div class="mobile-previous-row mb-2 flex">
         <button
           type="button"
           class="pointer-events-auto flex h-11 w-11 items-center justify-center rounded-full bg-white/80 text-slate-700 shadow backdrop-blur-sm disabled:opacity-40"
@@ -1206,6 +1206,25 @@
   .typing-overlay {
     position: absolute;
     inset: 0;
+  }
+
+  @media (max-height: 31rem) and (orientation: landscape) {
+    .mobile-dialogue-box {
+      min-height: 7.6rem;
+      padding: .4rem;
+    }
+    .mobile-dialogue-box .mobile-speaker {
+      margin-bottom: 0;
+      padding-block: 0;
+      font-size: .75rem;
+      line-height: 1.1;
+    }
+    .mobile-dialogue-box .dialogue-footer {
+      margin-top: 0;
+    }
+    .mobile-previous-row {
+      padding-left: 4rem;
+    }
   }
 
 </style>

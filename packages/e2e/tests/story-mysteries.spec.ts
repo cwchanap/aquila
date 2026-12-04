@@ -660,18 +660,19 @@ const readerUrl = (dialogue: number, scene = 'act1') =>
 
 async function seedReaderPrefs(
     page: Page,
-    mode?: 'visual' | 'text'
+    mode?: 'visual' | 'text',
+    typingSpeed: 'instant' | 'normal' | 'fast' = 'instant'
 ): Promise<void> {
     // Init scripts are serialized without their closure: the storage keys
     // must be literals inside the callback (the seedInstantTyping pattern
     // in character-notes.spec.ts). A module-scope const reference throws
     // ReferenceError inside the page and the prefs silently never apply.
     await page.addInitScript(
-        ({ mode }) => {
-            localStorage.setItem('aquila:reader-typing-speed:v1', 'instant');
+        ({ mode, typingSpeed }) => {
+            localStorage.setItem('aquila:reader-typing-speed:v1', typingSpeed);
             if (mode) localStorage.setItem('aquila:reader-mode:v1', mode);
         },
-        { mode: mode ?? null }
+        { mode: mode ?? null, typingSpeed }
     );
 }
 
@@ -819,17 +820,20 @@ async function expectSameAudioIdentity(page: Page): Promise<void> {
     // Seam, not sound: in this resolver-less environment the audio identity
     // attributes can all be legitimately absent (no audible playback exists
     // to test), so a passing comparison pins the shell's attribute contract
-    // rather than audible continuity. expectAudioIdentityDetectsRestart
+    // rather than audible continuity. expectAudioIdentityDetectsMetadataChange
     // proves the comparison is not vacuous.
     expect(same, 'audio identity must survive View/Close unchanged').toBe(true);
 }
 
-/** Negative control for the audio identity seam: simulate a restart that
- *  rewrites the release id and prove the captured comparison flips — a
- *  restart of the SAME release would be caught. The simulation restores the
+/** Negative control for the audio identity seam: rewrite the release id and
+ *  prove the captured comparison detects that metadata change. This does not
+ *  prove same-release player lifecycle continuity; that lifecycle is pinned
+ *  by the instrumented ReaderShell unit test. The simulation restores the
  *  original attribute and must leave the reader node and saved progress
  *  untouched. */
-async function expectAudioIdentityDetectsRestart(page: Page): Promise<void> {
+async function expectAudioIdentityDetectsMetadataChange(
+    page: Page
+): Promise<void> {
     const result = await page.evaluate(() => {
         const state = window as unknown as {
             __audioIdentity?: string | null;
@@ -851,7 +855,7 @@ async function expectAudioIdentityDetectsRestart(page: Page): Promise<void> {
         const releaseId = reader.getAttribute('data-audio-release-id');
         reader.setAttribute(
             'data-audio-release-id',
-            'simulated-restart-release'
+            'simulated-release-change'
         );
         const after = identityOf(reader);
         if (releaseId === null) reader.removeAttribute('data-audio-release-id');
@@ -866,15 +870,15 @@ async function expectAudioIdentityDetectsRestart(page: Page): Promise<void> {
     });
     expect(
         result.readerMissing,
-        'reader element missing for the audio restart simulation'
+        'reader element missing for the audio metadata simulation'
     ).toBe(false);
     expect(
         result.detected,
-        `the audio identity seam must detect a simulated restart (captured ${result.before} → simulated ${result.after})`
+        `the audio identity seam must detect a simulated release-metadata change (captured ${result.before} → simulated ${result.after})`
     ).toBe(true);
     expect(
         result.restored,
-        'the restart simulation must restore the original audio identity'
+        'the metadata simulation must restore the original audio identity'
     ).toBe(true);
 }
 
@@ -1974,11 +1978,10 @@ test.describe('note notifications', () => {
             // scrolling must not be fought, and completion must still end
             // readable. Bilingual mode stacks a second line in the reserve.
             await page.setViewportSize({ width: 568, height: 320 });
-            await seedReaderPrefs(page, 'visual');
+            await seedReaderPrefs(page, 'visual', 'normal');
             // Normal typing (30ms/char) — the whole-line acceptance uses
             // instant text, so only this test exercises the typing overlay.
             await page.addInitScript(() => {
-                localStorage.setItem('aquila:reader-typing-speed:v1', 'normal');
                 localStorage.setItem('aquila:reader-second-language:v1', 'zh');
             });
             await seedProgress(page, { [STORY_ID]: NOTE_BOUNDARY });
@@ -2111,27 +2114,31 @@ test.describe('note notifications', () => {
             const stillTyping = await cursorDuringUserScroll
                 .isVisible()
                 .catch(() => false);
-            if (stillTyping) {
-                await page.mouse.move(284, 220);
-                await page.mouse.wheel(0, -600);
-                // The compositor applies the wheel asynchronously — poll
-                // until the manual scroll has landed at the speaker.
-                await expect
-                    .poll(() =>
-                        sample().then(geometry => geometry?.scrollTop ?? -1)
-                    )
-                    .toBe(0);
-                await page.waitForTimeout(400);
-                const afterDelay = await sample();
-                expect(
-                    afterDelay?.scrollTop,
-                    'manual scroll during typing was reset by the reader'
-                ).toBe(0);
-                expect(
-                    afterDelay?.speakerInViewport,
-                    `speaker is not reachable by manual scrolling during typing (scrollTop ${afterDelay?.scrollTop})`
-                ).toBe(true);
-            }
+            // Never skip this phase: if the cursor is gone the test failed to
+            // establish the mid-typing state it claims to exercise.
+            expect(
+                stillTyping,
+                'manual-scroll phase started after typing already completed'
+            ).toBe(true);
+            await page.mouse.move(284, 220);
+            await page.mouse.wheel(0, -600);
+            // The compositor applies the wheel asynchronously — poll
+            // until the manual scroll has landed at the speaker.
+            await expect
+                .poll(() =>
+                    sample().then(geometry => geometry?.scrollTop ?? -1)
+                )
+                .toBe(0);
+            await page.waitForTimeout(400);
+            const afterDelay = await sample();
+            expect(
+                afterDelay?.scrollTop,
+                'manual scroll during typing was reset by the reader'
+            ).toBe(0);
+            expect(
+                afterDelay?.speakerInViewport,
+                `speaker is not reachable by manual scrolling during typing (scrollTop ${afterDelay?.scrollTop})`
+            ).toBe(true);
 
             // Completion through the multi-line passage (the toast may have
             // expired mid-typing — the reserve release is covered above): the
@@ -2392,9 +2399,9 @@ test.describe('note notifications', () => {
             expect(await currentLine(page)).toBe(line);
             await expectSameReaderNode(page);
             await expectSameAudioIdentity(page);
-            // Negative control: a simulated restart must flip the identity
-            // comparison and preserve the reader and the saved position.
-            await expectAudioIdentityDetectsRestart(page);
+            // Negative control: a simulated release-metadata change must flip
+            // the identity comparison and preserve the reader and position.
+            await expectAudioIdentityDetectsMetadataChange(page);
             await expectSameReaderNode(page);
             expect(await savedPosition(page)).toEqual(position);
         });
@@ -3748,6 +3755,23 @@ test.describe('note notifications', () => {
             // newly written module. The real model rendering is additionally
             // covered by the committed Mysteries component tests, which run
             // in any environment.
+            const baseURL = test.info().project.use.baseURL;
+            const hostname =
+                typeof baseURL === 'string' ? new URL(baseURL).hostname : '';
+            const loopback = ['localhost', '127.0.0.1', '[::1]'].includes(
+                hostname
+            );
+            const probe = await page.request.get(
+                '/src/components/Mysteries.svelte'
+            );
+            const viteCompilesSource =
+                probe.ok() &&
+                (probe.headers()['content-type'] ?? '').includes('javascript');
+            test.skip(
+                !loopback || !viteCompilesSource,
+                'requires the writable local Vite dev server; deployed/prebuilt servers cannot compile the synthetic fixture'
+            );
+
             const fixtureName = `task6-synthetic-mysteries-${process.pid}-${Date.now()}`;
             const fixturePath = resolve(
                 WEB_SOURCE_DIRECTORY,
@@ -4492,80 +4516,9 @@ test.describe('note notifications', () => {
             // (At exactly 520.5 both inclusive ranges match — min-height is
             // >= and max-height is <= — so 520.5 itself is covered by both
             // blocks; the pair still closes the formerly open gap.)
-            const thresholds = await page.evaluate(() => {
-                const found: {
-                    min?: number;
-                    max?: number;
-                    landscape: boolean;
-                }[] = [];
-                const scan = (rules: CSSRuleList) => {
-                    for (const rule of rules) {
-                        if (rule instanceof CSSMediaRule) {
-                            const text = rule.conditionText ?? '';
-                            const min = /min-height:\s*([0-9.]+)px/.exec(
-                                text
-                            )?.[1];
-                            const max = /max-height:\s*([0-9.]+)px/.exec(
-                                text
-                            )?.[1];
-                            if (min !== undefined || max !== undefined)
-                                found.push({
-                                    min:
-                                        min !== undefined
-                                            ? Number(min)
-                                            : undefined,
-                                    max:
-                                        max !== undefined
-                                            ? Number(max)
-                                            : undefined,
-                                    landscape: /orientation:\s*landscape/.test(
-                                        text
-                                    ),
-                                });
-                            continue;
-                        }
-                        const nested = (rule as CSSGroupingRule).cssRules;
-                        if (nested) scan(nested);
-                    }
-                };
-                for (const sheet of document.styleSheets) {
-                    try {
-                        scan(sheet.cssRules);
-                    } catch {
-                        // cross-origin sheet: not ours, skip
-                    }
-                }
-                return found;
-            });
-            // Target the INTENDED rules, not any short query: the tall
-            // block must be the only min-height rule and sit at 520.5px,
-            // and BOTH short rules — the base block and the landscape cap —
-            // must carry 520.5px, so no fractional height can fall between
-            // the blocks in either orientation.
-            const tallThresholds = thresholds
-                .filter(rule => rule.min !== undefined)
-                .map(rule => rule.min);
-            expect(tallThresholds).toEqual([520.5]);
-            const shortAtBoundary = thresholds.filter(
-                rule => rule.max === 520.5
-            );
-            expect(shortAtBoundary).toHaveLength(2);
-            expect(
-                shortAtBoundary.filter(rule => rule.landscape),
-                'the landscape short/landscape cap rule is missing at 520.5px'
-            ).toHaveLength(1);
-            expect(
-                shortAtBoundary.filter(rule => !rule.landscape),
-                'the base short rule is missing at 520.5px'
-            ).toHaveLength(1);
-            // The page-wide threshold scan above cannot tell WHICH rules
-            // carry the thresholds — an unrelated rule could supply the
-            // count after the dialogue rule regresses. Match the dialogue
-            // selectors and their clearance/cap declarations directly:
-            // the tall `.mobile-dialogue-box.toast-clearance` rule with its
-            // max/min clearance declarations, and the plain
-            // `.mobile-dialogue-box` rules in the short base and landscape
-            // blocks with their cap declarations.
+            // Match the dialogue selectors and their clearance declarations
+            // directly: page-wide media-query counts would fail on unrelated
+            // page CSS and could not prove which rule carries the threshold.
             const dialogueRules = await page.evaluate(() => {
                 const found: {
                     kind: 'min' | 'max';
@@ -4670,55 +4623,38 @@ test.describe('note notifications', () => {
                 ),
                 `tall max-height does not bind --toast-clearance-height: ${tallClearance[0].declarations}`
             ).not.toBeNull();
-            // The short base block: exactly one non-landscape rule at
-            // max-height 520.5px with the dialogue cap variables and its
-            // min-height yield.
-            const shortBase = dialogueRules.filter(
+            // The short block: exactly one non-landscape rule at max-height
+            // 520.5px, and it applies only while the measured toast clearance
+            // class is present. No plain `.mobile-dialogue-box` rule may carry
+            // that cap: without a toast the ordinary 8rem viewport deduction
+            // and passage space stay intact.
+            const shortClearance = dialogueRules.filter(
                 rule =>
                     rule.kind === 'max' &&
                     rule.threshold === 520.5 &&
                     !rule.landscape &&
-                    rule.plainBox
+                    rule.toastClearance
             );
             expect(
-                shortBase,
-                `expected exactly one short .mobile-dialogue-box rule at max-height 520.5px, got ${JSON.stringify(dialogueRules)}`
+                shortClearance,
+                `expected exactly one short .mobile-dialogue-box.toast-clearance rule at max-height 520.5px, got ${JSON.stringify(dialogueRules)}`
             ).toHaveLength(1);
-            expect(shortBase[0].declarations).toContain(
-                '--dialogue-viewport-cap:calc(100dvh-14rem'
+            expect(shortClearance[0].declarations).toContain(
+                'min-height:min(13rem,var(--toast-clearance-height))'
             );
-            expect(shortBase[0].declarations).toContain(
-                'min-height:min(13rem,var(--dialogue-available-cap))'
+            expect(shortClearance[0].declarations).toContain(
+                'max-height:var(--toast-clearance-height)'
             );
-            expect(shortBase[0].declarations).toContain(
-                'max-height:var(--dialogue-available-cap)'
-            );
-            // The landscape cap block: exactly one landscape rule at
-            // max-height 520.5px overriding the viewport cap var (no
-            // min/max-height of its own).
-            const shortLandscape = dialogueRules.filter(
-                rule =>
-                    rule.kind === 'max' &&
-                    rule.threshold === 520.5 &&
-                    rule.landscape &&
-                    rule.plainBox
-            );
+            expect(shortClearance[0].declarations).toContain('padding:0');
             expect(
-                shortLandscape,
-                `expected exactly one landscape .mobile-dialogue-box rule at max-height 520.5px, got ${JSON.stringify(dialogueRules)}`
-            ).toHaveLength(1);
-            expect(shortLandscape[0].declarations).toContain(
-                '--dialogue-viewport-cap:calc(100dvh-7.5rem'
-            );
-            expect(shortLandscape[0].declarations).not.toContain('min-height');
-            // The landscape block must only retune the viewport cap var: a
-            // max-height of its own would override the short base block's
-            // var(--dialogue-available-cap) cap regardless of the toast
-            // clearance that var carries.
-            expect(
-                shortLandscape[0].declarations,
-                `landscape short rule adds its own max-height: ${shortLandscape[0].declarations}`
-            ).not.toContain('max-height');
+                dialogueRules.filter(
+                    rule =>
+                        rule.kind === 'max' &&
+                        rule.threshold === 520.5 &&
+                        rule.plainBox
+                ),
+                `plain no-toast dialogue box is still capped in short viewports: ${JSON.stringify(dialogueRules)}`
+            ).toEqual([]);
         });
 
         test('phone grouped toast at 390x550/150% expanded keeps the previous-line control reachable within the toolbar budget', async ({
@@ -4849,9 +4785,8 @@ test.describe('note notifications', () => {
             // (10ms/glyph) exercises the identical suspension mechanics at
             // a tighter tick rate while keeping the original 30s budget
             // room for the typing-completion assertions below.
-            await seedReaderPrefs(page, 'visual');
+            await seedReaderPrefs(page, 'visual', 'fast');
             await page.addInitScript(() => {
-                localStorage.setItem('aquila:reader-typing-speed:v1', 'fast');
                 localStorage.setItem('aquila:reader-second-language:v1', 'zh');
             });
             // Act 1 entry 31 is one of the story's longest lines (349

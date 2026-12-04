@@ -486,7 +486,7 @@ test.describe('Visual novel reader', () => {
         await visual.root.click();
 
         await expectCanonicalVisualLine(page, 11);
-        const status = page.getByRole('status');
+        const status = page.getByTestId('visual-status');
         await expect(status).toHaveText('Some visuals are unavailable');
         await expect(status).toHaveAttribute('aria-live', 'polite');
         await expect(visual.activeBackground).toHaveAttribute(
@@ -554,7 +554,7 @@ test.describe('Visual novel reader', () => {
         );
         await expect(visual.leftPortrait).toHaveAttribute('src', yumaUrl!);
         expect(mioRequests).toBe(1);
-        const status = page.getByRole('status');
+        const status = page.getByTestId('visual-status');
         await expect(status).toHaveText('Some visuals are unavailable');
         await expect(status).toHaveAttribute('aria-live', 'polite');
         await expect(visual.activeBackground).toHaveAttribute(

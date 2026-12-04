@@ -237,7 +237,7 @@ for (const viewport of viewports) {
                 const history = page.getByRole('button', {
                     name: 'Open history',
                 });
-                const status = page.getByRole('status');
+                const status = page.getByTestId('visual-status');
                 if (await status.isVisible()) await separate(history, status);
                 await history.click({ trial: true });
             }

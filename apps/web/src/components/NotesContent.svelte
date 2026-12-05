@@ -107,9 +107,9 @@
 
 <div class="notes-content">
   <div role="tablist" aria-label={t.title} class="tabs">
-    <button type="button" role="tab" id={NOTES_TAB_IDS.characters} aria-selected={activeTab === 'characters'} aria-controls="notes-panel-characters" tabindex={activeTab === 'characters' ? 0 : -1} onclick={() => (activeTab = 'characters')} onkeydown={handleTablistKeys}>{t.charactersTab}</button>
+    <button type="button" role="tab" id={NOTES_TAB_IDS.characters} aria-selected={activeTab === 'characters'} aria-controls={activeTab === 'characters' ? 'notes-panel-characters' : undefined} tabindex={activeTab === 'characters' ? 0 : -1} onclick={() => (activeTab = 'characters')} onkeydown={handleTablistKeys}>{t.charactersTab}</button>
     {#if hasMysteries}
-      <button type="button" role="tab" id={NOTES_TAB_IDS.mysteries} aria-selected={activeTab === 'mysteries'} aria-controls="notes-panel-mysteries" tabindex={activeTab === 'mysteries' ? 0 : -1} onclick={() => (activeTab = 'mysteries')} onkeydown={handleTablistKeys}>{t.mysteriesTab}</button>
+      <button type="button" role="tab" id={NOTES_TAB_IDS.mysteries} aria-selected={activeTab === 'mysteries'} aria-controls={activeTab === 'mysteries' ? 'notes-panel-mysteries' : undefined} tabindex={activeTab === 'mysteries' ? 0 : -1} onclick={() => (activeTab = 'mysteries')} onkeydown={handleTablistKeys}>{t.mysteriesTab}</button>
     {/if}
   </div>
   {#if activeTab === 'characters'}

@@ -1279,6 +1279,59 @@ describe('ReaderShell', () => {
             expect(toast).not.toHaveTextContent('new note');
         });
 
+        it('seeds mystery keys from the destination when no gate was captured', async () => {
+            stubMatchMedia(false);
+            resetNoteNotifications();
+            seedReader({
+                sceneId: 'act2',
+                dialogueIndex: 53,
+                visited: ['act1', 'act2'],
+            });
+            // Start before the flow is ready so the first capture attempt
+            // cannot freeze a gate. The same batched update below activates
+            // the flow and crosses into act3, so the destination's act2 key
+            // never matches the act3 snapshot key either.
+            readerState.activeFlow = null;
+            let currentProgress = mapProgress(['act1', 'act2'], [], 53);
+            const snapshot = vi.fn(() => currentProgress);
+            const payload = await loadStoryNotes('train_adventure');
+            const gate = deferPayload();
+            vi.mocked(loadStoryNotes).mockImplementationOnce(
+                () => gate.promise
+            );
+            try {
+                render(ReaderShell, {
+                    props: { getCurrentStoryProgressSnapshot: snapshot },
+                });
+                await tick();
+
+                readerState.activeFlow = bgmFlow;
+                readerState.currentSceneId = 'act3';
+                readerState.dialogueIndex = 0;
+                currentProgress = mapProgress(['act1', 'act2', 'act3'], [], 0);
+                await tick();
+
+                gate.resolve(payload);
+                await settleNotes();
+                // The captured act2 destination seeds its whole view even
+                // though the act3 snapshot could not freeze its gate. Without
+                // the live position, mystery keys are omitted here and the
+                // current view immediately re-reports them as fresh.
+                expect(
+                    screen.queryByTestId('note-toast')
+                ).not.toBeInTheDocument();
+                const announced = [...getNoteNotifications().announced];
+                expect(announced).toContain(
+                    'train_adventure/m/long_tunnel/open'
+                );
+                expect(announced).toContain(
+                    'train_adventure/m/long_tunnel/clue/elapsed_time'
+                );
+            } finally {
+                vi.mocked(loadStoryNotes).mockReset();
+            }
+        });
+
         /** A payload gate for tests that must observe the reader while the
          *  notes payload is still in flight. */
         function deferPayload(): {

@@ -1562,6 +1562,14 @@ describe('MobileNovelReader second language', () => {
         expect(screen.getByText('Second line.')).toHaveAttribute('lang', 'en');
     });
 
+    it('marks the two-language dialogue box for the toast clearance minimum', async () => {
+        renderReader({ secondDialogue: jaDialogue });
+        await vi.runAllTimersAsync();
+        expect(document.querySelector('.mobile-dialogue-box')).toHaveClass(
+            'has-second-line'
+        );
+    });
+
     it('lists translations in the history sheet', async () => {
         renderReader({
             dialogueIndex: 1,

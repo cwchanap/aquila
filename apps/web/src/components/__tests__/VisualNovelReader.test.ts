@@ -242,7 +242,14 @@ function stubScrollport(
 
 interface RectRule {
     matches: (element: Element) => boolean;
-    rect: { top?: number; bottom?: number; height?: number };
+    rect: {
+        top?: number;
+        bottom?: number;
+        height?: number;
+        left?: number;
+        right?: number;
+        width?: number;
+    };
 }
 interface StyleRule {
     matches: (element: Element) => boolean;
@@ -1860,7 +1867,14 @@ describe('VisualNovelReader dialogue box toggle', () => {
 
         function pinRect(
             matches: (element: Element) => boolean,
-            rect: { top?: number; bottom?: number; height?: number }
+            rect: {
+                top?: number;
+                bottom?: number;
+                height?: number;
+                left?: number;
+                right?: number;
+                width?: number;
+            }
         ): void {
             rects ??= makeRectStubs();
             rects.pin(matches, rect);
@@ -2040,6 +2054,86 @@ describe('VisualNovelReader dialogue box toggle', () => {
                 expect(body.scrollTop).toBe(120);
                 await vi.runAllTimersAsync();
                 // ...and not when the line completes either.
+                expect(body.scrollTop).toBe(120);
+            } finally {
+                unmount();
+            }
+        });
+
+        it('suspends the typing follower on a scrollbar drag', async () => {
+            setReducedMotion(false);
+            pinRect(isDialogueBody, {
+                top: 0,
+                bottom: 200,
+                height: 200,
+                left: 0,
+                right: 216,
+                width: 216,
+            });
+            pinLineMetrics();
+            const { unmount } = renderReader();
+            try {
+                const body = dialogueBody();
+                stubScrollport(body, 200, 400);
+                Object.defineProperty(body, 'clientWidth', {
+                    configurable: true,
+                    value: 200,
+                });
+                Object.defineProperty(body, 'offsetWidth', {
+                    configurable: true,
+                    value: 216,
+                });
+                body.scrollTop = 120;
+                await fireEvent.pointerDown(body, {
+                    button: 0,
+                    isPrimary: true,
+                    pointerType: 'mouse',
+                    clientX: 210,
+                    clientY: 100,
+                });
+                await vi.advanceTimersByTimeAsync(30);
+                // The drag is manual scrolling too: neither the next glyph
+                // nor completion may snap the roomy long passage back up.
+                expect(body.scrollTop).toBe(120);
+                await vi.runAllTimersAsync();
+                expect(body.scrollTop).toBe(120);
+            } finally {
+                unmount();
+            }
+        });
+
+        it('suspends the typing follower in the overlay-scrollbar lane', async () => {
+            setReducedMotion(false);
+            pinRect(isDialogueBody, {
+                top: 0,
+                bottom: 200,
+                height: 200,
+                left: 0,
+                right: 216,
+                width: 216,
+            });
+            pinLineMetrics();
+            const { unmount } = renderReader();
+            try {
+                const body = dialogueBody();
+                stubScrollport(body, 200, 400);
+                Object.defineProperty(body, 'clientWidth', {
+                    configurable: true,
+                    value: 216,
+                });
+                Object.defineProperty(body, 'offsetWidth', {
+                    configurable: true,
+                    value: 216,
+                });
+                body.scrollTop = 120;
+                await fireEvent.pointerDown(body, {
+                    button: 0,
+                    isPrimary: true,
+                    pointerType: 'mouse',
+                    clientX: 211,
+                    clientY: 100,
+                });
+                await vi.advanceTimersByTimeAsync(30);
                 expect(body.scrollTop).toBe(120);
             } finally {
                 unmount();

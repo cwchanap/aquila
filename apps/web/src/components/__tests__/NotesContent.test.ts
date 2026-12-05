@@ -173,6 +173,24 @@ describe('NotesContent', () => {
         ).toBeInTheDocument();
     });
 
+    it('only links the active tab to its rendered panel', async () => {
+        renderContent();
+        const charactersTab = screen.getByRole('tab', { name: 'Characters' });
+        const mysteriesTab = screen.getByRole('tab', { name: 'Mysteries' });
+        expect(charactersTab).toHaveAttribute(
+            'aria-controls',
+            'notes-panel-characters'
+        );
+        expect(mysteriesTab).not.toHaveAttribute('aria-controls');
+
+        await fireEvent.click(mysteriesTab);
+        expect(charactersTab).not.toHaveAttribute('aria-controls');
+        expect(mysteriesTab).toHaveAttribute(
+            'aria-controls',
+            'notes-panel-mysteries'
+        );
+    });
+
     it('switches panels on tab clicks without re-rendering the other view', async () => {
         const { container } = renderContent();
         await fireEvent.click(screen.getByRole('tab', { name: 'Mysteries' }));

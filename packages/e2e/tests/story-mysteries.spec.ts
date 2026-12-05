@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { mkdir, readdir, rm, writeFile } from 'node:fs/promises';
+import { mkdir, rm, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { resolve } from 'node:path';
 import { getStoryContent } from '@aquila/stories';
@@ -3781,17 +3781,6 @@ test.describe('note notifications', () => {
 
             const fixtureName = `task6-synthetic-mysteries-${process.pid}-${Date.now()}`;
             await mkdir(E2E_FIXTURE_DIRECTORY, { recursive: true });
-            await Promise.all(
-                (await readdir(E2E_FIXTURE_DIRECTORY))
-                    .filter(name =>
-                        /^task6-synthetic-mysteries-.*\.ts$/.test(name)
-                    )
-                    .map(name =>
-                        rm(resolve(E2E_FIXTURE_DIRECTORY, name), {
-                            force: true,
-                        })
-                    )
-            );
             const fixturePath = resolve(
                 E2E_FIXTURE_DIRECTORY,
                 `${fixtureName}.ts`

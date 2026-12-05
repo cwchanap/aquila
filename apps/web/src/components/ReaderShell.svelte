@@ -1336,7 +1336,7 @@
       ...payload.data, gate, live: at, locale, t,
     });
     const mysteryView = selectMysteryNotes({
-      ...payload.data, gate, locale, t,
+      ...payload.data, gate, live: at, locale, t,
     });
     return revealKeys(id, characterView, mysteryView);
   }

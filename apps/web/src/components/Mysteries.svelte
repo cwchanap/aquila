@@ -180,7 +180,7 @@
       {#each model.mysteries as mystery (mystery.id)}
         <li>
           {#if mystery.state === 'undiscovered'}
-            <div class="slot" role="img" aria-label={t.unknownMystery}><span class="glyph" aria-hidden="true">?</span></div>
+            <div class="slot" role="img" aria-label={t.unknownMystery}><span class="glyph" aria-hidden="true">{t.unmetLabel}</span></div>
           {:else}
             {@const Icon = icons[mystery.icon]}
             <button type="button" data-id={mystery.id} aria-pressed={selected?.id === mystery.id} class={{ chosen: selected?.id === mystery.id }} onclick={event => select(mystery, event.currentTarget)}>

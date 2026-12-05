@@ -52,6 +52,13 @@
   let mysteryModel = $derived(payload ? selectMysteryNotes({
     ...payload, progress: progress.progress[storyId], locale, t,
   }) : null);
+  let reachedKeys = $derived(
+    model && mysteryModel ? revealKeys(storyId, model, mysteryModel) : new Set<string>()
+  );
+  let unopenedKeys = $derived.by(() => {
+    void noteOpenedVersion();
+    return getNoteNotifications().unopened(reachedKeys);
+  });
 
   // Same persisted per-device store as the reader: New tags and viewed keys
   // stay in sync across the standalone page and the reader sheet.
@@ -61,38 +68,33 @@
   };
 
   function isNew(kind: 'characters' | 'mysteries', id: string): boolean {
-    void noteOpenedVersion();
     const key = item(kind, id);
-    if (!key || !model || !mysteryModel) return false;
-    const reached = revealKeys(storyId, model, mysteryModel);
-    return getNoteNotifications().unopened(itemRevealKeys(reached, key)).size > 0;
+    if (!key) return false;
+    const prefix = `${key}/`;
+    for (const unopened of unopenedKeys) {
+      if (unopened.startsWith(prefix)) return true;
+    }
+    return false;
   }
 
   /** Per-fact New: the key must be reached AND still unopened. */
   function isNewFact(characterId: string, factId: string): boolean {
-    void noteOpenedVersion();
-    if (!model || !mysteryModel) return false;
-    const reached = revealKeys(storyId, model, mysteryModel);
-    return getNoteNotifications().unopened(reached).has(
+    return unopenedKeys.has(
       `${storyId}/c/${characterId}/fact/${factId}`
     );
   }
 
   /** Per-clue New: the key must be reached AND still unopened. */
   function isNewClue(mysteryId: string, clueId: string): boolean {
-    void noteOpenedVersion();
-    if (!model || !mysteryModel) return false;
-    const reached = revealKeys(storyId, model, mysteryModel);
-    return getNoteNotifications().unopened(reached).has(
+    return unopenedKeys.has(
       `${storyId}/m/${mysteryId}/clue/${clueId}`
     );
   }
 
   function onOpened(kind: 'characters' | 'mysteries', id: string): void {
     const key = item(kind, id);
-    if (!key || !model || !mysteryModel) return;
-    const reached = revealKeys(storyId, model, mysteryModel);
-    markNoteOpened(itemRevealKeys(reached, key));
+    if (!key) return;
+    markNoteOpened(itemRevealKeys(reachedKeys, key));
   }
 </script>
 

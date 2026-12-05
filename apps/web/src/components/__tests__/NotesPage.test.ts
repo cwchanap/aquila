@@ -197,9 +197,14 @@ describe('NotesPage', () => {
             name: /Loudmouth Student/,
         });
         // The desktop detail auto-opens the first met character: exactly that
-        // item's keys clear, everything else stays New.
+        // item's keys clear, everything else stays New. The detail's own
+        // per-fact badge stays visible for this viewing episode even though
+        // the key is already persisted as opened.
         expect(liJie).not.toHaveTextContent('New');
         expect(kenta).toHaveTextContent('New');
+        expect(
+            screen.getByText('Twenty-eight.').closest('li')
+        ).toHaveTextContent('New');
         const saved = JSON.parse(
             localStorage.getItem(NOTE_NOTIFICATIONS_KEY) ?? '{}'
         ) as { opened?: string[] };
@@ -361,12 +366,12 @@ describe('NotesPage', () => {
         });
         await screen.findByRole('tab', { name: 'Mysteries' });
         // The desktop detail auto-opens the first DISCOVERED mystery
-        // (long_tunnel), so its reached clue rows render. Pinned to a named
-        // clue: the auto-open has already marked the tunnel's keys opened,
-        // so its clue row shows no New tag — while another reached-but-
+        // (long_tunnel), so its reached clue rows render. The auto-open
+        // persists the tunnel's keys opened, but the clue row's New tag stays
+        // visible for this viewing episode — while another reached-but-
         // unopened mystery's tile still does.
         const tunnelClue = screen.getByText(/normally takes five minutes/);
-        expect(tunnelClue.closest('li')).not.toHaveTextContent('New');
+        expect(tunnelClue.closest('li')).toHaveTextContent('New');
         expect(
             screen.getByRole('button', { name: /Two Violet Moons/ })
         ).toHaveTextContent('New');

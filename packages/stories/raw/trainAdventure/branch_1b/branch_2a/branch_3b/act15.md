@@ -49,7 +49,7 @@ branch_1b/branch_2a/branch_3b/b1b_b2a_b3b_act15_bury
 **李杰**：(拍掉手上的泥土,轉身)...
 
 ```bg
-branch_1b/branch_2a/b1b_b2a_act11_sign
+branch_1b/branch_2a/branch_3b/b1b_b2a_b3b_act15_timetable
 ```
 
 **旁白**：他開始仔細勘查車站。在站牌的另一側,果然有著同樣的時刻表。

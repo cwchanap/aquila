@@ -111,6 +111,25 @@ branch_1b/branch_2a/branch_3b/b1b_b2a_b3b_act15_bury:
     cold palette, moody cinematic visual-novel background art, 16:9, no text,
     no logo
 
+branch_1b/branch_2a/branch_3b/b1b_b2a_b3b_act15_timetable:
+  prompt: >-
+    Detail insert, close and straight on: the back face of the lone signboard
+    of the station 亡者峽谷, a tall board of old black wood on two thick black
+    wooden posts, weathered, its grain cracked, grey dust in every groove, lit
+    by cold violet moonlight. Four lines are carved into the board in the same
+    rough knife-cut style as the timetable at the station 幽冥之都. Each of the
+    first three lines starts with a short run of sharp, angular, unknown
+    glyphs that belong to no real writing system and ends with ordinary Arabic
+    numerals: the first line ends with 2005, the second ends with a long dash
+    ——, the third ends with 2045. The numerals are cut in the same rough
+    knife-cut style but clearly readable. The fourth line starts with a short
+    run of the same unknown glyphs and ends with a smooth, completely blank,
+    slightly sunken rectangular panel about as wide as four large characters,
+    with nothing carved in it. Beyond the board's edges only the black depth
+    of the canyon and a dark violet sky. No people, no hands. Muted cold
+    palette, moody cinematic visual-novel background art, 16:9, no other
+    readable text, no logo
+
 branch_1b/branch_2a/branch_3b/b1b_b2a_b3b_act15_no_road:
   prompt: >-
     the station of 亡者峽谷: a bare grey concrete platform, a long plain slab with
@@ -246,51 +265,58 @@ branch_1b/branch_2a/branch_3b/b1b_b2a_b3b_act15_canyon_ends:
 branch_1b/branch_2a/branch_3b/b1b_b2a_b3b_act15_black_forest:
   prompt: >-
     the ancient forest around the station 終焉祭壇: a forest unlike any before it,
-    with enormously tall trees whose trunks and limbs are twisted into contorted
-    shapes like bodies struggling in pain, bark almost black, leaves nearly
-    black with a faint metallic sheen under the moonlight; heavy, still, stale
-    air; bare dark earth with a few dead grey tufts and no ferns, no flowers, no
-    undergrowth, no mist and no fog; two thin violet crescent moons in the black
-    sky where it shows through the gaps, the large one on the left and the small
-    one on the right, their discs dark; cold violet moonlight sliding over the
-    leaves as if over metal. The railway track runs through it on a low bed of
-    dark gravel. Camera: medium, low, from ahead on the track looking back: Li
-    Jie (28-year-old man, short black hair, dark suit jacket, loosened navy tie,
-    white shirt, black backpack on one shoulder) has stopped between the rails
-    among the contorted trees, one hand on the sword (a long straight sword, its
-    blade pitted with red-brown rust and dull along the edge, a plain iron
+    with enormously tall trees whose trunks and limbs are twisted into
+    contorted shapes like bodies struggling in pain, bark almost black, leaves
+    nearly black, dark as charcoal (not lilac, not pale, not purple), catching
+    only thin metallic glints of violet moonlight along their edges like dark
+    metal; heavy, still, stale air; bare dark earth with a few dead grey tufts
+    and no ferns, no flowers, no undergrowth, no mist and no fog; two thin
+    violet crescent moons in the black sky where it shows through the gaps,
+    the large one on the left and the small one on the right, their discs
+    dark; cold violet moonlight sliding over the leaves as if over metal. The
+    railway track runs through it on a low bed of dark gravel. Camera: medium,
+    low, from ahead on the track looking back: Li Jie (28-year-old man, short
+    black hair, dark suit jacket, loosened navy tie, white shirt, black
+    backpack on one shoulder) has stopped between the rails among the
+    contorted trees, one hand on the sword (a long straight sword, its blade
+    pitted with red-brown rust and dull along the edge, a plain iron
     crossguard, the grip wrapped in old rotting cloth strips) held ready, his
     head lifted and turning, wary, looking up at the twisted black-leaved
-    branches and around at the trunks, his breath faintly visible in the heavy
-    air. Only Li Jie in view. Muted cold palette, moody cinematic visual-novel
-    background art, 16:9, no text, no logo
+    branches and around at the trunks; no breath vapour, no smoke. Only Li Jie
+    in view. Muted cold palette, moody cinematic visual-novel background art,
+    16:9, no text, no logo
 
 branch_1b/branch_2a/branch_3b/b1b_b2a_b3b_act15_altar_front:
   prompt: >-
     the station of 終焉祭壇 seen from outside: a colossal tomb-like building made
-    entirely of seamless, glassy, light-swallowing black stone, so dark that it
-    reads as a shape cut out of the night, broad, heavy and faintly stepped like
-    an altar; it has no windows and no ordinary doors, only one enormous deep
-    pointed arch as its entrance, a black opening like the mouth of a beast,
-    with intricate interlocking carvings like an ancient script or twisted
-    totems running round the arch and across the wall above it, visible only as
-    faint lines; it stands in a clearing of the ancient twisted forest; no
-    lamps, no light inside the arch, no signs, no text; two thin violet crescent
-    moons in the black sky, the large one on the left and the small one on the
-    right, their discs dark; cold violet moonlight on the leaves and the bare
-    earth, none on the stone, which gives nothing back. The two rails he has
-    been following come out of the trees in the foreground, curve away to the
-    right across the clearing and run along the foot of the building's side wall
-    out of frame; the bare earth in front of the arch has no rails and nothing
-    runs into the arch. Camera: wide, low, from the edge of the trees looking
-    across the clearing at the building's front and its giant arch, the building
-    filling the upper half of the frame as a black mass against a slightly
-    lighter violet-black sky. Li Jie (28-year-old man, short black hair, dark
-    suit jacket, loosened navy tie, white shirt, black backpack on one shoulder)
-    is small in the lower-left foreground, standing between the rails, seen from
-    behind and slightly from the side, the sword (a long straight sword, its
-    blade pitted with red-brown rust and dull along the edge, a plain iron
-    crossguard, the grip wrapped in old rotting cloth strips) hanging point-down
-    in his hand, dwarfed, head tilted back, staring at it. Only Li Jie in view.
-    Muted cold palette, moody cinematic visual-novel background art, 16:9, no
-    text, no logo
+    entirely of seamless, light-swallowing black stone, so dark that it reads
+    as a shape cut out of the night: one plain, massive, broad and heavy block
+    with sheer flat walls and a flat top, no steps, no tiers, no ledges, no
+    buttresses; every wall surface is smooth as a mirror, with no rough
+    texture, no seams, no panels, no carving and no pattern anywhere, yet it
+    gives back no light at all; it has no windows and no ordinary doors, only
+    one enormous deep pointed arch as its entrance, a black opening like the
+    mouth of a beast, its sides as smooth as the walls; only on the wall just
+    above the arch's crown, in a single band, intricate interlocking carvings
+    like an ancient script or twisted totems, visible only as faint lines; it
+    stands in a clearing of the ancient twisted forest, whose leaves are
+    nearly black, dark as charcoal, with thin metallic violet glints; no
+    lamps, no light inside the arch, no signs, no text; two thin violet
+    crescent moons in the black sky, the large one on the left and the small
+    one on the right, their discs dark; cold violet moonlight on the leaves
+    and the bare earth, none on the stone, which gives nothing back. The two
+    rails he has been following come out of the trees in the foreground, curve
+    away to the right across the clearing and run along the foot of the
+    building's side wall out of frame; the bare earth in front of the arch has
+    no rails and nothing runs into the arch. Camera: wide, low, from the edge
+    of the trees looking across the clearing at the building's front and its
+    giant arch, the building filling the upper half of the frame as a black
+    mass against a slightly lighter violet-black sky. Li Jie (28-year-old man,
+    short black hair, dark suit jacket, loosened navy tie, white shirt, black
+    backpack on one shoulder) is small in the lower-left foreground, standing
+    between the rails, seen from behind and slightly from the side, the sword
+    (a long straight sword, its blade pitted with red-brown rust and dull
+    along the edge, a plain iron crossguard, the grip wrapped in old rotting
+    cloth strips) hanging point-down in his hand, dwarfed, head tilted back,
+    staring at it. Only Li Jie in view. Muted cold palette, moody cinematic
+    visual-novel background art, 16:9, no text, no logo

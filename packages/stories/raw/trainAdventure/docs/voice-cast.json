@@ -862,6 +862,332 @@
         "zh": "希望你真的知道自己在做什麼...",
         "direction": "[uneasy] [resolute]"
       }
+    },
+    "b1b_b2a_b3b_b4b_act21": {
+      "5": {
+        "zh": "這是...霧？",
+        "direction": "[uneasy] [puzzled]"
+      },
+      "9": {
+        "zh": "這霧...越來越濃了...還好有這把劍照亮...",
+        "direction": "[uneasy] [reassured]"
+      },
+      "15": {
+        "zh": "這霧...太濃了...什麼都看不清...",
+        "direction": "[uneasy] [frustrated]"
+      },
+      "18": {
+        "zh": "右邊嗎...",
+        "direction": "[thoughtful] [wary]"
+      },
+      "25": {
+        "zh": "前面...好像有空地...",
+        "direction": "[wary] [alert]"
+      },
+      "28": {
+        "zh": "那是...！",
+        "direction": "[shocked] [startled]"
+      },
+      "31": {
+        "zh": "有人受傷了！",
+        "direction": "[alarmed] [urgent]"
+      },
+      "37": {
+        "zh": "這張臉...我見過...",
+        "direction": "[puzzled] [recalling]"
+      },
+      "41": {
+        "zh": "是她...在寂海站下車的那個女孩...",
+        "direction": "[realizing] [grim]"
+      },
+      "45": {
+        "zh": "這傷口...是劍傷。從正面割喉...而且和之前那個女大生的傷口不太一樣...",
+        "direction": "[analytical] [grim]"
+      },
+      "50": {
+        "zh": "那裡還有人！",
+        "direction": "[alarmed] [urgent]"
+      },
+      "52": {
+        "zh": "還有另一個人...！",
+        "direction": "[alarmed] [breathless]"
+      },
+      "55": {
+        "zh": "這個人...也是在寂海站下車的...",
+        "direction": "[shaken] [grim]"
+      },
+      "59": {
+        "zh": "也死了...",
+        "direction": "[somber] [shaken]"
+      },
+      "63": {
+        "zh": "兩個人...都被劍殺死了...",
+        "direction": "[grim] [troubled]"
+      },
+      "66": {
+        "zh": "這些腳印...",
+        "direction": "[focused] [curious]"
+      },
+      "72": {
+        "zh": "兇手...就是留下這行腳印的人。",
+        "direction": "[deducing] [grim]"
+      },
+      "74": {
+        "zh": "他們在前往迷霧之森中心的路上被襲擊了...而兇手殺了他們之後，繼續往森林中心前進...",
+        "direction": "[grim] [deducing]"
+      },
+      "77": {
+        "zh": "又來了...",
+        "direction": "[wary] [alert]"
+      },
+      "81": {
+        "zh": "白劍的反應更強了...它指引的方向...和兇手前進的方向一樣...",
+        "direction": "[realizing] [tense]"
+      },
+      "84": {
+        "zh": "既然你這麼想去...那我就跟你走到底。也許...我能在那裡找到兇手。",
+        "direction": "[determined] [resolute]"
+      },
+      "89": {
+        "zh": "不管前面有什麼...我都要弄清楚這一切。如果兇手也在那裡...我就用這把劍來對付他。",
+        "direction": "[resolute] [steely]"
+      }
+    },
+    "b1b_b2a_b3b_b4b_act22": {
+      "3": {
+        "zh": "(放慢腳步,警戒地觀察)霧...在散開?",
+        "direction": "[wary] [puzzled]"
+      },
+      "10": {
+        "zh": "(震驚地低聲)這裡...發生了什麼...",
+        "direction": "[shocked] [horrified]"
+      },
+      "16": {
+        "zh": "(瞳孔收縮)那個人是...!",
+        "direction": "[shocked] [recognizing]"
+      },
+      "19": {
+        "zh": "(內心震驚)是那個大叔...他也死了...",
+        "direction": "[stunned] [saddened]"
+      },
+      "26": {
+        "zh": "(震驚地後退一步)是你...!你是...新宿車站月台上的那個人!",
+        "direction": "[startled] [recognizing]"
+      },
+      "29": {
+        "zh": "(握緊白劍,警戒地盯著對方)是你...殺了這些人?",
+        "direction": "[tense] [demanding]"
+      },
+      "33": {
+        "zh": "(瞪大眼睛)什麼...!",
+        "direction": "[startled] [alarmed]"
+      },
+      "38": {
+        "zh": "(咬牙,穩住身形)好快...!",
+        "direction": "[strained] [alarmed]"
+      },
+      "44": {
+        "zh": "(喘著氣,內心)這傢伙...到底是什麼人!為什麼這麼強!",
+        "direction": "[breathless] [frustrated]"
+      },
+      "48": {
+        "zh": "(大喊,用力格擋)不...!",
+        "direction": "[shouting] [desperate]"
+      },
+      "52": {
+        "zh": "(來不及反應)糟...!",
+        "direction": "[alarmed] [panicked]"
+      },
+      "55": {
+        "zh": "(痛苦地趴在地上,嘴角流出鮮血)咳...該死...",
+        "direction": "[pained] [strained]"
+      },
+      "62": {
+        "zh": "(低聲,堅定)我不會...就這樣死在這裡...!",
+        "direction": "[determined] [defiant]"
+      },
+      "65": {
+        "zh": "(感受著體內的力量)這把劍...在幫助我...",
+        "direction": "[amazed] [reassured]"
+      },
+      "68": {
+        "zh": "(大喊,迎上去)來吧!",
+        "direction": "[shouting] [fierce]"
+      },
+      "72": {
+        "zh": "(咬牙,用力推開黑劍)滾開!",
+        "direction": "[straining] [forceful]"
+      },
+      "81": {
+        "zh": "(注意到了)他的劍...!",
+        "direction": "[noticing] [alert]"
+      },
+      "84": {
+        "zh": "(大喊)看招!",
+        "direction": "[shouting] [fierce]"
+      },
+      "91": {
+        "zh": "(喘著氣,舉起白劍)結束了...!",
+        "direction": "[breathless] [determined]"
+      },
+      "94": {
+        "zh": "(震驚)還要來...!",
+        "direction": "[startled] [alarmed]"
+      },
+      "99": {
+        "zh": "(抓住機會,大喊)就是現在!",
+        "direction": "[shouting] [decisive]"
+      },
+      "106": {
+        "zh": "(低聲)...對不起。",
+        "direction": "[remorseful] [somber]"
+      },
+      "110": {
+        "zh": "(喘著粗氣,握著染血的白劍,低聲)結束了...",
+        "direction": "[exhausted] [somber]"
+      },
+      "112": {
+        "zh": "(低頭看去)什麼時候...!",
+        "direction": "[startled] [pained]"
+      },
+      "115": {
+        "zh": "(皺眉,按住傷口)該死...流血了...",
+        "direction": "[pained] [irritated]"
+      },
+      "119": {
+        "zh": "(震驚地撫摸手臂)這...這把劍...連傷口都能治癒...?",
+        "direction": "[amazed] [disbelieving]"
+      },
+      "121": {
+        "zh": "(低聲)謝謝你...",
+        "direction": "[grateful] [awed]"
+      },
+      "125": {
+        "zh": "(內心)到底發生了什麼...為什麼這個人要殺這些精靈?為什麼要殺那個大叔?",
+        "direction": "[troubled] [baffled]"
+      },
+      "127": {
+        "zh": "(警戒地舉起劍,轉身)誰!",
+        "direction": "[alert] [sharp]"
+      }
+    },
+    "b1b_b2a_b3b_b4b_act28": {
+      "3": {
+        "zh": "(握緊白劍,深吸一口氣)終於...到了。",
+        "direction": "[resolute] [relieved]"
+      },
+      "14": {
+        "zh": "(加快腳步)就是這裡...",
+        "direction": "[anticipating] [tense]"
+      },
+      "20": {
+        "zh": "(緩步走向祭壇)還是...和之前一樣...",
+        "direction": "[solemn] [reflective]"
+      },
+      "24": {
+        "zh": "(低聲,聲音帶著敬意)謝謝你...",
+        "direction": "[reverent] [grateful]"
+      },
+      "25": {
+        "zh": "(停頓)因為你的犧牲,其他人才能回家。我不知道你是誰,也不知道你為什麼做出這樣的選擇...",
+        "direction": "[reverent] [sincere]"
+      },
+      "26": {
+        "zh": "(聲音變得更加沉重)但我會記住你。謝謝你。",
+        "direction": "[solemn] [heartfelt]"
+      },
+      "30": {
+        "zh": "(握緊白劍,看著那扇門)就是那裡...回家的路...",
+        "direction": "[hopeful] [resolute]"
+      },
+      "34": {
+        "zh": "(伸出手,觸摸門板)這就是...",
+        "direction": "[tentative] [anticipating]"
+      },
+      "38": {
+        "zh": "(瞪大眼睛,被光芒包圍)什麼...!",
+        "direction": "[startled] [dazzled]"
+      },
+      "43": {
+        "zh": "(掙扎著想要保持清醒)我...",
+        "direction": "[straining] [fading]"
+      },
+      "49": {
+        "zh": "(迷茫地)這裡是...",
+        "direction": "[dazed] [disoriented]"
+      },
+      "53": {
+        "zh": "(撐起身體,坐起來)我...回來了嗎?",
+        "direction": "[dazed] [hopeful]"
+      },
+      "57": {
+        "zh": "(看著星空,眼神變得激動)星星...是正常的星空...",
+        "direction": "[emotional] [awed]"
+      },
+      "61": {
+        "zh": "(深吸一口氣,聲音顫抖)沒有了...那兩個紫月不見了...",
+        "direction": "[emotional] [trembling]"
+      },
+      "62": {
+        "zh": "(激動地)我真的...回來了!",
+        "direction": "[overjoyed] [emotional]"
+      },
+      "65": {
+        "zh": "(皺眉)沒電了...",
+        "direction": "[frustrated] [deflated]"
+      },
+      "69": {
+        "zh": "(困惑地)但是...這裡是哪裡?",
+        "direction": "[confused] [uneasy]"
+      },
+      "72": {
+        "zh": "(震驚地看著空蕩蕩的手)劍...不見了?",
+        "direction": "[shocked] [bewildered]"
+      },
+      "75": {
+        "zh": "(內心)看來...那把劍只存在於那個世界...",
+        "direction": "[realizing] [wistful]"
+      },
+      "78": {
+        "zh": "(睜開眼睛,苦笑)連力量也沒了...我又變回普通人了。",
+        "direction": "[rueful] [wry]"
+      },
+      "79": {
+        "zh": "(看向黑暗的森林,緊張地)希望...不要突然跑出熊來...不然我就真的完了。",
+        "direction": "[nervous] [wry]"
+      },
+      "82": {
+        "zh": "(看到小徑,鬆了口氣)太好了...有路!",
+        "direction": "[relieved] [hopeful]"
+      },
+      "87": {
+        "zh": "(自言自語,給自己打氣)沒事的...就是普通的森林而已...不會有怪物...",
+        "direction": "[nervous] [self-reassuring]"
+      },
+      "92": {
+        "zh": "(看到前方的變化,精神一振)前面...好像有什麼!",
+        "direction": "[encouraged] [hopeful]"
+      },
+      "95": {
+        "zh": "(激動地)建築!有人類的建築!",
+        "direction": "[excited] [elated]"
+      },
+      "98": {
+        "zh": "(看著道路,眼眶濕潤)道路...真正的道路...",
+        "direction": "[emotional] [tearful]"
+      },
+      "100": {
+        "zh": "(聲音顫抖)我真的...回來了...",
+        "direction": "[tearful] [overwhelmed]"
+      },
+      "104": {
+        "zh": "(站起身,看著周圍)這裡看起來像是鄉下...倉庫區?",
+        "direction": "[curious] [uncertain]"
+      },
+      "107": {
+        "zh": "(看著道路,深吸一口氣)既然回來了...就得想辦法找到人,弄清楚這裡是哪裡。",
+        "direction": "[determined] [composed]"
+      }
     }
   }
 }

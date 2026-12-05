@@ -814,8 +814,7 @@ Line numbers count every `**X**:` line in the act from 1. Only Li Jie is in view
 | b1b_b2a_b3b_act16_baffled (L45) | Nothing: no body, no blood, no trace; the rule has failed | wide, eye level, from beyond the monolith | Li Jie small, bewildered |
 | b1b_b2a_b3b_act16_choice (L51) | The two ways: the rails over the lake or the dark corridor | wide, eye level, from behind, balanced | Li Jie small between the two |
 | reuse b1b_b2a_b3b_act16_choice (L1) | Act 17: the same two ways, he picks the corridor | (the existing shot) | |
-| reuse b1b_b2a_b3b_act16_hall (L3) | Act 17: back through the hall | (the existing shot) | |
-| reuse b1b_b2a_b3b_act16_corridor_mouth (L6) | Act 17: the corridor mouth | (the existing shot) | |
+| reuse b1b_b2a_b3b_act16_corridor_mouth (L5) | Act 17: back through the hall to the corridor mouth (the L3 hall cue was dropped, it nearly repeated this framing) | (the existing shot) | |
 | b1b_b2a_b3b_b4b_act17_corridor_dark (L9) | Into the runed corridor, a hand on the cold wall, light fading | medium, eye level, from behind | Li Jie edging forward |
 | b1b_b2a_b3b_b4b_act17_three_ways (L15) | The blue-lit chamber with three ways: down, straight, up | wide, eye level, from behind at the corridor mouth | Li Jie small |
 | b1b_b2a_b3b_b4b_act17_weigh (L21) | '三條路...該選哪一條?' He chooses the way down | medium close, eye level, in profile | Li Jie's face |
@@ -827,6 +826,7 @@ Line numbers count every `**X**:` line in the act from 1. Only Li Jie is in view
 | b1b_b2a_b3b_b4b_act17_sleeper_face (L48) | '喂...你還好嗎?' He studies the calm sleeping face | medium close, slightly high, from the altar's side | the sleeper, Li Jie leaning in |
 | b1b_b2a_b3b_b4b_act17_strain (L55) | He shakes him, then heaves with all his strength: not an inch | medium, low, side-on | Li Jie straining, the sleeper unmoved |
 | b1b_b2a_b3b_b4b_act17_leave_wide (L68) | He gives up and leaves; the door closes on the sleeper in the gold | wide, eye level, from the doorway, looking back in | Li Jie leaving, the sleeper alone |
+| reuse b1b_b2a_b3b_b4b_act17_sleeper_far (L65) | He steps back from the altar | (the existing shot) | |
 | reuse b1b_b2a_b3b_b4b_act17_three_ways (L72) | Act 17: back at the crossroads, two ways left | (the existing shot) | |
 
 ## Portraits

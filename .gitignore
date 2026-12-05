@@ -78,3 +78,7 @@ packages/assets/media/*/bgm/*
 # asset publisher local-store sidecars and transaction markers
 .publisher-metadata/
 .publisher-transactions/
+
+# Python bytecode from docs/tools scripts
+__pycache__/
+*.pyc

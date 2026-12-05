@@ -119,131 +119,165 @@ branch_1b/branch_2a/branch_3b/branch_4b/b1b_b2a_b3b_b4b_act17_door_push:
 
 branch_1b/branch_2a/branch_3b/branch_4b/b1b_b2a_b3b_b4b_act17_sanctum:
   prompt: >-
-    a vast holy hall, more a sanctuary than a room: a floor of seamless,
-    spotless white stone slabs, a vaulted dome so high that it disappears into a
-    golden glow, walls covered with exquisite murals of mythic scenes, the air
-    shimmering with soft gold light and an almost sacred hush; at the very
-    centre a white marble altar on a low plinth, ringed by a faint circle of
-    golden light as if guarded by an unseen force; behind the altar in the far
-    wall a tall door radiates a bright, warm white light through its crack, much
-    brighter than the gold, throwing long shadows across the floor; no dust, no
-    furniture, no text. Camera: wide, eye level, from the open doorway at floor
-    level, looking in toward the altar: the carved white side of the altar and
-    the golden ring of light above it are visible, and on its top only a faint,
-    low white shape (a still figure in a white robe) can be made out against
-    the glow; the tall white-lit door glows behind it. Li Jie
-    (28-year-old man, short black hair, dark suit jacket, loosened navy tie,
-    white shirt, black backpack on one shoulder) is a small figure at the lower
-    centre, seen from behind, standing just inside the doorway, his head tilted
-    back in awe, the sword (a long straight sword, its blade pitted with
-    red-brown rust and dull along the edge, a plain iron crossguard, the grip
-    wrapped in old rotting cloth strips) lowered. Only Li Jie in view. Warm gold
-    and white palette, holy and still, moody cinematic visual-novel background
+    a colossal holy hall, a sanctuary many times the size of a cathedral nave,
+    so vast that a person looks tiny in it: a floor of seamless, spotless
+    white stone slabs that stretches away for a hundred metres in every
+    direction, ranks of enormous white pillars receding into golden haze,
+    curved walls far in the distance covered with exquisite murals of mythic
+    scenes that climb out of sight, a dome so impossibly high that its top
+    cannot be seen at all, only a golden glow dissolving into the haze far
+    overhead, the air shimmering with soft gold light and an almost sacred
+    hush; at the very centre of the vast floor, far from every wall, a white
+    marble altar on a low plinth, small against the space, ringed by a faint
+    circle of golden light as if guarded by an unseen force; behind the altar
+    in the far wall, a very long way off, a tall door radiates a bright, warm
+    white light through its crack, much brighter than the gold, throwing long
+    shadows across the floor; no dust, no furniture, no text. Camera: wide,
+    eye level, from the open doorway at floor level, looking in toward the
+    altar: the carved white side of the altar and the golden ring of light
+    above it are visible, and on its top only a faint, low white shape (a
+    still figure in a white robe) can be made out against the glow; the tall
+    white-lit door glows behind it. Li Jie (28-year-old man, short black hair,
+    dark suit jacket, loosened navy tie, white shirt, black backpack on one
+    shoulder) is a tiny figure at the lower centre, hardly a tenth of the
+    frame's height, seen from behind, standing just inside the doorway with
+    the altar a long way off across the vast floor, his head tilted back in
+    awe, the sword (a long straight sword, its blade pitted with red-brown
+    rust and dull along the edge, a plain iron crossguard, the grip wrapped in
+    old rotting cloth strips) lowered. Only Li Jie in view. Warm gold and
+    white palette, holy and still, moody cinematic visual-novel background
     art, 16:9, no text, no logo
 
 branch_1b/branch_2a/branch_3b/branch_4b/b1b_b2a_b3b_b4b_act17_sleeper_far:
   prompt: >-
-    a vast holy hall, more a sanctuary than a room: a floor of seamless,
-    spotless white stone slabs, a vaulted dome so high that it disappears into a
-    golden glow, walls covered with exquisite murals of mythic scenes, the air
-    shimmering with soft gold light and an almost sacred hush; at the very
-    centre a white marble altar on a low plinth, ringed by a faint circle of
-    golden light as if guarded by an unseen force; behind the altar in the far
-    wall a tall door radiates a bright, warm white light through its crack, much
-    brighter than the gold, throwing long shadows across the floor; no dust, no
-    furniture, no text. Camera: medium-wide, eye level, from behind Li Jie,
-    halfway across the white floor, looking at the altar: on the altar lies a
-    young man of about twenty with a handsome, delicate face, fair skin, short
-    dark hair and long lashes, in a plain pure white ankle-length robe, lying on
-    his back on the altar with both hands crossed over his chest, eyes closed,
-    serene, his chest rising and falling very faintly, soft golden light
-    drifting around him. Li Jie (28-year-old man, short black hair, dark suit
-    jacket, loosened navy tie, white shirt, black backpack on one shoulder) is
-    at the lower left, seen from behind and three-quarter, stopped mid-step, his
-    hand tightening on the sword (a long straight sword, its blade pitted with
-    red-brown rust and dull along the edge, a plain iron crossguard, the grip
-    wrapped in old rotting cloth strips), wary. Only these two people in view.
-    Warm gold and white palette, holy and still, moody cinematic visual-novel
-    background art, 16:9, no text, no logo
+    a colossal holy hall, a sanctuary many times the size of a cathedral nave,
+    so vast that a person looks tiny in it: a floor of seamless, spotless
+    white stone slabs that stretches away for a hundred metres in every
+    direction, ranks of enormous white pillars receding into golden haze,
+    curved walls far in the distance covered with exquisite murals of mythic
+    scenes that climb out of sight, a dome so impossibly high that its top
+    cannot be seen at all, only a golden glow dissolving into the haze far
+    overhead, the air shimmering with soft gold light and an almost sacred
+    hush; at the very centre of the vast floor, far from every wall, a white
+    marble altar on a low plinth, small against the space, ringed by a faint
+    circle of golden light as if guarded by an unseen force; behind the altar
+    in the far wall, a very long way off, a tall door radiates a bright, warm
+    white light through its crack, much brighter than the gold, throwing long
+    shadows across the floor; no dust, no furniture, no text. Camera:
+    medium-wide, eye level, from behind Li Jie, halfway across the white
+    floor, looking at the altar: on the altar lies a young man of about twenty
+    with a handsome, delicate face, fair skin, short dark hair and long
+    lashes, in a plain pure white ankle-length robe, lying on his back on the
+    altar with both hands crossed over his chest, eyes closed, serene, his
+    chest rising and falling very faintly, soft golden light drifting around
+    him. Li Jie (28-year-old man, short black hair, dark suit jacket, loosened
+    navy tie, white shirt, black backpack on one shoulder) is at the lower
+    left, small against the vast floor, seen from behind and three-quarter,
+    stopped mid-step with the altar still a good fifteen metres ahead of him
+    and the pillars and the far wall far beyond it, his hand tightening on the
+    sword (a long straight sword, its blade pitted with red-brown rust and
+    dull along the edge, a plain iron crossguard, the grip wrapped in old
+    rotting cloth strips), wary. Only these two people in view. Warm gold and
+    white palette, holy and still, moody cinematic visual-novel background
+    art, 16:9, no text, no logo
 
 branch_1b/branch_2a/branch_3b/branch_4b/b1b_b2a_b3b_b4b_act17_sleeper_face:
   prompt: >-
-    a vast holy hall, more a sanctuary than a room: a floor of seamless,
-    spotless white stone slabs, a vaulted dome so high that it disappears into a
-    golden glow, walls covered with exquisite murals of mythic scenes, the air
-    shimmering with soft gold light and an almost sacred hush; at the very
-    centre a white marble altar on a low plinth, ringed by a faint circle of
-    golden light as if guarded by an unseen force; behind the altar in the far
-    wall a tall door radiates a bright, warm white light through its crack, much
-    brighter than the gold, throwing long shadows across the floor; no dust, no
-    furniture, no text. Camera: medium close, slightly high, from the altar's
-    side: a young man of about twenty with a handsome, delicate face, fair skin,
-    short dark hair and long lashes, in a plain pure white ankle-length robe,
-    lying on his back on the altar with both hands crossed over his chest, eyes
-    closed, serene, his chest rising and falling very faintly, soft golden light
-    drifting around him, his serene face toward the camera, a halo of golden
-    light round his head and robe; Li Jie (28-year-old man, short black hair,
-    dark suit jacket, loosened navy tie, white shirt, black backpack on one
-    shoulder) leans over him at the right edge of the frame in profile, one hand
-    a little way from the sleeper's shoulder, studying the calm face with a
+    a colossal holy hall, a sanctuary many times the size of a cathedral nave,
+    so vast that a person looks tiny in it: a floor of seamless, spotless
+    white stone slabs that stretches away for a hundred metres in every
+    direction, ranks of enormous white pillars receding into golden haze,
+    curved walls far in the distance covered with exquisite murals of mythic
+    scenes that climb out of sight, a dome so impossibly high that its top
+    cannot be seen at all, only a golden glow dissolving into the haze far
+    overhead, the air shimmering with soft gold light and an almost sacred
+    hush; at the very centre of the vast floor, far from every wall, a white
+    marble altar on a low plinth, small against the space, ringed by a faint
+    circle of golden light as if guarded by an unseen force; behind the altar
+    in the far wall, a very long way off, a tall door radiates a bright, warm
+    white light through its crack, much brighter than the gold, throwing long
+    shadows across the floor; no dust, no furniture, no text. Camera: medium
+    close, slightly high, from the altar's side: a young man of about twenty
+    with a handsome, delicate face, fair skin, short dark hair and long
+    lashes, in a plain pure white ankle-length robe, lying on his back on the
+    altar with both hands crossed over his chest, eyes closed, serene, his
+    chest rising and falling very faintly, soft golden light drifting around
+    him, his serene face toward the camera, a halo of golden light round his
+    head and robe; Li Jie (28-year-old man, short black hair, dark suit
+    jacket, loosened navy tie, white shirt, black backpack on one shoulder)
+    leans over him at the right edge of the frame in profile, one hand a
+    little way from the sleeper's shoulder, studying the calm face with a
     frown, the sword (a long straight sword, its blade pitted with red-brown
     rust and dull along the edge, a plain iron crossguard, the grip wrapped in
     old rotting cloth strips) at his hip; behind the altar the tall door glows
     bright white. Only these two people in view. Warm gold and white palette,
-    holy and still, moody cinematic visual-novel background art, 16:9, no text,
-    no logo
+    holy and still, moody cinematic visual-novel background art, 16:9, no
+    text, no logo
 
 branch_1b/branch_2a/branch_3b/branch_4b/b1b_b2a_b3b_b4b_act17_strain:
   prompt: >-
-    a vast holy hall, more a sanctuary than a room: a floor of seamless,
-    spotless white stone slabs, a vaulted dome so high that it disappears into a
-    golden glow, walls covered with exquisite murals of mythic scenes, the air
-    shimmering with soft gold light and an almost sacred hush; at the very
-    centre a white marble altar on a low plinth, ringed by a faint circle of
-    golden light as if guarded by an unseen force; behind the altar in the far
-    wall a tall door radiates a bright, warm white light through its crack, much
-    brighter than the gold, throwing long shadows across the floor; no dust, no
-    furniture, no text. Camera: medium, low, side-on: Li Jie (28-year-old man,
-    short black hair, dark suit jacket, loosened navy tie, white shirt, black
-    backpack on one shoulder) bends over the altar and grips the sleeping young
-    man's shoulders with both hands, every muscle strained, the veins standing
-    out on his forearms, his teeth clenched, his feet braced on the white stone;
-    a young man of about twenty with a handsome, delicate face, fair skin, short
-    dark hair and long lashes, in a plain pure white ankle-length robe, lying on
-    his back on the altar with both hands crossed over his chest, eyes closed,
-    serene, his chest rising and falling very faintly, soft golden light
-    drifting around him, completely unmoved, his white robe not even wrinkled,
-    his serene face unchanged, as if carved into the marble; the sword (a long
-    straight sword, its blade pitted with red-brown rust and dull along the
-    edge, a plain iron crossguard, the grip wrapped in old rotting cloth strips)
-    laid on the floor at Li Jie's feet. Only these two people in view. Warm gold
-    and white palette, holy and still, moody cinematic visual-novel background
-    art, 16:9, no text, no logo
+    a colossal holy hall, a sanctuary many times the size of a cathedral nave,
+    so vast that a person looks tiny in it: a floor of seamless, spotless
+    white stone slabs that stretches away for a hundred metres in every
+    direction, ranks of enormous white pillars receding into golden haze,
+    curved walls far in the distance covered with exquisite murals of mythic
+    scenes that climb out of sight, a dome so impossibly high that its top
+    cannot be seen at all, only a golden glow dissolving into the haze far
+    overhead, the air shimmering with soft gold light and an almost sacred
+    hush; at the very centre of the vast floor, far from every wall, a white
+    marble altar on a low plinth, small against the space, ringed by a faint
+    circle of golden light as if guarded by an unseen force; behind the altar
+    in the far wall, a very long way off, a tall door radiates a bright, warm
+    white light through its crack, much brighter than the gold, throwing long
+    shadows across the floor; no dust, no furniture, no text. Camera: medium,
+    low, side-on: Li Jie (28-year-old man, short black hair, dark suit jacket,
+    loosened navy tie, white shirt, black backpack on one shoulder) bends over
+    the altar and grips the sleeping young man's shoulders with both hands,
+    every muscle strained, the veins standing out on his forearms, his teeth
+    clenched, his feet braced on the white stone; a young man of about twenty
+    with a handsome, delicate face, fair skin, short dark hair and long
+    lashes, in a plain pure white ankle-length robe, lying on his back on the
+    altar with both hands crossed over his chest, eyes closed, serene, his
+    chest rising and falling very faintly, soft golden light drifting around
+    him, completely unmoved, his white robe not even wrinkled, his serene face
+    unchanged, as if carved into the marble; the sword (a long straight sword,
+    its blade pitted with red-brown rust and dull along the edge, a plain iron
+    crossguard, the grip wrapped in old rotting cloth strips) laid on the
+    floor at Li Jie's feet. Only these two people in view. Warm gold and white
+    palette, holy and still, moody cinematic visual-novel background art,
+    16:9, no text, no logo
 
 branch_1b/branch_2a/branch_3b/branch_4b/b1b_b2a_b3b_b4b_act17_leave_wide:
   prompt: >-
-    a vast holy hall, more a sanctuary than a room: a floor of seamless,
-    spotless white stone slabs, a vaulted dome so high that it disappears into a
-    golden glow, walls covered with exquisite murals of mythic scenes, the air
-    shimmering with soft gold light and an almost sacred hush; at the very
-    centre a white marble altar on a low plinth, ringed by a faint circle of
-    golden light as if guarded by an unseen force; behind the altar in the far
-    wall a tall door radiates a bright, warm white light through its crack, much
-    brighter than the gold, throwing long shadows across the floor; no dust, no
-    furniture, no text. Camera: wide, eye level, from the doorway at floor level
-    looking back into the sanctum: on the altar in its ring of golden light lies
-    a young man of about twenty with a handsome, delicate face, fair skin, short
-    dark hair and long lashes, in a plain pure white ankle-length robe, lying on
-    his back on the altar with both hands crossed over his chest, eyes closed,
-    serene, his chest rising and falling very faintly, soft golden light
-    drifting around him, alone and still; the tall white-lit door glows behind
-    him. Li Jie (28-year-old man, short black hair, dark suit jacket, loosened
-    navy tie, white shirt, black backpack on one shoulder) is at the lower left
-    in the foreground, seen from the front and three-quarter, stepping out
-    through the stone doorway toward the viewer with his head turned back over
-    his shoulder toward the altar, the sword (a long straight sword, its blade
-    pitted with red-brown rust and dull along the edge, a plain iron crossguard,
-    the grip wrapped in old rotting cloth strips) in his hand, the golden light
-    falling across his back and the floor. Only these two people in view. Warm
-    gold and white palette, holy and still, moody cinematic visual-novel
-    background art, 16:9, no text, no logo
+    a colossal holy hall, a sanctuary many times the size of a cathedral nave,
+    so vast that a person looks tiny in it: a floor of seamless, spotless
+    white stone slabs that stretches away for a hundred metres in every
+    direction, ranks of enormous white pillars receding into golden haze,
+    curved walls far in the distance covered with exquisite murals of mythic
+    scenes that climb out of sight, a dome so impossibly high that its top
+    cannot be seen at all, only a golden glow dissolving into the haze far
+    overhead, the air shimmering with soft gold light and an almost sacred
+    hush; at the very centre of the vast floor, far from every wall, a white
+    marble altar on a low plinth, small against the space, ringed by a faint
+    circle of golden light as if guarded by an unseen force; behind the altar
+    in the far wall, a very long way off, a tall door radiates a bright, warm
+    white light through its crack, much brighter than the gold, throwing long
+    shadows across the floor; no dust, no furniture, no text. Camera: wide,
+    eye level, from the doorway at floor level looking back into the sanctum:
+    on the altar in its ring of golden light lies a young man of about twenty
+    with a handsome, delicate face, fair skin, short dark hair and long
+    lashes, in a plain pure white ankle-length robe, lying on his back on the
+    altar with both hands crossed over his chest, eyes closed, serene, his
+    chest rising and falling very faintly, soft golden light drifting around
+    him, alone and still, tiny in the distance across the vast floor; the tall
+    white-lit door glows far behind him. Li Jie (28-year-old man, short black
+    hair, dark suit jacket, loosened navy tie, white shirt, black backpack on
+    one shoulder) is at the lower left in the foreground, seen from the front
+    and three-quarter, stepping out through the stone doorway toward the
+    viewer with his head turned back over his shoulder toward the altar, the
+    sword (a long straight sword, its blade pitted with red-brown rust and
+    dull along the edge, a plain iron crossguard, the grip wrapped in old
+    rotting cloth strips) in his hand, the golden light falling across his
+    back and the floor. Only these two people in view. Warm gold and white
+    palette, holy and still, moody cinematic visual-novel background art,
+    16:9, no text, no logo

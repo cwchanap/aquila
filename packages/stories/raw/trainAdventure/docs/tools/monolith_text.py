@@ -34,6 +34,8 @@ SHOTS = {
                     small_w=14, small_h=18, small_gap=1, rows=(24, 46), depth=0.55),
     "lake_reveal": dict(org=(280, 160), slope=-0.194, lean=-0.045, big_w=47, big_h=56, gap=7,
                         small_w=14, small_h=18, small_gap=1, rows=(24, 46), depth=0.55),
+    "rule_think": dict(org=(286, 160), slope=-0.194, lean=-0.045, big_w=47, big_h=56, gap=7,
+                       small_w=14, small_h=18, small_gap=1, rows=(24, 46), depth=0.55),
     "choice": dict(org=(917, 190), slope=-0.216, lean=-0.062, big_w=24, big_h=29, gap=4,
                    small_w=7, small_h=9, small_gap=1, rows=(12, 23), depth=0.55),
 }

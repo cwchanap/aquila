@@ -21,7 +21,10 @@
   let selectedId = $state<string | null>(null);
   let mobileDetail = $state(false);
   let detailAnnounced = false;
-  let phone = $state(false);
+  let phone = $state(
+    typeof window !== 'undefined' &&
+    Boolean(window.matchMedia?.('(max-width: 640px)').matches)
+  );
   let t = $derived(getTranslations(locale).notes);
   let headingText = $derived(heading ?? t.charactersTab);
   let characters = $derived([
@@ -64,17 +67,35 @@
   // newly rendered keys under the same selection still mark opened; the
   // detail closing ends the episode and selecting it again re-fires.
   let openedSignature: string | null = null;
+  let openedFactSnapshot = $state<{ characterId: string; factIds: ReadonlySet<string> } | null>(null);
   $effect(() => {
     const visible = selected?.met && (!phone || mobileDetail) ? selected : null;
     if (!visible) {
       openedSignature = null;
+      openedFactSnapshot = null;
       return;
     }
     const signature = `${visible.id}|${visible.nameKnown ? 'n' : '-'}|${visible.facts.map(fact => fact.id).sort().join(',')}`;
     if (signature === openedSignature) return;
     openedSignature = signature;
+    const factIds = untrack(() => new Set([
+      ...(openedFactSnapshot?.characterId === visible.id ? openedFactSnapshot.factIds : []),
+      ...visible.facts
+        .filter(fact => isNewFact?.(visible.id, fact.id))
+        .map(fact => fact.id),
+    ]));
+    openedFactSnapshot = onOpened
+      ? { characterId: visible.id, factIds }
+      : null;
     onOpened?.(visible.id);
   });
+
+  function factIsNew(characterId: string, factId: string): boolean {
+    return Boolean(isNewFact?.(characterId, factId)) || (
+      openedFactSnapshot?.characterId === characterId &&
+      openedFactSnapshot.factIds.has(factId)
+    );
+  }
 
   function label(character: CharacterNotesCharacterView): string {
     return character.met && character.label ? character.label : t.unknown;
@@ -161,9 +182,9 @@
         <h3>{t.facts}</h3>
         <ul class="facts">
           {#each selected.facts as fact (fact.id)}
-            <li class:fresh={isNewFact?.(selected.id, fact.id)}>
+            <li class:fresh={factIsNew(selected.id, fact.id)}>
               <p>{fact.text}</p><small>{fact.act}</small>
-              {#if isNewFact?.(selected.id, fact.id)}<span class="new">{t.new}</span>{/if}
+              {#if factIsNew(selected.id, fact.id)}<span class="new">{t.new}</span>{/if}
             </li>
           {/each}
           {#each Array(Math.max(0, selected.factCount - selected.facts.length)), i (i)}

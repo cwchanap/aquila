@@ -34,7 +34,10 @@
   let selectedId = $state<string | null>(null);
   let mobileDetail = $state(false);
   let detailAnnounced = false;
-  let phone = $state(false);
+  let phone = $state(
+    typeof window !== 'undefined' &&
+    Boolean(window.matchMedia?.('(max-width: 640px)').matches)
+  );
   let t = $derived(getTranslations(locale).notes);
   let discovered = $derived(model.mysteries.filter(isDiscovered));
   let found = $derived(discovered.length);
@@ -74,17 +77,35 @@
   // selection still mark opened; the detail closing ends the episode and
   // selecting it again re-fires.
   let openedSignature: string | null = null;
+  let openedClueSnapshot = $state<{ mysteryId: string; clueIds: ReadonlySet<string> } | null>(null);
   $effect(() => {
     const visible = selected && (!phone || mobileDetail) ? selected : null;
     if (!visible) {
       openedSignature = null;
+      openedClueSnapshot = null;
       return;
     }
     const signature = `${visible.id}|${visible.state}|${visible.clues.map(clue => clue.id).sort().join(',')}`;
     if (signature === openedSignature) return;
     openedSignature = signature;
+    const clueIds = untrack(() => new Set([
+      ...(openedClueSnapshot?.mysteryId === visible.id ? openedClueSnapshot.clueIds : []),
+      ...visible.clues
+        .filter(clue => isNewClue?.(visible.id, clue.id))
+        .map(clue => clue.id),
+    ]));
+    openedClueSnapshot = onOpened
+      ? { mysteryId: visible.id, clueIds }
+      : null;
     onOpened?.(visible.id);
   });
+
+  function clueIsNew(mysteryId: string, clueId: string): boolean {
+    return Boolean(isNewClue?.(mysteryId, clueId)) || (
+      openedClueSnapshot?.mysteryId === mysteryId &&
+      openedClueSnapshot.clueIds.has(clueId)
+    );
+  }
 
   function select(mystery: MysteryNotesMysteryView, button: HTMLButtonElement) {
     if (mystery.state === 'undiscovered') return;
@@ -153,9 +174,9 @@
     </div>
     <ul class="clues">
       {#each selected.clues as clue (clue.id)}
-        <li class:fresh={isNewClue?.(selected.id, clue.id)}>
+        <li class:fresh={clueIsNew(selected.id, clue.id)}>
           <p>{clue.text}</p><small>{clue.act}</small>
-          {#if isNewClue?.(selected.id, clue.id)}<span class="new">{t.new}</span>{/if}
+          {#if clueIsNew(selected.id, clue.id)}<span class="new">{t.new}</span>{/if}
         </li>
       {/each}
       {#each Array(Math.max(0, selected.clueCount - selected.clues.length)), i (i)}

@@ -770,6 +770,15 @@
         })
       : null
   );
+  let notesReachedKeys = $derived(
+    notesModel && mysteryModel
+      ? revealKeys(storyId, notesModel, mysteryModel)
+      : new Set<string>()
+  );
+  let notesUnopenedKeys = $derived.by(() => {
+    void noteOpenedVersion();
+    return getNoteNotifications().unopened(notesReachedKeys);
+  });
   // One-shot selection request for a toast View; Task 4 produces it.
   let notesTarget = $state<{ kind: 'characters' | 'mysteries'; id: string } | null>(null);
   let notesPortraitUrl = $derived.by(() => {
@@ -1149,35 +1158,28 @@
 
   function handleNotesOpened(kind: 'characters' | 'mysteries', id: string): void {
     if (!notesModel || !mysteryModel) return;
-    const reached = revealKeys(storyId, notesModel, mysteryModel);
     const item = `${storyId}/${kind === 'characters' ? 'c' : 'm'}/${id}`;
-    markNoteOpened(itemRevealKeys(reached, item));
+    markNoteOpened(itemRevealKeys(notesReachedKeys, item));
   }
 
   function notesIsNew(kind: 'characters' | 'mysteries', id: string): boolean {
-    void noteOpenedVersion();
-    if (!notesModel || !mysteryModel) return false;
-    const reached = revealKeys(storyId, notesModel, mysteryModel);
-    const item = `${storyId}/${kind === 'characters' ? 'c' : 'm'}/${id}`;
-    return getNoteNotifications().unopened(itemRevealKeys(reached, item)).size > 0;
+    const prefix = `${storyId}/${kind === 'characters' ? 'c' : 'm'}/${id}/`;
+    for (const key of notesUnopenedKeys) {
+      if (key.startsWith(prefix)) return true;
+    }
+    return false;
   }
 
   /** Per-fact New: the key must be reached AND still unopened. */
   function notesIsNewFact(characterId: string, factId: string): boolean {
-    void noteOpenedVersion();
-    if (!notesModel || !mysteryModel) return false;
-    const reached = revealKeys(storyId, notesModel, mysteryModel);
-    return getNoteNotifications().unopened(reached).has(
+    return notesUnopenedKeys.has(
       `${storyId}/c/${characterId}/fact/${factId}`
     );
   }
 
   /** Per-clue New: the key must be reached AND still unopened. */
   function notesIsNewClue(mysteryId: string, clueId: string): boolean {
-    void noteOpenedVersion();
-    if (!notesModel || !mysteryModel) return false;
-    const reached = revealKeys(storyId, notesModel, mysteryModel);
-    return getNoteNotifications().unopened(reached).has(
+    return notesUnopenedKeys.has(
       `${storyId}/m/${mysteryId}/clue/${clueId}`
     );
   }
@@ -1255,6 +1257,15 @@
       }
     }
     return 'top: calc(3.5rem + env(safe-area-inset-top));';
+  });
+
+  // A keyed replacement still lets the derived style read the outgoing
+  // toast's rect during the activeToast update; re-measure after the new
+  // toast has committed.
+  $effect(() => {
+    if (!activeToast || !isMobile || readerMode !== 'text' || !mobileChromeVisible) return;
+    const version = untrack(() => toolbarResizeVersion);
+    toolbarResizeVersion = version + 1;
   });
 
   $effect(() => {

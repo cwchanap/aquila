@@ -10,21 +10,17 @@ branch_1b/branch_2a/branch_3b/b1b_b2a_b3b_act16_choice
 
 ---
 
-```bg
-branch_1b/branch_2a/branch_3b/b1b_b2a_b3b_act16_hall
-```
-
 **旁白**：李杰轉身,穿過聖潔而寬闊的月台,重新走回候車大廳。巨大的石柱在他身邊聳立,上面那些奇異的符文在微光下若隱若現。
 
 **旁白**：他的腳步聲在空蕩的大廳中迴盪,形成空洞的回音,每一步都被無限放大,彷彿有無數個看不見的自己在黑暗中與他同行。
 
-**旁白**：李杰穿過大廳,來到入口處,外面的森林依然黑暗而死寂,紫月懸在天空一動不動。他回頭,目光落在大廳深處那條幽暗的長廊上。
-
----
-
 ```bg
 branch_1b/branch_2a/branch_3b/b1b_b2a_b3b_act16_corridor_mouth
 ```
+
+**旁白**：李杰穿過大廳,來到入口處,外面的森林依然黑暗而死寂,紫月懸在天空一動不動。他回頭,目光落在大廳深處那條幽暗的長廊上。
+
+---
 
 **旁白**：那條長廊像一道深不見底的傷口,從建築的體內裂開,裡面沒有任何光源,黑暗如實質般濃稠,散發著令人心悸的寒意。
 
@@ -203,7 +199,7 @@ branch_1b/branch_2a/branch_3b/branch_4b/b1b_b2a_b3b_b4b_act17_strain
 ---
 
 ```bg
-branch_1b/branch_2a/branch_3b/branch_4b/b1b_b2a_b3b_b4b_act17_leave_wide
+branch_1b/branch_2a/branch_3b/branch_4b/b1b_b2a_b3b_b4b_act17_sleeper_far
 ```
 
 **旁白**：李杰後退幾步,看著祭壇上的男子。那張英俊的臉依然安詳,彷彿什麼都沒有發生。
@@ -211,6 +207,10 @@ branch_1b/branch_2a/branch_3b/branch_4b/b1b_b2a_b3b_b4b_act17_leave_wide
 **旁白**：他環顧四周,試圖找到其他線索,但整個空間除了祭壇和牆上的壁畫,沒有其他任何東西。那扇散發光芒的門依然在祭壇後方,但李杰沒有貿然靠近。
 
 **李杰**：(深吸一口氣)在這裡繼續耗著也沒有用...看來得回去探索其他兩條路了。
+
+```bg
+branch_1b/branch_2a/branch_3b/branch_4b/b1b_b2a_b3b_b4b_act17_leave_wide
+```
 
 **旁白**：他最後看了一眼祭壇上的男子,轉身朝著石門走去。
 

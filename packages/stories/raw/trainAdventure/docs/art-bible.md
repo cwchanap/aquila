@@ -794,8 +794,8 @@ Line numbers count every `**X**:` line in the act from 1. Only Li Jie is in view
 | reuse b1b_b2a_act14_choose (L1) | At the crossroads, he picks north | (the existing shot) | |
 | b1b_b2a_b3b_act15_platform_return (L4) | He steps onto the platform again; the body is where he left it | wide, slightly high, from the forest edge | Li Jie small, Ito Makoto dead |
 | b1b_b2a_b3b_act15_body_look (L7) | No liking for him, but 'at least let you rest' | medium, low, from beside the dead man's feet | Li Jie standing, Ito Makoto dead |
-| b1b_b2a_b3b_act15_dig (L10) | He plants the sword and digs with his bare hands | medium, low, side-on | Li Jie kneeling (the body a soft shape far behind) |
-| b1b_b2a_b3b_act15_bury (L12) | He lays the body in the pit and fills it; the platform is empty again | medium close, high, over his shoulder, into the pit | Li Jie, Ito Makoto in the pit, face hidden |
+| b1b_b2a_b3b_act15_dig (L10) | He plants the sword and digs with his bare hands, a few steps into the forest | medium, low, side-on, looking into the forest | Li Jie kneeling |
+| b1b_b2a_b3b_act15_bury (L12) | He lays the body in the pit in the forest and fills it | medium close, high, over his shoulder, into the pit | Li Jie, Ito Makoto in the pit, face hidden |
 | reuse b1b_b2a_act11_sign (L15) | The same timetable on the sign (until L19) | (the existing shot) | |
 | b1b_b2a_b3b_act15_no_road (L20) | The canyon like city walls; the rails are the only way on | wide, eye level, from the platform's far end | Li Jie small, from behind |
 | b1b_b2a_b3b_act15_rails_begin (L24) | He grips the sword and steps onto the rails: the road of no return | low, close, from behind at ground level | Li Jie's legs and hand only |

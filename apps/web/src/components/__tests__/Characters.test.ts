@@ -628,6 +628,66 @@ describe('Characters', () => {
         expect(habitFact).not.toHaveTextContent('New');
     });
 
+    it('keeps earlier fact badges when another fact arrives in the same detail', async () => {
+        const age = { id: 'age', text: 'She is nineteen.', act: 'Act 1' };
+        const habit = {
+            id: 'habit',
+            text: 'She sketches constantly.',
+            act: 'Act 2',
+        };
+        let visibleFacts = [age];
+        const openedFacts = new Set<string>();
+        const modelFor = () => ({
+            metCount: 1,
+            characters: [
+                {
+                    id: 'person',
+                    hidden: false,
+                    met: true,
+                    nameKnown: false,
+                    label: 'Quiet Girl',
+                    facts: visibleFacts,
+                    factCount: visibleFacts.length,
+                },
+            ],
+        });
+        const isNewFact = (characterId: string, factId: string) =>
+            !openedFacts.has(`${characterId}/${factId}`);
+        const onOpened = (characterId: string) => {
+            for (const fact of visibleFacts) {
+                openedFacts.add(`${characterId}/${fact.id}`);
+            }
+        };
+        const { container, rerender } = render(Characters, {
+            props: {
+                model: modelFor(),
+                locale: 'en',
+                isNewFact,
+                onOpened,
+            },
+        });
+        await tick();
+        const detail = container.querySelector<HTMLElement>('.desktop-detail')!;
+        expect(
+            within(detail).getByText(age.text).closest('li')
+        ).toHaveTextContent('New');
+
+        visibleFacts = [age, habit];
+        await rerender({
+            model: modelFor(),
+            locale: 'en',
+            isNewFact,
+            onOpened,
+        });
+        await tick();
+        expect(
+            within(detail).getByText(age.text).closest('li')
+        ).toHaveTextContent('New');
+        expect(
+            within(detail).getByText(habit.text).closest('li')
+        ).toHaveTextContent('New');
+    });
+
     it('re-emits onOpened when fresh facts arrive while the same detail stays visible', async () => {
         const baseCharacter = {
             id: 'person',

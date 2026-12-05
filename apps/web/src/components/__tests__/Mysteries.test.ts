@@ -712,6 +712,66 @@ describe('Mysteries', () => {
         expect(signalClue).not.toHaveTextContent('New');
     });
 
+    it('keeps earlier clue badges when another clue arrives in the same detail', async () => {
+        const elapsed = {
+            id: 'elapsed',
+            text: 'Twenty minutes inside.',
+            act: 'Act 2',
+        };
+        const signal = {
+            id: 'signal',
+            text: 'No signal at all.',
+            act: 'Act 2',
+        };
+        let visibleClues = [elapsed];
+        const openedClues = new Set<string>();
+        const modelFor = (): MysteryNotesView => ({
+            total: 1,
+            mysteries: [
+                {
+                    id: 'tunnel',
+                    state: 'open',
+                    title: 'The Endless Tunnel',
+                    icon: 'hourglass',
+                    question: 'Why does this tunnel never end?',
+                    clues: visibleClues,
+                    clueCount: 2,
+                },
+            ],
+        });
+        const isNewClue = (mysteryId: string, clueId: string) =>
+            !openedClues.has(`${mysteryId}/${clueId}`);
+        const onOpened = (mysteryId: string) => {
+            for (const clue of visibleClues) {
+                openedClues.add(`${mysteryId}/${clue.id}`);
+            }
+        };
+        const { container, rerender } = renderMysteries(modelFor(), {
+            isNewClue,
+            onOpened,
+        });
+        await tick();
+        const detail = container.querySelector<HTMLElement>('.desktop-detail')!;
+        expect(
+            within(detail).getByText(elapsed.text).closest('li')
+        ).toHaveTextContent('New');
+
+        visibleClues = [elapsed, signal];
+        await rerender({
+            model: modelFor(),
+            locale: 'en',
+            isNewClue,
+            onOpened,
+        });
+        await tick();
+        expect(
+            within(detail).getByText(elapsed.text).closest('li')
+        ).toHaveTextContent('New');
+        expect(
+            within(detail).getByText(signal.text).closest('li')
+        ).toHaveTextContent('New');
+    });
+
     it('re-emits onOpened when a fresh clue arrives while the same detail stays visible', async () => {
         const baseMystery = {
             id: 'tunnel',

@@ -2291,6 +2291,69 @@ describe('ReaderShell', () => {
             }
         });
 
+        it('re-anchors a replacement phone toast from the replacement geometry', async () => {
+            stubMatchMedia(true);
+            resetNoteNotifications();
+            const progress = seedReader({ dialogueIndex: 4 });
+            let firstToast: Element | null = null;
+            const rectSpy = vi
+                .spyOn(Element.prototype, 'getBoundingClientRect')
+                .mockImplementation(function (this: Element) {
+                    const base = {
+                        x: 0,
+                        y: 0,
+                        width: 0,
+                        height: 0,
+                        top: 0,
+                        right: 0,
+                        bottom: 0,
+                        left: 0,
+                        toJSON: () => ({}),
+                    } as DOMRect;
+                    if (this.id === 'mobile-reader-toolbar') {
+                        return { ...base, bottom: 20, height: 20 };
+                    }
+                    if (this.id === 'mobile-reader-menu-trigger') {
+                        return { ...base, right: 100, bottom: 300 };
+                    }
+                    if (
+                        this instanceof HTMLElement &&
+                        this.dataset.testid === 'note-toast'
+                    ) {
+                        return { ...base, left: this === firstToast ? 0 : 500 };
+                    }
+                    return base;
+                });
+            try {
+                render(ReaderShell, {
+                    props: {
+                        getCurrentStoryProgressSnapshot: () => progress,
+                    },
+                });
+                await settleNotes();
+                readerState.dialogueIndex = 5;
+                await tick();
+                firstToast = screen.getByTestId('note-toast');
+                await fireEvent.click(
+                    document.getElementById('mobile-reader-menu-trigger')!
+                );
+                await tick();
+                const anchor = document.getElementById('reader-toast-anchor')!;
+                expect(anchor).toHaveStyle({ top: '300px' });
+
+                // The next reveal replaces the toast. Its fresh geometry no
+                // longer reaches the menu trigger, so the anchor must leave
+                // the clamped line without waiting for a toolbar/window resize.
+                readerState.dialogueIndex = 6;
+                await tick();
+                await tick();
+                expect(screen.getByTestId('note-toast')).not.toBe(firstToast);
+                expect(anchor).toHaveStyle({ top: '28px' });
+            } finally {
+                rectSpy.mockRestore();
+            }
+        });
+
         it('keeps the toast when View is rejected while a leaf overlay is open', async () => {
             stubMatchMedia(true);
             resetNoteNotifications();

@@ -28,10 +28,10 @@ SS = 4  # supersampling of the flat text sheet
 # characters. small_w / small_h / small_gap: the same for the small lines. rows: top of each
 # small line below the large row. depth: how dark the cut is.
 SHOTS = {
-    "monolith": dict(org=(380, 120), slope=-0.17, lean=-0.19, big_w=90, big_h=120, gap=12,
-                     small_w=24, small_h=30, small_gap=4, rows=(50, 94), depth=0.6),
-    "baffled": dict(org=(688, 162), slope=-0.186, lean=-0.06, big_w=50, big_h=56, gap=8,
-                    small_w=15, small_h=18, small_gap=1, rows=(22, 44), depth=0.55),
+    "monolith": dict(org=(228, 100), slope=-0.157, lean=-0.275, big_w=70, big_h=95, gap=10,
+                     small_w=19, small_h=24, small_gap=3, rows=(40, 76), depth=0.6),
+    "baffled": dict(org=(286, 160), slope=-0.194, lean=-0.045, big_w=47, big_h=56, gap=7,
+                    small_w=14, small_h=18, small_gap=1, rows=(24, 46), depth=0.55),
 }
 
 

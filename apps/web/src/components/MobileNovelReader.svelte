@@ -981,7 +981,7 @@
         bind:this={dialogueBoxElement}
         class={cn(
           'mobile-dialogue-box flex flex-col rounded-3xl bg-white/90 p-5 shadow-2xl backdrop-blur-md',
-          secondDialogue ? 'min-h-64' : 'min-h-52',
+          secondDialogue ? 'min-h-64 has-second-line' : 'min-h-52',
           { 'toast-clearance': toastClearanceHeight !== null }
         )}
         style={toastClearanceHeight === null ? undefined : `--toast-clearance-height: ${toastClearanceHeight}px;`}
@@ -1104,7 +1104,12 @@
   }
 
   .mobile-dialogue-box {
+    --dialogue-clearance-min-height: 13rem;
     max-height: calc(100dvh - 8rem - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  }
+
+  .mobile-dialogue-box.has-second-line {
+    --dialogue-clearance-min-height: 16rem;
   }
 
   @media (max-width: 1023px) and (min-height: 520.5px) {
@@ -1131,7 +1136,7 @@
         calc(100dvh - 8rem - env(safe-area-inset-top) - env(safe-area-inset-bottom)),
         var(--toast-clearance-height)
       );
-      min-height: min(13rem, var(--toast-clearance-height));
+      min-height: min(var(--dialogue-clearance-min-height), var(--toast-clearance-height));
     }
   }
 
@@ -1152,7 +1157,7 @@
       /* The measured clearance (already floored at the 44px passage
          minimum) only applies while a toast is active; without one the
          reader keeps its ordinary viewport deduction and passage space. */
-      min-height: min(13rem, var(--toast-clearance-height));
+      min-height: min(var(--dialogue-clearance-min-height), var(--toast-clearance-height));
       max-height: var(--toast-clearance-height);
       padding: 0;
     }

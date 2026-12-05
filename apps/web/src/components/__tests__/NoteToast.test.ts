@@ -84,6 +84,20 @@ describe('NoteToast', () => {
         expect(screen.getByTestId('note-toast')).toHaveTextContent('?');
     });
 
+    it('uses the localized placeholder glyph when no initials exist', () => {
+        render(NoteToast, {
+            props: {
+                ...base,
+                locale: 'ja',
+                count: 1,
+                single: { kind: 'characters', id: 'li_jie' },
+            },
+        });
+        expect(
+            screen.getByTestId('note-toast').querySelector('.toast-icon')
+        ).toHaveTextContent('？');
+    });
+
     it('renders the mystery icon for a single mystery key', () => {
         render(NoteToast, {
             props: {

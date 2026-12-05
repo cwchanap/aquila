@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """Engrave the monolith's inscription onto the Platform 1b/2a/3b act 16 backgrounds.
 
-Image models cannot spell Chinese, so the two shots that show the monolith are rendered
+Image models cannot spell Chinese, so every shot that shows the monolith's face is rendered
 with a completely blank face and this script cuts the text act 16 L29-L33 reads aloud:
 終焉祭壇 large, then 上一站:亡者峽谷 and 下一站:永恆之森 small below it. The same text goes
-on both shots, so the stone reads the same wherever it appears.
+on every shot, so the stone reads the same wherever it appears.
 
 Usage:  monolith_text.py <shot> <in.png> <out.png>
         monolith_text.py --list
@@ -32,6 +32,10 @@ SHOTS = {
                      small_w=18, small_h=23, small_gap=3, rows=(38, 72), depth=0.6),
     "baffled": dict(org=(286, 160), slope=-0.194, lean=-0.045, big_w=47, big_h=56, gap=7,
                     small_w=14, small_h=18, small_gap=1, rows=(24, 46), depth=0.55),
+    "lake_reveal": dict(org=(280, 160), slope=-0.194, lean=-0.045, big_w=47, big_h=56, gap=7,
+                        small_w=14, small_h=18, small_gap=1, rows=(24, 46), depth=0.55),
+    "choice": dict(org=(917, 190), slope=-0.216, lean=-0.062, big_w=24, big_h=29, gap=4,
+                   small_w=7, small_h=9, small_gap=1, rows=(12, 23), depth=0.55),
 }
 
 

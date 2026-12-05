@@ -1,13 +1,15 @@
 #!/usr/bin/env python3
-"""Engrave the monolith's inscription onto the Platform 1b/2a/3b act 16 backgrounds.
+"""Engrave readable Chinese onto the Platform 1b/2a/3b backgrounds (acts 15-16).
 
-Image models cannot spell Chinese, so every shot that shows the monolith's face is rendered
-with a completely blank face and this script cuts the text act 16 L29-L33 reads aloud:
-終焉祭壇 large, then 上一站:亡者峽谷 and 下一站:永恆之森 small below it. The same text goes
-on every shot, so the stone reads the same wherever it appears.
+Image models cannot spell Chinese, so every shot whose carving must be read is rendered
+with a blank face or panel and this script cuts the text:
+- the monolith (act 16 L29-L33): 終焉祭壇 large, then 上一站:亡者峽谷 and 下一站:永恆之森
+  small below it, the same on every shot, so the stone reads the same wherever it appears;
+- the timetable on the back of the 亡者峽谷 sign (act 15): 終焉祭壇 in the blank panel that
+  ends the fourth line (the other lines are glyphs and numerals the model draws itself).
 
-Usage:  monolith_text.py <shot> <in.png> <out.png>
-        monolith_text.py --list
+Usage:  engrave_text.py <shot> <in.png> <out.png>
+        engrave_text.py --list
 SHOTS holds, per shot, where the text block starts and how it sits on the face (all in
 image pixels, found by eye on the render). Needs Pillow, numpy and the font below.
 """
@@ -26,16 +28,21 @@ SS = 4  # supersampling of the flat text sheet
 # rises). lean: x shift per pixel down the face. big_w / big_h: one large character on the
 # face, narrower than tall because the face is seen at an angle. gap: between large
 # characters. small_w / small_h / small_gap: the same for the small lines. rows: top of each
-# small line below the large row. depth: how dark the cut is.
+# small line below the large row. depth: how dark the cut is. blur (optional): softness of
+# the cut, for a slab that is out of focus. big / small (optional): other text than the
+# monolith's. light (optional): colour of the light that catches the lower wall of each cut
+# (default: the act 16 flame). bold (optional): stroke weight of the large row (default 0.03).
 SHOTS = {
-    "monolith": dict(org=(358, 150), slope=-0.188, lean=-0.22, big_w=66, big_h=92, gap=9,
+    "monolith": dict(org=(363, 150), slope=-0.19, lean=-0.226, big_w=66, big_h=92, gap=9,
                      small_w=18, small_h=23, small_gap=3, rows=(38, 72), depth=0.6),
-    "baffled": dict(org=(286, 160), slope=-0.194, lean=-0.045, big_w=47, big_h=56, gap=7,
-                    small_w=14, small_h=18, small_gap=1, rows=(24, 46), depth=0.55),
-    "lake_reveal": dict(org=(280, 160), slope=-0.194, lean=-0.045, big_w=47, big_h=56, gap=7,
-                        small_w=14, small_h=18, small_gap=1, rows=(24, 46), depth=0.55),
-    "rule_think": dict(org=(286, 160), slope=-0.194, lean=-0.045, big_w=47, big_h=56, gap=7,
-                       small_w=14, small_h=18, small_gap=1, rows=(24, 46), depth=0.55),
+    "baffled": dict(org=(394, 156), slope=-0.181, lean=-0.048, big_w=45, big_h=53, gap=7,
+                    small_w=13, small_h=17, small_gap=1, rows=(23, 44), depth=0.55),
+    "lake_reveal": dict(org=(373, 150), slope=-0.161, lean=-0.049, big_w=49, big_h=58, gap=7,
+                        small_w=15, small_h=19, small_gap=1, rows=(25, 48), depth=0.55),
+    "rule_think": dict(org=(281, 155), slope=-0.188, lean=-0.055, big_w=45, big_h=53, gap=7,
+                       small_w=13, small_h=17, small_gap=1, rows=(23, 44), depth=0.5, blur=1.4),
+    "timetable": dict(org=(835, 616), slope=0.0, lean=0.0, big_w=84, big_h=80, gap=18,
+                      small=[], depth=0.8, blur=0.6, light=(150, 128, 190), bold=0.045),
 }
 
 
@@ -52,13 +59,14 @@ def put(sheet, ch, x, y, w, h, bold):
 
 def text_sheet(c):
     """Flat sheet of the inscription: x along the baseline, y down the face."""
-    n = len(BIG)
+    big, small = c.get("big", BIG), c.get("small", SMALL)
+    n = len(big)
     w = n * c["big_w"] + (n - 1) * c["gap"]
-    h = c["big_h"] + c["rows"][1] + c["small_h"]
+    h = c["big_h"] + (c["rows"][len(small) - 1] + c["small_h"] if small else 0)
     sheet = Image.new("L", (w * SS, h * SS), 0)
-    for i, ch in enumerate(BIG):
-        put(sheet, ch, i * (c["big_w"] + c["gap"]), 0, c["big_w"], c["big_h"], 0.03)
-    for r, line in enumerate(SMALL):
+    for i, ch in enumerate(big):
+        put(sheet, ch, i * (c["big_w"] + c["gap"]), 0, c["big_w"], c["big_h"], c.get("bold", 0.03))
+    for r, line in enumerate(small):
         lw = len(line) * (c["small_w"] + c["small_gap"]) - c["small_gap"]
         x0 = (w - lw) // 2
         for i, ch in enumerate(line):
@@ -78,16 +86,16 @@ def engrave(img, c):
     cx = -(ia * ox + ib * oy)
     cy = -(id_ * ox + ie * oy)
     m = sheet.transform((W, H), Image.AFFINE, (ia, ib, cx, id_, ie, cy), resample=Image.BICUBIC)
-    m = np.asarray(m.filter(ImageFilter.GaussianBlur(0.7)), dtype=np.float32) / 255
+    m = np.asarray(m.filter(ImageFilter.GaussianBlur(c.get("blur", 0.7))), dtype=np.float32) / 255
     f = img.astype(np.float32)
     lum = f.mean(axis=2, keepdims=True)
     cut = f * (1 - c["depth"] * m[..., None]) + 0.05 * lum * m[..., None]
-    # the lower wall of each cut catches the flame's light from above
+    # the lower wall of each cut catches the light from above
     mb = np.asarray(Image.fromarray((m * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(1.1)),
                     dtype=np.float32) / 255
     gy = (np.roll(mb, -1, axis=0) - np.roll(mb, 1, axis=0)) / 2
     lit = np.clip(-gy * 2.2, 0, 1)
-    cut += lit[..., None] * np.array([120, 140, 135], dtype=np.float32) * 0.45
+    cut += lit[..., None] * np.array(c.get("light", (120, 140, 135)), dtype=np.float32) * 0.45
     return np.clip(cut, 0, 255).astype(np.uint8)
 
 

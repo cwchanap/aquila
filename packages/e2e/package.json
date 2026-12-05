@@ -9,7 +9,7 @@
     "test:headed": "playwright test --headed",
     "test:debug": "playwright test --debug",
     "test:report": "playwright show-report",
-    "test:release-gate-config": "bun test ./release-gate-automation.test.ts ./release-gate-state-path.test.ts ./tests/support/audio-gate-anchors.test.ts",
+    "test:release-gate-config": "bun test ./release-gate-automation.test.ts ./release-gate-state-path.test.ts ./tests/support/audio-gate-anchors.test.ts ./tests/support/warm-up.test.ts",
     "test:release-gate": "bun run-release-gate.ts",
     "measure:reader": "bun scripts/measure-reader-runtime.ts"
   },

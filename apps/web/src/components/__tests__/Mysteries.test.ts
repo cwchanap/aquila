@@ -504,6 +504,9 @@ describe('Mysteries', () => {
         });
         expect(slots).toHaveLength(1);
         expect(slots[0]).toBeVisible();
+        expect(slots[0].textContent).toBe(
+            getTranslations('ja').notes.unmetLabel
+        );
         expect(
             within(rail).getByRole('button', {
                 name: moons.title.ja,

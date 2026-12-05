@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { unlink, writeFile } from 'node:fs/promises';
+import { mkdir, readdir, rm, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { resolve } from 'node:path';
 import { getStoryContent } from '@aquila/stories';
@@ -580,8 +580,8 @@ const SYNTHETIC_MYSTERY_MODEL = {
         },
     ],
 };
-const WEB_SOURCE_DIRECTORY = fileURLToPath(
-    new URL('../../../apps/web/src/', import.meta.url)
+const E2E_FIXTURE_DIRECTORY = fileURLToPath(
+    new URL('../../../.tmp/e2e-story-mysteries/', import.meta.url)
 );
 const DRAWING_KEY = 'train_adventure/c/shimizu_emi/fact/drawing';
 // The same act2 entry also carries the spiral mystery's clue-first unlock:
@@ -3751,13 +3751,13 @@ test.describe('note notifications', () => {
             page,
         }) => {
             // Limitation (documented for the final review): this fixture is
-            // written into apps/web/src and imported through the Vite dev
-            // server's on-demand compilation, so it can only run against a
-            // writable checkout served by `bun dev` — never against a
-            // deployed BASE_URL, where the prebuilt bundle cannot compile a
-            // newly written module. The real model rendering is additionally
-            // covered by the committed Mysteries component tests, which run
-            // in any environment.
+            // written into the gitignored root .tmp directory and imported
+            // through the Vite dev server's on-demand compilation, so it can
+            // only run against a writable checkout served by `bun dev` —
+            // never against a deployed BASE_URL, where the prebuilt bundle
+            // cannot compile a newly written module. The real model
+            // rendering is additionally covered by the committed Mysteries
+            // component tests, which run in any environment.
             const baseURL = test.info().project.use.baseURL;
             const hostname =
                 typeof baseURL === 'string' ? new URL(baseURL).hostname : '';
@@ -3780,11 +3780,23 @@ test.describe('note notifications', () => {
             );
 
             const fixtureName = `task6-synthetic-mysteries-${process.pid}-${Date.now()}`;
+            await mkdir(E2E_FIXTURE_DIRECTORY, { recursive: true });
+            await Promise.all(
+                (await readdir(E2E_FIXTURE_DIRECTORY))
+                    .filter(name =>
+                        /^task6-synthetic-mysteries-.*\.ts$/.test(name)
+                    )
+                    .map(name =>
+                        rm(resolve(E2E_FIXTURE_DIRECTORY, name), {
+                            force: true,
+                        })
+                    )
+            );
             const fixturePath = resolve(
-                WEB_SOURCE_DIRECTORY,
+                E2E_FIXTURE_DIRECTORY,
                 `${fixtureName}.ts`
             );
-            const fixtureSource = `import { mount } from 'svelte';\nimport Mysteries from './components/Mysteries.svelte';\nimport type { MysteryNotesView } from './lib/mystery-notes';\nconst model = ${JSON.stringify(SYNTHETIC_MYSTERY_MODEL)} as MysteryNotesView;\nconst target = document.getElementById('task6-synthetic-root');\nif (!target) throw new Error('Synthetic Mysteries target missing');\nmount(Mysteries, { target, props: { model, locale: 'en' } });\n`;
+            const fixtureSource = `import { mount } from 'svelte';\nimport Mysteries from '/src/components/Mysteries.svelte';\nimport type { MysteryNotesView } from '/src/lib/mystery-notes';\nconst model = ${JSON.stringify(SYNTHETIC_MYSTERY_MODEL)} as MysteryNotesView;\nconst target = document.getElementById('task6-synthetic-root');\nif (!target) throw new Error('Synthetic Mysteries target missing');\nmount(Mysteries, { target, props: { model, locale: 'en' } });\n`;
             await writeFile(fixturePath, fixtureSource, { flag: 'wx' });
             try {
                 await page.setViewportSize({ width: 280, height: 844 });
@@ -3803,7 +3815,7 @@ test.describe('note notifications', () => {
                     });
                     document.body.append(root);
                     await import(moduleUrl);
-                }, `/src/${fixtureName}.ts`);
+                }, `/@fs${fixturePath}`);
                 const solvedTile = page.getByRole('button', {
                     name: /Synthetic Solved Mystery/,
                 });
@@ -3898,7 +3910,7 @@ test.describe('note notifications', () => {
                 expect(lockedTreatment.border).not.toBe(solvedTreatment.border);
                 expect(lockedTreatment.borderStyle).toBe('dashed');
             } finally {
-                await unlink(fixturePath);
+                await rm(fixturePath, { force: true });
             }
         });
 
@@ -4680,7 +4692,7 @@ test.describe('note notifications', () => {
             ).toHaveLength(1);
             expect(tallClearance[0].declarations).toContain('max-height:min(');
             expect(tallClearance[0].declarations).toContain(
-                'min-height:min(13rem,var(--toast-clearance-height))'
+                'min-height:min(var(--dialogue-clearance-min-height),var(--toast-clearance-height))'
             );
             // The measured cap must actually BIND the clearance variable —
             // a literal px max-height would compile but never track the
@@ -4708,7 +4720,7 @@ test.describe('note notifications', () => {
                 `expected exactly one short .mobile-dialogue-box.toast-clearance rule at max-height 520.5px, got ${JSON.stringify(dialogueRules)}`
             ).toHaveLength(1);
             expect(shortClearance[0].declarations).toContain(
-                'min-height:min(13rem,var(--toast-clearance-height))'
+                'min-height:min(var(--dialogue-clearance-min-height),var(--toast-clearance-height))'
             );
             expect(shortClearance[0].declarations).toContain(
                 'max-height:var(--toast-clearance-height)'

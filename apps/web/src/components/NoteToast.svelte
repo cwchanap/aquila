@@ -74,7 +74,7 @@
           {@const Icon = icons[singleIcon]}
           <Icon size={18} aria-hidden="true" />
         {:else}
-          {initials || '?'}
+          {initials || t.unmetLabel}
         {/if}
       </span>
     {/if}

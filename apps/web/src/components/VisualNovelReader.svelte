@@ -316,8 +316,9 @@
   });
 
   // A manual scroll during typing pauses the follower (see
-  // typingFollowSuspended); wheel/touch cover pointer input, the scroll-key
-  // set mirrors the native-scroll branch of handleKeydown.
+  // typingFollowSuspended); wheel/touch cover gesture input, pointer-down in
+  // the scrollbar lane covers mouse drags, and the scroll-key set mirrors
+  // the native-scroll branch of handleKeydown.
   $effect(() => {
     const body = dialogueBody;
     if (!body) return;
@@ -336,13 +337,41 @@
     const suspendIfScrollKey = (event: KeyboardEvent) => {
         if (event.target === body && scrollKeys.includes(event.key)) suspend();
     };
+    const suspendIfScrollbarPointerDown = (event: globalThis.PointerEvent) => {
+        if (
+            event.button !== 0 ||
+            event.pointerType !== 'mouse' ||
+            event.target !== body
+        ) return;
+        const rect = body.getBoundingClientRect();
+        const style = window.getComputedStyle(body);
+        const borderLeft = Number.parseFloat(style.borderLeftWidth) || 0;
+        const borderRight = Number.parseFloat(style.borderRightWidth) || 0;
+        const measuredScrollbarWidth =
+            body.offsetWidth - body.clientWidth - borderLeft - borderRight;
+        if (
+            measuredScrollbarWidth <= 0 &&
+            body.scrollHeight <= body.clientHeight
+        ) return;
+        // shortcut: overlay scrollbars report no layout width, so use their
+        // narrow 12px lane; upgrade if a platform exposes overlay geometry.
+        const scrollbarWidth =
+            measuredScrollbarWidth > 0 ? measuredScrollbarWidth : 12;
+        const scrollbarStart = rect.right - borderRight - scrollbarWidth;
+        const scrollbarEnd = rect.right - borderRight;
+        if (event.clientX >= scrollbarStart && event.clientX < scrollbarEnd) {
+            suspend();
+        }
+    };
     body.addEventListener('wheel', suspend, { passive: true });
     body.addEventListener('touchmove', suspend, { passive: true });
     body.addEventListener('keydown', suspendIfScrollKey);
+    body.addEventListener('pointerdown', suspendIfScrollbarPointerDown);
     return () => {
         body.removeEventListener('wheel', suspend);
         body.removeEventListener('touchmove', suspend);
         body.removeEventListener('keydown', suspendIfScrollKey);
+        body.removeEventListener('pointerdown', suspendIfScrollbarPointerDown);
     };
   });
 

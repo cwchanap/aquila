@@ -199,7 +199,7 @@ branch_1b/branch_2a/branch_3b/branch_4b/b1b_b2a_b3b_b4b_act17_strain
 ---
 
 ```bg
-branch_1b/branch_2a/branch_3b/branch_4b/b1b_b2a_b3b_b4b_act17_sleeper_far
+branch_1b/branch_2a/branch_3b/branch_4b/b1b_b2a_b3b_b4b_act17_step_back
 ```
 
 **旁白**：李杰後退幾步,看著祭壇上的男子。那張英俊的臉依然安詳,彷彿什麼都沒有發生。

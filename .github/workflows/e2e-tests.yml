@@ -9,8 +9,8 @@ on:
   workflow_dispatch:
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.run_id }}
-  # First attempts cancel superseded work; re-runs queue instead of cancelling the current head.
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ (github.run_attempt == '1' && github.event.pull_request.number) || github.run_id }}
+  # First attempts cancel superseded work; re-runs use their own run-ID group so they cannot replace a pending head run.
   cancel-in-progress: ${{ github.run_attempt == '1' }}
 
 env:

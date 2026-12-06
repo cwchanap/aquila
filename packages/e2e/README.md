@@ -4,81 +4,94 @@ This directory contains end-to-end tests for the Aquila game application using P
 
 ## Test Structure
 
-- `homepage.spec.ts` - Tests for the main menu/homepage
-- `stories.spec.ts` - Tests for the story selection page
-- `navigation.spec.ts` - Tests for navigation flow and responsive design
-- `accessibility.spec.ts` - Tests for accessibility and performance
-- `page-objects.spec.ts` - Example tests using Page Object Model pattern
-- `utils.ts` - Shared utilities and Page Object Models
-- `global-setup.ts` - Global setup configuration
+- `tests/*.spec.ts` - Browser specs: navigation, reader (`reader-layout`, `reader-visual`, `reader-crossroads`, `reader-mobile`, `reader-lazy-loading`), story tests (`story-select`, `story-map`, `story-mysteries`), `my-progress`, `bookmarks`, `character-notes`, `ocean-page-shell`, `r2-delivery`, `simple-auth-e2e`
+- `tests/*-deployed.spec.ts` - Release-gate specs (`visual-novel-deployed`, `auth-deployed`) that run against a deployed origin via `BASE_URL` and the release-gate config, not the default config
+- `tests/support/` - Shared helpers and Bun-only support unit tests (run via `bun --filter e2e test:release-gate-config`, not under Playwright)
+- `tests/utils.ts` - Shared utilities and Page Object Models
+- `tests/global-setup.ts` - CI-only warm-up of heavy reader routes (see Warm-up below)
+- `release-gate-*.ts`, `run-release-gate.ts` - Release-gate automation (`bun --filter e2e test:release-gate`)
 
 ## Running Tests
+
+All commands use [Bun](https://bun.sh) and run from the repo root unless noted.
 
 ### Basic Commands
 
 ```bash
 # Run all tests
-pnpm test
+bun test:e2e
+
+# Same, via the e2e workspace filter
+bun --filter e2e test:e2e
 
 # Run tests with UI mode (interactive)
-pnpm test:ui
+bun test:ui
 
 # Run tests in headed mode (see browser)
-pnpm test:headed
+bun test:headed
 
 # Debug tests step by step
-pnpm test:debug
+bun test:debug
 
 # Show test report
-pnpm test:report
+bun test:report
 ```
 
 ### Advanced Commands
 
 ```bash
-# Run specific test file
-npx playwright test homepage.spec.ts
+# Run a specific test file
+bun --filter e2e test:e2e tests/navigation.spec.ts
 
-# Run tests in specific browser
-npx playwright test --project=chromium
+# Run a single project
+bun --filter e2e test:e2e --project=chromium
 
 # Run tests matching a pattern
-npx playwright test --grep "navigation"
+bun --filter e2e test:e2e --grep "navigation"
 
-# Run tests in parallel
-npx playwright test --workers=4
-
-# Generate test results
-npx playwright test --reporter=html
+# Local experiments: override the worker count.
+# CI uses 2 workers (measured in PR #192); --workers=1 reproduces the pre-change CI setting.
+bun --filter e2e test:e2e --workers=1
 ```
+
+## Projects and Browsers
+
+The config (`playwright.config.ts`) defines exactly three projects:
+
+- **`chromium`** (Desktop Chrome) - all specs except `reader-mobile.spec.ts` and the two `*-deployed.spec.ts`
+- **`mobile-chrome`** (Pixel 5) and **`mobile-safari`** (iPhone 12, WebKit) - the `reader-mobile`, `reader-visual`, `reader-crossroads`, `story-map` and `my-progress` specs only
+
+There is no Firefox project.
+
+### Browsers: CI vs local
+
+- **CI** installs only the headless Chromium shell and WebKit (`bunx playwright install --with-deps --only-shell chromium webkit`, with `PLAYWRIGHT_BROWSERS_PATH=0`) and runs headless.
+- **Locally**, run `bunx playwright install --with-deps chromium webkit` once from `packages/e2e`. `bun test:headed` / `bun test:debug` need the full Chromium build (the `--only-shell` install is not enough for them).
+- A `BASE_URL` pointing at a deployed origin is only for the release-gate configs (`playwright.release-gate.config.ts`) - never set it for the default config, which serves `http://localhost:5090`.
 
 ## Test Categories
 
-### 🏠 Homepage Tests
-- Main menu display and functionality
-- Button interactions
-- Styling verification
-- Navigation to stories page
-
-### 📚 Stories Tests  
-- Story selection page display
-- Story button functionality
-- Navigation to story setup
-- Consistent styling
-
 ### 🧭 Navigation Tests
+
 - Full user journey flow
 - Browser back/forward navigation
 - Responsive design on different viewports
-- Mobile and tablet compatibility
+- Mobile and tablet compatibility (via the mobile projects)
 
-### ♿ Accessibility Tests
-- Heading structure
-- Button accessibility
-- Keyboard navigation
-- Meta tags and SEO
-- Performance metrics
-- Console error checking
+### 📖 Reader Tests
+
+- Reader layout, visual novel flow, crossroads choices
+- Mobile reader experience (`reader-mobile`, run on Pixel 5 and iPhone 12)
+- Lazy loading of story modules
+
+### 📚 Story Tests
+
+- Story selection and story-specific specs (`story-select`, `story-map`, `story-mysteries`)
+- Progress tracking (`my-progress`, `bookmarks`, `character-notes`)
+
+### 🚢 Release-gate Tests
+
+- `visual-novel-deployed` and `auth-deployed` against a deployed origin via the release-gate config
 
 ## Page Object Model
 
@@ -97,19 +110,29 @@ test('example', async ({ page }) => {
 ## Configuration
 
 The tests are configured to:
-- Run on Chromium, Firefox, and WebKit
-- Test mobile viewports (Pixel 5, iPhone 12)
-- Start the dev server automatically on port 5090
+
+- Run on three projects: `chromium` (Desktop Chrome), `mobile-chrome` (Pixel 5) and `mobile-safari` (iPhone 12/WebKit) - no Firefox project
+- Start the Astro dev server automatically on port 5090 (`cd ../../apps/web && bun run dev`)
+- Use 2 workers on CI (local runs use Playwright's default)
+- Retry failed tests 2 times on CI (0 locally)
+- Capture a trace on first retry and a screenshot on failure
 - Generate HTML reports
-- Retry failed tests on CI
+
+### Warm-up
+
+On CI only, and only when the base URL is `http://localhost:5090`, `tests/global-setup.ts` visits the three heavy reader routes and the train notes route once before workers start. The Astro dev server compiles story modules lazily on first request, and two workers used to stall it (see `character-notes.spec.ts`). Route navigation and readiness share a 60-second hard budget, and setup fails loudly if any route does not become ready in time. Browser cleanup is unconditional and outside that budget, so cleanup can add extra time after the final readiness check. Local runs skip it.
 
 ## CI/CD
 
-Tests run automatically on:
-- Push to `main` or `develop` branches
-- Pull requests to `main` or `develop` branches
+Tests run via the GitHub Actions workflow `.github/workflows/e2e-tests.yml` (workflow name `E2E Tests`, job `e2e`) on:
 
-The GitHub Actions workflow is in `.github/workflows/playwright.yml`.
+- Push to `main`
+- Pull requests to `main` (`opened`, `synchronize`, `reopened`, `ready_for_review`) - draft PRs skip the job (the required check reports skipped)
+- Manual `workflow_dispatch`
+
+Concurrency: PR runs are grouped by PR number with `cancel-in-progress`, so a newer push to the same PR cancels the older in-progress run. `main` pushes and manual dispatches each get their own concurrency group and never cancel each other.
+
+The job uses a PostgreSQL 16 service container (started before the steps). It installs dependencies with `bun install --frozen-lockfile`, runs the release-gate automation unit tests, the database migrations and the reading-progress real-Postgres tests, then launches Playwright. The HTML report is uploaded as artifact `e2e-playwright-report-<run_id>-<attempt>` and retained for 30 days.
 
 ## Best Practices
 
@@ -124,45 +147,47 @@ The GitHub Actions workflow is in `.github/workflows/playwright.yml`.
 ## Debugging
 
 ### Visual Debugging
+
 ```bash
 # Run with headed browser
-pnpm test:headed
+bun test:headed
 
 # Debug mode with step-by-step execution
-pnpm test:debug
+bun test:debug
 ```
 
-### Screenshots and Videos
-```bash
-# Take screenshots on failure
-npx playwright test --screenshot=only-on-failure
+### Screenshots and Traces
 
-# Record videos
-npx playwright test --video=retain-on-failure
-```
+Screenshots on failure and traces on first retry are configured in `playwright.config.ts` (`use.screenshot: 'only-on-failure'`, `use.trace: 'on-first-retry'`). For a one-off trace:
 
-### Trace Viewer
 ```bash
-# Generate traces
-npx playwright test --trace=on
+# Generate a trace
+bun --filter e2e test:e2e --trace=on
 
 # View traces
-npx playwright show-trace trace.zip
+bunx playwright show-trace trace.zip
 ```
 
 ## Common Issues
 
 ### Port Conflicts
-If port 5090 is in use, update `playwright.config.ts`:
+
+If port 5090 is in use, update `playwright.config.ts` — `webServer.url` and `use.baseURL` must point at the same origin (`bun run dev` hardcodes `--port 5090`, so run its prerequisite steps and launch Astro directly):
+
 ```typescript
+use: {
+  baseURL: 'http://127.0.0.1:3000',
+},
 webServer: {
-  command: 'pnpm dev --port 3000',
+  command: 'cd ../../apps/web && bun --filter @aquila/stories compile --quiet && bun scripts/generate-zh-proxy-pages.ts && bunx astro dev --port 3000',
   url: 'http://127.0.0.1:3000',
 }
 ```
 
 ### Flaky Tests
+
 Use proper waiting strategies:
+
 ```typescript
 // Wait for element to be visible
 await expect(page.locator('#element')).toBeVisible();
@@ -172,7 +197,9 @@ await page.waitForLoadState('networkidle');
 ```
 
 ### Test Isolation
+
 Ensure tests don't depend on each other:
+
 ```typescript
 test.beforeEach(async ({ page }) => {
   // Reset to clean state

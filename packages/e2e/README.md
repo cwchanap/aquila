@@ -6,10 +6,10 @@ This directory contains end-to-end tests for the Aquila game application using P
 
 - `tests/*.spec.ts` - Browser specs: navigation, reader (`reader-layout`, `reader-visual`, `reader-crossroads`, `reader-mobile`, `reader-lazy-loading`), story tests (`story-select`, `story-map`, `story-mysteries`), `my-progress`, `bookmarks`, `character-notes`, `ocean-page-shell`, `r2-delivery`, `simple-auth-e2e`
 - `tests/*-deployed.spec.ts` - Release-gate specs (`visual-novel-deployed`, `auth-deployed`) that run against a deployed origin via `BASE_URL` and the release-gate config, not the default config
-- `tests/support/` - Shared helpers and Bun-only support unit tests (run via `bun run test:release-gate-config`, not under Playwright)
+- `tests/support/` - Shared helpers and Bun-only support unit tests (run via `bun --filter e2e test:release-gate-config`, not under Playwright)
 - `tests/utils.ts` - Shared utilities and Page Object Models
 - `tests/global-setup.ts` - CI-only warm-up of heavy reader routes (see Warm-up below)
-- `release-gate-*.ts`, `run-release-gate.ts` - Release-gate automation (`bun run test:release-gate`)
+- `release-gate-*.ts`, `run-release-gate.ts` - Release-gate automation (`bun --filter e2e test:release-gate`)
 
 ## Running Tests
 

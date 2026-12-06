@@ -120,7 +120,7 @@ The tests are configured to:
 
 ### Warm-up
 
-On CI only, and only when the base URL is `http://localhost:5090`, `tests/global-setup.ts` visits the three heavy reader routes and the train notes route once before workers start. The Astro dev server compiles story modules lazily on first request, and two workers used to stall it (see `character-notes.spec.ts`). The warm-up has a 60-second hard budget and fails loudly if any route does not become ready in time. Local runs skip it.
+On CI only, and only when the base URL is `http://localhost:5090`, `tests/global-setup.ts` visits the three heavy reader routes and the train notes route once before workers start. The Astro dev server compiles story modules lazily on first request, and two workers used to stall it (see `character-notes.spec.ts`). Route navigation and readiness share a 60-second hard budget, and setup fails loudly if any route does not become ready in time. Browser cleanup is unconditional and outside that budget, so cleanup can add extra time after the final readiness check. Local runs skip it.
 
 ## CI/CD
 
@@ -172,14 +172,14 @@ bunx playwright show-trace trace.zip
 
 ### Port Conflicts
 
-If port 5090 is in use, update `playwright.config.ts` — `webServer.url` and `use.baseURL` must point at the same origin (`bun run dev` hardcodes `--port 5090`, so launch Astro directly):
+If port 5090 is in use, update `playwright.config.ts` — `webServer.url` and `use.baseURL` must point at the same origin (`bun run dev` hardcodes `--port 5090`, so run its prerequisite steps and launch Astro directly):
 
 ```typescript
 use: {
   baseURL: 'http://127.0.0.1:3000',
 },
 webServer: {
-  command: 'cd ../../apps/web && bunx astro dev --port 3000',
+  command: 'cd ../../apps/web && bun --filter @aquila/stories compile --quiet && bun scripts/generate-zh-proxy-pages.ts && bunx astro dev --port 3000',
   url: 'http://127.0.0.1:3000',
 }
 ```

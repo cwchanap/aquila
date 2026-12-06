@@ -42,18 +42,23 @@
       "outputs": []
     },
     "test:e2e": {
+      "cache": false,
       "outputs": []
     },
     "test:ui": {
+      "cache": false,
       "outputs": []
     },
     "test:headed": {
+      "cache": false,
       "outputs": []
     },
     "test:debug": {
+      "cache": false,
       "outputs": []
     },
     "test:report": {
+      "cache": false,
       "outputs": []
     }
   }

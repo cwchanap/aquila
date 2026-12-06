@@ -72,21 +72,25 @@ There is no Firefox project.
 ## Test Categories
 
 ### 🧭 Navigation Tests
+
 - Full user journey flow
 - Browser back/forward navigation
 - Responsive design on different viewports
 - Mobile and tablet compatibility (via the mobile projects)
 
 ### 📖 Reader Tests
+
 - Reader layout, visual novel flow, crossroads choices
 - Mobile reader experience (`reader-mobile`, run on Pixel 5 and iPhone 12)
 - Lazy loading of story modules
 
 ### 📚 Story Tests
+
 - Story selection and story-specific specs (`story-select`, `story-map`, `story-mysteries`)
 - Progress tracking (`my-progress`, `bookmarks`, `character-notes`)
 
 ### 🚢 Release-gate Tests
+
 - `visual-novel-deployed` and `auth-deployed` against a deployed origin via the release-gate config
 
 ## Page Object Model
@@ -106,6 +110,7 @@ test('example', async ({ page }) => {
 ## Configuration
 
 The tests are configured to:
+
 - Run on three projects: `chromium` (Desktop Chrome), `mobile-chrome` (Pixel 5) and `mobile-safari` (iPhone 12/WebKit) - no Firefox project
 - Start the Astro dev server automatically on port 5090 (`cd ../../apps/web && bun run dev`)
 - Use 2 workers on CI (local runs use Playwright's default)
@@ -127,7 +132,7 @@ Tests run via the GitHub Actions workflow `.github/workflows/e2e-tests.yml` (wor
 
 Concurrency: PR runs are grouped by PR number with `cancel-in-progress`, so a newer push to the same PR cancels the older in-progress run. `main` pushes and manual dispatches each get their own concurrency group and never cancel each other.
 
-The job installs dependencies with `bun install --frozen-lockfile`, runs the release-gate automation unit tests, then starts a PostgreSQL 16 service container, runs database migrations and the reading-progress real-Postgres tests before launching Playwright. The HTML report is uploaded as artifact `e2e-playwright-report-<run_id>-<attempt>` and retained for 30 days.
+The job uses a PostgreSQL 16 service container (started before the steps). It installs dependencies with `bun install --frozen-lockfile`, runs the release-gate automation unit tests, the database migrations and the reading-progress real-Postgres tests, then launches Playwright. The HTML report is uploaded as artifact `e2e-playwright-report-<run_id>-<attempt>` and retained for 30 days.
 
 ## Best Practices
 
@@ -142,6 +147,7 @@ The job installs dependencies with `bun install --frozen-lockfile`, runs the rel
 ## Debugging
 
 ### Visual Debugging
+
 ```bash
 # Run with headed browser
 bun test:headed
@@ -150,18 +156,12 @@ bun test:headed
 bun test:debug
 ```
 
-### Screenshots and Videos
-```bash
-# Take screenshots on failure
-bun --filter e2e test:e2e --screenshot=only-on-failure
+### Screenshots and Traces
 
-# Record videos
-bun --filter e2e test:e2e --video=retain-on-failure
-```
+Screenshots on failure and traces on first retry are configured in `playwright.config.ts` (`use.screenshot: 'only-on-failure'`, `use.trace: 'on-first-retry'`). For a one-off trace:
 
-### Trace Viewer
 ```bash
-# Generate traces (CI retries capture traces on first retry)
+# Generate a trace
 bun --filter e2e test:e2e --trace=on
 
 # View traces
@@ -171,16 +171,23 @@ bunx playwright show-trace trace.zip
 ## Common Issues
 
 ### Port Conflicts
-If port 5090 is in use, update `playwright.config.ts`:
+
+If port 5090 is in use, update `playwright.config.ts` — `webServer.url` and `use.baseURL` must point at the same origin (`bun run dev` hardcodes `--port 5090`, so launch Astro directly):
+
 ```typescript
+use: {
+  baseURL: 'http://127.0.0.1:3000',
+},
 webServer: {
-  command: 'cd ../../apps/web && bun run dev --port 3000',
+  command: 'cd ../../apps/web && bunx astro dev --port 3000',
   url: 'http://127.0.0.1:3000',
 }
 ```
 
 ### Flaky Tests
+
 Use proper waiting strategies:
+
 ```typescript
 // Wait for element to be visible
 await expect(page.locator('#element')).toBeVisible();
@@ -190,7 +197,9 @@ await page.waitForLoadState('networkidle');
 ```
 
 ### Test Isolation
+
 Ensure tests don't depend on each other:
+
 ```typescript
 test.beforeEach(async ({ page }) => {
   // Reset to clean state

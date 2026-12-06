@@ -7,6 +7,7 @@ import {
     releaseGateCredentialMode,
     releaseGateCredentialStorageState,
 } from './release-gate-automation';
+import { isCiEnabled } from './tests/support/ci';
 
 /**
  * Remote-only release-gate configuration (HPA-233).
@@ -104,6 +105,7 @@ function resolveBaseUrl(raw: string | undefined): string {
 }
 
 const baseURL = resolveBaseUrl(process.env.BASE_URL);
+const CI = isCiEnabled(process.env.CI);
 // Credentialed when EITHER bootstrap is configured: the long-lived bypass
 // secret, or RELEASE_GATE_VERCEL_STORAGE_STATE_FILE pointing at an
 // operator-prepared `_vercel_jwt` storage-state JSON that global setup
@@ -142,9 +144,9 @@ export default defineConfig({
     // dev server this config deliberately cannot provide.
     testMatch: /(visual-novel-deployed|auth-deployed)\.spec\.ts/,
     fullyParallel: true,
-    forbidOnly: !!process.env.CI,
-    retries: process.env.CI ? 2 : 0,
-    workers: process.env.CI ? 1 : undefined,
+    forbidOnly: CI,
+    retries: CI ? 2 : 0,
+    workers: CI ? 1 : undefined,
     reporter: [['html', { open: 'never' }], ['list']],
     use: {
         baseURL,

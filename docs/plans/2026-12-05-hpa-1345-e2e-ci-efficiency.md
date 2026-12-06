@@ -1,6 +1,6 @@
 # HPA-1345 — Faster E2E CI and cancellation of superseded PR revisions
 
-**Status:** Revised draft design and implementation plan, 2026-12-05, after [first](https://github.com/cwchanap/aquila/pull/192#pullrequestreview-6205313558) and [second design review](https://github.com/cwchanap/aquila/pull/192#pullrequestreview-6205536184). No implementation or candidate benchmark yet.
+**Status:** Implemented in PR #192 (revised after [first](https://github.com/cwchanap/aquila/pull/192#pullrequestreview-6205313558) and [second design review](https://github.com/cwchanap/aquila/pull/192#pullrequestreview-6205536184)). This file remains the design and implementation record; benchmark evidence is in the PR description.
 **Linear:** [HPA-1345](https://linear.app/cwchanap/issue/HPA-1345/shorten-e2e-ci-runs-and-cancel-superseded-revisions).
 **Base inspected:** [main b1a4eea5](https://github.com/cwchanap/aquila/commit/b1a4eea5f1041c5e497c4edba380e3a6a364d57d).
 **One PR:** [#192](https://github.com/cwchanap/aquila/pull/192) contains the plan, implementation and measured acceptance. No separate implementation PR.
@@ -31,10 +31,10 @@ Add workflow-level concurrency without changing triggers, workflow name, job ID/
 ```yaml
 concurrency:
   group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.run_id }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.run_attempt == '1' }}
 ```
 
-PRs group by number, not SHA. Event/workflow prefix prevents namespace collision; push and manual dispatch each use their own run ID. **Revised decision:** keep main pushes independent (even consecutive merges), so each merged revision gets an attributable validation result. The measured waste is from PRs. This intentionally supersedes the original same-ref push cancellation proposal. Manual runs do not cancel PRs or one another. No path filter, new job, required-check changes or branch protection mutations.
+PRs group by number, not SHA. Event/workflow prefix prevents namespace collision; push and manual dispatch each use their own run ID. First attempts cancel superseded in-progress work; re-runs (attempt 2+) queue so an obsolete re-run cannot cancel the current head. **Revised decision:** keep main pushes independent (even consecutive merges), so each merged revision gets an attributable validation result. The measured waste is from PRs. This intentionally supersedes the original same-ref push cancellation proposal. Manual runs do not cancel PRs or one another. No path filter, new job, required-check changes or branch protection mutations.
 
 ### 2.2 Install only what CI needs
 
@@ -55,7 +55,9 @@ Use the following four local routes in this order (verify readiness and story ID
 | `/en/reader?story=dont_save_me_before_midnight` | same |
 | `/en/notes?story=train_adventure` | `.notes-content [role="tablist"]` visible |
 
-- Launch standard headless Chromium using the existing dependency, CI only and only for the known local http://localhost:5090 base URL (never an external BASE_URL or deployed release). One fresh signed-out context/page, sequential navigation, assert successful response and actual ready state (not merely reader-container, network-idle or arbitrary sleeps). Explicit story query and isolated context; discard local storage by closing context/browser in finally. No choices, auth credentials, worker state or shared DB mutations.
+Implementation review update: the shipped warm-up also covers `elevator_game`, `three_am_laundromat` and `day_4012` because local specs open those smaller story modules with ordinary 5-second readiness waits. zh/ja localized readers reuse the same compiled story modules; scenes, the story map and crossroads are already inside the warmed reader bundle. The shipped shared budget is 120 seconds.
+
+- Launch standard headless Chromium using the existing dependency, CI only and only for loopback HTTP(S) base URLs (never an external BASE_URL or deployed release). One fresh signed-out context/page, sequential navigation, assert successful response and actual ready state (not merely reader-container, network-idle or arbitrary sleeps). Explicit story query and isolated context; discard local storage by closing context/browser in finally. No choices, auth credentials, worker state or shared DB mutations.
 - Bound total warm-up time (e.g. 60s with each navigation/readiness timeout capped by remaining budget), log route/elapsed time and **throw** on navigation/readiness error/timeout; no silent catch-and-continue. Warm-up failures are visible failed experiments, not green runs. No global timeout/retry increases. If ineffective or unreliable, remove the warm-up rather than build a new harness.
 - Before the four full CI runs, smoke-test the actual CI branch of globalSetup locally with the standard migrated local Postgres/test env, installed locked headless browsers and free port 5090: `CI=true bun --filter e2e test:e2e tests/navigation.spec.ts --workers=1`. This invokes the existing script and one selected desktop spec; confirm logs show all four ready routes, and the spec passes. It is a small smoke, not a promised 15s duration (cold startup/compile varies). Fix any selector/setup issue before dispatch; if local runner prerequisites are unavailable, explicitly report the missing smoke and use one targeted CI run before the full comparisons rather than claim it passed.
 - Include warm-up time in Playwright/job execution. Warming story modules is a hypothesis about the dev-server bottleneck, not proof that two workers are safe; later lazy UI/asset loads or shared fixtures can still contend. Keep the tested warm-up only with demonstrated useful net performance and stability; if retaining one worker, remove the warm-up by default unless independently demonstrated useful. Do not expand beyond these paths without evidence.

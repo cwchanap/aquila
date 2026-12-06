@@ -1,7 +1,9 @@
 import { defineConfig, devices } from '@playwright/test';
+import { isCiEnabled } from './tests/support/ci';
 
 const REMOTE_RELEASE_GATE_SPEC =
     /(visual-novel-deployed|auth-deployed)\.spec\.ts/;
+const CI = isCiEnabled(process.env.CI);
 
 export default defineConfig({
     testDir: './tests',
@@ -13,20 +15,20 @@ export default defineConfig({
     webServer: {
         command: 'cd ../../apps/web && bun run dev',
         url: 'http://localhost:5090',
-        reuseExistingServer: !process.env.CI,
+        reuseExistingServer: !CI,
         timeout: 120_000,
         env: {
             DATABASE_URL:
                 process.env.DATABASE_URL ??
                 'postgresql://postgres:postgres@localhost:5432/aquila_e2e',
             NODE_ENV: process.env.NODE_ENV ?? 'test',
-            CI: process.env.CI ?? 'false',
+            CI: CI ? (process.env.CI ?? 'true') : '',
         },
     },
     fullyParallel: true,
-    forbidOnly: !!process.env.CI,
-    retries: process.env.CI ? 2 : 0,
-    workers: process.env.CI ? 2 : undefined,
+    forbidOnly: CI,
+    retries: CI ? 2 : 0,
+    workers: CI ? 2 : undefined,
     reporter: [['html', { open: 'never' }], ['list']],
     use: {
         baseURL: process.env.BASE_URL ?? 'http://localhost:5090',

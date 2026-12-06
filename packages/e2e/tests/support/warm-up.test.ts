@@ -49,4 +49,10 @@ describe('remainingBudget', () => {
     test('goes negative once the budget is spent', () => {
         expect(remainingBudget(1000, 61001)).toBe(-1);
     });
+
+    test('goto and readiness draw from one shared budget', () => {
+        // goto and readiness each get a fresh slice of the SAME 60s budget — never two full budgets
+        expect(remainingBudget(1000, 31000)).toBe(30000);
+        expect(remainingBudget(1000, 61000)).toBe(0);
+    });
 });

@@ -63,8 +63,7 @@ const WARM_UP_ROUTES: {
 // The Astro dev server compiles story modules lazily on first request, so the
 // first worker to open a route eats the whole compile (>5s stalls recorded in
 // character-notes.spec.ts). Warm the heaviest routes once, sequentially and
-// bounded, before workers start so runs — and the 1-vs-2-worker benchmark —
-// start fair.
+// bounded, before workers start so runs start fair.
 async function globalSetup(config: FullConfig) {
     const decision = warmUpDecision({
         CI: process.env.CI,
@@ -79,51 +78,74 @@ async function globalSetup(config: FullConfig) {
     }
 
     const startedAt = Date.now();
-    const browser = await chromium.launch();
-    const context = await browser.newContext();
+    const browser = await chromium.launch({ timeout: WARM_UP_TOTAL_MS });
     try {
-        const page = await context.newPage();
-        for (const route of WARM_UP_ROUTES) {
-            const remaining = remainingBudget(
-                startedAt,
-                Date.now(),
-                WARM_UP_TOTAL_MS
-            );
-            if (remaining <= 0) {
-                throw new Error(
-                    `warm-up budget exhausted before ${route.path}`
+        const context = await browser.newContext();
+        try {
+            const page = await context.newPage();
+            for (const route of WARM_UP_ROUTES) {
+                let remaining = remainingBudget(
+                    startedAt,
+                    Date.now(),
+                    WARM_UP_TOTAL_MS
+                );
+                if (remaining <= 0) {
+                    throw new Error(
+                        `warm-up budget exhausted before ${route.path}`
+                    );
+                }
+                const routeStartedAt = Date.now();
+                const url = new URL(route.path, decision.origin).toString();
+                const response = await page.goto(url, {
+                    waitUntil: 'commit',
+                    timeout: remaining,
+                });
+                if (!response) {
+                    throw new Error(
+                        `warm-up ${route.path} returned no response`
+                    );
+                }
+                if (!response.ok()) {
+                    throw new Error(
+                        `warm-up ${route.path} failed with HTTP ${response.status()}`
+                    );
+                }
+                if (new URL(page.url()).origin !== decision.origin) {
+                    throw new Error(
+                        `warm-up ${route.path} navigated off-origin to ${page.url()}`
+                    );
+                }
+                const echoed = new URL(page.url()).searchParams.get('story');
+                const expected = new URL(
+                    route.path,
+                    decision.origin
+                ).searchParams.get('story');
+                if (echoed !== expected) {
+                    throw new Error(
+                        `warm-up ${route.path}: URL echoed story "${echoed}", expected "${expected}"`
+                    );
+                }
+                remaining = remainingBudget(
+                    startedAt,
+                    Date.now(),
+                    WARM_UP_TOTAL_MS
+                );
+                if (remaining <= 0) {
+                    throw new Error(
+                        `warm-up budget exhausted before ${route.path} readiness`
+                    );
+                }
+                await route
+                    .ready(page)
+                    .waitFor({ state: 'visible', timeout: remaining });
+                console.log(
+                    `warm-up ${route.path} ${Date.now() - routeStartedAt}ms`
                 );
             }
-            const routeStartedAt = Date.now();
-            const url = new URL(route.path, decision.origin).toString();
-            const response = await page.goto(url, {
-                waitUntil: 'commit',
-                timeout: remaining,
-            });
-            if (response && response.status() >= 400) {
-                throw new Error(
-                    `warm-up ${route.path} failed with HTTP ${response.status()}`
-                );
-            }
-            const echoed = new URL(page.url()).searchParams.get('story');
-            const expected = new URL(
-                route.path,
-                decision.origin
-            ).searchParams.get('story');
-            if (echoed !== expected) {
-                throw new Error(
-                    `warm-up ${route.path}: URL echoed story "${echoed}", expected "${expected}"`
-                );
-            }
-            await route
-                .ready(page)
-                .waitFor({ state: 'visible', timeout: remaining });
-            console.log(
-                `warm-up ${route.path} ${Date.now() - routeStartedAt}ms`
-            );
+        } finally {
+            await context.close();
         }
     } finally {
-        await context.close();
         await browser.close();
     }
     console.log(`warm-up total ${Date.now() - startedAt}ms`);

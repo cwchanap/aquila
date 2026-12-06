@@ -109,6 +109,10 @@ def main():
     if a.list or not a.shot:
         print("\n".join(SHOTS))
         return 0
+    if a.shot not in SHOTS:
+        ap.error(f"unknown shot {a.shot!r}; known: {', '.join(SHOTS)}")
+    if not (a.src and a.dst):
+        ap.error("give the shot, the input PNG and the output PNG")
     img = np.asarray(Image.open(a.src).convert("RGB"))
     Image.fromarray(engrave(img, SHOTS[a.shot])).save(a.dst)
     return 0

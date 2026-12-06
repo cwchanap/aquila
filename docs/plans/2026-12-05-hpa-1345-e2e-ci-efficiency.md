@@ -30,11 +30,11 @@ Add workflow-level concurrency without changing triggers, workflow name, job ID/
 
 ```yaml
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.run_id }}
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ (github.run_attempt == '1' && github.event.pull_request.number) || github.run_id }}
   cancel-in-progress: ${{ github.run_attempt == '1' }}
 ```
 
-PRs group by number, not SHA. Event/workflow prefix prevents namespace collision; push and manual dispatch each use their own run ID. First attempts cancel superseded in-progress work; re-runs (attempt 2+) queue so an obsolete re-run cannot cancel the current head. **Revised decision:** keep main pushes independent (even consecutive merges), so each merged revision gets an attributable validation result. The measured waste is from PRs. This intentionally supersedes the original same-ref push cancellation proposal. Manual runs do not cancel PRs or one another. No path filter, new job, required-check changes or branch protection mutations.
+First-attempt PR runs group by number, not SHA. Event/workflow prefix prevents namespace collision; push and manual dispatch each use their own run ID. First attempts cancel superseded in-progress work. Re-runs (attempt 2+) fall back to their run ID because GitHub's default single-entry pending queue could otherwise replace the latest pending revision even with `cancel-in-progress: false`; they run independently rather than queueing with PR pushes. **Revised decision:** keep main pushes independent (even consecutive merges), so each merged revision gets an attributable validation result. The measured waste is from PRs. This intentionally supersedes the original same-ref push cancellation proposal. Manual runs do not cancel PRs or one another. No path filter, new job, required-check changes or branch protection mutations.
 
 ### 2.2 Install only what CI needs
 

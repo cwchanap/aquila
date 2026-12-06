@@ -8,7 +8,7 @@ This directory contains end-to-end tests for the Aquila game application using P
 - `tests/*-deployed.spec.ts` - Release-gate specs (`visual-novel-deployed`, `auth-deployed`) that run against a deployed origin via `BASE_URL` and the release-gate config, not the default config
 - `tests/support/` - Shared helpers and Bun-only support unit tests (run via `bun --filter e2e test:release-gate-config`, not under Playwright)
 - `tests/utils.ts` - Shared utilities and Page Object Models
-- `tests/global-setup.ts` - CI-only warm-up of heavy reader routes (see Warm-up below)
+- `tests/global-setup.ts` - CI-only warm-up of exercised reader routes (see Warm-up below)
 - `release-gate-*.ts`, `run-release-gate.ts` - Release-gate automation (`bun --filter e2e test:release-gate`)
 
 ## Running Tests
@@ -120,7 +120,7 @@ The tests are configured to:
 
 ### Warm-up
 
-On CI only, and only when the base URL is `http://localhost:5090`, `tests/global-setup.ts` visits the three heavy reader routes and the train notes route once before workers start. The Astro dev server compiles story modules lazily on first request, and two workers used to stall it (see `character-notes.spec.ts`). Route navigation and readiness share a 60-second hard budget, and setup fails loudly if any route does not become ready in time. Browser cleanup is unconditional and outside that budget, so cleanup can add extra time after the final readiness check. Local runs skip it.
+On CI only, and only when the base URL is a loopback HTTP(S) origin, `tests/global-setup.ts` visits the six reader stories exercised by this suite (`train_adventure`, `the_seventh_mirror`, `dont_save_me_before_midnight`, `elevator_game`, `three_am_laundromat`, `day_4012`) and the train notes route once before workers start. The Astro dev server compiles story modules lazily on first request, and two workers used to stall it (see `character-notes.spec.ts`). Route navigation and readiness share a 120-second hard budget, and setup fails loudly if any route does not become ready in time. Browser cleanup is unconditional and outside that budget, so cleanup can add extra time after the final readiness check. Local runs skip it.
 
 ## CI/CD
 
@@ -130,9 +130,9 @@ Tests run via the GitHub Actions workflow `.github/workflows/e2e-tests.yml` (wor
 - Pull requests to `main` (`opened`, `synchronize`, `reopened`, `ready_for_review`) - draft PRs skip the job (the required check reports skipped)
 - Manual `workflow_dispatch`
 
-Concurrency: PR runs are grouped by PR number with `cancel-in-progress`, so a newer push to the same PR cancels the older in-progress run. `main` pushes and manual dispatches each get their own concurrency group and never cancel each other.
+Concurrency: PR runs are grouped by PR number. First-attempt runs cancel the older in-progress run when a newer push arrives; re-runs (attempt 2+) queue instead of cancelling the current head's run. `main` pushes and manual dispatches each get their own concurrency group and never cancel each other.
 
-The job uses a PostgreSQL 16 service container (started before the steps). It installs dependencies with `bun install --frozen-lockfile`, runs the release-gate automation unit tests, the database migrations and the reading-progress real-Postgres tests, then launches Playwright. The HTML report is uploaded as artifact `e2e-playwright-report-<run_id>-<attempt>` and retained for 30 days.
+The job uses a PostgreSQL 16 service container (started before the steps). It installs dependencies with `bun install --frozen-lockfile`, runs the release-gate automation unit tests, the database migrations and the reading-progress real-Postgres tests, then launches Playwright. The HTML report is uploaded as artifact `e2e-playwright-report-<run_id>-<attempt>` after non-cancelled runs, and retained for 30 days.
 
 ## Best Practices
 
@@ -176,10 +176,10 @@ If port 5090 is in use, update `playwright.config.ts` — `webServer.url` and `u
 
 ```typescript
 use: {
-  baseURL: 'http://127.0.0.1:3000',
+  baseURL: process.env.BASE_URL ?? 'http://127.0.0.1:3000',
 },
 webServer: {
-  command: 'cd ../../apps/web && bun --filter @aquila/stories compile --quiet && bun scripts/generate-zh-proxy-pages.ts && bunx astro dev --port 3000',
+  command: 'cd ../../apps/web && bun --filter @aquila/stories compile --quiet && bun scripts/generate-zh-proxy-pages.ts && bunx astro dev --host 127.0.0.1 --port 3000',
   url: 'http://127.0.0.1:3000',
 }
 ```

@@ -25,6 +25,28 @@ describe('warmUpDecision', () => {
         ).toEqual({ run: true, origin: 'http://127.0.0.1:3000' });
     });
 
+    test('accepts IPv6 and HTTPS loopback origins', () => {
+        for (const baseURL of ['http://[::1]:5090', 'https://localhost:5090']) {
+            expect(warmUpDecision({ CI: 'true', baseURL })).toEqual({
+                run: true,
+                origin: baseURL,
+            });
+        }
+    });
+
+    test('rejects malformed URLs and non-HTTP schemes', () => {
+        for (const baseURL of [
+            'not a url',
+            'file:///tmp',
+            'ftp://localhost:5090',
+        ]) {
+            expect(warmUpDecision({ CI: 'true', baseURL })).toEqual({
+                run: false,
+                reason: 'base URL is not a loopback http(s) origin',
+            });
+        }
+    });
+
     test('skips when CI is unset', () => {
         expect(warmUpDecision({ baseURL: 'http://localhost:5090' })).toEqual({
             run: false,
@@ -68,7 +90,16 @@ describe('isCiEnabled', () => {
     });
 
     test('rejects unset, empty and false-like values', () => {
-        for (const value of [undefined, '', ' ', '0', 'false', 'no', 'off']) {
+        for (const value of [
+            undefined,
+            '',
+            ' ',
+            '0',
+            'false',
+            ' false ',
+            'no',
+            'off',
+        ]) {
             expect(isCiEnabled(value)).toBe(false);
         }
     });
@@ -91,5 +122,9 @@ describe('remainingBudget', () => {
 
     test('subtracts elapsed time from an explicit budget', () => {
         expect(remainingBudget(1000, 1500, 1000)).toBe(500);
+    });
+
+    test('treats a sub-millisecond remainder as exhausted', () => {
+        expect(remainingBudget(1000, 1999.5, 1000)).toBe(0);
     });
 });

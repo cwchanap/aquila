@@ -47,7 +47,7 @@ export function remainingBudget(
     now: number,
     totalMs = WARM_UP_TOTAL_MS
 ): number {
-    return totalMs - (now - startedAt);
+    return Math.floor(totalMs - (now - startedAt));
 }
 
 const WARM_UP_ROUTES: {
@@ -167,7 +167,12 @@ async function globalSetup(config: FullConfig) {
                     const message =
                         error instanceof Error ? error.message : String(error);
                     if (message.includes(route.path)) throw error;
-                    throw new Error(`warm-up ${route.path} failed: ${message}`);
+                    throw new Error(
+                        `warm-up ${route.path} failed: ${message}`,
+                        {
+                            cause: error,
+                        }
+                    );
                 }
                 console.log(
                     `warm-up ${route.path} ${Math.round(performance.now() - routeStartedAt)}ms`

@@ -104,7 +104,7 @@ const config: StoryCompilerConfig = {
         },
         {
             pattern:
-                /^(\u4E2D\u5E74\u5973[\u4EBA\u6027]|\u4E2D\u5E74\u5A66\u5973|\u4E2D\u5E74\u5A66\u4EBA)$/,
+                /^(\u4E2D\u5E74\u5973[\u4EBA\u6027]|\u4E2D\u5E74\u5A66\u5973|\u4E2D\u5E74\u5A66\u4EBA|\u5C71\u672C\u592A\u592A)$/,
             id: 'middle_aged_woman',
         },
         {

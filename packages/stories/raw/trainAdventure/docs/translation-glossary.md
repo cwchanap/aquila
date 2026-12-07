@@ -70,6 +70,7 @@ later routes stay consistent. Mirror-tree rules live in the
 | `takahashi_misaki` | 高橋美咲 | Takahashi Misaki | 高橋美咲（たかはしみさき） |
 | `saito_ren` | 斎藤蓮 | Saito Ren | 斎藤蓮（さいとうれん） |
 | `yamamoto_koji` | 山本浩二 | Yamamoto Koji | 山本浩二（やまもとこうじ） |
+| `yamamoto_wife` | 山本太太 | Mrs. Yamamoto | 山本夫人（やまもとふじん） |
 | `ito_nana` | 伊藤奈々 | Ito Nana | 伊藤奈々（いとうなな） |
 | `ito_makoto` | 伊藤誠 | Ito Makoto | 伊藤誠（いとうまこと） |
 | `kobayashi_shota` | 小林翔太 | Kobayashi Shota | 小林翔太（こばやししょうた） |

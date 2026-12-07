@@ -209,6 +209,21 @@ describe('buildCard', () => {
         expect(card.status).toBe('Finished · 1 of 30 endings');
     });
 
+    it('counts duplicate saved ending ids once', () => {
+        const card = buildCard(
+            branchingSaga,
+            progress({
+                sceneId: 'b8a_actEpilogue',
+                finished: true,
+                endings: ['b8a_actEpilogue', 'b8a_actEpilogue'],
+            }),
+            'en',
+            en
+        );
+        expect(card.endingsFound).toBe(1);
+        expect(card.status).toBe('Finished · 1 of 30 endings');
+    });
+
     it('counts endings found on a short story', () => {
         expect(buildCard(short, null, 'en', en).status).toBe('New');
         const one = buildCard(
@@ -225,11 +240,16 @@ describe('buildCard', () => {
         expect(one.endingsFound).toBe(1);
         const all = buildCard(
             short,
-            progress({ finished: true, endings: ['b1a_act4', 'b1b_act4'] }),
+            progress({
+                sceneId: 'b1b_act4',
+                finished: true,
+                endings: ['b1a_act4', 'b1b_act4'],
+            }),
             'en',
             en
         );
         expect(all.status).toBe('All endings found');
+        expect(all.action).toBe('readAgain');
     });
 
     it('tags a story that has no text in the page language', () => {

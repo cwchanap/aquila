@@ -9,6 +9,8 @@ export interface StoryStats {
     chapters: number;
     /** Number of terminal scenes a reader can finish on. */
     endings: number;
+    /** Scene ids that are terminal in the current flow. */
+    endingSceneIds: string[];
     /** Reading characters (zh source, whitespace excluded) on the shortest
      *  path from the first scene to an ending. */
     minPathChars: number;

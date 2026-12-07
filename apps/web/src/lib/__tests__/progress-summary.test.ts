@@ -29,14 +29,14 @@ describe('summarizeProgress', () => {
                 dialogueIndex: 3,
                 updatedAt: 5_000,
                 finished: false,
-                endings: ['e1'],
+                endings: ['b1a_act4'],
             },
             train_adventure: {
                 sceneId: 'ch4_act2',
                 dialogueIndex: 0,
                 updatedAt: 4_000,
                 finished: false,
-                endings: ['a', 'b'],
+                endings: ['b1a_b2a_b3a_b4a_act48', 'b1b_b2c_actEpilogue'],
             },
             ghost_story: {
                 sceneId: 'x',
@@ -67,10 +67,10 @@ describe('summarizeProgress', () => {
                 dialogueIndex: 1,
                 updatedAt: 1_000,
                 finished: false,
-                endings: ['e1'],
+                endings: ['b1a_act4'],
             },
             the_seventh_mirror: {
-                sceneId: 's2',
+                sceneId: 'ch28_act8',
                 dialogueIndex: 0,
                 updatedAt: 2_000,
                 finished: true,
@@ -81,6 +81,22 @@ describe('summarizeProgress', () => {
         const summary = summarizeProgress(cards);
         expect(summary.finished).toBe(2);
         expect(summary.started).toBe(2);
+    });
+
+    it('does not count a stale finished scene as finished', () => {
+        const cards = cardsFor({
+            train_adventure: {
+                sceneId: 'b1b_b2a_b3b_b4a_b5a_b6b_b7a_b8a_act71',
+                dialogueIndex: 0,
+                updatedAt: 3_000,
+                finished: true,
+                endings: [],
+            },
+        });
+
+        const summary = summarizeProgress(cards);
+        expect(summary.finished).toBe(0);
+        expect(summary.endingsFound).toBe(0);
     });
 
     it('reports zeroes for an empty progress map', () => {

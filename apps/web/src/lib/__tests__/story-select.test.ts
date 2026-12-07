@@ -25,10 +25,17 @@ const saga: StoryCatalogEntry = {
         scenes: 215,
         chapters: 28,
         endings: 1,
+        endingSceneIds: ['ch28_act9'],
         minPathChars: 567_413,
         maxPathChars: 567_413,
     },
 };
+
+const branchingEndingIds = [
+    'b1a_act9',
+    'b8a_actEpilogue',
+    ...Array.from({ length: 28 }, (_, i) => `ending_${i + 1}`),
+];
 
 const branchingSaga: StoryCatalogEntry = {
     ...saga,
@@ -39,6 +46,7 @@ const branchingSaga: StoryCatalogEntry = {
         scenes: 495,
         chapters: 0,
         endings: 30,
+        endingSceneIds: branchingEndingIds,
         minPathChars: 34_803,
         maxPathChars: 209_736,
     },
@@ -52,6 +60,7 @@ const short: StoryCatalogEntry = {
         scenes: 5,
         chapters: 0,
         endings: 2,
+        endingSceneIds: ['b1a_act4', 'b1b_act4'],
         minPathChars: 2990,
         maxPathChars: 3259,
     },
@@ -137,7 +146,11 @@ describe('buildCard', () => {
     it('offers a finished story again from the top', () => {
         const card = buildCard(
             saga,
-            progress({ finished: true, endings: ['ch28_act9'] }),
+            progress({
+                sceneId: 'ch28_act9',
+                finished: true,
+                endings: ['ch28_act9'],
+            }),
             'en',
             en
         );
@@ -159,6 +172,41 @@ describe('buildCard', () => {
         );
         expect(card.status).toBe('Finished · 1 of 30 endings');
         expect(card.action).toBe('readAgain');
+    });
+
+    it('continues from a saved scene that is no longer an ending', () => {
+        const card = buildCard(
+            branchingSaga,
+            progress({
+                sceneId: 'b8a_act71',
+                dialogueIndex: 45,
+                finished: true,
+                endings: ['b8a_act71'],
+            }),
+            'en',
+            en
+        );
+        expect(card.action).toBe('continue');
+        expect(card.status).toBe('In progress');
+        expect(card.endingsFound).toBe(0);
+        expect(card.href).toBe(
+            '/en/reader?story=train_adventure&scene=b8a_act71&dialogue=46'
+        );
+    });
+
+    it('counts only saved ids that are still endings', () => {
+        const card = buildCard(
+            branchingSaga,
+            progress({
+                sceneId: 'b8a_actEpilogue',
+                finished: true,
+                endings: ['b8a_act71', 'b8a_actEpilogue'],
+            }),
+            'en',
+            en
+        );
+        expect(card.endingsFound).toBe(1);
+        expect(card.status).toBe('Finished · 1 of 30 endings');
     });
 
     it('counts endings found on a short story', () => {

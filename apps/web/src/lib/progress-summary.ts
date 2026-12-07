@@ -22,7 +22,7 @@ export function summarizeProgress(cards: StoryCardModel[]): ProgressSummary {
     let endingsTotal = 0;
     for (const card of cards) {
         if (card.progress) started += 1;
-        if (card.endingsFound > 0 || card.progress?.finished) finished += 1;
+        if (card.endingsFound > 0 || card.action === 'readAgain') finished += 1;
         endingsFound += card.endingsFound;
         endingsTotal += card.endingsTotal;
     }

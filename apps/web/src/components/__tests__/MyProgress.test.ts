@@ -85,11 +85,11 @@ const LOCAL_PROGRESS = {
         endings: [],
     },
     demon_lord_is_hiring: {
-        sceneId: 'end',
+        sceneId: 'b1a_act3',
         dialogueIndex: 0,
         updatedAt: NOW - 3 * DAY,
         finished: true,
-        endings: ['a', 'b', 'c'],
+        endings: ['b1a_act3', 'b1b_act3', 'b1c_act3'],
     },
     elevator_game: {
         sceneId: 'b1a_act4',
@@ -584,11 +584,11 @@ describe('MyProgress', () => {
     it('links a finished story to a fresh read', () => {
         saveProgress({
             demon_lord_is_hiring: {
-                sceneId: 'end',
+                sceneId: 'b1a_act3',
                 dialogueIndex: 0,
                 updatedAt: NOW - DAY,
                 finished: true,
-                endings: ['a'],
+                endings: ['b1a_act3'],
             },
         });
         renderProgress();

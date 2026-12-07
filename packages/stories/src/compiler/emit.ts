@@ -199,6 +199,7 @@ function emitStats(story: StoryIR): string {
         `    scenes: ${s.scenes},\n` +
         `    chapters: ${s.chapters},\n` +
         `    endings: ${s.endings},\n` +
+        `    endingSceneIds: [${s.endingSceneIds.map(q).join(', ')}],\n` +
         `    minPathChars: ${s.minPathChars},\n` +
         `    maxPathChars: ${s.maxPathChars},\n` +
         `};\n`

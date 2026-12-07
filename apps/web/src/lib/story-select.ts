@@ -105,8 +105,14 @@ export function buildCard(
 ): StoryCardModel {
     const strings = t as unknown as Record<string, string>;
     const endingsTotal = entry.stats.endings;
-    const endingsFound = Math.min(progress?.endings.length ?? 0, endingsTotal);
-    const inProgress = !!progress && !progress.finished;
+    const currentEndings = new Set(entry.stats.endingSceneIds);
+    const validEndings = (progress?.endings ?? []).filter(id =>
+        currentEndings.has(id)
+    );
+    const endingsFound = Math.min(validEndings.length, endingsTotal);
+    const finished =
+        !!progress?.finished && currentEndings.has(progress.sceneId);
+    const inProgress = !!progress && !finished;
     const action: StoryAction = inProgress
         ? 'continue'
         : progress
@@ -128,7 +134,7 @@ export function buildCard(
         }
     } else if (!progress) {
         status = t.notStarted;
-    } else if (progress.finished) {
+    } else if (finished) {
         // A branching saga is "finished" at any one ending, so say how many
         // of its endings have been found.
         status =

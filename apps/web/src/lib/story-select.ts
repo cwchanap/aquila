@@ -106,10 +106,10 @@ export function buildCard(
     const strings = t as unknown as Record<string, string>;
     const endingsTotal = entry.stats.endings;
     const currentEndings = new Set(entry.stats.endingSceneIds);
-    const validEndings = (progress?.endings ?? []).filter(id =>
-        currentEndings.has(id)
+    const validEndings = new Set(
+        (progress?.endings ?? []).filter(id => currentEndings.has(id))
     );
-    const endingsFound = Math.min(validEndings.length, endingsTotal);
+    const endingsFound = Math.min(validEndings.size, endingsTotal);
     const finished =
         !!progress?.finished && currentEndings.has(progress.sceneId);
     const inProgress = !!progress && !finished;

@@ -68,6 +68,11 @@
 
 - **base**: anime visual-novel portrait, late-40s Japanese man, short dark hair with grey at the temples, sturdy dependable build, warm gentle patient eyes, small laugh lines, olive-khaki cotton chore jacket with chest pockets worn open over a cream henley shirt with the top button open, no tie, no blazer, no glasses, calm reassuring expression, soft cool late-night subway-platform light, muted palette, upper-body shot, clean background
 
+## 8.1. 山本太太（Mrs. Yamamoto）
+
+- **ID**: `yamamoto_wife`
+- **Aliases**: Mrs. Yamamoto, 山本夫人
+
 ## 9. 伊藤奈々（Ito Nana）
 
 - **ID**: `ito_nana`

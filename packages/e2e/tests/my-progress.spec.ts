@@ -1,6 +1,100 @@
 import { expect, test, type Page } from '@playwright/test';
+import { STORY_CATALOG } from '@aquila/stories/catalog';
+import { trainAdventureFlow } from '../../stories/src/generated/trainAdventure/flow';
+import { scene as branch8aAct71 } from '../../stories/src/generated/trainAdventure/scenes/b1b_b2a_b3b_b4a_b5a_b6b_b7a_b8a_act71';
+import { scene as branch8aAct72 } from '../../stories/src/generated/trainAdventure/scenes/b1b_b2a_b3b_b4a_b5a_b6b_b7a_b8a_act72';
+import { scene as branch8aAct76 } from '../../stories/src/generated/trainAdventure/scenes/b1b_b2a_b3b_b4a_b5a_b6b_b7a_b8a_act76';
+import { scene as branch8aEpilogue } from '../../stories/src/generated/trainAdventure/scenes/b1b_b2a_b3b_b4a_b5a_b6b_b7a_b8a_actEpilogue';
 
 const PROGRESS_KEY = 'aquila:storyProgress:v1';
+const TRAIN_STORY_ID = 'train_adventure';
+const BRANCH_8A_ACT71 = 'b1b_b2a_b3b_b4a_b5a_b6b_b7a_b8a_act71';
+const BRANCH_8A_ACT72 = 'b1b_b2a_b3b_b4a_b5a_b6b_b7a_b8a_act72';
+const BRANCH_8A_ACT76 = 'b1b_b2a_b3b_b4a_b5a_b6b_b7a_b8a_act76';
+const BRANCH_8A_EPILOGUE = 'b1b_b2a_b3b_b4a_b5a_b6b_b7a_b8a_actEpilogue';
+const BRANCH_8A_SEQUENCE = [
+    BRANCH_8A_ACT71,
+    BRANCH_8A_ACT72,
+    'b1b_b2a_b3b_b4a_b5a_b6b_b7a_b8a_act73',
+    'b1b_b2a_b3b_b4a_b5a_b6b_b7a_b8a_act74',
+    'b1b_b2a_b3b_b4a_b5a_b6b_b7a_b8a_act75',
+    BRANCH_8A_ACT76,
+    BRANCH_8A_EPILOGUE,
+] as const;
+
+const sceneUrl = (sceneId: string) => new RegExp(`[?&]scene=${sceneId}(?:&|$)`);
+const dialogueUrl = (line: number) => new RegExp(`[?&]dialogue=${line}(?:&|$)`);
+
+function flowSceneNode(sceneId: string) {
+    const node = trainAdventureFlow.nodes.find(
+        entry => entry.kind === 'scene' && entry.sceneId === sceneId
+    );
+    expect(node, `missing compiled scene ${sceneId}`).toBeDefined();
+    return node;
+}
+
+function expectBranch8aCompiledPath() {
+    for (const [index, sceneId] of BRANCH_8A_SEQUENCE.entries()) {
+        const next = BRANCH_8A_SEQUENCE[index + 1] ?? null;
+        expect(flowSceneNode(sceneId)?.next ?? null).toBe(next);
+    }
+    expect(
+        BRANCH_8A_SEQUENCE.filter(
+            sceneId => (flowSceneNode(sceneId)?.next ?? null) === null
+        )
+    ).toEqual([BRANCH_8A_EPILOGUE]);
+
+    const trainEntry = STORY_CATALOG.find(entry => entry.id === TRAIN_STORY_ID);
+    expect(trainEntry?.stats.endingSceneIds).toContain(BRANCH_8A_EPILOGUE);
+    expect(trainEntry?.stats.endingSceneIds).not.toContain(BRANCH_8A_ACT71);
+}
+
+function seedStaleBranch8aEnding(page: Page) {
+    return page.addInitScript(
+        ({ key, sceneId, dialogueIndex }) => {
+            localStorage.setItem('aquila:reader-typing-speed:v1', 'instant');
+            if (localStorage.getItem(key) !== null) return;
+            localStorage.setItem(
+                key,
+                JSON.stringify({
+                    train_adventure: {
+                        sceneId,
+                        dialogueIndex,
+                        updatedAt: Date.now(),
+                        finished: true,
+                        endings: [sceneId],
+                        visited: [sceneId],
+                    },
+                })
+            );
+        },
+        {
+            key: PROGRESS_KEY,
+            sceneId: BRANCH_8A_ACT71,
+            dialogueIndex: branch8aAct71.length - 1,
+        }
+    );
+}
+
+async function expectVisibleLine(page: Page, text: string) {
+    await expect(
+        page
+            .getByTestId('reader-ready')
+            .locator('.passage-visible')
+            .getByText(text, { exact: false })
+    ).toBeVisible({ timeout: 15_000 });
+}
+
+async function advanceToNextScene(page: Page, nextSceneId: string) {
+    const next = page.getByRole('button', {
+        name: 'Next Scene',
+        exact: true,
+    });
+    await expect(next).toBeVisible();
+    await next.click();
+    await expect(page).toHaveURL(sceneUrl(nextSceneId));
+    await expect(page).toHaveURL(dialogueUrl(1));
+}
 
 function seedSignedOutProgress(page: Page) {
     return page.addInitScript(key => {
@@ -228,6 +322,92 @@ test.describe('My Progress signed out', () => {
             'href',
             '/en/reader?story=elevator_game&scene=act1&dialogue=1'
         );
+    });
+
+    test('continues a stale branch 8a ending through the epilogue path', async ({
+        page,
+    }) => {
+        test.setTimeout(90_000);
+        expectBranch8aCompiledPath();
+        await seedStaleBranch8aEnding(page);
+        await page.goto('/en/progress');
+
+        const row = page.locator('a[data-story-id="train_adventure"]');
+        await expect(row).toContainText('In progress');
+        await expect(row).toContainText('Continue');
+        await expect(row).toHaveAttribute(
+            'href',
+            `/en/reader?story=train_adventure&scene=${BRANCH_8A_ACT71}&dialogue=${branch8aAct71.length}`
+        );
+
+        await row.click();
+        const ready = page.getByTestId('reader-ready');
+        await expect(ready).toBeVisible({ timeout: 30_000 });
+        await expect(page).toHaveURL(sceneUrl(BRANCH_8A_ACT71));
+        await expect(page).toHaveURL(dialogueUrl(branch8aAct71.length));
+        await expectVisibleLine(
+            page,
+            branch8aAct71[branch8aAct71.length - 1].dialogue
+        );
+
+        await advanceToNextScene(page, BRANCH_8A_ACT72);
+        await expectVisibleLine(page, branch8aAct72[0].dialogue);
+        await expect
+            .poll(async () =>
+                page.evaluate(
+                    key =>
+                        JSON.parse(localStorage.getItem(key) ?? '{}')
+                            .train_adventure?.finished,
+                    PROGRESS_KEY
+                )
+            )
+            .toBe(false);
+
+        await page.goto(
+            `/en/reader?story=train_adventure&scene=${BRANCH_8A_ACT76}&dialogue=${branch8aAct76.length}`
+        );
+        await expect(ready).toBeVisible({ timeout: 30_000 });
+        await expectVisibleLine(
+            page,
+            branch8aAct76[branch8aAct76.length - 1].dialogue
+        );
+
+        await advanceToNextScene(page, BRANCH_8A_EPILOGUE);
+        await expectVisibleLine(page, branch8aEpilogue[0].dialogue);
+
+        await page.goto(
+            `/en/reader?story=train_adventure&scene=${BRANCH_8A_EPILOGUE}&dialogue=${branch8aEpilogue.length}`
+        );
+        await expect(ready).toBeVisible({ timeout: 30_000 });
+        await expectVisibleLine(
+            page,
+            branch8aEpilogue[branch8aEpilogue.length - 1].dialogue
+        );
+        await expect
+            .poll(async () =>
+                page.evaluate(key => {
+                    const record = JSON.parse(
+                        localStorage.getItem(key) ?? '{}'
+                    ).train_adventure;
+                    return {
+                        sceneId: record?.sceneId,
+                        dialogueIndex: record?.dialogueIndex,
+                        finished: record?.finished,
+                        endings: record?.endings ?? [],
+                    };
+                }, PROGRESS_KEY)
+            )
+            .toEqual({
+                sceneId: BRANCH_8A_EPILOGUE,
+                dialogueIndex: branch8aEpilogue.length - 1,
+                finished: true,
+                endings: expect.arrayContaining([BRANCH_8A_EPILOGUE]),
+            });
+
+        await page.goto('/en/progress');
+        await expect(page.getByTestId('count-endings')).toContainText('1');
+        await expect(row).toContainText('Finished · 1 of 30 endings');
+        await expect(row).toContainText('Read again');
     });
 });
 

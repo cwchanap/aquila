@@ -88,7 +88,7 @@ export function resolveBaseURL(
                 '(or deploy on Vercel so VERCEL_PROJECT_PRODUCTION_URL is available)'
         );
     }
-    let host = '';
+    let host: string;
     try {
         host = normalizeHostForLoopbackCheck(new URL(resolved).hostname);
     } catch {
@@ -180,7 +180,7 @@ function normalizeExplicitOrigin(raw: string, isProduction: boolean): string[] {
     }
     const origin = parsed.origin;
     if (isProduction) {
-        let host = '';
+        let host: string;
         try {
             host = normalizeHostForLoopbackCheck(new URL(origin).hostname);
         } catch {

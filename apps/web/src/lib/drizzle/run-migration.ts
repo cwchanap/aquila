@@ -110,6 +110,7 @@ async function runMigration() {
                         code === '42P16' ||
                         (message && message.includes('already exists'))
                     ) {
+                        // eslint-disable-next-line preserve-caught-error -- sanitized on purpose: a raw pg error can carry the connection string
                         throw new Error(
                             `Duplicate object detected while applying ${migrationFile} (statement ${i + 1}). ` +
                                 'This migration is not recorded as applied and may indicate schema drift. ' +
@@ -138,6 +139,7 @@ async function runMigration() {
         );
         // Rethrow a sanitized error so the unhandled-rejection printout
         // doesn't leak the connection string a raw pg error may carry.
+        // eslint-disable-next-line preserve-caught-error -- sanitized on purpose: a raw pg error can carry the connection string
         throw new Error(
             `Migration failed${code ? ` [${code}]` : ''}: ${message ?? 'unknown error'}`
         );

@@ -278,14 +278,14 @@ function collectSavedSessions(
     ];
     const sessions: PersistedSession[] = [];
     for (const locale of locales) {
-        let raw: string | null = null;
+        let raw: string | null;
         try {
             raw = storage.getItem(readerSessionKey(locale, accountId));
         } catch {
             continue;
         }
         if (!raw) continue;
-        let session: ReturnType<typeof migratePersisted> = null;
+        let session: ReturnType<typeof migratePersisted>;
         try {
             session = migratePersisted(JSON.parse(raw), locale);
         } catch {

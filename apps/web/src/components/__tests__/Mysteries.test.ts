@@ -582,7 +582,7 @@ describe('Mysteries', () => {
         ).toHaveLength(1);
 
         cleanup();
-        container = await renderStationAt(34);
+        await renderStationAt(34);
         expect(screen.getByText(silence)).toBeVisible();
         expect(screen.getByText(noLights)).toBeVisible();
         expect(

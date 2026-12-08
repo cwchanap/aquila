@@ -133,7 +133,7 @@ export async function discoverAuthoringCatalog(
             try {
                 return reduceAuthoringManifest(JSON.parse(text));
             } catch (error) {
-                let belongsToRequestedStory = false;
+                let belongsToRequestedStory: boolean;
                 try {
                     belongsToRequestedStory =
                         (JSON.parse(text) as { storyId?: unknown }).storyId ===

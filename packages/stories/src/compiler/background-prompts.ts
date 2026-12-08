@@ -67,7 +67,8 @@ export function loadBackgroundPrompts(rawDir: string): BackgroundPrompts {
         } catch (error) {
             const reason = error instanceof Error ? error.message : error;
             throw new Error(
-                `[story-compiler] ${sourceFile}: invalid YAML: ${reason}`
+                `[story-compiler] ${sourceFile}: invalid YAML: ${reason}`,
+                { cause: error }
             );
         }
         if (doc === null || typeof doc !== 'object' || Array.isArray(doc)) {

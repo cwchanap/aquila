@@ -8,6 +8,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import {
     collectCoverObjects,
     collectVoiceObjects,
+    dryRunChangeLines,
     syncMediaObjects,
     type MediaObject,
     type MediaSyncClient,
@@ -130,6 +131,36 @@ describe('syncMediaObjects', () => {
 
         expect(report.created).toEqual(['vn/voice/story/aaaaaaaaaaaaaa.mp3']);
         expect(puts).toEqual([]);
+    });
+
+    it('names every key a dry run would create or change, and none for a no-op', async () => {
+        const take = object();
+        const index = object({
+            key: 'vn/voice/story/index.json',
+            contentType: 'application/json',
+            cacheControl: 'no-cache, max-age=0, must-revalidate',
+            immutable: false,
+        });
+        const { client } = fakeBucket({
+            [index.key]: { ...stored(index), sha256: 'stale' },
+        });
+
+        const report = await syncMediaObjects(client, 'bucket', [take, index], {
+            dryRun: true,
+        });
+
+        expect(dryRunChangeLines(report)).toEqual([
+            'would create: vn/voice/story/aaaaaaaaaaaaaa.mp3',
+            'would update: vn/voice/story/index.json',
+        ]);
+
+        const clean = await syncMediaObjects(
+            fakeBucket({ [take.key]: stored(take) }).client,
+            'bucket',
+            [take],
+            { dryRun: true }
+        );
+        expect(dryRunChangeLines(clean)).toEqual([]);
     });
 
     it('stores takes before the index that points at them', async () => {

@@ -203,6 +203,22 @@ describe('prepareAudioSources', () => {
         );
     });
 
+    it('fails on an unpulled split sound target instead of omitting its cues', async () => {
+        const fixture = await makeFixture();
+        const typeDir = join(fixture.mediaRoot, STORY_ID, 'sfx');
+        await mkdir(typeDir, { recursive: true });
+        const pointer = join(typeDir, 'chapter_1.dvc');
+        await writeFile(pointer, 'outs:\n');
+
+        await expect(prepareAudioSources(input(fixture))).rejects.toMatchObject(
+            {
+                name: 'PublisherError',
+                code: 'source',
+                message: expect.stringContaining(`dvc pull ${pointer}`),
+            }
+        );
+    });
+
     it('keeps the missing-cue warning for a hydrated tracked directory', async () => {
         const fixture = await makeFixture();
         await commit(fixture, 'sfx', 'door-open', Uint8Array.from([1, 2, 3]));

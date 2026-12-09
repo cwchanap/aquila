@@ -172,9 +172,10 @@ jobs:
         release: ${{ fromJSON(needs.stories.outputs.releases) }}
     # One run per story and release kind at a time. A queued run is only
     # replaced by a newer run for the same story and kind, and that run
-    # publishes all of main's art (or sound).
+    # publishes all of main's art (or sound). A plan is read-only validation,
+    # so it gets its own group and can never be evicted by a waiting publish.
     concurrency:
-      group: visual-release-${{ matrix.release.story }}-${{ matrix.release.media }}
+      group: visual-release-${{ matrix.release.story }}-${{ matrix.release.media }}-${{ inputs.action == 'plan' && 'plan' || 'write' }}
       cancel-in-progress: false
     env:
       STORY: ${{ matrix.release.story }}

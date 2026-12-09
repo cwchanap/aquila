@@ -167,6 +167,19 @@ export async function publishAudioRelease(
     options: PublishAudioReleaseOptions
 ): Promise<PublisherReportV1> {
     validateSourcePlan(options.storyId, options.sourcePlan);
+    // A production publish must never replace a live release with silence: a
+    // split-target or wholly empty sound tree can leave every cue omitted.
+    // `plan` may report that state; publishing must refuse before any write.
+    const included = options.sourcePlan.coverage.filter(
+        entry => entry.disposition === 'included'
+    ).length;
+    if (options.target.kind === 'production' && included === 0) {
+        throw new PublisherError(
+            'coverage',
+            `Refusing to publish a silent audio release: 0 cues included, ${options.sourcePlan.coverage.length} omitted`,
+            { context: { stage: 'coverage', storyId: options.storyId } }
+        );
+    }
     await assertAudioToolsAvailable(options.run);
     progress(options.progress, {
         stage: 'input',

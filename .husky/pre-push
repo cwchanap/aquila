@@ -43,7 +43,16 @@ while read -r local_ref local_sha remote_ref remote_sha; do
     : > "$commits"
     if [ "${remote_sha:-$zero}" != "$zero" ] &&
         git cat-file -e "$remote_sha^{commit}" 2>/dev/null; then
-        git rev-list --reverse "$remote_sha..$local_sha" > "$commits"
+        # Skip commits the destination remote already has: after a rebase or a
+        # merge of main, old..new also reaches main's commits, and their
+        # pointer revisions were published when they were pushed.
+        if [ -n "$remote_name" ] && [ -n "$(git for-each-ref \
+            --count=1 "refs/remotes/$remote_name" --format='%(refname)')" ]; then
+            git rev-list --reverse "$local_sha" --not "$remote_sha" \
+                --remotes="$remote_name" > "$commits"
+        else
+            git rev-list --reverse "$remote_sha..$local_sha" > "$commits"
+        fi
         known_base=1
     else
         # A new ref: exclude only commits already reachable from the
@@ -67,45 +76,62 @@ while read -r local_ref local_sha remote_ref remote_sha; do
         changes="$work/changes"
         # -m compares a merge commit with every parent, so a pointer resolved
         # only in the merge itself (an evil merge) is still walked.
-        git diff-tree -m --root --no-commit-id -r --no-renames --name-only \
-            "$commit" -- '*.dvc' > "$changes"
+        # quotePath=false keeps non-ASCII names usable as path arguments; a
+        # path that still comes back quoted contains control characters.
+        git -c core.quotePath=false diff-tree -m --root --no-commit-id -r \
+            --no-renames --name-only "$commit" -- '*.dvc' > "$changes"
+        parents=$(git rev-list --parents -n 1 "$commit")
+        parent_count=$(printf '%s\n' "$parents" | wc -w | tr -d ' ')
         while IFS= read -r path; do
             [ -n "$path" ] || continue
             case "$path" in
+                \"*\")
+                    # Git C-quotes paths with control characters; the closing
+                    # quote hides the extension. Never skip a .dvc path
+                    # silently because it cannot be addressed safely.
+                    case "$path" in
+                        *.dvc\")
+                            failed=1
+                            say "pre-push: refusing $local_ref: a .dvc path changed in $commit contains control characters; rename it to a plain path."
+                            ;;
+                    esac
+                    continue
+                    ;;
                 *.dvc) ;;
                 *) continue ;;
             esac
-            printf '%s\n' "$path" >> "$changed"
+            case "$path" in
+                *[[:space:]]*)
+                    failed=1
+                    say "pre-push: refusing $local_ref: .dvc path '$path' contains whitespace, which this hook cannot pass to dvc; rename it."
+                    continue
+                    ;;
+            esac
             value=$(git rev-parse -q --verify "$commit:$path" 2>/dev/null) ||
                 value=
+            # A merge that keeps a value from any parent created no revision:
+            # that parent either introduced it (walked separately) or got it
+            # from the destination, where it is already published.
+            if [ "$parent_count" -gt 2 ]; then
+                inherited=0
+                for parent in ${parents#* }; do
+                    parent_value=$(
+                        git rev-parse -q --verify "$parent:$path" 2>/dev/null
+                    ) || parent_value=
+                    if [ "$parent_value" = "$value" ]; then
+                        inherited=1
+                        break
+                    fi
+                done
+                [ "$inherited" -eq 0 ] || continue
+            fi
+            printf '%s\n' "$path" >> "$changed"
             tip=$(git rev-parse -q --verify "$local_sha:$path" 2>/dev/null) ||
                 tip=
             if [ "$value" != "$tip" ]; then
-                # A merge that inherits a value from one of its parents did
-                # not create a revision: that value was introduced by an
-                # ancestor commit (walked separately) and is already published
-                # when the ancestor is in destination history. Only a value
-                # that differs from every parent is merge-created.
-                inherited=0
-                parents=$(git rev-list --parents -n 1 "$commit")
-                parent_count=$(printf '%s\n' "$parents" | wc -w | tr -d ' ')
-                if [ "$parent_count" -gt 2 ]; then
-                    for parent in ${parents#* }; do
-                        parent_value=$(
-                            git rev-parse -q --verify "$parent:$path" \
-                                2>/dev/null
-                        ) || parent_value=
-                        if [ "$parent_value" = "$value" ]; then
-                            inherited=1
-                            break
-                        fi
-                    done
-                fi
-                if [ "$inherited" -eq 0 ]; then
-                    failed=1
-                    short=$(printf '%.12s' "$commit")
-                    say "pre-push: refusing $local_ref: $path has a pointer revision in $short that differs from the pushed tip's value."
-                fi
+                failed=1
+                short=$(printf '%.12s' "$commit")
+                say "pre-push: refusing $local_ref: $path has a pointer revision in $short that differs from the pushed tip's value."
             fi
         done < "$changes"
     done < "$commits"

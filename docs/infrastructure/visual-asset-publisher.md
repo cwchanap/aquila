@@ -44,12 +44,15 @@ It needs no manual step after a merge.
   `dvc status --json -- <same pointers>` to be exactly `{}`. A missing secret,
   pointer or object fails the run before anything is encoded or published. A
   story selected for a visual release with no publishable pointer fails rather
-  than publishing nothing; an audio release with no sound pointer reports the
-  omitted cues as before. `rollback` reads only R2: it installs no DVC and uses
+  than publishing nothing; an audio `plan` with no sound pointer still reports
+  the omitted cues, while an audio `publish`/push refuses rather than create a
+  silent release. `rollback` reads only R2: it installs no DVC and uses
   no Drive credential. A forced push (history rewrite) never publishes by
   itself; a manual dispatch still can. DVC credentials are local overrides in
   the run's workspace, separate from the R2 release credentials, and are
-  exposed only to the pull step.
+  exposed only to the pull step. Before creating the Viewer service-account
+  key, enable the Google Drive API in its GCP project: a disabled API makes
+  every copy fail however the credentials are formatted.
 - **By hand.** Actions, Visual Release, Run workflow. `publish` releases the art
   on the branch you pick, which is how to go live before a merge (Vercel
   previews read the production release). `plan` runs the same source and target
@@ -90,17 +93,23 @@ publication:
    with `action: plan` first (`media: visual`/`audio`) and compare the report
    with the baseline. Dispatch `action: publish` only for a release that is
    missing a required publication; record "no-op, identical release id" with
-   that plan as proof when the live release already matches.
-4. For covers and voice, dispatch `Media Sync` with `dry_run` and compare its
-   created/updated/conflict report with the baseline. When the report shows
-   changes the cutover intended to publish, follow it with a normal `Media Sync`
-   dispatch (`dry_run` false) so those changes actually go live; a dry run on
-   its own leaves them unpublished. A dry run proves a no-op only when it
-   succeeds with zero conflicts: an immutable voice conflict skips the mutable
-   phase, including the index comparisons, and fails the run, so such a report
-   proves nothing. Investigate and resolve every conflict, then re-run the dry
-   run until it is conflict-free, before recording the no-op or dispatching the
-   normal sync.
+   that plan as proof when the live release already matches. The production
+   visual stories are `train_adventure`, `day_4012`, `demon_lord_is_hiring`,
+   `elevator_game`, `three_am_laundromat` and `one_pot_before_dawn`;
+   `the_seventh_mirror` stays on its preview-only gate. For audio, the
+   legitimate no-source `plan` case is `train_adventure` (cues but no sound
+   pointer); a story with no audio plan, such as `day_4012`, exits 2 and is
+   not a missing-publication signal.
+4. For a missing `Media Sync` run, dispatch it with `dry_run` and compare the
+   keys it reports creating or updating with the baseline. When the report
+   names intended changes, follow it with a normal `Media Sync` dispatch
+   (`dry_run` false) so those changes go live; a dry run on its own leaves them
+   unpublished. A dry run proves a no-op only when it succeeds with an empty
+   created/updated list and zero conflicts: an immutable voice conflict skips
+   the mutable phase, including the index comparisons, and fails the run, so
+   such a report proves nothing. Investigate and resolve every conflict, then
+   re-run the dry run until it is conflict-free, before recording the no-op or
+   dispatching the normal sync.
 5. Ordinary pointer changes later are small enough for the path filters. Keep
    manual dispatch for exceptional diffs, and never publish from a forced
    history-rewrite push. The Seventh Mirror stays on its preview-only gate.

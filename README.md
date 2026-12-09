@@ -180,7 +180,7 @@ dvc push                       # upload every revision before pushing its pointe
 git add packages/assets/media/train_adventure/characters.dvc
 ```
 
-Never `git add -f` a payload; `.gitignore` blocks payloads by extension. `.husky/pre-push` refuses a pointer push whose data is not uploaded, whose tip is not the checked-out HEAD, or that carries more than one pointer revision; squash such revisions or push each one from its matching checkout, and never use `--no-verify`. See [CLAUDE.md](./CLAUDE.md#authoring-sources-dvc) for the full hydration, cache and write-auth rules.
+Never `git add -f` a payload; `.gitignore` blocks payloads by extension. `.husky/pre-push` refuses a pointer push whose data is not uploaded, whose tip is not the checked-out HEAD, or that carries more than one newly pushed pointer revision; commits the destination remote already has (a rebase or merge of main) are skipped, so a code-only push needs no DVC. Squash such revisions or push each one from its matching checkout, and never use `--no-verify`. See [CLAUDE.md](./CLAUDE.md#authoring-sources-dvc) for the full hydration, cache and write-auth rules.
 
 ### Database Schema Changes
 

@@ -45,8 +45,11 @@ bun --filter @aquila/infra-cloudflare assets -- publish \
 
 Covers and voice go through `bun --filter @aquila/infra-cloudflare media:sync`
 (`--dry-run` lists changes). The `Media Sync` workflow runs it when a PR
-touching `packages/assets/voice/` or a cover merges to `main`, so those two need
-no manual step.
+touching a `covers.dvc` pointer or `packages/assets/voice/` merges to `main`,
+so those two need no manual step: it pulls every tracked voice and cover target
+first and runs the real `voice:check` before uploading. A merge that changes
+only story sources, compiler inputs or the voice code pulls the voice targets,
+runs that check and uploads nothing.
 
 The publisher publishes whatever art is ready: every background and portrait
 the story references whose file exists under `packages/assets/media/<story>/`.

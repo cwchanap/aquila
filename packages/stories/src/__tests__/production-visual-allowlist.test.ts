@@ -1,18 +1,11 @@
-import { readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { PRODUCTION_VISUAL_STORY_IDS } from '../story-metadata';
+import { discoverStoriesWithVisualArt } from './visual-art-discovery';
 
 const MEDIA_DIR = join(import.meta.dirname, '../../../assets/media');
 
-const storiesWithArt = readdirSync(MEDIA_DIR, { withFileTypes: true })
-    .filter(entry => entry.isDirectory())
-    .map(entry => entry.name)
-    .filter(storyId =>
-        readdirSync(join(MEDIA_DIR, storyId)).some(
-            dir => dir === 'backgrounds' || dir === 'characters'
-        )
-    )
+const storiesWithArt = discoverStoriesWithVisualArt(MEDIA_DIR)
     // The Seventh Mirror's art lives in the private source bucket, and its
     // readers follow per-environment pointers rather than this allowlist.
     .filter(storyId => storyId !== 'the_seventh_mirror');

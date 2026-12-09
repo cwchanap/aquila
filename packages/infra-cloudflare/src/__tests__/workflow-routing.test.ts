@@ -196,6 +196,16 @@ function fakeDvc(): { dir: string; log: string; calls: () => string[] } {
     };
 }
 
+function failingRm(): string {
+    const dir = tempDir('workflow-rm-');
+    writeFileSync(
+        join(dir, 'rm'),
+        ['#!/bin/sh', 'echo "rm: cannot remove" >&2', 'exit 5', ''].join('\n'),
+        { mode: 0o755 }
+    );
+    return dir;
+}
+
 /** The targets of one `dvc pull`/`dvc status` call, sorted. */
 function targetList(calls: string[], command: string): string[] {
     const call = calls.find(entry => entry.startsWith(`${command} `));
@@ -421,7 +431,6 @@ describe('Visual Release hydration', () => {
         PATH: `${dvc.dir}:${process.env.PATH ?? '/usr/bin:/bin'}`,
         DVC_LOG: dvc.log,
         RUNNER_TEMP: runnerTemp,
-        EVENT_NAME: 'workflow_dispatch',
         GDRIVE_CREDENTIALS_DATA: '{"type":"service_account"}',
         ...extra,
     });
@@ -508,6 +517,40 @@ describe('Visual Release hydration', () => {
         expect(existsSync(join(repo.root, '.dvc/config.local'))).toBe(false);
     });
 
+    it('keeps the original failure status when cleanup also fails', () => {
+        const repo = pointerTree(visualPointers);
+        const dvc = fakeDvc();
+        const rm = failingRm();
+        const result = run(script(), repo.root, {
+            ...env(dvc, { DVC_STATUS_EXIT: '7' }),
+            PATH: `${rm}:${dvc.dir}:${process.env.PATH ?? '/usr/bin:/bin'}`,
+            STORY: 'day_4012',
+            MEDIA: 'visual',
+        });
+
+        expect(result.status).toBe(7);
+        expect(result.stderr).toContain(
+            'Could not remove the Drive credential'
+        );
+    });
+
+    it('fails a successful step when cleanup fails', () => {
+        const repo = pointerTree(visualPointers);
+        const dvc = fakeDvc();
+        const rm = failingRm();
+        const result = run(script(), repo.root, {
+            ...env(dvc),
+            PATH: `${rm}:${dvc.dir}:${process.env.PATH ?? '/usr/bin:/bin'}`,
+            STORY: 'day_4012',
+            MEDIA: 'visual',
+        });
+
+        expect(result.status).toBe(1);
+        expect(result.stderr).toContain(
+            'Could not remove the Drive credential'
+        );
+    });
+
     it('fails before pulling when the Drive secret is missing', () => {
         const repo = pointerTree(visualPointers);
         const dvc = fakeDvc();
@@ -545,7 +588,7 @@ describe('Visual Release hydration', () => {
         const repo = pointerTree(visualPointers);
         const dvc = fakeDvc();
         const result = run(script(), repo.root, {
-            ...env(dvc, { EVENT_NAME: 'workflow_dispatch' }),
+            ...env(dvc),
             STORY: 'train_adventure',
             MEDIA: 'audio',
         });
@@ -554,11 +597,11 @@ describe('Visual Release hydration', () => {
         expect(dvc.calls()).toEqual([]);
     });
 
-    it('refuses a push that deleted the last sound pointer', () => {
+    it('refuses an audio release marked as deleting the last sound pointer', () => {
         const repo = pointerTree(visualPointers);
         const dvc = fakeDvc();
         const result = run(script(), repo.root, {
-            ...env(dvc, { EVENT_NAME: 'push' }),
+            ...env(dvc, { SOUND_DELETED: 'true' }),
             STORY: 'train_adventure',
             MEDIA: 'audio',
         });
@@ -582,20 +625,50 @@ describe('Visual Release hydration', () => {
         });
         publish(repo);
 
-        // The selector still schedules the audio release for the deletion.
+        // The selector still schedules the audio release, marked as a deletion.
         const { releases } = pickReleases(repo, base, tip);
-        expect(releases).toEqual([{ story: 'day_4012', media: 'audio' }]);
+        expect(releases).toEqual([
+            { story: 'day_4012', media: 'audio', deletedSound: true },
+        ]);
 
         // Hydrating the checked-out tree finds no sound pointer and refuses.
         const dvc = fakeDvc();
         const result = run(script(), repo.root, {
-            ...env(dvc, { EVENT_NAME: 'push' }),
+            ...env(dvc, {
+                SOUND_DELETED: String(releases[0].deletedSound),
+            }),
             STORY: 'day_4012',
             MEDIA: 'audio',
         });
 
         expect(result.status).not.toBe(0);
         expect(result.stderr).toContain('deleted the last sound pointer');
+        expect(dvc.calls()).toEqual([]);
+    });
+
+    it('allows a generated .gitignore edit for a story that never had sound', () => {
+        const repo = makeRepo();
+        const base = commit(repo, {
+            'packages/assets/media/day_4012/backgrounds.dvc': 'outs: art',
+        });
+        const tip = commit(repo, {
+            'packages/assets/media/day_4012/sfx/.gitignore': '/sfx\n',
+        });
+        publish(repo);
+
+        const { releases } = pickReleases(repo, base, tip);
+        expect(releases).toEqual([{ story: 'day_4012', media: 'audio' }]);
+
+        const dvc = fakeDvc();
+        const result = run(script(), repo.root, {
+            ...env(dvc, {
+                SOUND_DELETED: String(releases[0].deletedSound ?? ''),
+            }),
+            STORY: 'day_4012',
+            MEDIA: 'audio',
+        });
+
+        expect(result.status).toBe(0);
         expect(dvc.calls()).toEqual([]);
     });
 
@@ -712,6 +785,36 @@ describe('Media Sync hydration', () => {
             false
         );
         expect(existsSync(join(repo.root, '.dvc/config.local'))).toBe(false);
+    });
+
+    it('keeps the original failure status when cleanup also fails', () => {
+        const repo = story();
+        const dvc = fakeDvc();
+        const rm = failingRm();
+        const result = run(script(), repo.root, {
+            ...env(dvc, { DVC_STATUS_EXIT: '7' }),
+            PATH: `${rm}:${dvc.dir}:${process.env.PATH ?? '/usr/bin:/bin'}`,
+        });
+
+        expect(result.status).toBe(7);
+        expect(result.stderr).toContain(
+            'Could not remove the Drive credential'
+        );
+    });
+
+    it('fails a successful step when cleanup fails', () => {
+        const repo = story();
+        const dvc = fakeDvc();
+        const rm = failingRm();
+        const result = run(script(), repo.root, {
+            ...env(dvc),
+            PATH: `${rm}:${dvc.dir}:${process.env.PATH ?? '/usr/bin:/bin'}`,
+        });
+
+        expect(result.status).toBe(1);
+        expect(result.stderr).toContain(
+            'Could not remove the Drive credential'
+        );
     });
 
     it('pulls only voice for a check-only run', () => {

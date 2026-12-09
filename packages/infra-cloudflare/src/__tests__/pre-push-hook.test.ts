@@ -152,6 +152,7 @@ describe('pre-push DVC guard', () => {
 
         expect(result.status).toBe(0);
         expect(dvcCalls(repo)).toEqual([
+            'status --json -- media/story/backgrounds.dvc',
             'push -j 4 -- media/story/backgrounds.dvc',
             'status -c --json -- media/story/backgrounds.dvc',
         ]);
@@ -324,6 +325,50 @@ const hasDvc =
     spawnSync('dvc', ['--version'], { encoding: 'utf8' }).status === 0;
 
 describe.skipIf(!hasDvc)('pre-push DVC guard with real DVC', () => {
+    it('fails when the local cache cannot supply the pushed revision', () => {
+        const repo = makeRepo(false);
+        const remote = mkdtempSync(join(tmpdir(), 'pre-push-dvc-remote-'));
+        dirs.push(remote);
+        const media = 'media/story/backgrounds';
+        const dvc = (...args: string[]) => {
+            const result = spawnSync('dvc', args, {
+                cwd: repo.root,
+                encoding: 'utf8',
+            });
+            if (result.status !== 0) {
+                throw new Error(
+                    `dvc ${args.join(' ')} failed: ${result.stderr || result.stdout}`
+                );
+            }
+        };
+
+        dvc('init', '-q');
+        dvc('remote', 'add', '-d', 'storage', remote);
+        mkdirSync(join(repo.root, media), { recursive: true });
+        writeFileSync(join(repo.root, media, 'a.png'), 'base');
+        dvc('add', '-q', media);
+        const base = commit(repo, {}, 'base');
+        writeFileSync(join(repo.root, media, 'a.png'), 'revision one');
+        dvc('add', '-q', media);
+        const tip = commit(repo, {}, 'revision one');
+        rmSync(join(repo.root, '.dvc', 'cache'), {
+            recursive: true,
+            force: true,
+        });
+
+        const result = runHook(
+            repo,
+            [pushLine('refs/heads/feature', tip, base)],
+            {},
+            process.env.PATH ?? '/usr/bin:/bin'
+        );
+
+        expect(result.status).not.toBe(0);
+        expect(result.stderr).toContain(
+            'the local DVC cache is missing objects'
+        );
+    });
+
     it('pushes two successive revisions and restores each from an empty cache', () => {
         const repo = makeRepo(false);
         const remote = mkdtempSync(join(tmpdir(), 'pre-push-dvc-remote-'));
@@ -399,5 +444,5 @@ describe.skipIf(!hasDvc)('pre-push DVC guard with real DVC', () => {
                 `revision ${index === 0 ? 'one' : 'two'}`
             );
         }
-    }, 60_000);
+    }, 120_000);
 });

@@ -39,7 +39,9 @@ It needs no manual step after a merge.
   `backgrounds/_reference/` do not trigger it.
 - **By hand.** Actions, Visual Release, Run workflow. `publish` releases the art
   on the branch you pick, which is how to go live before a merge (Vercel
-  previews read the production release). `rollback` with a `release_id` returns
+  previews read the production release). `plan` runs the same source and target
+  selection, reports the release-plan JSON and never writes, activates, rolls
+  back or verifies the CDN. `rollback` with a `release_id` returns
   to an earlier release. A merge after a manual publish of the same art is a
   no-op, apart from the encode time. The last run for a story wins: a manual
   publish from a branch stays live until the next run for that story, and
@@ -70,7 +72,11 @@ fixtures that publish a chosen subset (CI and the smoke seed).
 
 Run from the repository root with the locked dependencies installed. Source
 root precedence is `--source-root`, then `AQUILA_ASSET_SOURCE_ROOT`, then
-`packages/assets/media`.
+`packages/assets/media`. Authoring media is DVC-tracked, so hydrate the
+selected story's pointers first (`dvc pull` on its
+`backgrounds.dvc`/`characters.dvc` or split `backgrounds/*.dvc`, and on
+`sfx.dvc`/`bgm.dvc` for audio). A pointer with no checked-out directory fails
+with the exact pull command instead of publishing an empty or partial release.
 
 R2 uses the committed delivery configuration in
 `packages/infra-cloudflare/r2-delivery.config.json` and one shared scoped

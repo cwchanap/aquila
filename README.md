@@ -163,6 +163,25 @@ packages/
 3. Register the loader in `packages/stories/src/stories/index.ts`
 4. Add the story id to the `StoryId` enum in `apps/web/src/lib/story-types.ts`
 
+### Authoring Assets (DVC)
+
+Backgrounds, portraits, covers, SFX/BGM and voice takes live in DVC; Git carries only `.dvc` pointers (plus four small fixture PNGs). Contributors need no DVC setup for code work — build, lint, unit and E2E tests run without payloads or Drive credentials.
+
+```bash
+# One shared machine-local cache, set once per worktree
+dvc cache dir --local ~/.cache/dvc/aquila
+
+# Pull just the directory you are about to read or edit
+dvc pull packages/assets/voice/train_adventure.dvc
+
+# After editing a payload directory
+dvc add packages/assets/media/train_adventure/characters
+dvc push                       # upload every revision before pushing its pointer
+git add packages/assets/media/train_adventure/characters.dvc
+```
+
+Never `git add -f` a payload; `.gitignore` blocks payloads by extension. `.husky/pre-push` refuses a pointer push whose data is not uploaded, whose tip is not the checked-out HEAD, or that carries more than one pointer revision; squash such revisions or push each one from its matching checkout, and never use `--no-verify`. See [CLAUDE.md](./CLAUDE.md#authoring-sources-dvc) for the full hydration, cache and write-auth rules.
+
 ### Database Schema Changes
 
 1. Modify `apps/web/src/lib/drizzle/schema.ts`

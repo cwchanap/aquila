@@ -23,6 +23,9 @@ const hasDvc = spawnSync('dvc', ['--version']).status === 0;
 const realGit = spawnSync('bash', ['-c', 'command -v git'], {
     encoding: 'utf8',
 }).stdout.trim();
+const realGrep = spawnSync('bash', ['-c', 'command -v grep'], {
+    encoding: 'utf8',
+}).stdout.trim();
 
 const dirs: string[] = [];
 
@@ -392,6 +395,70 @@ describe('Visual Release pointer selection', () => {
         expect(result.status).not.toBe(0);
         expect(releases).toBeUndefined();
     });
+
+    it('treats a grep no-match as an empty mark, not a failure', () => {
+        const repo = makeRepo();
+        const base = commit(repo, { 'src/app.ts': 'base' });
+        const tip = commit(repo, {
+            'packages/assets/media/day_4012/sfx.dvc': 'outs: sfx',
+        });
+        publish(repo);
+
+        // grep exits 1 when nothing matches. That must read as "no stories"
+        // and still emit the release matrix (here empty), not abort the step.
+        const fakeGrep = tempDir('workflow-grep-');
+        writeFileSync(
+            join(fakeGrep, 'grep'),
+            [
+                '#!/bin/sh',
+                'for arg in "$@"; do',
+                '  if [ "$arg" = "-vx" ]; then cat >/dev/null; exit 1; fi',
+                'done',
+                `exec "${realGrep}" "$@"`,
+                '',
+            ].join('\n'),
+            { mode: 0o755 }
+        );
+
+        const { result, releases } = pickReleases(repo, base, tip, {
+            PATH: `${fakeGrep}:${process.env.PATH ?? '/usr/bin:/bin'}`,
+        });
+
+        expect(result.status).toBe(0);
+        expect(result.stdout).toContain('Stories with changed sound: none');
+        expect(result.stdout).toContain(
+            'Stories with sound at the pushed head: none'
+        );
+        expect(releases).toEqual([]);
+    });
+
+    it.each(['sed', 'sort'])(
+        'fails instead of emitting releases when %s fails to filter',
+        command => {
+            const repo = makeRepo();
+            const base = commit(repo, { 'src/app.ts': 'base' });
+            const tip = commit(repo, {
+                'packages/assets/media/day_4012/sfx.dvc': 'outs: sfx',
+            });
+            publish(repo);
+
+            // A failing filter must stop the step: an empty mark would let
+            // the release publish without its soundAtHead guard.
+            const fakeBin = tempDir(`workflow-${command}-`);
+            writeFileSync(
+                join(fakeBin, command),
+                '#!/bin/sh\ncat >/dev/null\nexit 4\n',
+                { mode: 0o755 }
+            );
+
+            const { result, releases } = pickReleases(repo, base, tip, {
+                PATH: `${fakeBin}:${process.env.PATH ?? '/usr/bin:/bin'}`,
+            });
+
+            expect(result.status).not.toBe(0);
+            expect(releases).toBeUndefined();
+        }
+    );
 });
 
 describe('Media Sync routing', () => {
@@ -1021,7 +1088,7 @@ describe('publication guards', () => {
             "'!packages/assets/media/*/backgrounds/_reference.dvc'"
         );
         expect(visual).toContain(
-            "grep -Ev '/backgrounds/_reference(\\.dvc|/|$)'"
+            "grep_or_none -Ev '/backgrounds/_reference(\\.dvc|/|$)'"
         );
         const media = readFileSync(mediaSync, 'utf8');
         expect(media).toContain("- 'packages/assets/voice/**'");

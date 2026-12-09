@@ -94,20 +94,26 @@ function runHook(
     repo: Repo,
     updates: string[],
     env: Record<string, string> = {},
-    path = `${repo.bin}:/usr/bin:/bin`
+    path = `${repo.bin}:/usr/bin:/bin`,
+    remote = 'origin'
 ) {
-    // Husky runs user hooks with `sh -e`, so test exactly that.
-    return spawnSync('sh', ['-e', hookPath], {
-        cwd: repo.root,
-        encoding: 'utf8',
-        input: `${updates.join('\n')}\n`,
-        env: {
-            ...process.env,
-            PATH: path,
-            DVC_LOG: repo.log,
-            ...env,
-        },
-    });
+    // Husky runs user hooks with `sh -e`; Git adds the destination remote and
+    // URL as arguments.
+    return spawnSync(
+        'sh',
+        ['-e', hookPath, remote, 'https://example.invalid/repo.git'],
+        {
+            cwd: repo.root,
+            encoding: 'utf8',
+            input: `${updates.join('\n')}\n`,
+            env: {
+                ...process.env,
+                PATH: path,
+                DVC_LOG: repo.log,
+                ...env,
+            },
+        }
+    );
 }
 
 function dvcCalls(repo: Repo): string[] {
@@ -156,6 +162,70 @@ describe('pre-push DVC guard', () => {
             'push -j 4 -- media/story/backgrounds.dvc',
             'status -c --json -- media/story/backgrounds.dvc',
         ]);
+    });
+
+    it('detects a pointer revision created only by a merge commit', () => {
+        const repo = makeRepo();
+        const base = commit(repo, { 'src/app.ts': 'base' });
+        git(repo.root, 'checkout', '-q', '-b', 'one');
+        commit(repo, { 'src/one.ts': 'one' });
+        git(repo.root, 'checkout', '-q', '-b', 'two', base);
+        commit(repo, { 'src/two.ts': 'two' });
+        git(repo.root, 'checkout', '-q', 'one');
+        git(repo.root, 'merge', '--no-ff', '--no-commit', 'two');
+        mkdirSync(join(repo.root, 'media/story'), { recursive: true });
+        writeFileSync(
+            join(repo.root, 'media/story/backgrounds.dvc'),
+            'outs:\n'
+        );
+        git(repo.root, 'add', '-A');
+        git(repo.root, 'commit', '-qm', 'merge');
+        const tip = git(repo.root, 'rev-parse', 'HEAD');
+
+        const result = runHook(repo, [
+            pushLine('refs/heads/feature', tip, base),
+        ]);
+
+        expect(result.status).toBe(0);
+        expect(dvcCalls(repo)).toContain(
+            'push -j 4 -- media/story/backgrounds.dvc'
+        );
+    });
+
+    it('scopes new-ref exclusions to the destination remote', () => {
+        const repo = makeRepo();
+        const origin = mkdtempSync(join(tmpdir(), 'pre-push-origin-'));
+        const other = mkdtempSync(join(tmpdir(), 'pre-push-other-'));
+        dirs.push(origin, other);
+        git(origin, 'init', '-q', '--bare');
+        git(other, 'init', '-q', '--bare');
+        commit(repo, { 'src/app.ts': 'base' });
+        git(repo.root, 'remote', 'add', 'origin', origin);
+        git(repo.root, 'push', '-q', 'origin', 'main');
+        git(repo.root, 'fetch', '-q', 'origin');
+
+        git(repo.root, 'checkout', '-q', '-b', 'leaked');
+        const tip = commit(repo, { 'media/story/backgrounds.dvc': 'outs:\n' });
+        git(repo.root, 'remote', 'add', 'other', other);
+        git(repo.root, 'push', '-q', 'other', 'leaked');
+        git(repo.root, 'fetch', '-q', 'other');
+        git(repo.root, 'checkout', '-q', '-B', 'feature', tip);
+
+        // Every remote already reaches the tip, so an all-remotes exclusion
+        // would skip the pointer; only origin's refs may be excluded.
+        expect(git(repo.root, 'rev-list', tip, '--not', '--remotes')).toBe('');
+        const result = runHook(
+            repo,
+            [pushLine('refs/heads/feature', tip, zero)],
+            {},
+            `${repo.bin}:/usr/bin:/bin`,
+            'origin'
+        );
+
+        expect(result.status).toBe(0);
+        expect(dvcCalls(repo)).toContain(
+            'push -j 4 -- media/story/backgrounds.dvc'
+        );
     });
 
     it('handles multiple refs with one targeted push', () => {
@@ -367,7 +437,7 @@ describe.skipIf(!hasDvc)('pre-push DVC guard with real DVC', () => {
         expect(result.stderr).toContain(
             'the local DVC cache is missing objects'
         );
-    });
+    }, 60_000);
 
     it('pushes two successive revisions and restores each from an empty cache', () => {
         const repo = makeRepo(false);

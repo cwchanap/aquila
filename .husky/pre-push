@@ -62,7 +62,6 @@ while read -r local_ref local_sha remote_ref remote_sha; do
 
     changed="$work/changed"
     : > "$changed"
-    ref_changed=0
     while IFS= read -r commit; do
         [ -n "$commit" ] || continue
         changes="$work/changes"
@@ -76,8 +75,6 @@ while read -r local_ref local_sha remote_ref remote_sha; do
                 *.dvc) ;;
                 *) continue ;;
             esac
-            ref_changed=1
-            pointer_updates=1
             printf '%s\n' "$path" >> "$changed"
             value=$(git rev-parse -q --verify "$commit:$path" 2>/dev/null) ||
                 value=
@@ -91,23 +88,17 @@ while read -r local_ref local_sha remote_ref remote_sha; do
         done < "$changes"
     done < "$commits"
 
-    [ "$ref_changed" -eq 1 ] || continue
-
-    if [ "$local_sha" != "$head_sha" ]; then
-        failed=1
-        say "pre-push: refusing $local_ref: its tip $local_sha is not the checked-out HEAD $head_sha."
-        say "  Push from the checkout whose HEAD is the pushed tip, or squash the pointer changes into one revision."
-    fi
-
+    [ -s "$changed" ] || continue
     sort -u "$changed" > "$work/changed.unique"
+
+    # Only a pointer whose value at the pushed tip differs from the
+    # destination's value is a new revision. A merge lists a pointer inherited
+    # from one parent even when it equals the destination's value; that is a
+    # code-only push and must not require a matching checkout or an upload.
+    actual="$work/actual"
+    : > "$actual"
     while IFS= read -r path; do
         [ -n "$path" ] || continue
-        dirty=$(git status --porcelain -- "$path")
-        if [ -n "$dirty" ]; then
-            failed=1
-            say "pre-push: refusing $local_ref: worktree pointer metadata for $path differs from the pushed commit."
-            say "  Commit or discard the change, then push from that checkout."
-        fi
         tip=$(git rev-parse -q --verify "$local_sha:$path" 2>/dev/null) ||
             tip=
         if [ "$known_base" -eq 1 ]; then
@@ -116,10 +107,31 @@ while read -r local_ref local_sha remote_ref remote_sha; do
         else
             old=
         fi
-        if [ -n "$tip" ] && [ "$tip" != "$old" ]; then
+        [ "$tip" != "$old" ] || continue
+        printf '%s\n' "$path" >> "$actual"
+        if [ -n "$tip" ]; then
             printf '%s\n' "$path" >> "$targets"
         fi
     done < "$work/changed.unique"
+
+    [ -s "$actual" ] || continue
+    pointer_updates=1
+
+    if [ "$local_sha" != "$head_sha" ]; then
+        failed=1
+        say "pre-push: refusing $local_ref: its tip $local_sha is not the checked-out HEAD $head_sha."
+        say "  Push from the checkout whose HEAD is the pushed tip, or squash the pointer changes into one revision."
+    fi
+
+    while IFS= read -r path; do
+        [ -n "$path" ] || continue
+        dirty=$(git status --porcelain -- "$path")
+        if [ -n "$dirty" ]; then
+            failed=1
+            say "pre-push: refusing $local_ref: worktree pointer metadata for $path differs from the pushed commit."
+            say "  Commit or discard the change, then push from that checkout."
+        fi
+    done < "$actual"
 done
 
 if [ "$failed" -ne 0 ]; then

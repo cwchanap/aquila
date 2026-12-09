@@ -192,6 +192,38 @@ describe('pre-push DVC guard', () => {
         );
     });
 
+    it('treats a merge that inherits the destination pointer as code-only', () => {
+        const repo = makeRepo();
+        const base = commit(repo, {
+            'media/story/backgrounds.dvc': 'outs: one\n',
+        });
+        git(repo.root, 'checkout', '-q', '-b', 'destination');
+        const destination = commit(repo, {
+            'media/story/backgrounds.dvc': 'outs: two\n',
+        });
+        git(repo.root, 'checkout', '-q', '-b', 'feature', base);
+        commit(repo, { 'src/feature.ts': 'feature' });
+        git(
+            repo.root,
+            'merge',
+            '--no-ff',
+            '-m',
+            'merge destination',
+            'destination'
+        );
+        const mergeTip = git(repo.root, 'rev-parse', 'HEAD');
+        // Push from a different checkout tip: the merge keeps the
+        // destination's pointer, so this is a code-only push.
+        git(repo.root, 'checkout', '-q', 'destination');
+
+        const result = runHook(repo, [
+            pushLine('refs/heads/feature', mergeTip, destination),
+        ]);
+
+        expect(result.status).toBe(0);
+        expect(dvcCalls(repo)).toEqual([]);
+    });
+
     it('scopes new-ref exclusions to the destination remote', () => {
         const repo = makeRepo();
         const origin = mkdtempSync(join(tmpdir(), 'pre-push-origin-'));

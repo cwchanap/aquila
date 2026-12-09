@@ -25,7 +25,9 @@ import {
     type VoiceLineJob,
 } from './cast';
 import {
+    STORY_VOICE_LANGUAGE,
     VOICE_INDEX_SCHEMA_VERSION,
+    VoiceIndexSchema,
     hasStoryVoice,
     voiceIndexPath,
     voiceLinePath,
@@ -489,6 +491,48 @@ async function check(
             log(
                 `${join(voiceRoot, storyId)}.dvc has no raw story with docs/voice-cast.json; remove the stale pointer or restore the story`
             );
+        }
+    }
+    // A reader-enabled story must keep its index even when its pointer was
+    // deleted from the tree: Media Sync would otherwise pass with the takes
+    // and index gone. A temp root without pointers is not a publishing root.
+    const publishing = values.out === undefined || tracked.length > 0;
+    if (publishing) {
+        for (const [storyId, language] of Object.entries(
+            STORY_VOICE_LANGUAGE
+        )) {
+            if (tracked.includes(storyId)) continue;
+            if (!known.has(storyId)) {
+                invalid += 1;
+                log(
+                    `STORY_VOICE_LANGUAGE lists ${storyId}, but no raw story has docs/voice-cast.json`
+                );
+                continue;
+            }
+            const indexPath = join(voiceRoot, voiceIndexPath(storyId));
+            if (!existsSync(indexPath)) {
+                invalid += 1;
+                log(
+                    `${indexPath} is missing for reader-enabled story ${storyId}; generate and track its voice output, or remove it from STORY_VOICE_LANGUAGE`
+                );
+                continue;
+            }
+            let index: VoiceIndex;
+            try {
+                index = VoiceIndexSchema.parse(
+                    JSON.parse(readFileSync(indexPath, 'utf8'))
+                );
+            } catch {
+                invalid += 1;
+                log(`${indexPath} is not a valid voice index`);
+                continue;
+            }
+            if (index.language !== language) {
+                invalid += 1;
+                log(
+                    `${indexPath} is spoken in ${index.language}, but STORY_VOICE_LANGUAGE says ${language}`
+                );
+            }
         }
     }
     return stale + invalid === 0 ? 0 : 1;

@@ -289,6 +289,142 @@ describe('pre-push DVC guard', () => {
         );
     });
 
+    it('treats a rebase onto a destination pointer revision as code-only', () => {
+        const repo = makeRepo(false);
+        const bare = mkdtempSync(join(tmpdir(), 'pre-push-bare-'));
+        dirs.push(bare);
+        git(bare, 'init', '-q', '--bare');
+        git(repo.root, 'remote', 'add', 'origin', bare);
+        commit(repo, { 'src/app.ts': 'base' });
+        git(repo.root, 'push', '-q', 'origin', 'main');
+        git(repo.root, 'fetch', '-q', 'origin');
+        git(repo.root, 'checkout', '-q', '-b', 'feature');
+        commit(repo, { 'src/feature.ts': 'feature' });
+        const oldFeature = git(repo.root, 'rev-parse', 'HEAD');
+        git(repo.root, 'checkout', '-q', 'main');
+        commit(repo, { 'media/story/backgrounds.dvc': 'outs: one\n' });
+        git(repo.root, 'push', '-q', 'origin', 'main');
+        git(repo.root, 'fetch', '-q', 'origin');
+        git(repo.root, 'checkout', '-q', 'feature');
+        git(repo.root, 'rebase', '-q', 'main');
+        const tip = git(repo.root, 'rev-parse', 'HEAD');
+
+        // Code-only: main's pointer revision is already on the destination and
+        // must not require DVC from this checkout.
+        const result = runHook(
+            repo,
+            [pushLine('refs/heads/feature', tip, oldFeature)],
+            {},
+            '/usr/bin:/bin'
+        );
+
+        expect(result.status).toBe(0);
+        expect(dvcCalls(repo)).toEqual([]);
+    });
+
+    it('treats a rebase onto two destination pointer revisions as code-only', () => {
+        const repo = makeRepo(false);
+        const bare = mkdtempSync(join(tmpdir(), 'pre-push-bare-'));
+        dirs.push(bare);
+        git(bare, 'init', '-q', '--bare');
+        git(repo.root, 'remote', 'add', 'origin', bare);
+        commit(repo, { 'src/app.ts': 'base' });
+        git(repo.root, 'push', '-q', 'origin', 'main');
+        git(repo.root, 'fetch', '-q', 'origin');
+        git(repo.root, 'checkout', '-q', '-b', 'feature');
+        commit(repo, { 'src/feature.ts': 'feature' });
+        const oldFeature = git(repo.root, 'rev-parse', 'HEAD');
+        git(repo.root, 'checkout', '-q', 'main');
+        commit(repo, { 'media/story/backgrounds.dvc': 'outs: one\n' });
+        git(repo.root, 'push', '-q', 'origin', 'main');
+        commit(repo, { 'media/story/backgrounds.dvc': 'outs: two\n' });
+        git(repo.root, 'push', '-q', 'origin', 'main');
+        git(repo.root, 'fetch', '-q', 'origin');
+        git(repo.root, 'checkout', '-q', 'feature');
+        git(repo.root, 'rebase', '-q', 'main');
+        const tip = git(repo.root, 'rev-parse', 'HEAD');
+
+        const result = runHook(
+            repo,
+            [pushLine('refs/heads/feature', tip, oldFeature)],
+            {},
+            '/usr/bin:/bin'
+        );
+
+        expect(result.status).toBe(0);
+        expect(dvcCalls(repo)).toEqual([]);
+    });
+
+    it('rejects a merge-created pointer revision later superseded', () => {
+        const repo = makeRepo();
+        const base = commit(repo, { 'src/app.ts': 'base' });
+        git(repo.root, 'checkout', '-q', '-b', 'one');
+        commit(repo, { 'src/one.ts': 'one' });
+        git(repo.root, 'checkout', '-q', '-b', 'two', base);
+        commit(repo, { 'src/two.ts': 'two' });
+        git(repo.root, 'checkout', '-q', 'one');
+        git(repo.root, 'merge', '--no-ff', '--no-commit', 'two');
+        mkdirSync(join(repo.root, 'media/story'), { recursive: true });
+        writeFileSync(
+            join(repo.root, 'media/story/backgrounds.dvc'),
+            'outs: merge\n'
+        );
+        git(repo.root, 'add', '-A');
+        git(repo.root, 'commit', '-qm', 'merge');
+        const tip = commit(
+            repo,
+            { 'media/story/backgrounds.dvc': 'outs: superseded\n' },
+            'supersede'
+        );
+
+        // The merge created a value no parent had; a later commit replacing
+        // it still leaves an unpublished intermediate revision.
+        const result = runHook(repo, [
+            pushLine('refs/heads/feature', tip, base),
+        ]);
+
+        expect(result.status).not.toBe(0);
+        expect(result.stderr).toContain('media/story/backgrounds.dvc');
+        expect(result.stderr).toContain('differs from the pushed tip');
+        expect(dvcCalls(repo)).toEqual([]);
+    });
+
+    it('does not silently skip a non-ASCII .dvc path', () => {
+        const repo = makeRepo(false);
+        const base = commit(repo, { 'src/app.ts': 'base' });
+        const tip = commit(repo, {
+            'media/story/第一幕/branch_1a.dvc': 'outs:\n',
+        });
+
+        const result = runHook(
+            repo,
+            [pushLine('refs/heads/feature', tip, base)],
+            {},
+            '/usr/bin:/bin'
+        );
+
+        expect(result.status).not.toBe(0);
+        expect(result.stderr).toContain('DVC is required');
+    });
+
+    it('rejects a .dvc path with control characters instead of skipping it', () => {
+        const repo = makeRepo(false);
+        const base = commit(repo, { 'src/app.ts': 'base' });
+        const tip = commit(repo, {
+            'media/story/line\nbreak.dvc': 'outs:\n',
+        });
+
+        const result = runHook(
+            repo,
+            [pushLine('refs/heads/feature', tip, base)],
+            {},
+            '/usr/bin:/bin'
+        );
+
+        expect(result.status).not.toBe(0);
+        expect(result.stderr).toContain('contains control characters');
+    });
+
     it('handles multiple refs with one targeted push', () => {
         const repo = makeRepo();
         commit(repo, { 'src/app.ts': 'base' });
@@ -475,6 +611,9 @@ describe.skipIf(!hasDvc)('pre-push DVC guard with real DVC', () => {
 
         dvc('init', '-q');
         dvc('remote', 'add', '-d', 'storage', remote);
+        // A contributor's global cache.dir must not make this test's deleted
+        // cache reappear: pin the cache to this repository.
+        dvc('cache', 'dir', join(repo.root, '.dvc', 'cache'), '--local');
         mkdirSync(join(repo.root, media), { recursive: true });
         writeFileSync(join(repo.root, media, 'a.png'), 'base');
         dvc('add', '-q', media);
@@ -528,6 +667,8 @@ describe.skipIf(!hasDvc)('pre-push DVC guard with real DVC', () => {
 
         dvc('init', '-q');
         dvc('remote', 'add', '-d', 'storage', remote);
+        // Keep the restores independent of any contributor-global cache.
+        dvc('cache', 'dir', join(repo.root, '.dvc', 'cache'), '--local');
         mkdirSync(join(repo.root, media), { recursive: true });
         writeFileSync(join(repo.root, media, 'a.png'), 'revision zero');
         dvc('add', '-q', media);
@@ -566,6 +707,12 @@ describe.skipIf(!hasDvc)('pre-push DVC guard with real DVC', () => {
             const clone = clones[index];
             spawnSync('git', ['clone', '-q', repo.root, clone]);
             git(clone, 'checkout', '-q', revision);
+            const cache = spawnSync(
+                'dvc',
+                ['cache', 'dir', join(clone, '.dvc', 'cache'), '--local'],
+                { cwd: clone, encoding: 'utf8' }
+            );
+            expect(cache.status).toBe(0);
             const pull = spawnSync('dvc', ['pull'], {
                 cwd: clone,
                 encoding: 'utf8',

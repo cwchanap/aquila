@@ -705,7 +705,7 @@ describe('Visual Release hydration', () => {
         expect(dvc.calls()).toEqual([]);
     });
 
-    it('allows a manual audio release for a story that never had sound', () => {
+    it('lets a manual audio plan skip hydration for a story without sound pointers', () => {
         const repo = pointerTree(visualPointers);
         const dvc = fakeDvc();
         const result = run(script(), repo.root, {
@@ -1156,6 +1156,33 @@ describe('publication guards', () => {
         }
     });
 
+    it('queues validation runs and keeps the token out of the checkout config', () => {
+        const media = readFileSync(mediaSync, 'utf8');
+        // The mode is selected after checkout, so a newer push must not evict
+        // a queued run before it reads its diff.
+        expect(media).toContain('queue: max');
+        // Measured cold path: 8m34s pull plus install, voice:check, HEAD calls.
+        expect(media).toContain('timeout-minutes: 30');
+        expect(stepBlock(mediaSync, 'Checkout repository')).toContain(
+            'persist-credentials: false'
+        );
+        expect(stepBlock(mediaSync, 'Checkout repository')).not.toContain(
+            'persist-credentials: true'
+        );
+        expect(stepScript(mediaSync, 'Choose the sync mode')).toContain(
+            'http.extraheader'
+        );
+    });
+
+    it('runs a Visual Release plan outside the publish concurrency group', () => {
+        const visual = readFileSync(visualRelease, 'utf8');
+        // A writer keeps the story/kind group; a plan is validation and must
+        // never be evicted by a queued publish.
+        expect(visual).toContain(
+            "group: visual-release-${{ matrix.release.story }}-${{ matrix.release.media }}-${{ inputs.action == 'plan' && 'plan' || 'write' }}"
+        );
+    });
+
     it('triggers on DVC pointers and excludes reference art in both places', () => {
         const visual = readFileSync(visualRelease, 'utf8');
         expect(visual).toContain(
@@ -1190,6 +1217,9 @@ describe.skipIf(!hasDvc)('scoped DVC status with real DVC', () => {
             }
         };
         dvc('init', '-q');
+        // Pin the cache so a contributor's global cache.dir cannot change the
+        // "unrelated unpulled target" result.
+        dvc('cache', 'dir', join(repo.root, '.dvc', 'cache'), '--local');
         for (const kind of ['alpha', 'beta']) {
             const dir = join(repo.root, 'media', kind);
             mkdirSync(dir, { recursive: true });

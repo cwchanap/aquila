@@ -55,23 +55,6 @@ function sourcePlan(): AudioSourcePlan {
 }
 
 /** A story whose cues have no sound file yet: nothing to encode. */
-function silentSourcePlan(): AudioSourcePlan {
-    return {
-        storyId: STORY_ID,
-        sources: [],
-        coverage: [
-            {
-                type: 'sfx',
-                key: 'door-open',
-                usageCount: 1,
-                disposition: 'omitted',
-                reason: 'no sound file committed yet',
-            },
-        ],
-        diagnostics: [],
-    };
-}
-
 function audioProcessRunner(
     normalizedBytes: Uint8Array,
     timeline: string[] = []
@@ -217,7 +200,7 @@ describe('publishAudioRelease', () => {
                     store: delivery,
                     storyId: STORY_ID,
                     target: TARGET,
-                    sourcePlan: silentSourcePlan(),
+                    sourcePlan: sourcePlan(),
                     run: unavailable,
                 })
             ).rejects.toMatchObject({ code: 'configuration' });
@@ -295,22 +278,39 @@ describe('publishAudioRelease', () => {
         expect(report.pointer?.afterReleaseId).toBeUndefined();
     });
 
-    it('publishes a release for a story whose cues have no sound files yet', async () => {
+    it('refuses a production release whose split-target files left every cue omitted', async () => {
         const delivery = await deliveryStore();
-
-        const report = await publishAudioRelease({
-            store: delivery,
+        // The hydrated split-target layout has no flat <kind>/<key>.mp3 the
+        // publisher reads: 14 used cues, 0 included. Publishing would create
+        // and activate a silent release.
+        const plan: AudioSourcePlan = {
             storyId: STORY_ID,
-            target: TARGET,
-            sourcePlan: silentSourcePlan(),
-            run: audioProcessRunner(Uint8Array.from([9, 8, 7])),
+            sources: [],
+            coverage: Array.from({ length: 14 }, (_, index) => ({
+                type: 'sfx' as const,
+                key: `cue-${index + 1}`,
+                usageCount: 1,
+                disposition: 'omitted' as const,
+                reason: 'no sound file committed yet',
+            })),
+            diagnostics: [],
+        };
+
+        await expect(
+            publishAudioRelease({
+                store: delivery,
+                storyId: STORY_ID,
+                target: TARGET,
+                sourcePlan: plan,
+                run: audioProcessRunner(Uint8Array.from([9, 8, 7])),
+            })
+        ).rejects.toMatchObject({
+            code: 'coverage',
+            message: expect.stringContaining('0 cues included, 14 omitted'),
         });
 
-        // Only the manifest: no sound object exists to upload.
-        expect(delivery.immutableRequests.map(request => request.key)).toEqual([
-            expect.stringMatching(/\/runtime-manifest\.json$/),
-        ]);
-        expect(report).toMatchObject({ command: 'publish', media: 'audio' });
+        expect(delivery.events).toEqual([]);
+        expect(delivery.immutableRequests).toEqual([]);
     });
 
     it('reuses the objects and manifest of an identical second publish', async () => {

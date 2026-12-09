@@ -1,5 +1,7 @@
 # DVC tooling for the authoring-asset store (see CLAUDE.md "Authoring Sources (DVC)").
-# Tested with dvc 3.67.1 / dvc-gdrive 3.0.1 on Linux, Python 3.12 in Actions:
+# The pins are the set resolved for Python 3.12, the runtime used by Actions.
+# The end-to-end push/pull proof ran on the local Python 3.15 with pyOpenSSL
+# upgraded (see the Task 3 report); it was not executed under a 3.12 runtime.
 #   python -m pip install -r requirements-dvc.txt
 # Keep the default DVC cache type (reflink,copy). Never configure symlink or
 # hardlink cache types for this project: the publisher resolves real paths.

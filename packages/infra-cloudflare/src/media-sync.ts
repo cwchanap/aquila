@@ -220,6 +220,17 @@ async function syncOne(
     (existing ? report.updated : report.created).push(object.key);
 }
 
+/**
+ * The per-key lines a dry run prints: a count alone cannot prove which voice
+ * take or cover the cutover would publish.
+ */
+export function dryRunChangeLines(report: MediaSyncReport): string[] {
+    return [
+        ...report.created.map(key => `would create: ${key}`),
+        ...report.updated.map(key => `would update: ${key}`),
+    ];
+}
+
 export async function syncMediaObjects(
     client: MediaSyncClient,
     bucket: string,
@@ -313,6 +324,11 @@ export async function runMediaSync(argv: string[]): Promise<number> {
                 `${report.updated.length} updated, ${report.unchanged} unchanged, ` +
                 `${report.conflicts.length} conflicts`
         );
+        if (dryRun) {
+            // A no-op is only proven by an explicitly empty list, and any
+            // planned change is named by key.
+            for (const line of dryRunChangeLines(report)) console.log(line);
+        }
         for (const key of report.conflicts) {
             console.error(
                 `conflict: ${key} already exists with different content or headers`

@@ -744,6 +744,37 @@ describe('runVoiceCli', () => {
         expect(log.mock.calls[0][0]).toContain('no raw story');
     });
 
+    it('fails check when a reader-enabled story lost its tracked index', async () => {
+        const out = tempDir();
+        const emptyIndex = `${JSON.stringify(
+            { schemaVersion: 2, language: 'ja', scenes: {} },
+            null,
+            2
+        )}\n`;
+        // Six hydrated targets remain, each with an index that matches its
+        // story as read. train_adventure lost its pointer and index.
+        for (const storyId of [
+            'the_seventh_mirror',
+            'demon_lord_is_hiring',
+            'elevator_game',
+            'three_am_laundromat',
+            'day_4012',
+            'one_pot_before_dawn',
+        ]) {
+            writeFileSync(join(out, `${storyId}.dvc`), 'outs:\n');
+            mkdirSync(join(out, storyId));
+            writeFileSync(join(out, storyId, 'index.json'), emptyIndex);
+        }
+        const log = vi.fn();
+
+        expect(await runVoiceCli(['check', '--out', out], { log })).toBe(1);
+        expect(
+            log.mock.calls
+                .map(([line]) => line as string)
+                .some(line => line.includes('train_adventure'))
+        ).toBe(true);
+    });
+
     it('refuses to generate into a tracked but unpulled story', async () => {
         const out = tempDir();
         writeFileSync(join(out, 'the_seventh_mirror.dvc'), 'outs:\n');

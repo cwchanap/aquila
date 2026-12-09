@@ -6,7 +6,7 @@ import { parseArgs } from 'node:util';
 import type { AudioPlanAsset } from '../audio-plan';
 import { loadAudioPlan } from '../audio-plan-loader';
 import { loadStoryCompilerConfig, STORIES_RAW_ROOT } from '../compiler/config';
-import { assertHydratedDirectory } from '../source-assets/hydration';
+import { assertHydratedTargets } from '../source-assets/hydration';
 import {
     createElevenLabsAudioProvider,
     ElevenLabsProviderError,
@@ -191,13 +191,14 @@ export async function runAudioGenerationCli(
                       return asset;
                   });
         // Guard before --missing decides what is pending, and before --key or
-        // --dry-run builds anything: an unpulled sfx/bgm directory looks like
-        // every cue is missing, which would pay to regenerate the whole plan.
+        // --dry-run builds anything: an unpulled sfx/bgm directory or split
+        // target looks like every cue is missing, which would pay to
+        // regenerate the whole plan.
         for (const type of new Set(
             (selected ?? plan.assets).map(asset => asset.type)
         )) {
             try {
-                assertHydratedDirectory(join(outRoot, type));
+                assertHydratedTargets(join(outRoot, type));
             } catch (error) {
                 throw configurationError(errorMessage(error), error);
             }

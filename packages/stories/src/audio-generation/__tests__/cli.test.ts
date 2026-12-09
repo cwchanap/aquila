@@ -239,6 +239,33 @@ describe('audio:generate', () => {
         expect(generate).not.toHaveBeenCalled();
     });
 
+    it('refuses an unpulled split cue target before calling the provider', async () => {
+        const { provider, generate } = fakeProvider();
+        mkdirSync(join(out, 'sfx'));
+        writeFileSync(join(out, 'sfx', 'chapter_1.dvc'), 'outs:\n');
+
+        const code = await runAudioGenerationCli(
+            [
+                'generate',
+                '--story',
+                STORY,
+                '--key',
+                'door-open',
+                '--out',
+                out,
+                '--max-requests',
+                '1',
+            ],
+            io(provider)
+        );
+
+        expect(code).toBe(1);
+        expect(stderr).toContain(
+            `dvc pull ${join(out, 'sfx', 'chapter_1')}.dvc`
+        );
+        expect(generate).not.toHaveBeenCalled();
+    });
+
     it('guards --missing before it decides every cue is pending', async () => {
         const { provider, generate } = fakeProvider();
         writeFileSync(join(out, 'bgm.dvc'), 'outs:\n');

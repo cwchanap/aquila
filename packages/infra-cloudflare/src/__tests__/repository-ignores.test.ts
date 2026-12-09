@@ -1,8 +1,8 @@
 // These rules protect payload paths in a disposable repository: no payload
 // extension is stageable, before or after `dvc add`, while pointers and DVC's
-// own .gitignore files stay trackable. The real repository's staged set after
-// the cutover was also checked with a plain `git add .` when the payloads left
-// the Git index.
+// own .gitignore files stay trackable. The cutover also checked the real
+// repository with `git add --dry-run .` over representative probe files; this
+// suite itself stages only its disposable repository.
 import { execFileSync } from 'node:child_process';
 import {
     copyFileSync,

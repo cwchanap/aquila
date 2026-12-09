@@ -119,11 +119,25 @@ jobs:
             | sed -nE 's#^packages/assets/media/([^/]+)/(sfx|bgm)(\.dvc|/.*)$#\1#p' \
             | sort -u \
             | grep -vx the_seventh_mirror || true)
+          # Only a deleted sound pointer (never a payload or .gitignore edit)
+          # marks the story as deliberately losing its sound.
+          deleted=$(git diff --no-renames --name-only --diff-filter=D "$BEFORE_SHA" "$HEAD_SHA" -- packages/assets/media)
+          sound_deleted=$(printf '%s\n' "$deleted" \
+            | sed -nE 's#^packages/assets/media/([^/]+)/(sfx|bgm)(\.dvc|/[^/]*\.dvc)$#\1#p' \
+            | sort -u \
+            | grep -vx the_seventh_mirror || true)
           echo "Stories with changed art: ${art:-none}"
           echo "Stories with changed sound: ${sound:-none}"
-          releases=$(jq -cn --arg art "$art" --arg sound "$sound" '
-            ($art | split("\n") | map(select(length > 0) | {story: ., media: "visual"}))
-            + ($sound | split("\n") | map(select(length > 0) | {story: ., media: "audio"}))')
+          echo "Stories whose sound pointer was deleted: ${sound_deleted:-none}"
+          releases=$(jq -cn --arg art "$art" --arg sound "$sound" --arg deleted "$sound_deleted" '
+            ($deleted | split("\n") | map(select(length > 0))) as $gone
+            | ($art | split("\n") | map(select(length > 0) | {story: ., media: "visual"}))
+            + ($sound | split("\n") | map(
+                select(length > 0)
+                | . as $story
+                | {story: $story, media: "audio"}
+                  + (if ($gone | index($story)) then {deletedSound: true} else {} end)
+              ))')
           echo "releases=$releases" >> "$GITHUB_OUTPUT"
 
   release:
@@ -176,7 +190,7 @@ jobs:
         if: inputs.action != 'rollback'
         shell: bash
         env:
-          EVENT_NAME: ${{ github.event_name }}
+          SOUND_DELETED: ${{ matrix.release.deletedSound }}
           GDRIVE_CREDENTIALS_DATA: ${{ secrets.GDRIVE_CREDENTIALS_DATA }}
         run: |
           set -euo pipefail
@@ -204,11 +218,14 @@ jobs:
               echo "No backgrounds or characters pointer for $STORY; refusing a visual release without sources" >&2
               exit 1
             fi
-            # A story that never had sound legitimately publishes none, and the
-            # audio plan reports the omitted cues. But a push that deleted the
-            # last sound pointer must not become a silent release by accident:
-            # removing all sound is a deliberate manual dispatch.
-            if [[ "$EVENT_NAME" == "push" ]]; then
+            # The selector marks an audio release whose diff deleted a sound
+            # pointer. Zero remaining pointers then means the story lost its
+            # sound on purpose: fail instead of publishing silence by accident.
+            # Any other zero-pointer case (e.g. a generated .gitignore edit for
+            # a story that never had sound) publishes none, and the audio plan
+            # reports the omitted cues. A deliberate removal is a manual
+            # dispatch, which carries no deletion mark.
+            if [[ "${SOUND_DELETED:-}" == "true" ]]; then
               echo "This push deleted the last sound pointer for $STORY; refusing to publish a silent audio release" >&2
               exit 1
             fi
@@ -222,7 +239,14 @@ jobs:
           creds="$RUNNER_TEMP/gdrive-credentials.json"
           # Leave no credential file or local auth override for later steps,
           # whether hydration succeeds or fails.
-          cleanup() { rm -f "$creds" .dvc/config.local; }
+          cleanup() {
+            exit_status=$?
+            if ! rm -f "$creds" .dvc/config.local; then
+              echo 'Could not remove the Drive credential or the local DVC auth override' >&2
+              if (( exit_status == 0 )); then exit_status=1; fi
+            fi
+            exit "$exit_status"
+          }
           trap cleanup EXIT
           printf '%s' "$GDRIVE_CREDENTIALS_DATA" > "$creds"
           # Local overrides only: the committed config never holds credentials.

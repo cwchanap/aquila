@@ -134,7 +134,14 @@ jobs:
           creds="$RUNNER_TEMP/gdrive-credentials.json"
           # Leave no credential file or local auth override for later steps,
           # whether hydration succeeds or fails.
-          cleanup() { rm -f "$creds" .dvc/config.local; }
+          cleanup() {
+            exit_status=$?
+            if ! rm -f "$creds" .dvc/config.local; then
+              echo 'Could not remove the Drive credential or the local DVC auth override' >&2
+              if (( exit_status == 0 )); then exit_status=1; fi
+            fi
+            exit "$exit_status"
+          }
           trap cleanup EXIT
           printf '%s' "$GDRIVE_CREDENTIALS_DATA" > "$creds"
           # Local overrides only: the committed config never holds credentials.

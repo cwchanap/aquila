@@ -95,8 +95,12 @@ publication:
    created/updated/conflict report with the baseline. When the report shows
    changes the cutover intended to publish, follow it with a normal `Media Sync`
    dispatch (`dry_run` false) so those changes actually go live; a dry run on
-   its own leaves them unpublished. When it shows no intended change, record
-   that dry-run report as the proven no-op.
+   its own leaves them unpublished. A dry run proves a no-op only when it
+   succeeds with zero conflicts: an immutable voice conflict skips the mutable
+   phase, including the index comparisons, and fails the run, so such a report
+   proves nothing. Investigate and resolve every conflict, then re-run the dry
+   run until it is conflict-free, before recording the no-op or dispatching the
+   normal sync.
 5. Ordinary pointer changes later are small enough for the path filters. Keep
    manual dispatch for exceptional diffs, and never publish from a forced
    history-rewrite push. The Seventh Mirror stays on its preview-only gate.

@@ -20,6 +20,9 @@ const visualRelease = workflowFile('visual-release.yml');
 const mediaSync = workflowFile('media-sync.yml');
 const zeros = '0'.repeat(40);
 const hasDvc = spawnSync('dvc', ['--version']).status === 0;
+const realGit = spawnSync('bash', ['-c', 'command -v git'], {
+    encoding: 'utf8',
+}).stdout.trim();
 
 const dirs: string[] = [];
 
@@ -128,7 +131,12 @@ function publish(repo: GitRepo): void {
 }
 
 /** Runs the Visual Release selector for a push and returns its releases. */
-function pickReleases(repo: GitRepo, before: string, head: string) {
+function pickReleases(
+    repo: GitRepo,
+    before: string,
+    head: string,
+    extra: Record<string, string> = {}
+) {
     const output = join(tempDir('workflow-output-'), 'github-output');
     const result = run(
         stepScript(visualRelease, 'Pick the releases to publish'),
@@ -140,6 +148,7 @@ function pickReleases(repo: GitRepo, before: string, head: string) {
             INPUT_MEDIA: '',
             BEFORE_SHA: before,
             HEAD_SHA: head,
+            ...extra,
         }
     );
     const line = existsSync(output)
@@ -352,6 +361,36 @@ describe('Visual Release pointer selection', () => {
             'releases=[{"story":"day_4012","media":"audio"}]'
         );
         expect(refused.status).not.toBe(0);
+    });
+
+    it('fails instead of emitting releases when the pushed tree cannot be read', () => {
+        const repo = makeRepo();
+        const base = commit(repo, { 'src/app.ts': 'base' });
+        const tip = commit(repo, {
+            'packages/assets/media/day_4012/sfx.dvc': 'outs: sfx',
+        });
+        publish(repo);
+
+        // Fail only the tree scan, the way a partial clone would. The selector
+        // must abort rather than silently drop soundAtHead from the release.
+        const fakeGit = tempDir('workflow-git-');
+        writeFileSync(
+            join(fakeGit, 'git'),
+            [
+                '#!/bin/sh',
+                'if [ "$1" = "ls-tree" ]; then exit 128; fi',
+                `exec "${realGit}" "$@"`,
+                '',
+            ].join('\n'),
+            { mode: 0o755 }
+        );
+
+        const { result, releases } = pickReleases(repo, base, tip, {
+            PATH: `${fakeGit}:${process.env.PATH ?? '/usr/bin:/bin'}`,
+        });
+
+        expect(result.status).not.toBe(0);
+        expect(releases).toBeUndefined();
     });
 });
 

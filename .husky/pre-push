@@ -135,6 +135,22 @@ if ! command -v dvc >/dev/null 2>&1; then
 fi
 
 # Asset pointer paths never contain whitespace; word splitting is intended.
+# dvc push can exit 0 while warning that cache files are missing, and cloud
+# status then prints {} because it cannot compare the directory, so check the
+# local cache can supply the pushed revisions first.
+# shellcheck disable=SC2046
+if ! local_status=$(dvc status --json -- $(cat "$work/targets.unique") 2>/dev/null); then
+    say "pre-push: cannot read the local DVC cache status for the pushed pointers."
+    exit 1
+fi
+case "$local_status" in
+    *'"not in cache"'*)
+        say "pre-push: the local DVC cache is missing objects for the pushed pointers."
+        say "  Run dvc add again from the hydrated sources, then push. Do not bypass this hook with git push --no-verify."
+        exit 1
+        ;;
+esac
+
 # shellcheck disable=SC2046
 if ! dvc push -j 4 -- $(cat "$work/targets.unique"); then
     say "pre-push: dvc push failed for the pushed pointer revisions."
@@ -146,9 +162,9 @@ fi
 # dvc status -c compares the cache with the default remote and prints {} when
 # every object the targets reference is present there.
 # shellcheck disable=SC2046
-if ! status=$(dvc status -c --json -- $(cat "$work/targets.unique") 2>&1); then
-    say "pre-push: cannot verify the pushed pointers against the DVC remote:"
-    say "$status"
+if ! status=$(dvc status -c --json -- $(cat "$work/targets.unique") 2>/dev/null); then
+    say "pre-push: cannot verify the pushed pointers against the DVC remote."
+    say "  Run dvc status -c --json -- $(tr '\n' ' ' < "$work/targets.unique") and fix the remote or cache."
     exit 1
 fi
 status=$(printf '%s' "$status" | tr -d '[:space:]')

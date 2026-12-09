@@ -1,3 +1,7 @@
+// These rules protect new payload paths. Payloads already in the Git index
+// (current backgrounds, portraits, covers, voice) stay stageable when modified
+// until the cutover removes them with `git rm --cached`; post-untrack
+// enforcement is verified in Task 3, not by this test.
 import { execFileSync } from 'node:child_process';
 import {
     copyFileSync,

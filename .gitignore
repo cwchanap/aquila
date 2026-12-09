@@ -62,7 +62,9 @@ packages/assets/generation/
 # extension: Git ignore has no shell brace expansion. No directory is ignored
 # broadly, so `<kind>.dvc` / `<story>.dvc` pointers and DVC's nested .gitignore
 # files stay trackable for current and future stories. Plain `git add .` must
-# never stage a payload; use `dvc add` and commit the pointer.
+# never stage a payload; use `dvc add` and commit the pointer. Until the
+# already-tracked payloads are removed from the index, modifications to those
+# tracked files remain stageable; this protects new payload paths only.
 packages/assets/media/**/*.png
 packages/assets/media/**/*.jpg
 packages/assets/media/**/*.jpeg

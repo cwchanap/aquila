@@ -2,7 +2,11 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import { assertHydratedDirectory, listPointerNames } from '../hydration';
+import {
+    assertHydratedDirectory,
+    assertHydratedTargets,
+    listPointerNames,
+} from '../hydration';
 
 const dirs: string[] = [];
 const tempDir = () => {
@@ -64,6 +68,31 @@ describe('assertHydratedDirectory', () => {
         expect(() =>
             assertHydratedDirectory(join(root, 'voice'))
         ).not.toThrow();
+    });
+});
+
+describe('assertHydratedTargets', () => {
+    it('guards whole and split targets, accepting hydrated children', () => {
+        const root = tempDir();
+        mkdirSync(join(root, 'backgrounds', '_root'), { recursive: true });
+        writeFileSync(join(root, 'backgrounds.dvc'), 'outs:\n');
+        writeFileSync(join(root, 'backgrounds', '_root.dvc'), 'outs:\n');
+
+        expect(() =>
+            assertHydratedTargets(join(root, 'backgrounds'))
+        ).not.toThrow();
+    });
+
+    it('fails when a split target was never pulled', () => {
+        const root = tempDir();
+        mkdirSync(join(root, 'backgrounds'));
+        writeFileSync(join(root, 'backgrounds', '_root.dvc'), 'outs:\n');
+        writeFileSync(join(root, 'backgrounds', 'branch_1a.dvc'), 'outs:\n');
+        mkdirSync(join(root, 'backgrounds', 'branch_1a'));
+
+        expect(() => assertHydratedTargets(join(root, 'backgrounds'))).toThrow(
+            `dvc pull ${join(root, 'backgrounds', '_root')}.dvc`
+        );
     });
 });
 

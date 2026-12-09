@@ -12,6 +12,11 @@ on:
       - 'packages/infra-cloudflare/src/media-sync.ts'
       - '.github/workflows/media-sync.yml'
   workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Compare R2 with the committed media and report changes without writing
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -42,8 +47,17 @@ jobs:
       - name: Install dependencies
         run: bun install --frozen-lockfile
 
+      # Real index validation: the unit suite builds indexes in temp roots, so
+      # a hydrated checkout is where committed voice output is checked.
+      - name: Check voice indexes match the stories
+        run: bun --filter @aquila/stories voice:check
+
       - name: Upload covers and voice to R2
         env:
           R2_RELEASE_ACCESS_KEY_ID: ${{ secrets.R2_RELEASE_ACCESS_KEY_ID }}
           R2_RELEASE_SECRET_ACCESS_KEY: ${{ secrets.R2_RELEASE_SECRET_ACCESS_KEY }}
-        run: bun --filter @aquila/infra-cloudflare media:sync
+          DRY_RUN: ${{ inputs.dry_run }}
+        run: |
+          args=()
+          if [[ "$DRY_RUN" == "true" ]]; then args+=(--dry-run); fi
+          bun --filter @aquila/infra-cloudflare media:sync "${args[@]}"

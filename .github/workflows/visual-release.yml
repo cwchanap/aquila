@@ -26,9 +26,9 @@ on:
         options: [visual, audio]
         default: visual
       action:
-        description: publish releases the art or sound on the selected branch; rollback returns to an earlier release
+        description: publish releases the art or sound on the selected branch; plan reports without writing; rollback returns to an earlier release
         type: choice
-        options: [publish, rollback]
+        options: [publish, rollback, plan]
         default: publish
       story:
         description: Story id, e.g. train_adventure
@@ -149,8 +149,33 @@ jobs:
         if: env.MEDIA == 'audio'
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg
 
+      # Plan reads the source and the live release and reports the release plan
+      # JSON. It never uploads, activates, rolls back or verifies the CDN.
+      - name: Plan the release
+        if: inputs.action == 'plan'
+        shell: bash
+        env:
+          R2_RELEASE_ACCESS_KEY_ID: ${{ secrets.R2_RELEASE_ACCESS_KEY_ID }}
+          R2_RELEASE_SECRET_ACCESS_KEY: ${{ secrets.R2_RELEASE_SECRET_ACCESS_KEY }}
+        run: |
+          set -euo pipefail
+          mkdir -p .tmp
+          cli=packages/infra-cloudflare/src/publisher/cli.ts
+          args=(plan --story "$STORY" --environment production --source-root packages/assets/media --destination r2 --json)
+          if [[ "$MEDIA" == "audio" ]]; then
+            config=$(grep -lF "storyId: '$STORY'" packages/stories/raw/*/compiler.config.ts | head -n 1 || true)
+            if [[ -z "$config" ]]; then
+              echo "No raw story folder has storyId $STORY" >&2
+              exit 1
+            fi
+            folder=$(basename "$(dirname "$config")")
+            args+=(--media audio --story-folder "$folder")
+          fi
+          bun "$cli" "${args[@]}" > .tmp/report.json
+          cat .tmp/report.json
+
       - name: Publish and activate
-        if: inputs.action != 'rollback' && env.MEDIA == 'visual'
+        if: (github.event_name == 'push' || inputs.action == 'publish') && env.MEDIA == 'visual'
         shell: bash
         env:
           R2_RELEASE_ACCESS_KEY_ID: ${{ secrets.R2_RELEASE_ACCESS_KEY_ID }}
@@ -169,7 +194,7 @@ jobs:
       # Sound publishes, is checked on the CDN, then goes live; the report keeps
       # the publish counts and warnings (cues that have no sound file yet).
       - name: Publish and activate sound
-        if: inputs.action != 'rollback' && env.MEDIA == 'audio'
+        if: (github.event_name == 'push' || inputs.action == 'publish') && env.MEDIA == 'audio'
         shell: bash
         env:
           R2_RELEASE_ACCESS_KEY_ID: ${{ secrets.R2_RELEASE_ACCESS_KEY_ID }}
@@ -253,6 +278,7 @@ jobs:
             --json > .tmp/report.json
 
       - name: Verify the CDN serves the live release
+        if: inputs.action != 'plan'
         shell: bash
         run: |
           bun packages/infra-cloudflare/src/verify.ts \
@@ -265,9 +291,28 @@ jobs:
       - name: Summarize the release
         if: always()
         shell: bash
+        env:
+          ACTION: ${{ inputs.action }}
         run: |
           if [[ ! -f .tmp/report.json ]]; then
             echo "### $STORY: no report, see the failed step above" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          if [[ "$ACTION" == "plan" ]]; then
+            jq -r --arg commit "$(git rev-parse --short HEAD)" '
+              "### \(.storyId) \(.media // "visual"): plan \(.status)",
+              "",
+              "| | |",
+              "|---|---|",
+              "| Planned from commit | `\($commit)` |",
+              "| Included / omitted assets | \(.counts.included // 0) / \(.counts.omitted // 0) |",
+              "| Objects new / reused | \(.counts.objectsCreated // 0) / \(.counts.objectsReused // 0) |",
+              (if (.warnings // []) | length > 0 then
+                "",
+                "Warnings:",
+                (.warnings[] | "- \(.code): \(.message)\(if .count then " (\(.count): \((.sampleIdentities // []) | join(", ")))" else "" end)")
+              else empty end)
+            ' .tmp/report.json >> "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
           jq -r --arg commit "$(git rev-parse --short HEAD)" '

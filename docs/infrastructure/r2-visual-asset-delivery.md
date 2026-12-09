@@ -391,8 +391,9 @@ Audio uses the existing immutable object rule and the existing public verifier;
 there is no audio-specific cache rule or second verifier. Runtime MP3s are
 served from `vn/objects/<sha256>.mp3` with `audio/mpeg` and immutable cache
 metadata. Audio manifests and pointers use the `vn/audio/` namespace shown in
-the layout table above. The committed sound files are repository sources and
-are never uploaded; the verifier probes the same source-key path as for art and
+the layout table above. The sound files are hydrated DVC authoring sources from
+the working copy (Git carries only `sfx.dvc`/`bgm.dvc`) and are never uploaded;
+the verifier probes the same source-key path as for art and
 requires a **404** from the delivery hostname (a 403 is ambiguous and fails):
 
 ```bash

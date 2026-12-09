@@ -13,7 +13,7 @@ Voice is a **Japanese dub**: each story is spoken in one language (`ja`), and th
 - **Spoken text**: the CLI speaks the Japanese reader text of each translated scene (`STORY_TEXT_LOCALES` in `src/story-metadata.ts`). For scenes with none — stories without ja text, or scenes a partial ja tree has not translated yet — it reads `docs/voice-script.ja.json`: one `{ "zh": …, "ja": … }` pair per zh line, in order. The `zh` half must equal the current zh line, so a zh edit fails `voice:check` until the script is updated.
 - **Line id** = hash of the mastering version + voice id + exact prompt (`voiceLineId()` in `src/voice/cast.ts`). A recast, a retranslation or a new direction tag asks for a new take; nothing stale is ever reused.
 - **Loudness**: every take is leveled to -20 LUFS (one gain per take, plus a limiter at -3 dBFS for the rare peak) before it is encoded, so all voices play at the same volume whatever level ElevenLabs returned. Quiet voices and `[softly]` lines used to come out up to 18 dB apart.
-- **Files**: `packages/assets/voice/<storyId>/<lineId>.mp3` plus `index.json`, which maps every voiced scene to one entry per dialogue line (a line id, or `null` for silence). Translations mirror the zh source line for line, so the same position works in every language. All of it is committed, but the app never bundles it: the `Media Sync` workflow uploads it to R2 (`vn/voice/<storyId>/`) when a PR touching it merges to `main`, and the reader fetches it from `PUBLIC_ASSET_BASE_URL`.
+- **Files**: `packages/assets/voice/<storyId>/<lineId>.mp3` plus `index.json`, which maps every voiced scene to one entry per dialogue line (a line id, or `null` for silence). Translations mirror the zh source line for line, so the same position works in every language. The whole directory, index included, is a DVC target; Git carries only `packages/assets/voice/<storyId>.dvc`. The app never bundles it: the `Media Sync` workflow pulls the voice pointers, validates the indexes, uploads to R2 (`vn/voice/<storyId>/`) when a PR touching them merges to `main`, and the reader fetches it from `PUBLIC_ASSET_BASE_URL`.
 - **Reader**: in visual mode it plays the index entry for the current scene and line. There is a Voice on/off toggle in reader settings. The reader only fetches an index for stories in `STORY_VOICE_LANGUAGE` (`src/voice/index.ts`).
 
 Cost: 1 credit per character sent (tags included). For scale, The Seventh Mirror ch1 act1 is 46 lines and about 2,450 credits (about $0.50), which comes to about 7 minutes of audio. After transcoding to mono 48 kbps that is about 2.6 MB (roughly 0.4 MB per minute).
@@ -58,6 +58,8 @@ Casting rules:
 
 ### 4. Generate
 
+Pull the story's voice directory first (`dvc pull packages/assets/voice/<storyId>.dvc`). Without it, the CLI fails with that command instead of treating every take as missing and paying to regenerate them; `index.json` and the existing takes are part of the same DVC target.
+
 **With an API key:**
 ```bash
 ELEVENLABS_API_KEY=... bun src/voice/cli.ts generate --story <rawDir> --scene <sceneId>
@@ -92,8 +94,8 @@ Add the story to `STORY_VOICE_LANGUAGE` in `src/voice/index.ts`. The CLI prints 
 
 ### 7. Ship
 
-- Run `bun run voice:check`, `bun --filter @aquila/stories test` and `bun --filter web test`. The stories tests run `check` too, so CI fails when a committed index no longer matches the story.
-- Commit the cast, the script, the mp3s and `index.json` in the same PR as any text change they belong to.
+- Run `bun run voice:check`, `bun --filter @aquila/stories test` and `bun --filter web test`. The unit suite builds indexes in temp roots, so the real committed-index check runs here (hydrated) and in the hydrated `Media Sync` workflow.
+- Commit the cast, the script and the voice pointer in the same PR as any text change they belong to. The takes and `index.json` go through DVC: `dvc add packages/assets/voice/<storyId>` then `dvc push`, then `git add` the pointer. Never `git add -f` a take or run Git with `--no-verify`.
 
 ## When text changes
 
@@ -106,6 +108,6 @@ Takes on R2 can't be replaced (see Delivery), so audio processed differently nee
 
 ## Delivery
 
-Voice is generated media, so it is served from the R2 CDN and never from `apps/web/public` (see "Generated Asset Delivery" in `CLAUDE.md`). Commit new takes under `packages/assets/voice/`; after the PR merges, `.github/workflows/media-sync.yml` runs `bun --filter @aquila/infra-cloudflare media:sync`, which uploads new `.mp3`s (create-only, one-year immutable cache) and replaces each story's `index.json` (revalidated on every load). To publish by hand, run the same command with `R2_RELEASE_ACCESS_KEY_ID` and `R2_RELEASE_SECRET_ACCESS_KEY` set (`--dry-run` lists what would change). Locally the dub is silent unless `PUBLIC_ASSET_BASE_URL` points at the asset host.
+Voice is generated media, so it is served from the R2 CDN and never from `apps/web/public` (see "Authoring Sources" and "Generated Asset Delivery" in `CLAUDE.md`). New takes are a DVC revision under `packages/assets/voice/<storyId>`: `dvc add`, `dvc push`, commit the pointer. After the PR merges, `.github/workflows/media-sync.yml` runs `bun --filter @aquila/infra-cloudflare media:sync`, which uploads new `.mp3`s (create-only, one-year immutable cache) and replaces each story's `index.json` (revalidated on every load). To publish or dry-run by hand, hydrate the voice pointer first and run the same command with `R2_RELEASE_ACCESS_KEY_ID` and `R2_RELEASE_SECRET_ACCESS_KEY` set (`--dry-run` lists what would change). Locally the dub is silent unless `PUBLIC_ASSET_BASE_URL` points at the asset host.
 
 Re-roll takes (step 6) **before the PR merges**. A take already on R2 is create-only with a one-year immutable cache, and a re-rolled take keeps its line id, so `media:sync` reports a conflict (and the workflow fails) instead of replacing it. Redoing a published take is a manual job: delete the object from the bucket, purge it from the CDN cache, then re-run `media:sync`.

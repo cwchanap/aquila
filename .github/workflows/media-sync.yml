@@ -3,14 +3,26 @@ name: Media Sync
 # Publishes committed covers and voice to the R2 delivery bucket. Generated
 # media is served from the CDN, never from the Vercel bundle, so a merged PR
 # that touches these paths is what makes new voice takes go live.
+#
+# Story sources and the voice compiler are not media, but they decide what the
+# committed voice indexes say, so a push that changes only those inputs still
+# restores the voice targets and runs the real index check. It publishes
+# nothing.
 on:
   push:
     branches: ['main']
     paths:
       - 'packages/assets/voice/**'
+      - 'packages/assets/media/*/covers.dvc'
       - 'packages/assets/media/*/covers/**'
       - 'packages/infra-cloudflare/src/media-sync.ts'
       - '.github/workflows/media-sync.yml'
+      # Compiler inputs and the code that turns them into a voice index.
+      - 'packages/stories/raw/**'
+      - 'packages/stories/src/compiler/**'
+      - 'packages/stories/src/voice/**'
+      - 'packages/stories/src/stories/**'
+      - 'packages/stories/src/*.ts'
   workflow_dispatch:
     inputs:
       dry_run:
@@ -32,12 +44,45 @@ env:
 jobs:
   media-sync:
     runs-on: ubuntu-latest
+    # A forced push (history rewrite) never publishes by itself; a manual
+    # dispatch still can.
+    if: github.event_name != 'push' || github.event.forced != true
     timeout-minutes: 15
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
         with:
-          persist-credentials: false
+          # The mode step below fetches the previous main tip to diff paths;
+          # the read-only token stays in this job.
+          persist-credentials: true
+
+      # The path filter above only says this push touched something. This diff
+      # says whether it touched media or only the inputs the voice indexes
+      # derive from; only the latter skips covers and every R2 write.
+      - name: Choose the sync mode
+        id: mode
+        if: github.event_name == 'push'
+        shell: bash
+        env:
+          BEFORE_SHA: ${{ github.event.before }}
+          HEAD_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          if [[ "$BEFORE_SHA" == "0000000000000000000000000000000000000000" ]]; then
+            echo "New main history; syncing covers and voice"
+            exit 0
+          fi
+          # Trees only: no media blob is needed to compare paths.
+          git fetch --no-tags --depth=1 --filter=blob:none origin "$BEFORE_SHA"
+          # --no-renames lists both the old and the new path of a moved file.
+          changed=$(git diff --no-renames --name-only "$BEFORE_SHA" "$HEAD_SHA")
+          media='^(packages/assets/voice/|packages/assets/media/[^/]+/covers(\.dvc|/)|packages/infra-cloudflare/src/media-sync\.ts$|\.github/workflows/media-sync\.yml$)'
+          if printf '%s\n' "$changed" | grep -Eq "$media"; then
+            echo "Media or pointer changed; syncing covers and voice"
+            exit 0
+          fi
+          echo 'check_only=true' >> "$GITHUB_OUTPUT"
+          echo "Only voice inputs changed; checking indexes without uploading"
 
       - name: Setup Bun
         uses: oven-sh/setup-bun@v2
@@ -47,12 +92,80 @@ jobs:
       - name: Install dependencies
         run: bun install --frozen-lockfile
 
+      - name: Setup Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+
+      - name: Install DVC
+        run: pip install --quiet -r requirements-dvc.txt
+
+      # Restore the tracked voice and cover targets this job reads, then prove
+      # the scoped workspace is complete: a missing secret, pointer, object or
+      # expected file fails here, before the upload step exists.
+      - name: Hydrate voice and cover sources
+        shell: bash
+        env:
+          GDRIVE_CREDENTIALS_DATA: ${{ secrets.GDRIVE_CREDENTIALS_DATA }}
+          CHECK_ONLY: ${{ steps.mode.outputs.check_only }}
+        run: |
+          set -euo pipefail
+          if [[ -z "${GDRIVE_CREDENTIALS_DATA:-}" ]]; then
+            echo 'GDRIVE_CREDENTIALS_DATA is not set: the read-only Drive service account is required to pull the tracked media' >&2
+            exit 1
+          fi
+          shopt -s nullglob
+          voice=()
+          for pointer in packages/assets/voice/*.dvc; do voice+=("$pointer"); done
+          if (( ${#voice[@]} == 0 )); then
+            echo 'No tracked voice pointers under packages/assets/voice' >&2
+            exit 1
+          fi
+          covers=()
+          if [[ "${CHECK_ONLY:-}" != "true" ]]; then
+            for pointer in packages/assets/media/*/covers.dvc; do covers+=("$pointer"); done
+            if (( ${#covers[@]} == 0 )); then
+              echo 'No tracked cover pointers under packages/assets/media/*/covers.dvc' >&2
+              exit 1
+            fi
+          fi
+          targets=("${voice[@]}")
+          if (( ${#covers[@]} > 0 )); then targets+=("${covers[@]}"); fi
+          creds="$RUNNER_TEMP/gdrive-credentials.json"
+          printf '%s' "$GDRIVE_CREDENTIALS_DATA" > "$creds"
+          # Local overrides only: the committed config never holds credentials.
+          dvc remote modify --local gdrive_storage gdrive_use_service_account true
+          dvc remote modify --local gdrive_storage gdrive_service_account_json_file_path "$creds"
+          dvc pull -j 4 -- "${targets[@]}"
+          # Scoped on purpose: an unrelated, unpulled pointer must not fail it.
+          status=$(dvc status --json -- "${targets[@]}")
+          if [[ "$(printf '%s' "$status" | tr -d '[:space:]')" != "{}" ]]; then
+            echo "Scoped DVC status is not clean: $status" >&2
+            exit 1
+          fi
+          for pointer in "${voice[@]}"; do
+            story=$(basename "$pointer" .dvc)
+            if [[ ! -f "packages/assets/voice/$story/index.json" ]]; then
+              echo "Voice pointer $pointer has no packages/assets/voice/$story/index.json" >&2
+              exit 1
+            fi
+          done
+          for pointer in "${covers[@]}"; do
+            story=$(basename "$(dirname "$pointer")")
+            if [[ ! -f "packages/assets/media/$story/covers/cover.png" ]]; then
+              echo "Cover pointer $pointer has no packages/assets/media/$story/covers/cover.png" >&2
+              exit 1
+            fi
+          done
+          echo "Hydrated ${#targets[@]} DVC targets"
+
       # Real index validation: the unit suite builds indexes in temp roots, so
       # a hydrated checkout is where committed voice output is checked.
       - name: Check voice indexes match the stories
         run: bun --filter @aquila/stories voice:check
 
       - name: Upload covers and voice to R2
+        if: steps.mode.outputs.check_only != 'true'
         env:
           R2_RELEASE_ACCESS_KEY_ID: ${{ secrets.R2_RELEASE_ACCESS_KEY_ID }}
           R2_RELEASE_SECRET_ACCESS_KEY: ${{ secrets.R2_RELEASE_SECRET_ACCESS_KEY }}

@@ -1,0 +1,774 @@
+import { spawnSync } from 'node:child_process';
+import {
+    existsSync,
+    mkdirSync,
+    mkdtempSync,
+    readFileSync,
+    rmSync,
+    writeFileSync,
+} from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { afterEach, describe, expect, it } from 'vitest';
+
+const workflowFile = (name: string) =>
+    fileURLToPath(
+        new URL(`../../../../.github/workflows/${name}`, import.meta.url)
+    );
+const visualRelease = workflowFile('visual-release.yml');
+const mediaSync = workflowFile('media-sync.yml');
+const zeros = '0'.repeat(40);
+const hasDvc = spawnSync('dvc', ['--version']).status === 0;
+
+const dirs: string[] = [];
+
+afterEach(() => {
+    for (const dir of dirs.splice(0))
+        rmSync(dir, { recursive: true, force: true });
+});
+
+function tempDir(prefix: string): string {
+    const dir = mkdtempSync(join(tmpdir(), prefix));
+    dirs.push(dir);
+    return dir;
+}
+
+/** The dedented `run:` body of one step in a workflow. */
+function stepScript(file: string, name: string): string {
+    const lines = readFileSync(file, 'utf8').split('\n');
+    const start = lines.indexOf(`      - name: ${name}`);
+    if (start < 0) throw new Error(`no step "${name}" in ${file}`);
+    const run = lines.findIndex(
+        (line, index) => index > start && line === '        run: |'
+    );
+    if (run < 0) throw new Error(`step "${name}" has no run block`);
+    const body: string[] = [];
+    for (let index = run + 1; index < lines.length; index += 1) {
+        const line = lines[index];
+        if (line.trim() === '') {
+            body.push('');
+            continue;
+        }
+        if (line.length - line.trimStart().length < 10) break;
+        body.push(line.slice(10));
+    }
+    while (body.length > 0 && body[body.length - 1] === '') body.pop();
+    return body.join('\n');
+}
+
+/** One step's YAML block, for step-level assertions. */
+function stepBlock(file: string, name: string): string {
+    const text = readFileSync(file, 'utf8');
+    const start = text.indexOf(`      - name: ${name}\n`);
+    if (start < 0) throw new Error(`no step "${name}" in ${file}`);
+    const next = text.indexOf('\n      - name: ', start + 1);
+    return text.slice(start, next < 0 ? undefined : next);
+}
+
+/** Runs a step body the way Actions runs a bash step. */
+function run(
+    script: string,
+    cwd: string,
+    env: Record<string, string>
+): ReturnType<typeof spawnSync> {
+    const file = join(tempDir('workflow-script-'), 'step.sh');
+    writeFileSync(file, script);
+    return spawnSync('bash', ['-eo', 'pipefail', file], {
+        cwd,
+        encoding: 'utf8',
+        env: { ...process.env, ...env },
+    });
+}
+
+type GitRepo = { root: string; origin: string };
+
+function git(root: string, ...args: string[]): string {
+    const result = spawnSync('git', args, { cwd: root, encoding: 'utf8' });
+    if (result.status !== 0) {
+        throw new Error(
+            `git ${args.join(' ')} failed: ${result.stderr || result.stdout}`
+        );
+    }
+    return result.stdout.trim();
+}
+
+function makeRepo(): GitRepo {
+    const origin = tempDir('workflow-origin-');
+    git(origin, 'init', '-q', '--bare');
+    const root = tempDir('workflow-repo-');
+    git(root, 'init', '-q', '-b', 'main');
+    git(root, 'config', 'user.email', 'test@example.com');
+    git(root, 'config', 'user.name', 'Test');
+    git(root, 'remote', 'add', 'origin', origin);
+    return { root, origin };
+}
+
+function commit(
+    repo: GitRepo,
+    files: Record<string, string | null>,
+    message = 'change'
+): string {
+    for (const [path, content] of Object.entries(files)) {
+        const target = join(repo.root, path);
+        if (content === null) {
+            git(repo.root, 'rm', '-q', '--', path);
+            continue;
+        }
+        mkdirSync(dirname(target), { recursive: true });
+        writeFileSync(target, content);
+    }
+    git(repo.root, 'add', '-A');
+    git(repo.root, 'commit', '-qm', message);
+    return git(repo.root, 'rev-parse', 'HEAD');
+}
+
+function publish(repo: GitRepo): void {
+    git(repo.root, 'push', '-q', 'origin', 'main');
+}
+
+/** Runs the Visual Release selector for a push and returns its releases. */
+function pickReleases(repo: GitRepo, before: string, head: string) {
+    const output = join(tempDir('workflow-output-'), 'github-output');
+    const result = run(
+        stepScript(visualRelease, 'Pick the releases to publish'),
+        repo.root,
+        {
+            GITHUB_OUTPUT: output,
+            EVENT_NAME: 'push',
+            INPUT_STORY: '',
+            INPUT_MEDIA: '',
+            BEFORE_SHA: before,
+            HEAD_SHA: head,
+        }
+    );
+    const line = existsSync(output)
+        ? readFileSync(output, 'utf8').match(/^releases=(.+)$/m)
+        : null;
+    return { result, releases: line ? JSON.parse(line[1]) : undefined };
+}
+
+/** Runs the Media Sync routing step for a push. */
+function syncMode(repo: GitRepo, before: string, head: string) {
+    const output = join(tempDir('workflow-output-'), 'github-output');
+    const result = run(
+        stepScript(mediaSync, 'Choose the sync mode'),
+        repo.root,
+        {
+            GITHUB_OUTPUT: output,
+            EVENT_NAME: 'push',
+            BEFORE_SHA: before,
+            HEAD_SHA: head,
+        }
+    );
+    const text = existsSync(output) ? readFileSync(output, 'utf8') : '';
+    return { result, checkOnly: text.includes('check_only=true') };
+}
+
+function fakeDvc(): { dir: string; log: string; calls: () => string[] } {
+    const dir = tempDir('workflow-bin-');
+    const log = join(dir, 'dvc.log');
+    writeFileSync(
+        join(dir, 'dvc'),
+        [
+            '#!/bin/sh',
+            'printf "%s\\n" "$*" >> "$DVC_LOG"',
+            'if [ "$1" = "pull" ] && [ "${DVC_PULL_EXIT:-0}" != "0" ]; then exit "$DVC_PULL_EXIT"; fi',
+            'if [ "$1" = "status" ]; then',
+            '  if [ "${DVC_STATUS_EXIT:-0}" != "0" ]; then exit "$DVC_STATUS_EXIT"; fi',
+            '  status_json="${DVC_STATUS_JSON-}"',
+            '  if [ -z "$status_json" ]; then status_json="{}"; fi',
+            '  printf "%s" "$status_json"',
+            'fi',
+            'exit 0',
+            '',
+        ].join('\n'),
+        { mode: 0o755 }
+    );
+    return {
+        dir,
+        log,
+        calls: () =>
+            existsSync(log)
+                ? readFileSync(log, 'utf8').trim().split('\n').filter(Boolean)
+                : [],
+    };
+}
+
+/** The targets of one `dvc pull`/`dvc status` call, sorted. */
+function targetList(calls: string[], command: string): string[] {
+    const call = calls.find(entry => entry.startsWith(`${command} `));
+    if (!call) throw new Error(`no dvc ${command} call in ${calls.join('; ')}`);
+    const list = call.split(' -- ')[1];
+    if (!list) throw new Error(`dvc ${command} has no targets: ${call}`);
+    return list.split(' ').sort();
+}
+
+function pointerTree(files: string[]): GitRepo {
+    const repo = makeRepo();
+    for (const path of files) {
+        const target = join(repo.root, path);
+        mkdirSync(dirname(target), { recursive: true });
+        writeFileSync(target, 'outs:\n');
+    }
+    return repo;
+}
+
+describe('Visual Release pointer selection', () => {
+    it('maps whole and split visual pointers to their stories', () => {
+        const repo = makeRepo();
+        const base = commit(repo, { 'src/app.ts': 'base' });
+        const tip = commit(repo, {
+            'packages/assets/media/day_4012/backgrounds.dvc': 'outs: a',
+            'packages/assets/media/train_adventure/backgrounds/branch_1a.dvc':
+                'outs: b',
+        });
+        publish(repo);
+
+        const { result, releases } = pickReleases(repo, base, tip);
+
+        expect(result.status).toBe(0);
+        expect(releases).toEqual([
+            { story: 'day_4012', media: 'visual' },
+            { story: 'train_adventure', media: 'visual' },
+        ]);
+    });
+
+    it('ignores reference pointers and reference payloads', () => {
+        const repo = makeRepo();
+        const base = commit(repo, { 'src/app.ts': 'base' });
+        const tip = commit(repo, {
+            'packages/assets/media/train_adventure/backgrounds/_reference.dvc':
+                'outs: ref',
+            'packages/assets/media/day_4012/backgrounds/_reference/a.png':
+                'ref',
+        });
+        publish(repo);
+
+        const { result, releases } = pickReleases(repo, base, tip);
+
+        expect(result.status).toBe(0);
+        expect(releases).toEqual([]);
+    });
+
+    it('maps sound pointers to an audio release', () => {
+        const repo = makeRepo();
+        const base = commit(repo, { 'src/app.ts': 'base' });
+        const tip = commit(repo, {
+            'packages/assets/media/three_am_laundromat/sfx.dvc': 'outs: sfx',
+            'packages/assets/media/day_4012/bgm.dvc': 'outs: bgm',
+        });
+        publish(repo);
+
+        const { releases } = pickReleases(repo, base, tip);
+
+        expect(releases).toEqual([
+            { story: 'day_4012', media: 'audio' },
+            { story: 'three_am_laundromat', media: 'audio' },
+        ]);
+    });
+
+    it('selects the story of a deleted pointer too', () => {
+        const repo = makeRepo();
+        const base = commit(repo, {
+            'packages/assets/media/day_4012/characters.dvc': 'outs: cast',
+        });
+        const tip = commit(repo, {
+            'packages/assets/media/day_4012/characters.dvc': null,
+        });
+        publish(repo);
+
+        const { releases } = pickReleases(repo, base, tip);
+
+        expect(releases).toEqual([{ story: 'day_4012', media: 'visual' }]);
+    });
+
+    it('dedupes stories across commits and skips the Seventh Mirror', () => {
+        const repo = makeRepo();
+        const base = commit(repo, { 'src/app.ts': 'base' });
+        commit(repo, {
+            'packages/assets/media/day_4012/backgrounds.dvc': 'outs: one',
+        });
+        const tip = commit(repo, {
+            'packages/assets/media/day_4012/backgrounds.dvc': 'outs: two',
+            'packages/assets/media/elevator_game/characters.dvc': 'outs: cast',
+            'packages/assets/media/the_seventh_mirror/backgrounds.dvc':
+                'outs: sm',
+        });
+        publish(repo);
+
+        const { releases } = pickReleases(repo, base, tip);
+
+        expect(releases).toEqual([
+            { story: 'day_4012', media: 'visual' },
+            { story: 'elevator_game', media: 'visual' },
+        ]);
+    });
+
+    it('selects nothing for an unrelated change', () => {
+        const repo = makeRepo();
+        const base = commit(repo, { 'src/app.ts': 'base' });
+        const tip = commit(repo, { 'src/app.ts': 'changed' });
+        publish(repo);
+
+        const { releases } = pickReleases(repo, base, tip);
+
+        expect(releases).toEqual([]);
+    });
+
+    it('dispatches the requested story and refuses the Seventh Mirror', () => {
+        const repo = makeRepo();
+        const output = join(tempDir('workflow-output-'), 'github-output');
+        const script = stepScript(
+            visualRelease,
+            'Pick the releases to publish'
+        );
+        const dispatch = (story: string) =>
+            run(script, repo.root, {
+                GITHUB_OUTPUT: output,
+                EVENT_NAME: 'workflow_dispatch',
+                INPUT_STORY: story,
+                INPUT_MEDIA: 'audio',
+                BEFORE_SHA: '',
+                HEAD_SHA: '',
+            });
+
+        const ok = dispatch('day_4012');
+        const refused = dispatch('the_seventh_mirror');
+
+        expect(ok.status).toBe(0);
+        expect(readFileSync(output, 'utf8')).toContain(
+            'releases=[{"story":"day_4012","media":"audio"}]'
+        );
+        expect(refused.status).not.toBe(0);
+    });
+});
+
+describe('Media Sync routing', () => {
+    it('routes compiler and voice inputs to the check-only mode', () => {
+        const repo = makeRepo();
+        const base = commit(repo, { 'src/app.ts': 'base' });
+        const tip = commit(repo, {
+            'packages/stories/raw/train_adventure/act1.md': '# act',
+            'packages/stories/src/voice/index.ts': 'code',
+            'packages/stories/src/compiler/compile.ts': 'code',
+            'packages/stories/src/stories/choice-utils.ts': 'code',
+            'packages/stories/src/types.ts': 'code',
+        });
+        publish(repo);
+
+        const { result, checkOnly } = syncMode(repo, base, tip);
+
+        expect(result.status).toBe(0);
+        expect(checkOnly).toBe(true);
+    });
+
+    it('syncs when voice or cover media changed with the inputs', () => {
+        for (const media of [
+            'packages/assets/voice/day_4012.dvc',
+            'packages/assets/media/day_4012/covers.dvc',
+            'packages/infra-cloudflare/src/media-sync.ts',
+        ]) {
+            const repo = makeRepo();
+            const base = commit(repo, { 'src/app.ts': 'base' });
+            const tip = commit(repo, {
+                'packages/stories/raw/train_adventure/act1.md': '# act',
+                [media]: 'changed',
+            });
+            publish(repo);
+
+            const { result, checkOnly } = syncMode(repo, base, tip);
+
+            expect(result.status, media).toBe(0);
+            expect(checkOnly, media).toBe(false);
+        }
+    });
+
+    it('syncs on a new main history instead of diffing against nothing', () => {
+        const repo = makeRepo();
+        const { result, checkOnly } = syncMode(repo, zeros, zeros);
+
+        expect(result.status).toBe(0);
+        expect(checkOnly).toBe(false);
+    });
+
+    it('fails instead of guessing when the previous tip cannot be read', () => {
+        const repo = makeRepo();
+        const { result } = syncMode(repo, 'f'.repeat(40), zeros);
+
+        expect(result.status).not.toBe(0);
+    });
+});
+
+const visualPointers = [
+    'packages/assets/media/day_4012/backgrounds.dvc',
+    'packages/assets/media/day_4012/characters.dvc',
+    'packages/assets/media/day_4012/sfx.dvc',
+    'packages/assets/media/train_adventure/characters.dvc',
+    'packages/assets/media/train_adventure/characters/_reference.dvc',
+    'packages/assets/media/train_adventure/backgrounds/_reference.dvc',
+    'packages/assets/media/train_adventure/backgrounds/branch_1a.dvc',
+];
+
+describe('Visual Release hydration', () => {
+    const script = () => stepScript(visualRelease, 'Hydrate the story sources');
+    const env = (
+        dvc: ReturnType<typeof fakeDvc>,
+        extra: Record<string, string> = {}
+    ) => ({
+        PATH: `${dvc.dir}:${process.env.PATH ?? '/usr/bin:/bin'}`,
+        DVC_LOG: dvc.log,
+        RUNNER_TEMP: tempDir('workflow-runner-'),
+        GDRIVE_CREDENTIALS_DATA: '{"type":"service_account"}',
+        ...extra,
+    });
+
+    it('pulls only the selected story and kind, excluding reference backgrounds', () => {
+        const repo = pointerTree(visualPointers);
+        const dvc = fakeDvc();
+        const result = run(script(), repo.root, {
+            ...env(dvc),
+            STORY: 'train_adventure',
+            MEDIA: 'visual',
+        });
+
+        expect(result.status).toBe(0);
+        const expected = [
+            'packages/assets/media/train_adventure/backgrounds/branch_1a.dvc',
+            'packages/assets/media/train_adventure/characters.dvc',
+            'packages/assets/media/train_adventure/characters/_reference.dvc',
+        ].sort();
+        expect(targetList(dvc.calls(), 'pull')).toEqual(expected);
+        expect(targetList(dvc.calls(), 'status --json')).toEqual(expected);
+        expect(dvc.calls().join('\n')).not.toContain('day_4012');
+        expect(dvc.calls().join('\n')).not.toContain('backgrounds/_reference');
+        expect(
+            dvc.calls().filter(call => call.startsWith('remote modify'))
+        ).toHaveLength(2);
+    });
+
+    it('fails on a non-clean scoped status', () => {
+        const repo = pointerTree(visualPointers);
+        const dvc = fakeDvc();
+        const result = run(script(), repo.root, {
+            ...env(dvc, {
+                DVC_STATUS_JSON:
+                    '{"packages/assets/media/day_4012/backgrounds":[]}',
+            }),
+            STORY: 'day_4012',
+            MEDIA: 'visual',
+        });
+
+        expect(result.status).not.toBe(0);
+        expect(result.stderr).toContain('Scoped DVC status is not clean');
+        expect(dvc.calls().some(call => call.startsWith('pull'))).toBe(true);
+    });
+
+    it('fails before pulling when the Drive secret is missing', () => {
+        const repo = pointerTree(visualPointers);
+        const dvc = fakeDvc();
+        const rest = env(dvc);
+        delete rest.GDRIVE_CREDENTIALS_DATA;
+        const result = run(script(), repo.root, {
+            ...rest,
+            STORY: 'day_4012',
+            MEDIA: 'visual',
+        });
+
+        expect(result.status).not.toBe(0);
+        expect(result.stderr).toContain('GDRIVE_CREDENTIALS_DATA is not set');
+        expect(dvc.calls()).toEqual([]);
+    });
+
+    it('refuses a visual release with no publishable target', () => {
+        const repo = pointerTree([
+            'packages/assets/media/day_4012/sfx.dvc',
+            'packages/assets/media/day_4012/backgrounds/_reference.dvc',
+        ]);
+        const dvc = fakeDvc();
+        const result = run(script(), repo.root, {
+            ...env(dvc),
+            STORY: 'day_4012',
+            MEDIA: 'visual',
+        });
+
+        expect(result.status).not.toBe(0);
+        expect(result.stderr).toContain('refusing a visual release');
+        expect(dvc.calls()).toEqual([]);
+    });
+
+    it('allows an audio release with no sound source', () => {
+        const repo = pointerTree(visualPointers);
+        const dvc = fakeDvc();
+        const result = run(script(), repo.root, {
+            ...env(dvc),
+            STORY: 'train_adventure',
+            MEDIA: 'audio',
+        });
+
+        expect(result.status).toBe(0);
+        expect(dvc.calls()).toEqual([]);
+    });
+
+    it('pulls sound pointers for an audio release', () => {
+        const repo = pointerTree([
+            'packages/assets/media/day_4012/sfx.dvc',
+            'packages/assets/media/day_4012/bgm.dvc',
+            'packages/assets/media/day_4012/backgrounds.dvc',
+        ]);
+        const dvc = fakeDvc();
+        const result = run(script(), repo.root, {
+            ...env(dvc),
+            STORY: 'day_4012',
+            MEDIA: 'audio',
+        });
+
+        expect(result.status).toBe(0);
+        expect(targetList(dvc.calls(), 'pull')).toEqual([
+            'packages/assets/media/day_4012/bgm.dvc',
+            'packages/assets/media/day_4012/sfx.dvc',
+        ]);
+        expect(dvc.calls().join('\n')).not.toContain('backgrounds.dvc');
+    });
+
+    it('fails for a story without a media folder', () => {
+        const repo = pointerTree(visualPointers);
+        const dvc = fakeDvc();
+        const result = run(script(), repo.root, {
+            ...env(dvc),
+            STORY: 'no_such_story',
+            MEDIA: 'visual',
+        });
+
+        expect(result.status).not.toBe(0);
+        expect(dvc.calls()).toEqual([]);
+    });
+
+    it('skips Drive entirely for a rollback', () => {
+        for (const step of [
+            'Setup Python',
+            'Install DVC',
+            'Hydrate the story sources',
+        ])
+            expect(stepBlock(visualRelease, step)).toContain(
+                "if: inputs.action != 'rollback'"
+            );
+        const rollback = stepBlock(visualRelease, 'Roll back');
+        expect(rollback).not.toContain('GDRIVE_CREDENTIALS_DATA');
+        expect(rollback).not.toContain('dvc ');
+    });
+});
+
+describe('Media Sync hydration', () => {
+    const script = () =>
+        stepScript(mediaSync, 'Hydrate voice and cover sources');
+    const story = () =>
+        pointerTree([
+            'packages/assets/voice/day_4012.dvc',
+            'packages/assets/voice/train_adventure.dvc',
+            'packages/assets/voice/day_4012/index.json',
+            'packages/assets/voice/train_adventure/index.json',
+            'packages/assets/media/day_4012/covers.dvc',
+            'packages/assets/media/day_4012/covers/cover.png',
+        ]);
+    const env = (
+        dvc: ReturnType<typeof fakeDvc>,
+        extra: Record<string, string> = {}
+    ) => ({
+        PATH: `${dvc.dir}:${process.env.PATH ?? '/usr/bin:/bin'}`,
+        DVC_LOG: dvc.log,
+        RUNNER_TEMP: tempDir('workflow-runner-'),
+        GDRIVE_CREDENTIALS_DATA: '{"type":"service_account"}',
+        ...extra,
+    });
+
+    it('pulls every tracked voice and cover target', () => {
+        const repo = story();
+        const dvc = fakeDvc();
+        const result = run(script(), repo.root, env(dvc));
+
+        expect(result.status).toBe(0);
+        const expected = [
+            'packages/assets/media/day_4012/covers.dvc',
+            'packages/assets/voice/day_4012.dvc',
+            'packages/assets/voice/train_adventure.dvc',
+        ];
+        expect(targetList(dvc.calls(), 'pull')).toEqual(expected);
+        expect(targetList(dvc.calls(), 'status --json')).toEqual(expected);
+    });
+
+    it('pulls only voice for a check-only run', () => {
+        const repo = story();
+        const dvc = fakeDvc();
+        const result = run(
+            script(),
+            repo.root,
+            env(dvc, { CHECK_ONLY: 'true' })
+        );
+
+        expect(result.status).toBe(0);
+        expect(targetList(dvc.calls(), 'pull')).toEqual([
+            'packages/assets/voice/day_4012.dvc',
+            'packages/assets/voice/train_adventure.dvc',
+        ]);
+        expect(dvc.calls().join('\n')).not.toContain('covers.dvc');
+    });
+
+    it('fails before uploading when a tracked index is missing', () => {
+        const repo = story();
+        rmSync(join(repo.root, 'packages/assets/voice/day_4012/index.json'));
+        const result = run(script(), repo.root, env(fakeDvc()));
+
+        expect(result.status).not.toBe(0);
+        expect(result.stderr).toContain(
+            'has no packages/assets/voice/day_4012/index.json'
+        );
+    });
+
+    it('fails when a tracked cover has no cover.png', () => {
+        const repo = story();
+        rmSync(
+            join(repo.root, 'packages/assets/media/day_4012/covers/cover.png')
+        );
+        const result = run(script(), repo.root, env(fakeDvc()));
+
+        expect(result.status).not.toBe(0);
+        expect(result.stderr).toContain(
+            'has no packages/assets/media/day_4012/covers/cover.png'
+        );
+    });
+
+    it('fails on a non-clean scoped status', () => {
+        const repo = story();
+        const dvc = fakeDvc();
+        const clean = run(
+            script(),
+            repo.root,
+            env(dvc, { DVC_STATUS_JSON: '{} ' })
+        );
+        const dirty = run(
+            script(),
+            repo.root,
+            env(dvc, { DVC_STATUS_JSON: '{"a":[]}' })
+        );
+
+        expect(clean.status).toBe(0);
+        expect(dirty.status).not.toBe(0);
+        expect(dirty.stderr).toContain('Scoped DVC status is not clean');
+    });
+
+    it('fails when the Drive secret is missing', () => {
+        const repo = story();
+        const dvc = fakeDvc();
+        const rest = env(dvc);
+        delete rest.GDRIVE_CREDENTIALS_DATA;
+        const result = run(script(), repo.root, rest);
+
+        expect(result.status).not.toBe(0);
+        expect(result.stderr).toContain('GDRIVE_CREDENTIALS_DATA is not set');
+        expect(dvc.calls()).toEqual([]);
+    });
+
+    it('fails when a tracked kind has no pointer left', () => {
+        const noVoice = pointerTree([
+            'packages/assets/media/day_4012/covers.dvc',
+            'packages/assets/media/day_4012/covers/cover.png',
+        ]);
+        const noCovers = pointerTree([
+            'packages/assets/voice/day_4012.dvc',
+            'packages/assets/voice/day_4012/index.json',
+        ]);
+
+        const voiceResult = run(script(), noVoice.root, env(fakeDvc()));
+        const coverResult = run(script(), noCovers.root, env(fakeDvc()));
+
+        expect(voiceResult.status).not.toBe(0);
+        expect(voiceResult.stderr).toContain('No tracked voice pointers');
+        expect(coverResult.status).not.toBe(0);
+        expect(coverResult.stderr).toContain('No tracked cover pointers');
+    });
+
+    it('checks indexes after hydration and before the upload', () => {
+        const text = readFileSync(mediaSync, 'utf8');
+        const hydrate = text.indexOf('Hydrate voice and cover sources');
+        const check = text.indexOf('Check voice indexes match the stories');
+        const upload = text.indexOf('Upload covers and voice to R2');
+
+        expect(hydrate).toBeGreaterThan(-1);
+        expect(check).toBeGreaterThan(hydrate);
+        expect(upload).toBeGreaterThan(check);
+        expect(stepBlock(mediaSync, 'Upload covers and voice to R2')).toContain(
+            "if: steps.mode.outputs.check_only != 'true'"
+        );
+    });
+});
+
+describe('publication guards', () => {
+    it('never publishes on a forced push', () => {
+        for (const file of [visualRelease, mediaSync]) {
+            expect(readFileSync(file, 'utf8')).toContain(
+                "if: github.event_name != 'push' || github.event.forced != true"
+            );
+        }
+    });
+
+    it('triggers on DVC pointers and excludes reference art in both places', () => {
+        const visual = readFileSync(visualRelease, 'utf8');
+        expect(visual).toContain(
+            "- 'packages/assets/media/*/backgrounds/*.dvc'"
+        );
+        expect(visual).toContain(
+            "'!packages/assets/media/*/backgrounds/_reference.dvc'"
+        );
+        expect(visual).toContain(
+            "grep -Ev '/backgrounds/_reference(\\.dvc|/|$)'"
+        );
+        const media = readFileSync(mediaSync, 'utf8');
+        expect(media).toContain("- 'packages/assets/voice/**'");
+        expect(media).toContain("- 'packages/assets/media/*/covers.dvc'");
+        expect(media).toContain("- 'packages/stories/raw/**'");
+        expect(media).toContain("- 'packages/stories/src/stories/**'");
+    });
+});
+
+describe.skipIf(!hasDvc)('scoped DVC status with real DVC', () => {
+    it('ignores unrelated unpulled targets', () => {
+        const repo = makeRepo();
+        const dvc = (...args: string[]) => {
+            const result = spawnSync('dvc', args, {
+                cwd: repo.root,
+                encoding: 'utf8',
+            });
+            if (result.status !== 0) {
+                throw new Error(
+                    `dvc ${args.join(' ')} failed: ${result.stderr || result.stdout}`
+                );
+            }
+        };
+        dvc('init', '-q');
+        for (const kind of ['alpha', 'beta']) {
+            const dir = join(repo.root, 'media', kind);
+            mkdirSync(dir, { recursive: true });
+            writeFileSync(join(dir, 'a.png'), kind);
+            dvc('add', '-q', `media/${kind}`);
+        }
+        // beta is hydrated; alpha's pointer has no checked-out directory.
+        rmSync(join(repo.root, 'media', 'alpha'), { recursive: true });
+
+        const scoped = spawnSync(
+            'dvc',
+            ['status', '--json', '--', 'media/beta.dvc'],
+            { cwd: repo.root, encoding: 'utf8' }
+        );
+        const whole = spawnSync(
+            'dvc',
+            ['status', '--json', '--', 'media/alpha.dvc', 'media/beta.dvc'],
+            { cwd: repo.root, encoding: 'utf8' }
+        );
+
+        expect(scoped.status).toBe(0);
+        expect(scoped.stdout.replace(/\s/g, '')).toBe('{}');
+        expect(whole.status).toBe(0);
+        expect(whole.stdout.replace(/\s/g, '')).not.toBe('{}');
+    }, 60_000);
+});

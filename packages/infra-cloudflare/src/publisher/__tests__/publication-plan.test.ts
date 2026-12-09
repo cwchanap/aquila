@@ -322,6 +322,21 @@ describe('buildPublicationPlan', () => {
         });
     });
 
+    it('does not exclude an unpulled character target', async () => {
+        const paths = await fixture();
+        const characters = join(paths.sourceRoot, storyId, 'characters');
+        await mkdir(characters, { recursive: true });
+        const pointer = join(characters, '_reference.dvc');
+        await writeFile(pointer, 'outs:\n');
+        const store = new NoWriteStore();
+
+        await expect(planWith(store, paths)).rejects.toMatchObject({
+            code: 'source',
+            message: expect.stringContaining(`dvc pull ${pointer}`),
+        });
+        expect(store.writeAttempts).toEqual([]);
+    });
+
     it('reuses unchanged immutable items and plans exact background and portrait deltas', async () => {
         const paths = await fixture();
         const destinationRoot = await mkdtemp(

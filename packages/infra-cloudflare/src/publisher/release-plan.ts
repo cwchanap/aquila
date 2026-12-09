@@ -23,14 +23,16 @@ export async function deriveReleasePlan(
 ): Promise<StoryAssetReleasePlanV1> {
     // A missing art directory must not read as deliberately omitted art: if a
     // tracked pointer exists, that whole kind (or split target) is required
-    // before the plan can publish the rest. Reference art is an authoring
-    // input, not runtime art, and is deliberately not pulled by the release
-    // workflow, so it does not gate a runtime release.
+    // before the plan can publish the rest. Background reference art is an
+    // authoring input, not runtime art, and is deliberately not pulled by the
+    // release workflow, so it does not gate a runtime release; character
+    // targets are always runtime art.
     for (const kind of VISUAL_KINDS) {
         try {
-            assertHydratedTargets(join(sourceRoot, catalog.storyId, kind), {
-                exclude: ['_reference'],
-            });
+            assertHydratedTargets(
+                join(sourceRoot, catalog.storyId, kind),
+                kind === 'backgrounds' ? { exclude: ['_reference'] } : {}
+            );
         } catch (cause) {
             throw new PublisherError(
                 'source',

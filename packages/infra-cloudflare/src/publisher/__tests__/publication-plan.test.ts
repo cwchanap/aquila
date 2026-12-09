@@ -306,6 +306,22 @@ describe('buildPublicationPlan', () => {
         ).resolves.toMatchObject({ preparedRelease: expect.any(Object) });
     });
 
+    it('publishes runtime art while an unpulled reference target is excluded', async () => {
+        const paths = await fixture();
+        const backgrounds = join(paths.sourceRoot, storyId, 'backgrounds');
+        await mkdir(join(backgrounds, '_root'), { recursive: true });
+        await writeFile(join(backgrounds, '_root.dvc'), 'outs:\n');
+        // Reference art is an authoring input, not runtime art: its pointer is
+        // present but deliberately not pulled by the release workflow.
+        await writeFile(join(backgrounds, '_reference.dvc'), 'outs:\n');
+
+        await expect(
+            planWith(new NoWriteStore(), paths)
+        ).resolves.toMatchObject({
+            preparedRelease: expect.any(Object),
+        });
+    });
+
     it('reuses unchanged immutable items and plans exact background and portrait deltas', async () => {
         const paths = await fixture();
         const destinationRoot = await mkdtemp(

@@ -36,12 +36,17 @@ export function assertHydratedDirectory(dir: string): void {
 
 /**
  * A DVC target that may be split into child targets: guard `<dir>.dvc` and
- * every `<dir>/*.dvc` sibling. Train Adventure's backgrounds use one target per
- * branch (`backgrounds/_root.dvc`, `backgrounds/branch_1a.dvc`, ...).
+ * every `<dir>/*.dvc` sibling, except names the caller excludes. Train
+ * Adventure's backgrounds use one target per branch (`backgrounds/_root.dvc`,
+ * `backgrounds/branch_1a.dvc`, ...).
  */
-export function assertHydratedTargets(dir: string): void {
+export function assertHydratedTargets(
+    dir: string,
+    options: { exclude?: readonly string[] } = {}
+): void {
     assertHydratedDirectory(dir);
     for (const name of listPointerNames(dir)) {
+        if (options.exclude?.includes(name)) continue;
         assertHydratedDirectory(join(dir, name));
     }
 }

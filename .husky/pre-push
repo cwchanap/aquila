@@ -81,9 +81,31 @@ while read -r local_ref local_sha remote_ref remote_sha; do
             tip=$(git rev-parse -q --verify "$local_sha:$path" 2>/dev/null) ||
                 tip=
             if [ "$value" != "$tip" ]; then
-                failed=1
-                short=$(printf '%.12s' "$commit")
-                say "pre-push: refusing $local_ref: $path has a pointer revision in $short that differs from the pushed tip's value."
+                # A merge that inherits a value from one of its parents did
+                # not create a revision: that value was introduced by an
+                # ancestor commit (walked separately) and is already published
+                # when the ancestor is in destination history. Only a value
+                # that differs from every parent is merge-created.
+                inherited=0
+                parents=$(git rev-list --parents -n 1 "$commit")
+                parent_count=$(printf '%s\n' "$parents" | wc -w | tr -d ' ')
+                if [ "$parent_count" -gt 2 ]; then
+                    for parent in ${parents#* }; do
+                        parent_value=$(
+                            git rev-parse -q --verify "$parent:$path" \
+                                2>/dev/null
+                        ) || parent_value=
+                        if [ "$parent_value" = "$value" ]; then
+                            inherited=1
+                            break
+                        fi
+                    done
+                fi
+                if [ "$inherited" -eq 0 ]; then
+                    failed=1
+                    short=$(printf '%.12s' "$commit")
+                    say "pre-push: refusing $local_ref: $path has a pointer revision in $short that differs from the pushed tip's value."
+                fi
             fi
         done < "$changes"
     done < "$commits"

@@ -16,13 +16,13 @@ GitHub recursive tree at 4a3bd32 was complete (4,910 entries). Repository metada
 
 | Snapshot | Count | Bytes |
 | --- | ---: | ---: |
-| Current packages/assets/media PNGs | 439 | 1,036,487,795 (approx.) |
-| Current packages/assets/voice MP3s | 1,487 | ~45 MB |
+| Current packages/assets/media PNGs | 439 | 1,036,610,882 |
+| Current packages/assets/voice MP3s | 1,487 | 45,289,189 |
 | Combined current binary payloads | 1,926 | 1,081,900,071 |
 | Unique current binary Git OIDs (before exceptions) | 1,913 | 1,049,789,251 |
 | Train Adventure backgrounds alone | 353 | 856,388,516 |
-| Retained Seventh Mirror fixture-source PNGs | 4 | 2,137,243 |
-| Proposed migrated binary payloads | 1,922 | 1,079,762,828 |
+| Retained Seventh Mirror fixture-source PNGs | 4 | 2,136,243 |
+| Proposed migrated binary payloads | 1,922 | 1,079,763,828 |
 | Derived voice indexes also migrated | 7 | 123,083 |
 
 The current tree has no .gitattributes, .lfsconfig or .dvc entries. The four Seventh Mirror PNGs and nine textual asset-package files were reviewed. GitHub API reported main protected, seven pre-plan branches and no open PRs when inspected; refresh refs, tags and open PRs before migration/rewrite. Linear search found no Aquila DVC issue; completed HPA-216/229/231/233/610 define R2 delivery. Coordinate HPA-1345/1346 E2E efficiency work without expanding this scope.
@@ -33,7 +33,7 @@ The current tree has no .gitattributes, .lfsconfig or .dvc entries. The four Sev
 | packages/assets/media/train_adventure/backgrounds/{_root,branch_1a,branch_1b,_reference} | Four separate directory targets (38 reference PNGs; references never trigger runtime art publication). No parent/child overlapping DVC outputs. |
 | packages/assets/media/{story}/{sfx,bgm} | DVC directory per populated kind when actual source MP3 exists. None currently tracked in the audited media tree. |
 | packages/assets/voice/{story}/ | One DVC directory per story, **including index.json** and MP3s. Preserve both existing paths and emitted R2 keys. Seven current voice stories. |
-| packages/assets/media/the_seventh_mirror/backgrounds/chapter_1 and characters (four approved PNGs only) | Git fixture sources used by verify-visual-fixtures and R2 Publisher Preview Gate. This is a bounded exception (~2.14 MB), not a return to storing production source art in Git. Future production sources use the existing private archive / an explicitly classified DVC target without broadening the fixture allowance. |
+| packages/assets/media/the_seventh_mirror/backgrounds/chapter_1/{ch1_act2_s0,ch1_act2_s1}.png and characters/{asakura_mio,asakura_yuma}/base.png (four approved PNGs only) | Git fixture sources used by verify-visual-fixtures and R2 Publisher Preview Gate. This is a bounded exception (~2.14 MB), not a return to storing production source art in Git. Future production sources use the existing private archive / an explicitly classified DVC target without broadening the fixture allowance. |
 | packages/assets/package.json, types.d.ts; packages/stories/raw/**, TS/YAML/MD/JSON story source, voice casts/scripts, audio plans, runtime contracts and publisher release plans | Git. Voice indexes are a derived exception, not a move of authoring metadata into DVC. |
 | apps/web/public/assets/vn/** existing tracked fixtures; apps/web/src/lib/visual-assets/avif-probe.avif; apps/desktop/src-tauri/icons/** and static/favicon.png | Git. Existing fixture footprint and git ls-files guards remain. |
 | packages/assets/generation/, candidates/raw intermediate takes, generated story modules, .tmp/, node_modules/, .turbo/, .vercel/, dist/, build outputs, coverage, test artifacts | Neither; keep ignored. Historical mistakenly tracked outputs only if explicitly approved. |

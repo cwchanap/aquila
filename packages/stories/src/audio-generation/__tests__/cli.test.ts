@@ -1,4 +1,11 @@
-import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import {
+    existsSync,
+    mkdirSync,
+    mkdtempSync,
+    readFileSync,
+    rmSync,
+    writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -206,6 +213,77 @@ describe('audio:generate', () => {
         expect(code).toBe(3);
         expect(stderr).toContain('expected an mp3');
         expect(existsSync(join(out, 'sfx', 'door-open.mp3'))).toBe(false);
+    });
+
+    it('refuses a tracked but unpulled cue directory before calling the provider', async () => {
+        const { provider, generate } = fakeProvider();
+        writeFileSync(join(out, 'sfx.dvc'), 'outs:\n');
+
+        const code = await runAudioGenerationCli(
+            [
+                'generate',
+                '--story',
+                STORY,
+                '--key',
+                'door-open',
+                '--out',
+                out,
+                '--max-requests',
+                '1',
+            ],
+            io(provider)
+        );
+
+        expect(code).toBe(1);
+        expect(stderr).toContain(`dvc pull ${join(out, 'sfx')}.dvc`);
+        expect(generate).not.toHaveBeenCalled();
+    });
+
+    it('guards --missing before it decides every cue is pending', async () => {
+        const { provider, generate } = fakeProvider();
+        writeFileSync(join(out, 'bgm.dvc'), 'outs:\n');
+
+        const code = await runAudioGenerationCli(
+            [
+                'generate',
+                '--story',
+                STORY,
+                '--missing',
+                '--dry-run',
+                '--out',
+                out,
+            ],
+            io(provider)
+        );
+
+        expect(code).toBe(1);
+        expect(stderr).toContain(`dvc pull ${join(out, 'bgm')}.dvc`);
+        expect(stdout).toBe('');
+        expect(generate).not.toHaveBeenCalled();
+    });
+
+    it('accepts a hydrated tracked cue directory', async () => {
+        const { provider, generate } = fakeProvider();
+        writeFileSync(join(out, 'sfx.dvc'), 'outs:\n');
+        mkdirSync(join(out, 'sfx'));
+
+        const code = await runAudioGenerationCli(
+            [
+                'generate',
+                '--story',
+                STORY,
+                '--key',
+                'door-open',
+                '--out',
+                out,
+                '--max-requests',
+                '1',
+            ],
+            io(provider)
+        );
+
+        expect(code).toBe(0);
+        expect(generate).toHaveBeenCalledOnce();
     });
 
     it('needs an API key for paid runs', async () => {

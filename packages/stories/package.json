@@ -12,6 +12,7 @@
     "./catalog": "./src/catalog.ts",
     "./audio-publishing": "./src/audio-publishing.ts",
     "./runtime-assets": "./src/runtime-assets/index.ts",
+    "./source-assets/hydration": "./src/source-assets/hydration.ts",
     "./generated/trainAdventure/characters": "./src/generated/trainAdventure/characters.ts",
     "./generated/dontSaveMeBeforeMidnight/characters": "./src/generated/dontSaveMeBeforeMidnight/characters.ts",
     "./types": "./src/types.ts",

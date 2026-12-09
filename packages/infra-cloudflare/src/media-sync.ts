@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { readFile, readdir } from 'node:fs/promises';
+import { readFile, readdir, stat } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
@@ -8,6 +8,10 @@ import {
     PutObjectCommand,
     S3Client,
 } from '@aws-sdk/client-s3';
+import {
+    assertHydratedDirectory,
+    listPointerNames,
+} from '@aquila/stories/source-assets/hydration';
 import sharp from 'sharp';
 import { loadR2DeliveryConfig } from './config';
 
@@ -61,10 +65,36 @@ async function listDirectories(root: string): Promise<string[]> {
         .sort();
 }
 
+function isMissingFile(error: unknown): boolean {
+    return (
+        typeof error === 'object' &&
+        error !== null &&
+        'code' in error &&
+        (error.code === 'ENOENT' || error.code === 'ENOTDIR')
+    );
+}
+
 /** `<root>/<story>/<lineId>.mp3` and `<root>/<story>/index.json`. */
 export async function collectVoiceObjects(
     voiceRoot: string
 ): Promise<MediaObject[]> {
+    // A tracked story is validated even when its directory is absent, so an
+    // unpulled checkout fails before any upload instead of syncing the rest.
+    for (const story of listPointerNames(voiceRoot)) {
+        const storyDir = join(voiceRoot, story);
+        assertHydratedDirectory(storyDir);
+        let indexIsFile = false;
+        try {
+            indexIsFile = (await stat(join(storyDir, 'index.json'))).isFile();
+        } catch (error) {
+            if (!isMissingFile(error)) throw error;
+        }
+        if (!indexIsFile) {
+            throw new Error(
+                `voice output ${storyDir} is tracked but has no index.json. Run: dvc pull ${storyDir}.dvc`
+            );
+        }
+    }
     const objects: MediaObject[] = [];
     for (const story of await listDirectories(voiceRoot)) {
         const files = await readdir(join(voiceRoot, story));
@@ -89,10 +119,27 @@ export async function collectCoverObjects(
 ): Promise<MediaObject[]> {
     const objects: MediaObject[] = [];
     for (const story of await listDirectories(mediaRoot)) {
+        const coversDir = join(mediaRoot, story, 'covers');
+        assertHydratedDirectory(coversDir);
+        let tracked = false;
+        try {
+            tracked = (await stat(`${coversDir}.dvc`)).isFile();
+        } catch (error) {
+            if (!isMissingFile(error)) throw error;
+        }
         let source: Buffer;
         try {
-            source = await readFile(join(mediaRoot, story, 'covers/cover.png'));
-        } catch {
+            source = await readFile(join(coversDir, 'cover.png'));
+        } catch (error) {
+            // An ordinary story without a cover is not an error; anything
+            // other than absence is a real I/O failure.
+            if (!isMissingFile(error)) throw error;
+            if (tracked) {
+                throw new Error(
+                    `cover source ${join(coversDir, 'cover.png')} is missing from tracked output ${coversDir}.dvc. Run: dvc pull ${coversDir}.dvc`,
+                    { cause: error }
+                );
+            }
             continue;
         }
         objects.push({

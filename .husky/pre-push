@@ -10,6 +10,10 @@
 
 set -u
 
+# Git passes the destination remote name and URL to pre-push. A new ref must
+# only exclude commits reachable from that remote, never from another one.
+remote_name=${1:-}
+
 zero=0000000000000000000000000000000000000000
 
 say() { printf '%s\n' "$*" >&2; }
@@ -42,9 +46,17 @@ while read -r local_ref local_sha remote_ref remote_sha; do
         git rev-list --reverse "$remote_sha..$local_sha" > "$commits"
         known_base=1
     else
-        # A new ref: inspect the commits that no known remote ref reaches. With
-        # no trustworthy remote base this is the whole pushed history.
-        git rev-list --reverse "$local_sha" --not --remotes > "$commits"
+        # A new ref: exclude only commits already reachable from the
+        # destination remote's tracking refs. Another remote's refs are not
+        # proof that this remote has the pointer data, and with no trustworthy
+        # base there, conservatively inspect the whole pushed history.
+        if [ -n "$remote_name" ] && [ -n "$(git for-each-ref \
+            --count=1 "refs/remotes/$remote_name" --format='%(refname)')" ]; then
+            git rev-list --reverse "$local_sha" \
+                --not --remotes="$remote_name" > "$commits"
+        else
+            git rev-list --reverse "$local_sha" > "$commits"
+        fi
         known_base=0
     fi
 
@@ -54,7 +66,9 @@ while read -r local_ref local_sha remote_ref remote_sha; do
     while IFS= read -r commit; do
         [ -n "$commit" ] || continue
         changes="$work/changes"
-        git diff-tree --root --no-commit-id -r --no-renames --name-only \
+        # -m compares a merge commit with every parent, so a pointer resolved
+        # only in the merge itself (an evil merge) is still walked.
+        git diff-tree -m --root --no-commit-id -r --no-renames --name-only \
             "$commit" -- '*.dvc' > "$changes"
         while IFS= read -r path; do
             [ -n "$path" ] || continue

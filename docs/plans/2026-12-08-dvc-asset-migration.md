@@ -2,7 +2,7 @@
 
 Status: draft / planning only (2026-12-08). This is the specification for **one** implementation PR; extend this draft PR with implementation rather than opening another migration PR. No history rewrite, asset upload, credential setup, or production publication is authorized by creating this document.
 
-Baseline: [Game Repo Slimming & DVC Migration Plan v2 (Agent Handoff)](https://docs.google.com/document/d/1MKEc9hkkty_HKuxxXJA0EsLyZBUUxI/edit?tab=t.0#heading=h.jqvxb0yc6ziv). Repository inspection: [main at 4a3bd32](https://github.com/cwchanap/aquila/tree/4a3bd323156276498d676365b29dede6788d587a). Apply that plan's retention, two-backup, authorization, cache-first and post-merge rewrite rules unless an Aquila-specific adaptation below is explicit.
+Baseline: [Game Repo Slimming & DVC Migration Plan v2 (Agent Handoff)](https://docs.google.com/document/d/1MKEc9hkkty_HKuxxFdxRgTguSHZXxXJA0EsLyZBUUxI/edit?tab=t.0#heading=h.jqvxb0yc6ziv). Repository inspection: [main at 4a3bd32](https://github.com/cwchanap/aquila/tree/4a3bd323156276498d676365b29dede6788d587a). Apply that plan's retention, two-backup, authorization, cache-first and post-merge rewrite rules unless an Aquila-specific adaptation below is explicit.
 
 ## 1. Objective and scope
 

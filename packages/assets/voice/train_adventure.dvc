@@ -1,0 +1,6 @@
+outs:
+- md5: 0405d66662ff55d0d26a00f0f7cf4c48.dir
+  size: 28965294
+  nfiles: 881
+  hash: md5
+  path: train_adventure

@@ -1,0 +1,6 @@
+outs:
+- md5: 182cae2995af1ec43c1699e5613655cd.dir
+  size: 1563753
+  nfiles: 60
+  hash: md5
+  path: elevator_game

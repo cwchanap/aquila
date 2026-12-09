@@ -1,0 +1,6 @@
+outs:
+- md5: bed9ae46cbca49360b6b4fb66328317d.dir
+  size: 2475150
+  nfiles: 1
+  hash: md5
+  path: covers

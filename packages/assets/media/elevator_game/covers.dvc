@@ -1,0 +1,6 @@
+outs:
+- md5: 26f6f5ac2976a1cdd8e372a9e8f757aa.dir
+  size: 2637200
+  nfiles: 1
+  hash: md5
+  path: covers

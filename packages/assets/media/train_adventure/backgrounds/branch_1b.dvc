@@ -1,0 +1,6 @@
+outs:
+- md5: 5f0d76e8893912916ddf63d277a7fb1b.dir
+  size: 340692298
+  nfiles: 147
+  hash: md5
+  path: branch_1b

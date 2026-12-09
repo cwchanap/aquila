@@ -1,0 +1,6 @@
+outs:
+- md5: 9b246bcb76f352673b9555c2ab76c504.dir
+  size: 58187242
+  nfiles: 22
+  hash: md5
+  path: _root

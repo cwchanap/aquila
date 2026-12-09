@@ -1,0 +1,80 @@
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { afterEach, describe, expect, it } from 'vitest';
+import { assertHydratedDirectory, listPointerNames } from '../hydration';
+
+const dirs: string[] = [];
+const tempDir = () => {
+    const dir = mkdtempSync(join(tmpdir(), 'hydration-'));
+    dirs.push(dir);
+    return dir;
+};
+
+afterEach(() => {
+    for (const dir of dirs.splice(0))
+        rmSync(dir, { recursive: true, force: true });
+});
+
+describe('assertHydratedDirectory', () => {
+    it('leaves an untracked directory alone, missing or not', () => {
+        const root = tempDir();
+        expect(() =>
+            assertHydratedDirectory(join(root, 'not_tracked'))
+        ).not.toThrow();
+        mkdirSync(join(root, 'not_tracked'));
+        expect(() =>
+            assertHydratedDirectory(join(root, 'not_tracked'))
+        ).not.toThrow();
+    });
+
+    it('accepts a pointer whose directory is hydrated', () => {
+        const root = tempDir();
+        mkdirSync(join(root, 'voice'));
+        writeFileSync(join(root, 'voice.dvc'), 'outs:\n');
+
+        expect(() =>
+            assertHydratedDirectory(join(root, 'voice'))
+        ).not.toThrow();
+    });
+
+    it('fails with a targeted pull command when the directory is missing', () => {
+        const root = tempDir();
+        writeFileSync(join(root, 'voice.dvc'), 'outs:\n');
+
+        expect(() => assertHydratedDirectory(join(root, 'voice'))).toThrow(
+            `dvc pull ${join(root, 'voice')}.dvc`
+        );
+    });
+
+    it('fails when the tracked output is not a directory', () => {
+        const root = tempDir();
+        writeFileSync(join(root, 'covers.dvc'), 'outs:\n');
+        writeFileSync(join(root, 'covers'), 'not a directory');
+
+        expect(() => assertHydratedDirectory(join(root, 'covers'))).toThrow(
+            'is not hydrated'
+        );
+    });
+
+    it('does not mistake a directory named like a pointer for one', () => {
+        const root = tempDir();
+        mkdirSync(join(root, 'voice.dvc'));
+
+        expect(() =>
+            assertHydratedDirectory(join(root, 'voice'))
+        ).not.toThrow();
+    });
+});
+
+describe('listPointerNames', () => {
+    it('lists only sibling .dvc pointers, sorted, for a missing root too', () => {
+        const root = tempDir();
+        writeFileSync(join(root, 'train_adventure.dvc'), 'outs:\n');
+        writeFileSync(join(root, 'day_4012.dvc'), 'outs:\n');
+        mkdirSync(join(root, 'not_a_pointer'));
+
+        expect(listPointerNames(root)).toEqual(['day_4012', 'train_adventure']);
+        expect(listPointerNames(join(root, 'missing'))).toEqual([]);
+    });
+});

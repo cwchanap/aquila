@@ -669,15 +669,82 @@ describe('runVoiceCli', () => {
         expect(lines.at(-1)).toContain('STORY_VOICE_LANGUAGE');
     });
 
-    it('checks committed indexes against the story', async () => {
-        expect(await runVoiceCli(['check'], { log: () => {} })).toBe(0);
-
+    it('checks an index built in a temp root, and fails a stale one', async () => {
         const out = tempDir();
-        mkdirSync(join(out, 'the_seventh_mirror'));
-        writeFileSync(join(out, 'the_seventh_mirror/index.json'), '{}\n');
+        const takes = tempDir();
         const log = vi.fn();
+        await runVoiceCli([...base, '--dry-run', '--out', out], { log });
+        for (const job of JSON.parse(log.mock.calls[0][0]).pending) {
+            writeFileSync(join(takes, `${job.lineId}.mp3`), 'take');
+        }
+        await runVoiceCli([...base, '--out', out, '--from-dir', takes], {
+            transcode: copyTranscode,
+            log: () => {},
+        });
+
+        expect(
+            await runVoiceCli(['check', '--out', out], { log: () => {} })
+        ).toBe(0);
+
+        writeFileSync(join(out, 'the_seventh_mirror/index.json'), '{}\n');
+        const staleLog = vi.fn();
+        expect(
+            await runVoiceCli(['check', '--out', out], { log: staleLog })
+        ).toBe(1);
+        expect(staleLog.mock.calls[0][0]).toContain('out of date');
+    });
+
+    it('fails check when a tracked voice output was never pulled', async () => {
+        const out = tempDir();
+        writeFileSync(join(out, 'the_seventh_mirror.dvc'), 'outs:\n');
+
+        await expect(
+            runVoiceCli(['check', '--out', out], { log: () => {} })
+        ).rejects.toThrow(`dvc pull ${join(out, 'the_seventh_mirror')}.dvc`);
+    });
+
+    it('requires index.json in a tracked voice output', async () => {
+        const out = tempDir();
+        writeFileSync(join(out, 'the_seventh_mirror.dvc'), 'outs:\n');
+        mkdirSync(join(out, 'the_seventh_mirror'));
+        const log = vi.fn();
+
         expect(await runVoiceCli(['check', '--out', out], { log })).toBe(1);
-        expect(log.mock.calls[0][0]).toContain('out of date');
+        expect(log.mock.calls[0][0]).toContain(
+            'is missing from tracked voice output'
+        );
+    });
+
+    it('fails check for a tracked output with no story or cast', async () => {
+        const out = tempDir();
+        writeFileSync(join(out, 'ghost_story.dvc'), 'outs:\n');
+        mkdirSync(join(out, 'ghost_story'));
+        writeFileSync(join(out, 'ghost_story/index.json'), '{}\n');
+        const log = vi.fn();
+
+        expect(await runVoiceCli(['check', '--out', out], { log })).toBe(1);
+        expect(log.mock.calls[0][0]).toContain('no raw story');
+    });
+
+    it('refuses to generate into a tracked but unpulled story', async () => {
+        const out = tempDir();
+        writeFileSync(join(out, 'the_seventh_mirror.dvc'), 'outs:\n');
+
+        await expect(
+            runVoiceCli([...base, '--dry-run', '--out', out], { log: () => {} })
+        ).rejects.toThrow(`dvc pull ${join(out, 'the_seventh_mirror')}.dvc`);
+    });
+
+    it('generates when the tracked story directory is hydrated', async () => {
+        const out = tempDir();
+        writeFileSync(join(out, 'the_seventh_mirror.dvc'), 'outs:\n');
+        mkdirSync(join(out, 'the_seventh_mirror'));
+
+        expect(
+            await runVoiceCli([...base, '--dry-run', '--out', out], {
+                log: () => {},
+            })
+        ).toBe(0);
     });
 });
 

@@ -6,6 +6,7 @@ import { parseArgs } from 'node:util';
 import type { AudioPlanAsset } from '../audio-plan';
 import { loadAudioPlan } from '../audio-plan-loader';
 import { loadStoryCompilerConfig, STORIES_RAW_ROOT } from '../compiler/config';
+import { assertHydratedDirectory } from '../source-assets/hydration';
 import {
     createElevenLabsAudioProvider,
     ElevenLabsProviderError,
@@ -179,15 +180,32 @@ export async function runAudioGenerationCli(
             ? resolve(args.out)
             : join(io.mediaRoot ?? DEFAULT_MEDIA_ROOT, storyId);
 
+        const selected =
+            args.keys === undefined
+                ? undefined
+                : args.keys.map(key => {
+                      const asset = plan.assets.find(item => item.key === key);
+                      if (asset === undefined) {
+                          throw inputError(`"${key}" is not in the audio plan`);
+                      }
+                      return asset;
+                  });
+        // Guard before --missing decides what is pending, and before --key or
+        // --dry-run builds anything: an unpulled sfx/bgm directory looks like
+        // every cue is missing, which would pay to regenerate the whole plan.
+        for (const type of new Set(
+            (selected ?? plan.assets).map(asset => asset.type)
+        )) {
+            try {
+                assertHydratedDirectory(join(outRoot, type));
+            } catch (error) {
+                throw configurationError(errorMessage(error), error);
+            }
+        }
+
         let targets: readonly AudioPlanAsset[];
-        if (args.keys !== undefined) {
-            targets = args.keys.map(key => {
-                const asset = plan.assets.find(item => item.key === key);
-                if (asset === undefined) {
-                    throw inputError(`"${key}" is not in the audio plan`);
-                }
-                return asset;
-            });
+        if (selected !== undefined) {
+            targets = selected;
         } else {
             targets = plan.assets.filter(
                 asset => !existsSync(outputPath(outRoot, asset))

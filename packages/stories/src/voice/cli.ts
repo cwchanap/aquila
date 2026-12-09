@@ -10,6 +10,10 @@ import {
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
+import {
+    assertHydratedDirectory,
+    listPointerNames,
+} from '../source-assets/hydration';
 import { getStoryContent } from '../stories';
 import { hasStoryText } from '../story-metadata';
 import type { DialogueEntry } from '../types';
@@ -334,6 +338,10 @@ async function generate(
     }
 
     const voiceRoot = (values.out as string | undefined) ?? DEFAULT_VOICE_ROOT;
+    // Never treat an unpulled story as having no takes: that would pay to
+    // regenerate lines whose mp3s exist in DVC, and would rewrite its index
+    // from an empty directory.
+    assertHydratedDirectory(join(voiceRoot, storyId));
     const audioPath = (lineId: string) =>
         join(voiceRoot, voiceLinePath(storyId, lineId));
     const planned = planScenes(story, scenes);
@@ -440,13 +448,31 @@ async function check(
 ): Promise<number> {
     const rawRoot = io.rawRoot ?? RAW_ROOT;
     const voiceRoot = (values.out as string | undefined) ?? DEFAULT_VOICE_ROOT;
+    // Tracked outputs are inspected even when their directory is absent, so an
+    // unpulled checkout fails loudly instead of passing on zero indexes.
+    const tracked = listPointerNames(voiceRoot);
+    for (const storyId of tracked) {
+        assertHydratedDirectory(join(voiceRoot, storyId));
+    }
+
     let stale = 0;
+    let invalid = 0;
+    const known = new Set<string>();
     for (const dir of readdirSync(rawRoot).sort()) {
         if (!existsSync(join(rawRoot, dir, 'docs', 'voice-cast.json')))
             continue;
         const story = await loadVoiceStory(join(rawRoot, dir));
+        known.add(story.storyId);
         const indexPath = join(voiceRoot, voiceIndexPath(story.storyId));
-        if (!existsSync(indexPath)) continue;
+        if (!existsSync(indexPath)) {
+            if (tracked.includes(story.storyId)) {
+                invalid += 1;
+                log(
+                    `${indexPath} is missing from tracked voice output ${join(voiceRoot, story.storyId)}.dvc; run dvc pull or voice:generate for ${dir}`
+                );
+            }
+            continue;
+        }
         const { index } = buildIndex(story, lineId =>
             existsSync(join(voiceRoot, voiceLinePath(story.storyId, lineId)))
         );
@@ -457,7 +483,15 @@ async function check(
             );
         }
     }
-    return stale === 0 ? 0 : 1;
+    for (const storyId of tracked) {
+        if (!known.has(storyId)) {
+            invalid += 1;
+            log(
+                `${join(voiceRoot, storyId)}.dvc has no raw story with docs/voice-cast.json; remove the stale pointer or restore the story`
+            );
+        }
+    }
+    return stale + invalid === 0 ? 0 : 1;
 }
 
 export async function runVoiceCli(

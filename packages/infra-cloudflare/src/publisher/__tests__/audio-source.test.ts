@@ -188,6 +188,41 @@ describe('prepareAudioSources', () => {
         });
     });
 
+    it('fails on an unpulled sound directory instead of omitting every cue', async () => {
+        const fixture = await makeFixture();
+        await mkdir(join(fixture.mediaRoot, STORY_ID), { recursive: true });
+        const pointer = join(fixture.mediaRoot, STORY_ID, 'sfx.dvc');
+        await writeFile(pointer, 'outs:\n');
+
+        await expect(prepareAudioSources(input(fixture))).rejects.toMatchObject(
+            {
+                name: 'PublisherError',
+                code: 'source',
+                message: expect.stringContaining(`dvc pull ${pointer}`),
+            }
+        );
+    });
+
+    it('keeps the missing-cue warning for a hydrated tracked directory', async () => {
+        const fixture = await makeFixture();
+        await commit(fixture, 'sfx', 'door-open', Uint8Array.from([1, 2, 3]));
+        await writeFile(
+            join(fixture.mediaRoot, STORY_ID, 'sfx.dvc'),
+            'outs:\n'
+        );
+
+        const plan = await prepareAudioSources(input(fixture));
+
+        expect(plan.sources.map(source => source.key)).toEqual(['door-open']);
+        expect(plan.diagnostics).toContainEqual({
+            code: 'audio/missing-sound',
+            stage: 'coverage',
+            message: 'Audio cues used by the story have no sound file yet',
+            count: 2,
+            sampleIdentities: ['bgm:night-loop', 'sfx:constructor'],
+        });
+    });
+
     it('publishes an empty release when no sound is committed at all', async () => {
         const fixture = await makeFixture();
 

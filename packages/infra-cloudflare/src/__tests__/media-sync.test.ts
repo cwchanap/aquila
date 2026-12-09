@@ -265,6 +265,70 @@ describe('collecting media from disk', () => {
         });
     });
 
+    it('fails voice collection when a tracked story was never pulled', async () => {
+        await writeFile(join(root, 'story_a.dvc'), 'outs:\n');
+
+        await expect(collectVoiceObjects(root)).rejects.toThrow(
+            `dvc pull ${join(root, 'story_a')}.dvc`
+        );
+    });
+
+    it('requires index.json in a tracked voice output', async () => {
+        await writeFile(join(root, 'story_a.dvc'), 'outs:\n');
+        await mkdir(join(root, 'story_a'));
+
+        await expect(collectVoiceObjects(root)).rejects.toThrow(
+            'has no index.json'
+        );
+    });
+
+    it('collects a hydrated tracked voice output', async () => {
+        await writeFile(join(root, 'story_a.dvc'), 'outs:\n');
+        await mkdir(join(root, 'story_a'));
+        await writeFile(join(root, 'story_a', 'index.json'), '{}');
+
+        const objects = await collectVoiceObjects(root);
+
+        expect(objects.map(item => item.key)).toEqual([
+            'vn/voice/story_a/index.json',
+        ]);
+    });
+
+    it('fails cover collection when a tracked cover was never pulled', async () => {
+        await mkdir(join(root, 'story_a'));
+        await writeFile(join(root, 'story_a', 'covers.dvc'), 'outs:\n');
+
+        await expect(collectCoverObjects(root)).rejects.toThrow(
+            `dvc pull ${join(root, 'story_a', 'covers')}.dvc`
+        );
+    });
+
+    it('fails cover collection when a tracked cover file is missing', async () => {
+        await mkdir(join(root, 'story_a', 'covers'), { recursive: true });
+        await writeFile(join(root, 'story_a', 'covers.dvc'), 'outs:\n');
+
+        await expect(collectCoverObjects(root)).rejects.toThrow(
+            'is missing from tracked output'
+        );
+    });
+
+    it('skips an ordinary story with no cover', async () => {
+        await mkdir(join(root, 'story_a', 'covers'), { recursive: true });
+        await mkdir(join(root, 'story_b', 'characters'), { recursive: true });
+
+        await expect(collectCoverObjects(root)).resolves.toEqual([]);
+    });
+
+    it('propagates a cover read error that is not absence', async () => {
+        await mkdir(join(root, 'story_a', 'covers', 'cover.png'), {
+            recursive: true,
+        });
+
+        await expect(collectCoverObjects(root)).rejects.toMatchObject({
+            code: 'EISDIR',
+        });
+    });
+
     it('crops each story cover to a 480x720 webp', async () => {
         await mkdir(join(root, 'story_a', 'covers'), { recursive: true });
         await mkdir(join(root, 'story_b', 'characters'), { recursive: true });

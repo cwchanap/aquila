@@ -11,6 +11,7 @@ import {
     isSafeRelativePath,
     isStoryId,
 } from '@aquila/stories/runtime-assets';
+import { assertHydratedDirectory } from '@aquila/stories/source-assets/hydration';
 import { PublisherError } from './errors';
 import type { PublisherDiagnosticV1 } from './types';
 
@@ -135,6 +136,23 @@ export async function prepareAudioSources(input: {
             throw error(
                 'coverage',
                 'Compiler audio usage does not match the audio plan'
+            );
+        }
+    }
+
+    // An unpulled sfx/bgm directory would read as every cue being unmade, so
+    // fail before the read loop turns ENOENT into an omitted-cue warning.
+    for (const type of ['sfx', 'bgm'] as const) {
+        try {
+            assertHydratedDirectory(
+                join(input.mediaRoot, context.storyId, type)
+            );
+        } catch (cause) {
+            throw error(
+                'source',
+                cause instanceof Error
+                    ? cause.message
+                    : `Unable to read the ${type} source directory`
             );
         }
     }

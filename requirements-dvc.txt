@@ -1,0 +1,17 @@
+# DVC tooling for the authoring-asset store (see CLAUDE.md "Authoring Sources (DVC)").
+# Tested with dvc 3.67.1 / dvc-gdrive 3.0.1 on Linux, Python 3.12 in Actions:
+#   python -m pip install -r requirements-dvc.txt
+# Keep the default DVC cache type (reflink,copy). Never configure symlink or
+# hardlink cache types for this project: the publisher resolves real paths.
+dvc==3.67.1
+dvc-gdrive==3.0.1
+PyDrive2==1.21.2
+oauth2client==4.1.3
+google-api-python-client==2.204.0
+google-auth==2.63.4
+google-auth-httplib2==0.4.4
+google-api-core==2.46.0
+googleapis-common-protos==1.76.0
+httplib2==0.32.1
+six==1.17.0
+protobuf==7.36.2

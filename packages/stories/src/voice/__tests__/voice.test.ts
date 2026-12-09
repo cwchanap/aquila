@@ -471,11 +471,23 @@ describe('runVoiceCli', () => {
 
     it('rejects a missing cast, an unknown scene, or a scene with no script', async () => {
         const run = (args: string[]) =>
-            runVoiceCli(['generate', ...args, '--dry-run'], { log: () => {} });
+            runVoiceCli(
+                ['generate', ...args, '--dry-run', '--out', tempDir()],
+                { log: () => {} }
+            );
         await expect(
-            runVoiceCli(['generate', '--story', 'nope', '--scene', 'x'], {
-                rawRoot: tempDir(),
-            })
+            runVoiceCli(
+                [
+                    'generate',
+                    '--story',
+                    'nope',
+                    '--scene',
+                    'x',
+                    '--out',
+                    tempDir(),
+                ],
+                { rawRoot: tempDir() }
+            )
         ).rejects.toThrow('No voice cast');
         await expect(
             run(['--story', 'theSeventhMirror', '--scene', 'nope'])
@@ -496,6 +508,8 @@ describe('runVoiceCli', () => {
                     '--scene',
                     'ch1_act1',
                     '--dry-run',
+                    '--out',
+                    tempDir(),
                 ],
                 { rawRoot, log: () => {} }
             );
@@ -555,6 +569,8 @@ describe('runVoiceCli', () => {
                     '--scene',
                     'b1a_b2b_b3b_b4b_b5a_b6d_act72',
                     '--dry-run',
+                    '--out',
+                    tempDir(),
                 ],
                 { rawRoot, log: () => {} }
             );
@@ -625,6 +641,8 @@ describe('runVoiceCli', () => {
                     '--scene',
                     'b1a_b2a_act8',
                     '--dry-run',
+                    '--out',
+                    tempDir(),
                 ],
                 { rawRoot, log: () => {} }
             );

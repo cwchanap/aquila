@@ -33,7 +33,10 @@ describe('read-only workflow dispatch modes', () => {
     });
 
     it('gates every write and live verification path by action', () => {
-        expect(visualRelease).not.toContain("inputs.action != 'rollback'");
+        // Only the three DVC hydration steps skip a rollback; no write path may.
+        expect(
+            visualRelease.match(/if: inputs\.action != 'rollback'/g)
+        ).toHaveLength(3);
         expect(visualRelease).toContain(
             "if: (github.event_name == 'push' || inputs.action == 'publish') && env.MEDIA == 'visual'"
         );

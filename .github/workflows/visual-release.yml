@@ -9,15 +9,32 @@ name: Visual Release
 #
 # The Seventh Mirror is left out: it follows the per-environment preview
 # pointers and goes through the Visual Novel Release Gate instead.
+#
+# Sources are DVC-tracked. The release job pulls only the selected story's
+# publishable pointers from Drive with a read-only service account and
+# requires a clean scoped dvc status before it plans or encodes anything:
+# reference art is never pulled, and a rollback never touches Drive.
 on:
   push:
     branches: ['main']
     paths:
+      # DVC pointers: a whole-directory target or a split one.
+      - 'packages/assets/media/*/backgrounds.dvc'
+      - 'packages/assets/media/*/backgrounds/*.dvc'
+      - 'packages/assets/media/*/characters.dvc'
+      - 'packages/assets/media/*/characters/*.dvc'
+      - 'packages/assets/media/*/sfx.dvc'
+      - 'packages/assets/media/*/sfx/*.dvc'
+      - 'packages/assets/media/*/bgm.dvc'
+      - 'packages/assets/media/*/bgm/*.dvc'
+      # Pre-DVC payload paths, still meaningful on older branches.
       - 'packages/assets/media/*/backgrounds/**'
       - 'packages/assets/media/*/characters/**'
-      - '!packages/assets/media/*/backgrounds/_reference/**'
       - 'packages/assets/media/*/sfx/**'
       - 'packages/assets/media/*/bgm/**'
+      # Reference art is an authoring input, never a runtime release.
+      - '!packages/assets/media/*/backgrounds/_reference.dvc'
+      - '!packages/assets/media/*/backgrounds/_reference/**'
   workflow_dispatch:
     inputs:
       media:
@@ -51,6 +68,9 @@ env:
 jobs:
   stories:
     runs-on: ubuntu-latest
+    # A forced push (history rewrite) never publishes by itself; a manual
+    # dispatch still can.
+    if: github.event_name != 'push' || github.event.forced != true
     timeout-minutes: 5
     outputs:
       releases: ${{ steps.pick.outputs.releases }}
@@ -88,13 +108,15 @@ jobs:
           git fetch --no-tags --depth=1 --filter=blob:none origin "$BEFORE_SHA"
           # --no-renames lists both the old and the new path of a moved file.
           changed=$(git diff --no-renames --name-only "$BEFORE_SHA" "$HEAD_SHA" -- packages/assets/media)
+          # A pointer names its story in the first segment whether the target is
+          # a whole directory (<kind>.dvc) or a split one (<kind>/*.dvc).
           art=$(printf '%s\n' "$changed" \
-            | grep -v '/backgrounds/_reference/' \
-            | sed -nE 's#^packages/assets/media/([^/]+)/(backgrounds|characters)/.*#\1#p' \
+            | grep -Ev '/backgrounds/_reference(\.dvc|/|$)' \
+            | sed -nE 's#^packages/assets/media/([^/]+)/(backgrounds|characters)(\.dvc|/.*)$#\1#p' \
             | sort -u \
             | grep -vx the_seventh_mirror || true)
           sound=$(printf '%s\n' "$changed" \
-            | sed -nE 's#^packages/assets/media/([^/]+)/(sfx|bgm)/.*#\1#p' \
+            | sed -nE 's#^packages/assets/media/([^/]+)/(sfx|bgm)(\.dvc|/.*)$#\1#p' \
             | sort -u \
             | grep -vx the_seventh_mirror || true)
           echo "Stories with changed art: ${art:-none}"
@@ -135,6 +157,73 @@ jobs:
           # A manual run publishes the branch it was started on.
           ref: ${{ github.event_name == 'push' && 'refs/heads/main' || github.sha }}
           persist-credentials: false
+
+      - name: Setup Python
+        if: inputs.action != 'rollback'
+        uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+
+      - name: Install DVC
+        if: inputs.action != 'rollback'
+        run: pip install --quiet -r requirements-dvc.txt
+
+      # Restore only the selected story's publishable pointers, then prove the
+      # scoped workspace is complete. A missing secret, pointer or object
+      # fails here, before any production change. Rollback reads only R2, so it
+      # pulls nothing and needs no Drive credential.
+      - name: Hydrate the story sources
+        if: inputs.action != 'rollback'
+        shell: bash
+        env:
+          GDRIVE_CREDENTIALS_DATA: ${{ secrets.GDRIVE_CREDENTIALS_DATA }}
+        run: |
+          set -euo pipefail
+          root="packages/assets/media/$STORY"
+          if [[ ! -d "$root" ]]; then
+            echo "No media folder for story $STORY" >&2
+            exit 1
+          fi
+          shopt -s nullglob
+          if [[ "$MEDIA" == "visual" ]]; then
+            pointers=("$root/backgrounds.dvc" "$root/characters.dvc" "$root"/backgrounds/*.dvc "$root"/characters/*.dvc)
+          else
+            pointers=("$root/sfx.dvc" "$root/bgm.dvc" "$root"/sfx/*.dvc "$root"/bgm/*.dvc)
+          fi
+          targets=()
+          for pointer in "${pointers[@]}"; do
+            [[ -f "$pointer" ]] || continue
+            # Reference art is an authoring input, not runtime art. Character
+            # targets are all real sources, so nothing else is skipped.
+            case "$pointer" in */backgrounds/_reference.dvc) continue ;; esac
+            targets+=("$pointer")
+          done
+          if (( ${#targets[@]} == 0 )); then
+            if [[ "$MEDIA" == "visual" ]]; then
+              echo "No backgrounds or characters pointer for $STORY; refusing a visual release without sources" >&2
+              exit 1
+            fi
+            # A story may legitimately have no sound; the audio plan reports it.
+            echo "No sound pointers for $STORY"
+            exit 0
+          fi
+          if [[ -z "${GDRIVE_CREDENTIALS_DATA:-}" ]]; then
+            echo "GDRIVE_CREDENTIALS_DATA is not set: the read-only Drive service account is required to pull ${targets[*]}" >&2
+            exit 1
+          fi
+          creds="$RUNNER_TEMP/gdrive-credentials.json"
+          printf '%s' "$GDRIVE_CREDENTIALS_DATA" > "$creds"
+          # Local overrides only: the committed config never holds credentials.
+          dvc remote modify --local gdrive_storage gdrive_use_service_account true
+          dvc remote modify --local gdrive_storage gdrive_service_account_json_file_path "$creds"
+          dvc pull -j 4 -- "${targets[@]}"
+          # Scoped on purpose: an unrelated, unpulled pointer must not fail it.
+          status=$(dvc status --json -- "${targets[@]}")
+          if [[ "$(printf '%s' "$status" | tr -d '[:space:]')" != "{}" ]]; then
+            echo "Scoped DVC status is not clean: $status" >&2
+            exit 1
+          fi
+          echo "Hydrated ${targets[*]}"
 
       - name: Setup Bun
         uses: oven-sh/setup-bun@v2

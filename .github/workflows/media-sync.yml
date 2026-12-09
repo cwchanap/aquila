@@ -132,6 +132,10 @@ jobs:
           targets=("${voice[@]}")
           if (( ${#covers[@]} > 0 )); then targets+=("${covers[@]}"); fi
           creds="$RUNNER_TEMP/gdrive-credentials.json"
+          # Leave no credential file or local auth override for later steps,
+          # whether hydration succeeds or fails.
+          cleanup() { rm -f "$creds" .dvc/config.local; }
+          trap cleanup EXIT
           printf '%s' "$GDRIVE_CREDENTIALS_DATA" > "$creds"
           # Local overrides only: the committed config never holds credentials.
           dvc remote modify --local gdrive_storage gdrive_use_service_account true

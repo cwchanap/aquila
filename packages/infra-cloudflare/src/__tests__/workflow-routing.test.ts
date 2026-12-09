@@ -173,6 +173,7 @@ function fakeDvc(): { dir: string; log: string; calls: () => string[] } {
         [
             '#!/bin/sh',
             'printf "%s\\n" "$*" >> "$DVC_LOG"',
+            'if [ "$1" = "remote" ]; then mkdir -p .dvc; : > .dvc/config.local; fi',
             'if [ "$1" = "pull" ] && [ "${DVC_PULL_EXIT:-0}" != "0" ]; then exit "$DVC_PULL_EXIT"; fi',
             'if [ "$1" = "status" ]; then',
             '  if [ "${DVC_STATUS_EXIT:-0}" != "0" ]; then exit "$DVC_STATUS_EXIT"; fi',
@@ -414,11 +415,13 @@ describe('Visual Release hydration', () => {
     const script = () => stepScript(visualRelease, 'Hydrate the story sources');
     const env = (
         dvc: ReturnType<typeof fakeDvc>,
-        extra: Record<string, string> = {}
+        extra: Record<string, string> = {},
+        runnerTemp = tempDir('workflow-runner-')
     ) => ({
         PATH: `${dvc.dir}:${process.env.PATH ?? '/usr/bin:/bin'}`,
         DVC_LOG: dvc.log,
-        RUNNER_TEMP: tempDir('workflow-runner-'),
+        RUNNER_TEMP: runnerTemp,
+        EVENT_NAME: 'workflow_dispatch',
         GDRIVE_CREDENTIALS_DATA: '{"type":"service_account"}',
         ...extra,
     });
@@ -464,6 +467,47 @@ describe('Visual Release hydration', () => {
         expect(dvc.calls().some(call => call.startsWith('pull'))).toBe(true);
     });
 
+    it('leaves no Drive credential behind after a successful hydration', () => {
+        const repo = pointerTree(visualPointers);
+        const dvc = fakeDvc();
+        const runnerTemp = tempDir('workflow-runner-');
+        const result = run(script(), repo.root, {
+            ...env(dvc, {}, runnerTemp),
+            STORY: 'day_4012',
+            MEDIA: 'visual',
+        });
+
+        expect(result.status).toBe(0);
+        expect(existsSync(join(runnerTemp, 'gdrive-credentials.json'))).toBe(
+            false
+        );
+        expect(existsSync(join(repo.root, '.dvc/config.local'))).toBe(false);
+    });
+
+    it('leaves no Drive credential behind after a failed hydration', () => {
+        const repo = pointerTree(visualPointers);
+        const dvc = fakeDvc();
+        const runnerTemp = tempDir('workflow-runner-');
+        const result = run(script(), repo.root, {
+            ...env(
+                dvc,
+                {
+                    DVC_STATUS_JSON:
+                        '{"packages/assets/media/day_4012/sfx":[]}',
+                },
+                runnerTemp
+            ),
+            STORY: 'day_4012',
+            MEDIA: 'visual',
+        });
+
+        expect(result.status).not.toBe(0);
+        expect(existsSync(join(runnerTemp, 'gdrive-credentials.json'))).toBe(
+            false
+        );
+        expect(existsSync(join(repo.root, '.dvc/config.local'))).toBe(false);
+    });
+
     it('fails before pulling when the Drive secret is missing', () => {
         const repo = pointerTree(visualPointers);
         const dvc = fakeDvc();
@@ -497,16 +541,61 @@ describe('Visual Release hydration', () => {
         expect(dvc.calls()).toEqual([]);
     });
 
-    it('allows an audio release with no sound source', () => {
+    it('allows a manual audio release for a story that never had sound', () => {
         const repo = pointerTree(visualPointers);
         const dvc = fakeDvc();
         const result = run(script(), repo.root, {
-            ...env(dvc),
+            ...env(dvc, { EVENT_NAME: 'workflow_dispatch' }),
             STORY: 'train_adventure',
             MEDIA: 'audio',
         });
 
         expect(result.status).toBe(0);
+        expect(dvc.calls()).toEqual([]);
+    });
+
+    it('refuses a push that deleted the last sound pointer', () => {
+        const repo = pointerTree(visualPointers);
+        const dvc = fakeDvc();
+        const result = run(script(), repo.root, {
+            ...env(dvc, { EVENT_NAME: 'push' }),
+            STORY: 'train_adventure',
+            MEDIA: 'audio',
+        });
+
+        expect(result.status).not.toBe(0);
+        expect(result.stderr).toContain('deleted the last sound pointer');
+        expect(dvc.calls()).toEqual([]);
+    });
+
+    it('blocks the audio release that deleting the last sound pointer schedules', () => {
+        const repo = makeRepo();
+        const base = commit(repo, {
+            'packages/assets/media/day_4012/backgrounds.dvc': 'outs: art',
+            'packages/assets/media/day_4012/sfx.dvc': 'outs: sfx',
+            'packages/assets/media/day_4012/bgm.dvc': 'outs: bgm',
+        });
+        // The story folder stays (art remains); only its sound disappears.
+        const tip = commit(repo, {
+            'packages/assets/media/day_4012/sfx.dvc': null,
+            'packages/assets/media/day_4012/bgm.dvc': null,
+        });
+        publish(repo);
+
+        // The selector still schedules the audio release for the deletion.
+        const { releases } = pickReleases(repo, base, tip);
+        expect(releases).toEqual([{ story: 'day_4012', media: 'audio' }]);
+
+        // Hydrating the checked-out tree finds no sound pointer and refuses.
+        const dvc = fakeDvc();
+        const result = run(script(), repo.root, {
+            ...env(dvc, { EVENT_NAME: 'push' }),
+            STORY: 'day_4012',
+            MEDIA: 'audio',
+        });
+
+        expect(result.status).not.toBe(0);
+        expect(result.stderr).toContain('deleted the last sound pointer');
         expect(dvc.calls()).toEqual([]);
     });
 
@@ -573,11 +662,12 @@ describe('Media Sync hydration', () => {
         ]);
     const env = (
         dvc: ReturnType<typeof fakeDvc>,
-        extra: Record<string, string> = {}
+        extra: Record<string, string> = {},
+        runnerTemp = tempDir('workflow-runner-')
     ) => ({
         PATH: `${dvc.dir}:${process.env.PATH ?? '/usr/bin:/bin'}`,
         DVC_LOG: dvc.log,
-        RUNNER_TEMP: tempDir('workflow-runner-'),
+        RUNNER_TEMP: runnerTemp,
         GDRIVE_CREDENTIALS_DATA: '{"type":"service_account"}',
         ...extra,
     });
@@ -595,6 +685,33 @@ describe('Media Sync hydration', () => {
         ];
         expect(targetList(dvc.calls(), 'pull')).toEqual(expected);
         expect(targetList(dvc.calls(), 'status --json')).toEqual(expected);
+    });
+
+    it('leaves no Drive credential behind after a successful hydration', () => {
+        const repo = story();
+        const dvc = fakeDvc();
+        const runnerTemp = tempDir('workflow-runner-');
+        const result = run(script(), repo.root, env(dvc, {}, runnerTemp));
+
+        expect(result.status).toBe(0);
+        expect(existsSync(join(runnerTemp, 'gdrive-credentials.json'))).toBe(
+            false
+        );
+        expect(existsSync(join(repo.root, '.dvc/config.local'))).toBe(false);
+    });
+
+    it('leaves no Drive credential behind after a failed hydration', () => {
+        const repo = story();
+        rmSync(join(repo.root, 'packages/assets/voice/day_4012/index.json'));
+        const dvc = fakeDvc();
+        const runnerTemp = tempDir('workflow-runner-');
+        const result = run(script(), repo.root, env(dvc, {}, runnerTemp));
+
+        expect(result.status).not.toBe(0);
+        expect(existsSync(join(runnerTemp, 'gdrive-credentials.json'))).toBe(
+            false
+        );
+        expect(existsSync(join(repo.root, '.dvc/config.local'))).toBe(false);
     });
 
     it('pulls only voice for a check-only run', () => {

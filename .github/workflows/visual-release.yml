@@ -176,6 +176,7 @@ jobs:
         if: inputs.action != 'rollback'
         shell: bash
         env:
+          EVENT_NAME: ${{ github.event_name }}
           GDRIVE_CREDENTIALS_DATA: ${{ secrets.GDRIVE_CREDENTIALS_DATA }}
         run: |
           set -euo pipefail
@@ -203,7 +204,14 @@ jobs:
               echo "No backgrounds or characters pointer for $STORY; refusing a visual release without sources" >&2
               exit 1
             fi
-            # A story may legitimately have no sound; the audio plan reports it.
+            # A story that never had sound legitimately publishes none, and the
+            # audio plan reports the omitted cues. But a push that deleted the
+            # last sound pointer must not become a silent release by accident:
+            # removing all sound is a deliberate manual dispatch.
+            if [[ "$EVENT_NAME" == "push" ]]; then
+              echo "This push deleted the last sound pointer for $STORY; refusing to publish a silent audio release" >&2
+              exit 1
+            fi
             echo "No sound pointers for $STORY"
             exit 0
           fi
@@ -212,6 +220,10 @@ jobs:
             exit 1
           fi
           creds="$RUNNER_TEMP/gdrive-credentials.json"
+          # Leave no credential file or local auth override for later steps,
+          # whether hydration succeeds or fails.
+          cleanup() { rm -f "$creds" .dvc/config.local; }
+          trap cleanup EXIT
           printf '%s' "$GDRIVE_CREDENTIALS_DATA" > "$creds"
           # Local overrides only: the committed config never holds credentials.
           dvc remote modify --local gdrive_storage gdrive_use_service_account true

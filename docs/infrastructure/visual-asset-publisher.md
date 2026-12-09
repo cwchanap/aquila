@@ -90,12 +90,22 @@ publication:
    with `action: plan` first (`media: visual`/`audio`) and compare the report
    with the baseline. Dispatch `action: publish` only for a release that is
    missing a required publication; record "no-op, identical release id" with
-   that plan as proof when the live release already matches. For covers and
-   voice, dispatch `Media Sync` with `dry_run` and expect no created or
-   updated objects outside intended changes.
-4. Ordinary pointer changes later are small enough for the path filters. Keep
+   that plan as proof when the live release already matches.
+4. For covers and voice, dispatch `Media Sync` with `dry_run` and compare its
+   created/updated/conflict report with the baseline. When the report shows
+   changes the cutover intended to publish, follow it with a normal `Media Sync`
+   dispatch (`dry_run` false) so those changes actually go live; a dry run on
+   its own leaves them unpublished. When it shows no intended change, record
+   that dry-run report as the proven no-op.
+5. Ordinary pointer changes later are small enough for the path filters. Keep
    manual dispatch for exceptional diffs, and never publish from a forced
    history-rewrite push. The Seventh Mirror stays on its preview-only gate.
+
+> Migration evidence scope: the clean pointer-only checkout used by the
+> migration PR proves lint, unit tests and the build without DVC or Drive
+> credentials. The full CI matrix and Playwright run in a pointer-only
+> checkout remain the phase 3 acceptance gate and are not part of that local
+> proof.
 
 ## What gets published
 

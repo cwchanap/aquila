@@ -5,9 +5,11 @@ import {
     type AuthoringAssetCatalog,
     type StoryAssetReleasePlanV1,
 } from '@aquila/stories/runtime-assets';
+import { assertHydratedTargets } from '@aquila/stories/source-assets/hydration';
 import { PublisherError } from './errors';
 
 const NO_ARTWORK_REASON = 'No artwork in the source root yet';
+const VISUAL_KINDS = ['backgrounds', 'characters'] as const;
 
 /**
  * The release plan a story gets when none is given: every asset the story
@@ -19,6 +21,30 @@ export async function deriveReleasePlan(
     catalog: AuthoringAssetCatalog,
     sourceRoot: string
 ): Promise<StoryAssetReleasePlanV1> {
+    // A missing art directory must not read as deliberately omitted art: if a
+    // tracked pointer exists, that whole kind (or split target) is required
+    // before the plan can publish the rest.
+    for (const kind of VISUAL_KINDS) {
+        try {
+            assertHydratedTargets(join(sourceRoot, catalog.storyId, kind));
+        } catch (cause) {
+            throw new PublisherError(
+                'source',
+                cause instanceof Error
+                    ? cause.message
+                    : `Visual sources for ${catalog.storyId} are not hydrated`,
+                {
+                    cause,
+                    context: {
+                        source: 'asset-source-root',
+                        stage: 'source',
+                        kind,
+                        storyId: catalog.storyId,
+                    },
+                }
+            );
+        }
+    }
     const entries = await Promise.all(
         catalog.assets.map(async asset =>
             (await sourceExists(sourceRoot, asset.sourcePath))

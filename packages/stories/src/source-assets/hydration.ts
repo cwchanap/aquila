@@ -1,4 +1,5 @@
 import { readdirSync, statSync } from 'node:fs';
+import { join } from 'node:path';
 
 /**
  * Authoring payload directories under `packages/assets` are DVC directory
@@ -30,6 +31,18 @@ export function assertHydratedDirectory(dir: string): void {
     } catch (error) {
         if (isMissing(error)) fail();
         throw error;
+    }
+}
+
+/**
+ * A DVC target that may be split into child targets: guard `<dir>.dvc` and
+ * every `<dir>/*.dvc` sibling. Train Adventure's backgrounds use one target per
+ * branch (`backgrounds/_root.dvc`, `backgrounds/branch_1a.dvc`, ...).
+ */
+export function assertHydratedTargets(dir: string): void {
+    assertHydratedDirectory(dir);
+    for (const name of listPointerNames(dir)) {
+        assertHydratedDirectory(join(dir, name));
     }
 }
 

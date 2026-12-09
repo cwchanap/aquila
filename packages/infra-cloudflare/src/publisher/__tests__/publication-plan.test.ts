@@ -261,6 +261,51 @@ describe('buildPublicationPlan', () => {
         expect(store.writeAttempts).toEqual([]);
     });
 
+    it('refuses a partially hydrated story before reading or writing the store', async () => {
+        const paths = await fixture();
+        await mkdir(join(paths.sourceRoot, storyId), { recursive: true });
+        const pointer = join(paths.sourceRoot, storyId, 'backgrounds.dvc');
+        await writeFile(pointer, 'outs:\n');
+        const store = new NoWriteStore();
+
+        await expect(planWith(store, paths)).rejects.toMatchObject({
+            name: 'PublisherError',
+            code: 'source',
+            message: expect.stringContaining(`dvc pull ${pointer}`),
+        });
+        expect(store.stats).toEqual([]);
+        expect(store.pointerReads).toEqual([]);
+        expect(store.writeAttempts).toEqual([]);
+    });
+
+    it('refuses an unpulled split background target', async () => {
+        const paths = await fixture();
+        const backgrounds = join(paths.sourceRoot, storyId, 'backgrounds');
+        await mkdir(backgrounds, { recursive: true });
+        const pointer = join(backgrounds, '_root.dvc');
+        await writeFile(pointer, 'outs:\n');
+        await mkdir(join(backgrounds, 'branch_1a'));
+        await writeFile(join(backgrounds, 'branch_1a.dvc'), 'outs:\n');
+        const store = new NoWriteStore();
+
+        await expect(planWith(store, paths)).rejects.toMatchObject({
+            code: 'source',
+            message: expect.stringContaining(`dvc pull ${pointer}`),
+        });
+        expect(store.writeAttempts).toEqual([]);
+    });
+
+    it('accepts a hydrated tracked art directory', async () => {
+        const paths = await fixture();
+        const backgrounds = join(paths.sourceRoot, storyId, 'backgrounds');
+        await mkdir(join(backgrounds, '_root'), { recursive: true });
+        await writeFile(join(backgrounds, '_root.dvc'), 'outs:\n');
+
+        await expect(
+            planWith(new NoWriteStore(), paths)
+        ).resolves.toMatchObject({ preparedRelease: expect.any(Object) });
+    });
+
     it('reuses unchanged immutable items and plans exact background and portrait deltas', async () => {
         const paths = await fixture();
         const destinationRoot = await mkdtemp(

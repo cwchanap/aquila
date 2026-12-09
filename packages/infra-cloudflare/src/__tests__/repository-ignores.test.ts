@@ -1,7 +1,8 @@
-// These rules protect new payload paths. Payloads already in the Git index
-// (current backgrounds, portraits, covers, voice) stay stageable when modified
-// until the cutover removes them with `git rm --cached`; post-untrack
-// enforcement is verified in Task 3, not by this test.
+// These rules protect payload paths in a disposable repository: no payload
+// extension is stageable, before or after `dvc add`, while pointers and DVC's
+// own .gitignore files stay trackable. The real repository's staged set after
+// the cutover was also checked with a plain `git add .` when the payloads left
+// the Git index.
 import { execFileSync } from 'node:child_process';
 import {
     copyFileSync,

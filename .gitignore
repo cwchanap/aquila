@@ -57,23 +57,26 @@ packages/stories/src/generated/
 # asset generation job output (jobs.json, validation.json, gallery.html)
 packages/assets/generation/
 
-# generated story media (backgrounds, portraits) — not committed; already-tracked
-# files (e.g. the_seventh_mirror) remain tracked. Each story's covers/cover.png is
-# an exception: it is the committed source that media:sync publishes to R2.
-packages/assets/media/*
-!packages/assets/media/*/
-packages/assets/media/*/*
-!packages/assets/media/*/covers/
-packages/assets/media/*/covers/*
-!packages/assets/media/*/covers/cover.png
-# Chosen sounds are committed too: sfx/<key>.mp3 and bgm/<key>.mp3 are what the
-# Visual Release workflow publishes to R2 when they change.
-!packages/assets/media/*/sfx/
-packages/assets/media/*/sfx/*
-!packages/assets/media/*/sfx/*.mp3
-!packages/assets/media/*/bgm/
-packages/assets/media/*/bgm/*
-!packages/assets/media/*/bgm/*.mp3
+# Authoring payloads (backgrounds, portraits, covers, sound, voice takes and
+# voice indexes) live in DVC, not Git. Ignore them by extension, one pattern per
+# extension: Git ignore has no shell brace expansion. No directory is ignored
+# broadly, so `<kind>.dvc` / `<story>.dvc` pointers and DVC's nested .gitignore
+# files stay trackable for current and future stories. Plain `git add .` must
+# never stage a payload; use `dvc add` and commit the pointer.
+packages/assets/media/**/*.png
+packages/assets/media/**/*.jpg
+packages/assets/media/**/*.jpeg
+packages/assets/media/**/*.webp
+packages/assets/media/**/*.mp3
+packages/assets/media/**/*.wav
+packages/assets/voice/**/*.mp3
+packages/assets/voice/**/*.json
+# The only Git-owned authoring payloads: four small source PNGs that
+# verify-visual-fixtures and the R2 Publisher Preview Gate read on every PR.
+!packages/assets/media/the_seventh_mirror/backgrounds/chapter_1/ch1_act2_s0.png
+!packages/assets/media/the_seventh_mirror/backgrounds/chapter_1/ch1_act2_s1.png
+!packages/assets/media/the_seventh_mirror/characters/asakura_mio/base.png
+!packages/assets/media/the_seventh_mirror/characters/asakura_yuma/base.png
 
 # asset publisher local-store sidecars and transaction markers
 .publisher-metadata/

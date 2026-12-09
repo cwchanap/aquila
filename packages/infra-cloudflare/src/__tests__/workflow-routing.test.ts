@@ -540,6 +540,9 @@ const visualPointers = [
 
 describe('Visual Release hydration', () => {
     const script = () => stepScript(visualRelease, 'Hydrate the story sources');
+    // Actions sets GITHUB_EVENT_NAME for every step, so a test process started
+    // by a push would otherwise read "push" here. Keep the default explicit;
+    // the publishing tests below set the event they exercise.
     const env = (
         dvc: ReturnType<typeof fakeDvc>,
         extra: Record<string, string> = {},
@@ -548,6 +551,7 @@ describe('Visual Release hydration', () => {
         PATH: `${dvc.dir}:${process.env.PATH ?? '/usr/bin:/bin'}`,
         DVC_LOG: dvc.log,
         RUNNER_TEMP: runnerTemp,
+        GITHUB_EVENT_NAME: '',
         GDRIVE_CREDENTIALS_DATA: '{"type":"service_account"}',
         ...extra,
     });
@@ -706,6 +710,79 @@ describe('Visual Release hydration', () => {
         const dvc = fakeDvc();
         const result = run(script(), repo.root, {
             ...env(dvc),
+            STORY: 'train_adventure',
+            MEDIA: 'audio',
+        });
+
+        expect(result.status).toBe(0);
+        expect(dvc.calls()).toEqual([]);
+    });
+
+    it('fails a push-selected audio job with no sound pointers before it can publish', () => {
+        const repo = pointerTree(visualPointers);
+        // With the Drive secret present the refusal still stands: zero sources
+        // would create and activate a silent audio release over the live one.
+        const dvc = fakeDvc();
+        const withSecret = run(script(), repo.root, {
+            ...env(dvc),
+            GITHUB_EVENT_NAME: 'push',
+            STORY: 'train_adventure',
+            MEDIA: 'audio',
+        });
+        expect(withSecret.status).not.toBe(0);
+        expect(withSecret.stderr).toContain(
+            'Refusing to publish a silent audio release'
+        );
+        expect(dvc.calls()).toEqual([]);
+
+        // Without the secret the job reports the real blocker, and still never
+        // reaches DVC or the publish step.
+        const secretlessDvc = fakeDvc();
+        const rest = env(secretlessDvc);
+        delete rest.GDRIVE_CREDENTIALS_DATA;
+        const secretless = run(script(), repo.root, {
+            ...rest,
+            GITHUB_EVENT_NAME: 'push',
+            STORY: 'train_adventure',
+            MEDIA: 'audio',
+        });
+        expect(secretless.status).not.toBe(0);
+        expect(secretless.stderr).toContain(
+            'GDRIVE_CREDENTIALS_DATA is not set'
+        );
+        expect(secretless.stderr).toContain(
+            'Refusing to publish a silent audio release'
+        );
+        expect(secretlessDvc.calls()).toEqual([]);
+    });
+
+    it('fails a manual publish of an audio release with no sound pointers', () => {
+        const repo = pointerTree(visualPointers);
+        const dvc = fakeDvc();
+        const result = run(script(), repo.root, {
+            ...env(dvc),
+            GITHUB_EVENT_NAME: 'workflow_dispatch',
+            ACTION_MODE: 'publish',
+            STORY: 'train_adventure',
+            MEDIA: 'audio',
+        });
+
+        expect(result.status).not.toBe(0);
+        expect(result.stderr).toContain(
+            'Refusing to publish a silent audio release'
+        );
+        expect(dvc.calls()).toEqual([]);
+    });
+
+    it('keeps the no-audio plan no-op for a manual dispatch', () => {
+        const repo = pointerTree(visualPointers);
+        const dvc = fakeDvc();
+        const rest = env(dvc);
+        delete rest.GDRIVE_CREDENTIALS_DATA;
+        const result = run(script(), repo.root, {
+            ...rest,
+            GITHUB_EVENT_NAME: 'workflow_dispatch',
+            ACTION_MODE: 'plan',
             STORY: 'train_adventure',
             MEDIA: 'audio',
         });

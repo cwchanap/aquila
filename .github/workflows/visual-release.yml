@@ -209,6 +209,7 @@ jobs:
         env:
           SOUND_DELETED: ${{ matrix.release.deletedSound }}
           SOUND_AT_HEAD: ${{ matrix.release.soundAtHead }}
+          ACTION_MODE: ${{ inputs.action }}
           GDRIVE_CREDENTIALS_DATA: ${{ secrets.GDRIVE_CREDENTIALS_DATA }}
         run: |
           set -euo pipefail
@@ -252,6 +253,20 @@ jobs:
             # over an intervening deletion.
             if [[ "${SOUND_AT_HEAD:-}" == "true" ]]; then
               echo "$STORY had sound at this push's head but has no sound pointer at the checked-out main tip; a later push deleted it. Refusing to publish a silent audio release" >&2
+              exit 1
+            fi
+            # A job that can publish (a push or action=publish) must never reach
+            # the publish step with zero sources: it would create and activate a
+            # silent audio release over the live one. Fail closed before the
+            # no-audio no-op that plan mode legitimately takes. The secret is
+            # checked first so a secret-less job reports the real blocker; the
+            # refusal stands even with a secret, because publishing silence is
+            # never correct.
+            if [[ "${GITHUB_EVENT_NAME:-}" == "push" || "${ACTION_MODE:-}" == "publish" ]]; then
+              if [[ -z "${GDRIVE_CREDENTIALS_DATA:-}" ]]; then
+                echo "GDRIVE_CREDENTIALS_DATA is not set: refusing to continue a publishing audio job for $STORY" >&2
+              fi
+              echo "Refusing to publish a silent audio release for $STORY: no sound pointers at the checked-out tip" >&2
               exit 1
             fi
             echo "No sound pointers for $STORY"

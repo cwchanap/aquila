@@ -126,17 +126,28 @@ jobs:
             | sed -nE 's#^packages/assets/media/([^/]+)/(sfx|bgm)(\.dvc|/[^/]*\.dvc)$#\1#p' \
             | sort -u \
             | grep -vx the_seventh_mirror || true)
+          # The release job builds from the current main tip, which may have
+          # moved past this push. Record which stories had sound in this push's
+          # own tree, so a later deletion cannot turn this queued release into
+          # silence.
+          head_sound=$(git ls-tree -r --name-only "$HEAD_SHA" -- packages/assets/media \
+            | sed -nE 's#^packages/assets/media/([^/]+)/(sfx|bgm)(\.dvc|/[^/]*\.dvc)$#\1#p' \
+            | sort -u \
+            | grep -vx the_seventh_mirror || true)
           echo "Stories with changed art: ${art:-none}"
           echo "Stories with changed sound: ${sound:-none}"
           echo "Stories whose sound pointer was deleted: ${sound_deleted:-none}"
-          releases=$(jq -cn --arg art "$art" --arg sound "$sound" --arg deleted "$sound_deleted" '
+          echo "Stories with sound at the pushed head: ${head_sound:-none}"
+          releases=$(jq -cn --arg art "$art" --arg sound "$sound" --arg deleted "$sound_deleted" --arg at_head "$head_sound" '
             ($deleted | split("\n") | map(select(length > 0))) as $gone
+            | ($at_head | split("\n") | map(select(length > 0))) as $had
             | ($art | split("\n") | map(select(length > 0) | {story: ., media: "visual"}))
             + ($sound | split("\n") | map(
                 select(length > 0)
                 | . as $story
                 | {story: $story, media: "audio"}
                   + (if ($gone | index($story)) then {deletedSound: true} else {} end)
+                  + (if ($had | index($story)) then {soundAtHead: true} else {} end)
               ))')
           echo "releases=$releases" >> "$GITHUB_OUTPUT"
 
@@ -191,6 +202,7 @@ jobs:
         shell: bash
         env:
           SOUND_DELETED: ${{ matrix.release.deletedSound }}
+          SOUND_AT_HEAD: ${{ matrix.release.soundAtHead }}
           GDRIVE_CREDENTIALS_DATA: ${{ secrets.GDRIVE_CREDENTIALS_DATA }}
         run: |
           set -euo pipefail
@@ -218,15 +230,22 @@ jobs:
               echo "No backgrounds or characters pointer for $STORY; refusing a visual release without sources" >&2
               exit 1
             fi
-            # The selector marks an audio release whose diff deleted a sound
-            # pointer. Zero remaining pointers then means the story lost its
-            # sound on purpose: fail instead of publishing silence by accident.
-            # Any other zero-pointer case (e.g. a generated .gitignore edit for
-            # a story that never had sound) publishes none, and the audio plan
-            # reports the omitted cues. A deliberate removal is a manual
-            # dispatch, which carries no deletion mark.
+            # The selector marks what the push did. Zero remaining pointers
+            # at the checked-out tip then means the story has no sound at all:
+            # either this push deleted the last pointer, or a later push did
+            # while this release waited. Both refuse. Only a story that never
+            # had sound at the pushed head, and a manual dispatch, reach the
+            # no-audio path where the audio plan reports the omitted cues.
             if [[ "${SOUND_DELETED:-}" == "true" ]]; then
               echo "This push deleted the last sound pointer for $STORY; refusing to publish a silent audio release" >&2
+              exit 1
+            fi
+            # The release checks out the current main tip, so the push that
+            # scheduled it may be older than the deletion: the story had sound
+            # at the pushed head but none at the tip. Never publish silence
+            # over an intervening deletion.
+            if [[ "${SOUND_AT_HEAD:-}" == "true" ]]; then
+              echo "$STORY had sound at this push's head but has no sound pointer at the checked-out main tip; a later push deleted it. Refusing to publish a silent audio release" >&2
               exit 1
             fi
             echo "No sound pointers for $STORY"

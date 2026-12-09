@@ -274,8 +274,8 @@ describe('Visual Release pointer selection', () => {
         const { releases } = pickReleases(repo, base, tip);
 
         expect(releases).toEqual([
-            { story: 'day_4012', media: 'audio' },
-            { story: 'three_am_laundromat', media: 'audio' },
+            { story: 'day_4012', media: 'audio', soundAtHead: true },
+            { story: 'three_am_laundromat', media: 'audio', soundAtHead: true },
         ]);
     });
 
@@ -410,6 +410,17 @@ describe('Media Sync routing', () => {
         expect(result.status).not.toBe(0);
     });
 });
+
+/** The sound flags the release matrix passes to hydration. */
+function soundFlags(release: {
+    deletedSound?: boolean;
+    soundAtHead?: boolean;
+}): Record<string, string> {
+    return {
+        SOUND_DELETED: String(release.deletedSound ?? ''),
+        SOUND_AT_HEAD: String(release.soundAtHead ?? ''),
+    };
+}
 
 const visualPointers = [
     'packages/assets/media/day_4012/backgrounds.dvc',
@@ -634,9 +645,7 @@ describe('Visual Release hydration', () => {
         // Hydrating the checked-out tree finds no sound pointer and refuses.
         const dvc = fakeDvc();
         const result = run(script(), repo.root, {
-            ...env(dvc, {
-                SOUND_DELETED: String(releases[0].deletedSound),
-            }),
+            ...env(dvc, soundFlags(releases[0])),
             STORY: 'day_4012',
             MEDIA: 'audio',
         });
@@ -661,14 +670,46 @@ describe('Visual Release hydration', () => {
 
         const dvc = fakeDvc();
         const result = run(script(), repo.root, {
-            ...env(dvc, {
-                SOUND_DELETED: String(releases[0].deletedSound ?? ''),
-            }),
+            ...env(dvc, soundFlags(releases[0])),
             STORY: 'day_4012',
             MEDIA: 'audio',
         });
 
         expect(result.status).toBe(0);
+        expect(dvc.calls()).toEqual([]);
+    });
+
+    it('refuses when a later push deleted the sound this release expected', () => {
+        const repo = makeRepo();
+        const base = commit(repo, {
+            'packages/assets/media/day_4012/backgrounds.dvc': 'outs: art',
+            'packages/assets/media/day_4012/sfx.dvc': 'outs: sfx',
+        });
+        // Push A: a generated .gitignore edit, no deletion mark, but the
+        // story still had sound in A's own tree.
+        const pushA = commit(repo, {
+            'packages/assets/media/day_4012/sfx/.gitignore': '/sfx\n',
+        });
+        // Push B deletes the last sound pointer before A's release runs.
+        commit(repo, { 'packages/assets/media/day_4012/sfx.dvc': null });
+        publish(repo);
+
+        // A's selection carries no deletion mark but records the head sound.
+        const { releases } = pickReleases(repo, base, pushA);
+        expect(releases).toEqual([
+            { story: 'day_4012', media: 'audio', soundAtHead: true },
+        ]);
+
+        // A's release checks out the current main tip (post-B): zero pointers.
+        const dvc = fakeDvc();
+        const result = run(script(), repo.root, {
+            ...env(dvc, soundFlags(releases[0])),
+            STORY: 'day_4012',
+            MEDIA: 'audio',
+        });
+
+        expect(result.status).not.toBe(0);
+        expect(result.stderr).toContain('checked-out main tip');
         expect(dvc.calls()).toEqual([]);
     });
 

@@ -1,0 +1,6 @@
+outs:
+- md5: f748793b528c60058b1887d9e3fecd44.dir
+  size: 2782322
+  nfiles: 103
+  hash: md5
+  path: day_4012

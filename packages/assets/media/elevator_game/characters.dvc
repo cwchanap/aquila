@@ -1,0 +1,6 @@
+outs:
+- md5: 71fae91eed1df748399d722172a25498.dir
+  size: 7556814
+  nfiles: 4
+  hash: md5
+  path: characters

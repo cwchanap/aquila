@@ -1,0 +1,6 @@
+outs:
+- md5: e1b28b0b3cf0c02ac27df44afd78cd23.dir
+  size: 4783337
+  nfiles: 2
+  hash: md5
+  path: backgrounds

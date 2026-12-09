@@ -129,8 +129,11 @@ jobs:
           # The release job builds from the current main tip, which may have
           # moved past this push. Record which stories had sound in this push's
           # own tree, so a later deletion cannot turn this queued release into
-          # silence.
-          head_sound=$(git ls-tree -r --name-only "$HEAD_SHA" -- packages/assets/media \
+          # silence. The tree scan runs on its own and must succeed: a partial
+          # clone that cannot read the tree fails the run instead of silently
+          # omitting soundAtHead.
+          head_files=$(git ls-tree -r --name-only "$HEAD_SHA" -- packages/assets/media)
+          head_sound=$(printf '%s\n' "$head_files" \
             | sed -nE 's#^packages/assets/media/([^/]+)/(sfx|bgm)(\.dvc|/[^/]*\.dvc)$#\1#p' \
             | sort -u \
             | grep -vx the_seventh_mirror || true)

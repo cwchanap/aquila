@@ -224,6 +224,35 @@ describe('pre-push DVC guard', () => {
         expect(dvcCalls(repo)).toEqual([]);
     });
 
+    it('accepts a multi-merge chain that inherits destination pointer history', () => {
+        const repo = makeRepo();
+        const x = commit(repo, {
+            'media/story/backgrounds.dvc': 'outs: x\n',
+        });
+        const a = commit(repo, {
+            'media/story/backgrounds.dvc': 'outs: a\n',
+        });
+        const destination = commit(repo, {
+            'media/story/backgrounds.dvc': 'outs: b\n',
+        });
+
+        git(repo.root, 'checkout', '-q', '-b', 'feature', a);
+        commit(repo, { 'src/feature.ts': 'feature' });
+        git(repo.root, 'checkout', '-q', '-b', 'code', x);
+        commit(repo, { 'src/code.ts': 'code' });
+        git(repo.root, 'checkout', '-q', 'feature');
+        git(repo.root, 'merge', '--no-ff', '-m', 'merge code', 'code');
+        git(repo.root, 'merge', '--no-ff', '-m', 'merge destination', 'main');
+        const tip = git(repo.root, 'rev-parse', 'HEAD');
+
+        const result = runHook(repo, [
+            pushLine('refs/heads/feature', tip, destination),
+        ]);
+
+        expect(result.status).toBe(0);
+        expect(dvcCalls(repo)).toEqual([]);
+    });
+
     it('scopes new-ref exclusions to the destination remote', () => {
         const repo = makeRepo();
         const origin = mkdtempSync(join(tmpdir(), 'pre-push-origin-'));

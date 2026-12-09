@@ -30,13 +30,26 @@ production publish for you, using the same release credentials as `Media Sync`.
 It needs no manual step after a merge.
 
 - **On merge.** Every push to `main` that touches
-  `packages/assets/media/<story>/backgrounds/` or `characters/` publishes and
-  activates that story's release (`publish --confirm-production`), then checks
-  the public CDN serves the exact manifest. It always builds from the tip of
-  `main`, so re-running an old run cannot bring older art back.
-  `the_seventh_mirror` is skipped and refused for manual runs: it follows the
-  preview pointers and goes through the release gate. Reference images under
-  `backgrounds/_reference/` do not trigger it.
+  `packages/assets/media/<story>/backgrounds.dvc`, `characters.dvc` or a split
+  `backgrounds/*.dvc` pointer publishes and activates that story's release
+  (`publish --confirm-production`), then checks the public CDN serves the exact
+  manifest. It always builds from the tip of `main`, so re-running an old run
+  cannot bring older art back. `the_seventh_mirror` is skipped and refused for
+  manual runs: it follows the preview pointers and goes through the release
+  gate. Reference images (`backgrounds/_reference.dvc` and the payloads under
+  it) neither trigger it nor are pulled.
+- **Sources and credentials.** The release job pulls only the selected story's
+  publishable pointers (`dvc pull -j 4 -- <pointers>`) with the read-only
+  Drive service account in `GDRIVE_CREDENTIALS_DATA`, then requires
+  `dvc status --json -- <same pointers>` to be exactly `{}`. A missing secret,
+  pointer or object fails the run before anything is encoded or published. A
+  story selected for a visual release with no publishable pointer fails rather
+  than publishing nothing; an audio release with no sound pointer reports the
+  omitted cues as before. `rollback` reads only R2: it installs no DVC and uses
+  no Drive credential. A forced push (history rewrite) never publishes by
+  itself; a manual dispatch still can. DVC credentials are local overrides in
+  the run's workspace, separate from the R2 release credentials, and are
+  exposed only to the pull step.
 - **By hand.** Actions, Visual Release, Run workflow. `publish` releases the art
   on the branch you pick, which is how to go live before a merge (Vercel
   previews read the production release). `plan` runs the same source and target
@@ -58,6 +71,31 @@ It needs no manual step after a merge.
   write may have landed), so check which release is live with `releases` before
   assuming the previous one still is. Immutable objects already written are
   kept; re-run the workflow.
+
+### DVC cutover: reconciling releases after the merge
+
+Branches cut before the migration still store payloads in Git, and a diff that
+removes ~1,900 binaries is large enough that GitHub's push path filters can
+miss a pointer file. Do not assume the merge triggers every required
+publication:
+
+1. Before the freeze, record the intended state: each story's live release id
+   and manifest sha256, the seven voice `index.json` sha256 values, and a
+   publisher `plan` per story/kind from the hydrated baseline. Pause queued or
+   running `Visual Release` / `Media Sync` runs.
+2. Merge, then read the actual `Visual Release` and `Media Sync` runs the merge
+   triggered. Compare each plan/report/publish report with the recorded
+   baseline.
+3. For any story or kind without a matching run, dispatch `Visual Release`
+   with `action: plan` first (`media: visual`/`audio`) and compare the report
+   with the baseline. Dispatch `action: publish` only for a release that is
+   missing a required publication; record "no-op, identical release id" with
+   that plan as proof when the live release already matches. For covers and
+   voice, dispatch `Media Sync` with `dry_run` and expect no created or
+   updated objects outside intended changes.
+4. Ordinary pointer changes later are small enough for the path filters. Keep
+   manual dispatch for exceptional diffs, and never publish from a forced
+   history-rewrite push. The Seventh Mirror stays on its preview-only gate.
 
 ## What gets published
 

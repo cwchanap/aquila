@@ -1,0 +1,161 @@
+#!/bin/sh
+# DVC pre-push safeguard: a pushed DVC pointer must name data that the pushed
+# tip uploaded from the same checkout. Code-only pushes never touch DVC.
+#
+# Rule: one pointer revision per push. Walk every commit in each updated ref,
+# reject any intermediate `.dvc` blob that differs from the pushed tip's value
+# (including a pointer added then reverted), then push the surviving changed
+# pointers once. A final pointer deletion needs no upload: the previous
+# revision was published by the normal push contract.
+
+set -u
+
+zero=0000000000000000000000000000000000000000
+
+say() { printf '%s\n' "$*" >&2; }
+
+work=$(mktemp -d "${TMPDIR:-/tmp}/aquila-pre-push.XXXXXX") || {
+    say "pre-push: cannot create a temporary directory"
+    exit 1
+}
+trap 'rm -rf "$work"' EXIT HUP INT TERM
+
+head_sha=$(git rev-parse --verify HEAD 2>/dev/null) || {
+    say "pre-push: cannot resolve HEAD in $(pwd)"
+    exit 1
+}
+
+failed=0
+pointer_updates=0
+targets="$work/targets"
+: > "$targets"
+
+while read -r local_ref local_sha remote_ref remote_sha; do
+    [ -n "${local_ref:-}" ] || continue
+    # Deleting a remote ref publishes no new pointer.
+    [ "${local_sha:-$zero}" = "$zero" ] && continue
+
+    commits="$work/commits"
+    : > "$commits"
+    if [ "${remote_sha:-$zero}" != "$zero" ] &&
+        git cat-file -e "$remote_sha^{commit}" 2>/dev/null; then
+        git rev-list --reverse "$remote_sha..$local_sha" > "$commits"
+        known_base=1
+    else
+        # A new ref: inspect the commits that no known remote ref reaches. With
+        # no trustworthy remote base this is the whole pushed history.
+        git rev-list --reverse "$local_sha" --not --remotes > "$commits"
+        known_base=0
+    fi
+
+    changed="$work/changed"
+    : > "$changed"
+    ref_changed=0
+    while IFS= read -r commit; do
+        [ -n "$commit" ] || continue
+        changes="$work/changes"
+        git diff-tree --root --no-commit-id -r --no-renames --name-only \
+            "$commit" -- '*.dvc' > "$changes"
+        while IFS= read -r path; do
+            [ -n "$path" ] || continue
+            case "$path" in
+                *.dvc) ;;
+                *) continue ;;
+            esac
+            ref_changed=1
+            pointer_updates=1
+            printf '%s\n' "$path" >> "$changed"
+            value=$(git rev-parse -q --verify "$commit:$path" 2>/dev/null) ||
+                value=
+            tip=$(git rev-parse -q --verify "$local_sha:$path" 2>/dev/null) ||
+                tip=
+            if [ "$value" != "$tip" ]; then
+                failed=1
+                short=$(printf '%.12s' "$commit")
+                say "pre-push: refusing $local_ref: $path has a pointer revision in $short that differs from the pushed tip's value."
+            fi
+        done < "$changes"
+    done < "$commits"
+
+    [ "$ref_changed" -eq 1 ] || continue
+
+    if [ "$local_sha" != "$head_sha" ]; then
+        failed=1
+        say "pre-push: refusing $local_ref: its tip $local_sha is not the checked-out HEAD $head_sha."
+        say "  Push from the checkout whose HEAD is the pushed tip, or squash the pointer changes into one revision."
+    fi
+
+    sort -u "$changed" > "$work/changed.unique"
+    while IFS= read -r path; do
+        [ -n "$path" ] || continue
+        dirty=$(git status --porcelain -- "$path")
+        if [ -n "$dirty" ]; then
+            failed=1
+            say "pre-push: refusing $local_ref: worktree pointer metadata for $path differs from the pushed commit."
+            say "  Commit or discard the change, then push from that checkout."
+        fi
+        tip=$(git rev-parse -q --verify "$local_sha:$path" 2>/dev/null) ||
+            tip=
+        if [ "$known_base" -eq 1 ]; then
+            old=$(git rev-parse -q --verify "$remote_sha:$path" 2>/dev/null) ||
+                old=
+        else
+            old=
+        fi
+        if [ -n "$tip" ] && [ "$tip" != "$old" ]; then
+            printf '%s\n' "$path" >> "$targets"
+        fi
+    done < "$work/changed.unique"
+done
+
+if [ "$failed" -ne 0 ]; then
+    say ""
+    say "Each pushed asset revision must be uploaded before the ref advances:"
+    say "  - squash the intermediate pointer changes into one revision, or"
+    say "  - push/upload each revision separately from its matching checkout."
+    say "Never bypass this hook with git push --no-verify."
+    exit 1
+fi
+
+if [ "$pointer_updates" -eq 0 ]; then
+    exit 0
+fi
+
+sort -u "$targets" > "$work/targets.unique"
+if [ ! -s "$work/targets.unique" ]; then
+    say "pre-push: only pointer deletions; the prior revisions were already published."
+    exit 0
+fi
+
+if ! command -v dvc >/dev/null 2>&1; then
+    say "pre-push: DVC is required to push changed DVC pointers but is not on PATH."
+    say "  Install the pinned DVC (requirements-dvc.txt), then: dvc push -j 4 -- $(tr '\n' ' ' < "$work/targets.unique")"
+    say "The ref was not pushed. Do not bypass this hook with git push --no-verify."
+    exit 1
+fi
+
+# Asset pointer paths never contain whitespace; word splitting is intended.
+# shellcheck disable=SC2046
+if ! dvc push -j 4 -- $(cat "$work/targets.unique"); then
+    say "pre-push: dvc push failed for the pushed pointer revisions."
+    say "  Keep this checkout and retry; if the local cache is incomplete, run dvc add again from the hydrated sources."
+    say "  Do not advance the ref with git push --no-verify."
+    exit 1
+fi
+
+# dvc status -c compares the cache with the default remote and prints {} when
+# every object the targets reference is present there.
+# shellcheck disable=SC2046
+if ! status=$(dvc status -c --json -- $(cat "$work/targets.unique") 2>&1); then
+    say "pre-push: cannot verify the pushed pointers against the DVC remote:"
+    say "$status"
+    exit 1
+fi
+status=$(printf '%s' "$status" | tr -d '[:space:]')
+if [ "$status" != "{}" ]; then
+    say "pre-push: the DVC remote is missing objects for the pushed pointers: $status"
+    say "  Run dvc push -j 4 -- $(tr '\n' ' ' < "$work/targets.unique") and push again."
+    exit 1
+fi
+
+exit 0

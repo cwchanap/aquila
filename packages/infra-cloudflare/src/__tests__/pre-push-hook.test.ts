@@ -1,0 +1,403 @@
+import { spawnSync } from 'node:child_process';
+import {
+    existsSync,
+    mkdirSync,
+    mkdtempSync,
+    readFileSync,
+    rmSync,
+    writeFileSync,
+} from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { afterEach, describe, expect, it } from 'vitest';
+
+const hookPath = fileURLToPath(
+    new URL('../../../../.husky/pre-push', import.meta.url)
+);
+const zero = '0'.repeat(40);
+const dirs: string[] = [];
+
+afterEach(() => {
+    for (const dir of dirs.splice(0))
+        rmSync(dir, { recursive: true, force: true });
+});
+
+type Repo = {
+    root: string;
+    bin: string;
+    log: string;
+    dvc: string;
+};
+
+function git(root: string, ...args: string[]): string {
+    const result = spawnSync('git', args, { cwd: root, encoding: 'utf8' });
+    if (result.status !== 0) {
+        throw new Error(
+            `git ${args.join(' ')} failed: ${result.stderr || result.stdout}`
+        );
+    }
+    return result.stdout.trim();
+}
+
+function makeRepo(withFakeDvc = true): Repo {
+    const root = mkdtempSync(join(tmpdir(), 'pre-push-repo-'));
+    const bin = mkdtempSync(join(tmpdir(), 'pre-push-bin-'));
+    dirs.push(root, bin);
+    git(root, 'init', '-q', '-b', 'main');
+    git(root, 'config', 'user.email', 'test@example.com');
+    git(root, 'config', 'user.name', 'Test');
+    const log = join(bin, 'dvc.log');
+    const dvc = join(bin, 'dvc');
+    if (withFakeDvc) {
+        writeFileSync(
+            dvc,
+            [
+                '#!/bin/sh',
+                'printf "%s\\n" "$*" >> "$DVC_LOG"',
+                'if [ "$1" = "push" ] && [ "${DVC_PUSH_FAIL:-0}" = "1" ]; then exit 1; fi',
+                'if [ "$1" = "status" ]; then',
+                '  if [ "${DVC_STATUS_FAIL:-0}" = "1" ]; then exit 1; fi',
+                '  status_json="${DVC_STATUS_JSON-}"',
+                '  if [ -z "$status_json" ]; then status_json="{}"; fi',
+                '  printf "%s" "$status_json"',
+                'fi',
+                'exit 0',
+                '',
+            ].join('\n'),
+            { mode: 0o755 }
+        );
+    }
+    return { root, bin, log, dvc };
+}
+
+function commit(
+    repo: Repo,
+    files: Record<string, string | null>,
+    message = 'change'
+): string {
+    for (const [path, content] of Object.entries(files)) {
+        const target = join(repo.root, path);
+        if (content === null) {
+            spawnSync('git', ['rm', '-q', '--', path], { cwd: repo.root });
+            continue;
+        }
+        mkdirSync(dirname(target), { recursive: true });
+        writeFileSync(target, content);
+    }
+    git(repo.root, 'add', '-A');
+    git(repo.root, 'commit', '-qm', message);
+    return git(repo.root, 'rev-parse', 'HEAD');
+}
+
+function runHook(
+    repo: Repo,
+    updates: string[],
+    env: Record<string, string> = {},
+    path = `${repo.bin}:/usr/bin:/bin`
+) {
+    // Husky runs user hooks with `sh -e`, so test exactly that.
+    return spawnSync('sh', ['-e', hookPath], {
+        cwd: repo.root,
+        encoding: 'utf8',
+        input: `${updates.join('\n')}\n`,
+        env: {
+            ...process.env,
+            PATH: path,
+            DVC_LOG: repo.log,
+            ...env,
+        },
+    });
+}
+
+function dvcCalls(repo: Repo): string[] {
+    return existsSync(repo.log)
+        ? readFileSync(repo.log, 'utf8').trim().split('\n').filter(Boolean)
+        : [];
+}
+
+function pushLine(localRef: string, localSha: string, remoteSha: string) {
+    return `${localRef} ${localSha} ${localRef} ${remoteSha}`;
+}
+
+describe('pre-push DVC guard', () => {
+    it('does nothing for a code-only push or a ref deletion', () => {
+        const repo = makeRepo();
+        const base = commit(repo, { 'src/app.ts': 'base' });
+        const tip = commit(repo, { 'src/app.ts': 'tip' });
+
+        const result = runHook(repo, [
+            pushLine('refs/heads/feature', tip, zero),
+            `refs/heads/gone ${zero} refs/heads/gone ${base}`,
+        ]);
+
+        expect(result.status).toBe(0);
+        expect(dvcCalls(repo)).toEqual([]);
+    });
+
+    it('pushes the changed pointer for a new ref', () => {
+        const repo = makeRepo();
+        const bare = mkdtempSync(join(tmpdir(), 'pre-push-bare-'));
+        dirs.push(bare);
+        git(bare, 'init', '-q', '--bare');
+        commit(repo, { 'src/app.ts': 'base' });
+        git(repo.root, 'remote', 'add', 'origin', bare);
+        git(repo.root, 'push', '-q', 'origin', 'main');
+        git(repo.root, 'fetch', '-q', 'origin');
+        const tip = commit(repo, { 'media/story/backgrounds.dvc': 'outs:\n' });
+
+        const result = runHook(repo, [
+            pushLine('refs/heads/feature', tip, zero),
+        ]);
+
+        expect(result.status).toBe(0);
+        expect(dvcCalls(repo)).toEqual([
+            'push -j 4 -- media/story/backgrounds.dvc',
+            'status -c --json -- media/story/backgrounds.dvc',
+        ]);
+    });
+
+    it('handles multiple refs with one targeted push', () => {
+        const repo = makeRepo();
+        commit(repo, { 'src/app.ts': 'base' });
+        const tip = commit(repo, { 'media/story/backgrounds.dvc': 'outs:\n' });
+
+        const result = runHook(repo, [
+            pushLine('refs/heads/one', tip, zero),
+            pushLine('refs/heads/two', tip, zero),
+        ]);
+
+        expect(result.status).toBe(0);
+        expect(dvcCalls(repo).filter(call => call.startsWith('push '))).toEqual(
+            ['push -j 4 -- media/story/backgrounds.dvc']
+        );
+    });
+
+    it('needs no upload for a final pointer deletion', () => {
+        const repo = makeRepo();
+        commit(repo, { 'src/app.ts': 'base' });
+        const base = commit(repo, { 'media/story/backgrounds.dvc': 'outs:\n' });
+        const tip = commit(repo, { 'media/story/backgrounds.dvc': null });
+
+        const result = runHook(repo, [
+            pushLine('refs/heads/feature', tip, base),
+        ]);
+
+        expect(result.status).toBe(0);
+        expect(dvcCalls(repo)).toEqual([]);
+    });
+
+    it('accepts a pointer that survives several commits unchanged', () => {
+        const repo = makeRepo();
+        const base = commit(repo, { 'src/app.ts': 'base' });
+        commit(repo, { 'media/story/backgrounds.dvc': 'outs:\n' });
+        const tip = commit(repo, { 'src/app.ts': 'more' });
+
+        const result = runHook(repo, [
+            pushLine('refs/heads/feature', tip, base),
+        ]);
+
+        expect(result.status).toBe(0);
+        expect(dvcCalls(repo)).toContain(
+            'push -j 4 -- media/story/backgrounds.dvc'
+        );
+    });
+
+    it('rejects a distinct intermediate pointer revision', () => {
+        const repo = makeRepo();
+        const base = commit(repo, {
+            'media/story/backgrounds.dvc': 'outs: old\n',
+        });
+        commit(repo, { 'media/story/backgrounds.dvc': 'outs: middle\n' });
+        const tip = commit(repo, {
+            'media/story/backgrounds.dvc': 'outs: tip\n',
+        });
+
+        const result = runHook(repo, [
+            pushLine('refs/heads/feature', tip, base),
+        ]);
+
+        expect(result.status).not.toBe(0);
+        expect(result.stderr).toContain('media/story/backgrounds.dvc');
+        expect(result.stderr).toContain('differs from the pushed tip');
+        expect(dvcCalls(repo)).toEqual([]);
+    });
+
+    it('rejects a pointer added and then reverted', () => {
+        const repo = makeRepo();
+        const base = commit(repo, { 'src/app.ts': 'base' });
+        commit(repo, { 'media/story/backgrounds.dvc': 'outs:\n' });
+        const tip = commit(repo, { 'media/story/backgrounds.dvc': null });
+
+        const result = runHook(repo, [
+            pushLine('refs/heads/feature', tip, base),
+        ]);
+
+        expect(result.status).not.toBe(0);
+        expect(result.stderr).toContain('differs from the pushed tip');
+        expect(dvcCalls(repo)).toEqual([]);
+    });
+
+    it('refuses a pointer-bearing ref that is not the checked-out HEAD', () => {
+        const repo = makeRepo();
+        const base = commit(repo, { 'src/app.ts': 'base' });
+        const pointerTip = commit(repo, {
+            'media/story/backgrounds.dvc': 'outs:\n',
+        });
+        commit(repo, { 'src/app.ts': 'new head' });
+
+        const result = runHook(repo, [
+            pushLine('refs/heads/feature', pointerTip, base),
+        ]);
+
+        expect(result.status).not.toBe(0);
+        expect(result.stderr).toContain('not the checked-out HEAD');
+        expect(dvcCalls(repo)).toEqual([]);
+    });
+
+    it('refuses a dirty worktree pointer', () => {
+        const repo = makeRepo();
+        const base = commit(repo, { 'src/app.ts': 'base' });
+        const tip = commit(repo, { 'media/story/backgrounds.dvc': 'outs:\n' });
+        writeFileSync(
+            join(repo.root, 'media/story/backgrounds.dvc'),
+            'outs: locally edited\n'
+        );
+
+        const result = runHook(repo, [
+            pushLine('refs/heads/feature', tip, base),
+        ]);
+
+        expect(result.status).not.toBe(0);
+        expect(result.stderr).toContain('worktree pointer metadata');
+        expect(dvcCalls(repo)).toEqual([]);
+    });
+
+    it('fails without DVC on a pointer push', () => {
+        const repo = makeRepo(false);
+        const base = commit(repo, { 'src/app.ts': 'base' });
+        const tip = commit(repo, { 'media/story/backgrounds.dvc': 'outs:\n' });
+
+        const result = runHook(
+            repo,
+            [pushLine('refs/heads/feature', tip, base)],
+            {},
+            '/usr/bin:/bin'
+        );
+
+        expect(result.status).not.toBe(0);
+        expect(result.stderr).toContain('DVC is required');
+    });
+
+    it('fails when the upload fails', () => {
+        const repo = makeRepo();
+        const base = commit(repo, { 'src/app.ts': 'base' });
+        const tip = commit(repo, { 'media/story/backgrounds.dvc': 'outs:\n' });
+
+        const result = runHook(
+            repo,
+            [pushLine('refs/heads/feature', tip, base)],
+            { DVC_PUSH_FAIL: '1' }
+        );
+
+        expect(result.status).not.toBe(0);
+        expect(result.stderr).toContain('dvc push failed');
+    });
+
+    it('fails when the remote cannot verify the pushed pointer', () => {
+        const repo = makeRepo();
+        const base = commit(repo, { 'src/app.ts': 'base' });
+        const tip = commit(repo, { 'media/story/backgrounds.dvc': 'outs:\n' });
+
+        const result = runHook(
+            repo,
+            [pushLine('refs/heads/feature', tip, base)],
+            { DVC_STATUS_JSON: '{"media/story/backgrounds":"new"}' }
+        );
+
+        expect(result.status).not.toBe(0);
+        expect(result.stderr).toContain('missing objects');
+    });
+});
+
+const hasDvc =
+    spawnSync('dvc', ['--version'], { encoding: 'utf8' }).status === 0;
+
+describe.skipIf(!hasDvc)('pre-push DVC guard with real DVC', () => {
+    it('pushes two successive revisions and restores each from an empty cache', () => {
+        const repo = makeRepo(false);
+        const remote = mkdtempSync(join(tmpdir(), 'pre-push-dvc-remote-'));
+        const bare = mkdtempSync(join(tmpdir(), 'pre-push-dvc-bare-'));
+        const clones = [
+            mkdtempSync(join(tmpdir(), 'pre-push-clone-')),
+            mkdtempSync(join(tmpdir(), 'pre-push-clone-')),
+        ];
+        dirs.push(remote, bare, ...clones);
+        git(bare, 'init', '-q', '--bare');
+        git(repo.root, 'remote', 'add', 'origin', bare);
+        const media = 'media/story/backgrounds';
+
+        const dvc = (...args: string[]) => {
+            const result = spawnSync('dvc', args, {
+                cwd: repo.root,
+                encoding: 'utf8',
+            });
+            if (result.status !== 0) {
+                throw new Error(
+                    `dvc ${args.join(' ')} failed: ${result.stderr || result.stdout}`
+                );
+            }
+            return result.stdout.trim();
+        };
+
+        dvc('init', '-q');
+        dvc('remote', 'add', '-d', 'storage', remote);
+        mkdirSync(join(repo.root, media), { recursive: true });
+        writeFileSync(join(repo.root, media, 'a.png'), 'revision zero');
+        dvc('add', '-q', media);
+        commit(repo, {}, 'base');
+        git(repo.root, 'push', '-q', 'origin', 'main');
+        git(repo.root, 'fetch', '-q', 'origin');
+
+        writeFileSync(join(repo.root, media, 'a.png'), 'revision one');
+        dvc('add', '-q', media);
+        const rev1 = commit(repo, {}, 'asset revision one');
+        const realPath = process.env.PATH ?? '/usr/bin:/bin';
+        const first = runHook(
+            repo,
+            [pushLine('refs/heads/feature', rev1, zero)],
+            {},
+            realPath
+        );
+        if (first.status !== 0) throw new Error(first.stderr);
+
+        expect(first.status).toBe(0);
+
+        writeFileSync(join(repo.root, media, 'a.png'), 'revision two');
+        dvc('add', '-q', media);
+        const rev2 = commit(repo, {}, 'asset revision two');
+        const second = runHook(
+            repo,
+            [pushLine('refs/heads/feature', rev2, rev1)],
+            {},
+            realPath
+        );
+        if (second.status !== 0) throw new Error(second.stderr);
+
+        expect(second.status).toBe(0);
+
+        for (const [index, revision] of [rev1, rev2].entries()) {
+            const clone = clones[index];
+            spawnSync('git', ['clone', '-q', repo.root, clone]);
+            git(clone, 'checkout', '-q', revision);
+            const pull = spawnSync('dvc', ['pull'], {
+                cwd: clone,
+                encoding: 'utf8',
+            });
+            expect(pull.status).toBe(0);
+            expect(readFileSync(join(clone, media, 'a.png'), 'utf8')).toBe(
+                `revision ${index === 0 ? 'one' : 'two'}`
+            );
+        }
+    }, 60_000);
+});

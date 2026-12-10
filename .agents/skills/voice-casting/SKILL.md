@@ -60,7 +60,7 @@ Casting rules:
 
 ### 4. Generate
 
-Pull every voice target once before the first generation in a checkout (from the repository root: `dvc pull packages/assets/voice/*.dvc`). The story's own pull keeps the CLI from treating every existing take as missing and paying to regenerate them; `index.json` and the existing takes are part of the same DVC target. The other stories' pulls hydrate them for `voice:check` at ship time. Pull before generating, never after: a pull after generation tries to restore the old pointer revision over the new takes, which DVC refuses as unsaved files (do not use `--force`).
+Pull every voice target before the first generation in a checkout (from the repository root: `dvc pull packages/assets/voice/*.dvc`). The story's own pull keeps the CLI from treating every existing take as missing and paying to regenerate them; `index.json` and the existing takes are part of the same DVC target. The other stories' pulls hydrate them for `voice:check` at ship time. Pull before generating, not over unsaved voice edits: after generation a pull tries to restore the old pointer revision over new takes, which DVC refuses as unsaved files; after deleting a take it can restore the take you meant to omit. Never use `--force`. A directory left behind by `git checkout`, `git switch` or `git pull` can belong to the previous pointer revision even though it exists; after one of those Git operations changes a voice pointer, run `dvc status packages/assets/voice/*.dvc` and pull any out-of-sync target before editing further. If unsaved voice edits exist, move the affected takes aside before pulling, then copy back only the takes you intend to keep.
 
 **With an API key:**
 ```bash
@@ -100,6 +100,8 @@ Add the story to `STORY_VOICE_LANGUAGE` in `src/voice/index.ts`. The CLI prints 
 - Commit the cast, the script and the voice pointer in the same PR as any text change they belong to. The takes and `index.json` go through DVC (from the repository root): `dvc add packages/assets/voice/<storyId>` then `dvc push`, then `git add` the pointer. Never `git add -f` a take or run Git with `--no-verify`.
 
 ## When text changes
+
+Before either regeneration, make sure the current pointer revision is hydrated as step 4 describes: a fresh pointer-only checkout needs that pull, and a branch switch or Git pull may have left another revision's files. Never pull over unsaved takes.
 
 - **zh edit in a voiced scene**: `voice:check` fails. Update the matching `zh`/`ja` pair in the voice script, then repeat step 4 from its generation command onward for that scene (only changed lines are pending) with `--prune`.
 - **Japanese reader text edit**: the prompt changes, so the line id changes. Repeat step 4 from its generation command onward with `--prune`.

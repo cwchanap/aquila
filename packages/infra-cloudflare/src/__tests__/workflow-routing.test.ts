@@ -318,6 +318,41 @@ describe('Visual Release pointer selection', () => {
         expect(releases).toEqual([{ story: 'day_4012', media: 'visual' }]);
     });
 
+    it('records a nested split sound pointer at the pushed head', () => {
+        const repo = makeRepo();
+        const base = commit(repo, { 'src/app.ts': 'base' });
+        const tip = commit(repo, {
+            'packages/assets/media/train_adventure/sfx/chapter_1/door.mp3.dvc':
+                'outs: door',
+        });
+        publish(repo);
+
+        const { releases } = pickReleases(repo, base, tip);
+
+        expect(releases).toEqual([
+            { story: 'train_adventure', media: 'audio', soundAtHead: true },
+        ]);
+    });
+
+    it('marks the deletion of a nested split sound pointer', () => {
+        const repo = makeRepo();
+        const base = commit(repo, {
+            'packages/assets/media/train_adventure/sfx/chapter_1/door.mp3.dvc':
+                'outs: door',
+        });
+        const tip = commit(repo, {
+            'packages/assets/media/train_adventure/sfx/chapter_1/door.mp3.dvc':
+                null,
+        });
+        publish(repo);
+
+        const { releases } = pickReleases(repo, base, tip);
+
+        expect(releases).toEqual([
+            { story: 'train_adventure', media: 'audio', deletedSound: true },
+        ]);
+    });
+
     it('dedupes stories across commits and skips the Seventh Mirror', () => {
         const repo = makeRepo();
         const base = commit(repo, { 'src/app.ts': 'base' });

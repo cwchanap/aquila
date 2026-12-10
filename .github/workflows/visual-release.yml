@@ -116,7 +116,7 @@ jobs:
           # must stop the step through pipefail instead of emptying a mark.
           grep_or_none() { grep "$@" || test $? -eq 1; }
           # A pointer names its story in the first segment whether the target is
-          # a whole directory (<kind>.dvc) or a split one (<kind>/*.dvc).
+          # a whole directory (<kind>.dvc) or a split one (<kind>/**/*.dvc).
           art=$(printf '%s\n' "$changed" \
             | grep_or_none -Ev '/backgrounds/_reference(\.dvc|/|$)' \
             | sed -nE 's#^packages/assets/media/([^/]+)/(backgrounds|characters)(\.dvc|/.*)$#\1#p' \
@@ -130,7 +130,7 @@ jobs:
           # marks the story as deliberately losing its sound.
           deleted=$(git diff --no-renames --name-only --diff-filter=D "$BEFORE_SHA" "$HEAD_SHA" -- packages/assets/media)
           sound_deleted=$(printf '%s\n' "$deleted" \
-            | sed -nE 's#^packages/assets/media/([^/]+)/(sfx|bgm)(\.dvc|/[^/]*\.dvc)$#\1#p' \
+            | sed -nE 's#^packages/assets/media/([^/]+)/(sfx|bgm)(\.dvc|/.+\.dvc)$#\1#p' \
             | sort -u \
             | grep_or_none -vx the_seventh_mirror)
           # The release job builds from the current main tip, which may have
@@ -141,7 +141,7 @@ jobs:
           # omitting soundAtHead.
           head_files=$(git ls-tree -r --name-only "$HEAD_SHA" -- packages/assets/media)
           head_sound=$(printf '%s\n' "$head_files" \
-            | sed -nE 's#^packages/assets/media/([^/]+)/(sfx|bgm)(\.dvc|/[^/]*\.dvc)$#\1#p' \
+            | sed -nE 's#^packages/assets/media/([^/]+)/(sfx|bgm)(\.dvc|/.+\.dvc)$#\1#p' \
             | sort -u \
             | grep_or_none -vx the_seventh_mirror)
           echo "Stories with changed art: ${art:-none}"

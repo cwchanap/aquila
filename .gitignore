@@ -65,14 +65,16 @@ packages/assets/generation/
 # never stage a payload; use `dvc add` and commit the pointer. Until the
 # already-tracked payloads are removed from the index, modifications to those
 # tracked files remain stageable; this protects new payload paths only.
-packages/assets/media/**/*.png
-packages/assets/media/**/*.jpg
-packages/assets/media/**/*.jpeg
-packages/assets/media/**/*.webp
-packages/assets/media/**/*.mp3
-packages/assets/media/**/*.wav
-packages/assets/voice/**/*.mp3
-packages/assets/voice/**/*.json
+packages/assets/media/**/*.[pP][nN][gG]
+packages/assets/media/**/*.[jJ][pP][gG]
+packages/assets/media/**/*.[jJ][pP][eE][gG]
+packages/assets/media/**/*.[wW][eE][bB][pP]
+packages/assets/media/**/*.[gG][iI][fF]
+packages/assets/media/**/*.[mM][pP]3
+packages/assets/media/**/*.[wW][aA][vV]
+packages/assets/media/**/*.[oO][gG][gG]
+packages/assets/voice/**/*.[mM][pP]3
+packages/assets/voice/**/*.[jJ][sS][oO][nN]
 # The only Git-owned authoring payloads: four small source PNGs that
 # verify-visual-fixtures and the R2 Publisher Preview Gate read on every PR.
 !packages/assets/media/the_seventh_mirror/backgrounds/chapter_1/ch1_act2_s0.png

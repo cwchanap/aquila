@@ -161,7 +161,12 @@ function pickReleases(
 }
 
 /** Runs the Media Sync routing step for a push. */
-function syncMode(repo: GitRepo, before: string, head: string) {
+function syncMode(
+    repo: GitRepo,
+    before: string,
+    head: string,
+    extra: Record<string, string> = {}
+) {
     const output = join(tempDir('workflow-output-'), 'github-output');
     const result = run(
         stepScript(mediaSync, 'Choose the sync mode'),
@@ -171,10 +176,15 @@ function syncMode(repo: GitRepo, before: string, head: string) {
             EVENT_NAME: 'push',
             BEFORE_SHA: before,
             HEAD_SHA: head,
+            ...extra,
         }
     );
     const text = existsSync(output) ? readFileSync(output, 'utf8') : '';
-    return { result, checkOnly: text.includes('check_only=true') };
+    return {
+        result,
+        output: text,
+        checkOnly: text.includes('check_only=true'),
+    };
 }
 
 function fakeDvc(): { dir: string; log: string; calls: () => string[] } {
@@ -509,6 +519,42 @@ describe('Media Sync routing', () => {
         expect(checkOnly).toBe(false);
     });
 
+    it('validates a pull request without publishing', () => {
+        const repo = makeRepo();
+        const output = join(tempDir('workflow-output-'), 'github-output');
+        const result = run(
+            stepScript(mediaSync, 'Choose the sync mode'),
+            repo.root,
+            {
+                GITHUB_OUTPUT: output,
+                EVENT_NAME: 'pull_request',
+                BEFORE_SHA: zeros,
+                HEAD_SHA: zeros,
+            }
+        );
+
+        expect(result.status).toBe(0);
+        expect(readFileSync(output, 'utf8')).toContain('validate_only=true');
+        expect(readFileSync(output, 'utf8')).not.toContain('check_only=true');
+    });
+
+    it('routes pull-request voice inputs to check-only validation', () => {
+        const repo = makeRepo();
+        const base = commit(repo, { 'src/app.ts': 'base' });
+        const tip = commit(repo, {
+            'packages/stories/raw/train_adventure/act1.md': '# act',
+        });
+        publish(repo);
+
+        const { result, output, checkOnly } = syncMode(repo, base, tip, {
+            EVENT_NAME: 'pull_request',
+        });
+
+        expect(result.status).toBe(0);
+        expect(output).toContain('validate_only=true');
+        expect(checkOnly).toBe(true);
+    });
+
     it('fails instead of guessing when the previous tip cannot be read', () => {
         const repo = makeRepo();
         const { result } = syncMode(repo, 'f'.repeat(40), zeros);
@@ -547,7 +593,7 @@ describe('Visual Release hydration', () => {
         dvc: ReturnType<typeof fakeDvc>,
         extra: Record<string, string> = {},
         runnerTemp = tempDir('workflow-runner-')
-    ) => ({
+    ): Record<string, string> => ({
         PATH: `${dvc.dir}:${process.env.PATH ?? '/usr/bin:/bin'}`,
         DVC_LOG: dvc.log,
         RUNNER_TEMP: runnerTemp,
@@ -578,6 +624,48 @@ describe('Visual Release hydration', () => {
         expect(
             dvc.calls().filter(call => call.startsWith('remote modify'))
         ).toHaveLength(2);
+    });
+
+    it('pulls nested split visual pointers', () => {
+        const repo = pointerTree([
+            'packages/assets/media/train_adventure/characters.dvc',
+            'packages/assets/media/train_adventure/backgrounds/branch_1b/branch_2a.dvc',
+        ]);
+        const dvc = fakeDvc();
+        const result = run(script(), repo.root, {
+            ...env(dvc),
+            STORY: 'train_adventure',
+            MEDIA: 'visual',
+        });
+
+        expect(result.status).toBe(0);
+        const expected = [
+            'packages/assets/media/train_adventure/backgrounds/branch_1b/branch_2a.dvc',
+            'packages/assets/media/train_adventure/characters.dvc',
+        ].sort();
+        expect(targetList(dvc.calls(), 'pull')).toEqual(expected);
+        expect(targetList(dvc.calls(), 'status --json')).toEqual(expected);
+    });
+
+    it('pulls nested split audio pointers', () => {
+        const repo = pointerTree([
+            'packages/assets/media/train_adventure/sfx/chapter_1/door.mp3.dvc',
+            'packages/assets/media/train_adventure/bgm/chapter_1/theme.mp3.dvc',
+        ]);
+        const dvc = fakeDvc();
+        const result = run(script(), repo.root, {
+            ...env(dvc),
+            STORY: 'train_adventure',
+            MEDIA: 'audio',
+        });
+
+        expect(result.status).toBe(0);
+        const expected = [
+            'packages/assets/media/train_adventure/bgm/chapter_1/theme.mp3.dvc',
+            'packages/assets/media/train_adventure/sfx/chapter_1/door.mp3.dvc',
+        ].sort();
+        expect(targetList(dvc.calls(), 'pull')).toEqual(expected);
+        expect(targetList(dvc.calls(), 'status --json')).toEqual(expected);
     });
 
     it('fails on a non-clean scoped status', () => {
@@ -961,7 +1049,7 @@ describe('Media Sync hydration', () => {
         dvc: ReturnType<typeof fakeDvc>,
         extra: Record<string, string> = {},
         runnerTemp = tempDir('workflow-runner-')
-    ) => ({
+    ): Record<string, string> => ({
         PATH: `${dvc.dir}:${process.env.PATH ?? '/usr/bin:/bin'}`,
         DVC_LOG: dvc.log,
         RUNNER_TEMP: runnerTemp,
@@ -1149,11 +1237,14 @@ describe('Media Sync hydration', () => {
 
 describe('publication guards', () => {
     it('never publishes on a forced push', () => {
-        for (const file of [visualRelease, mediaSync]) {
-            expect(readFileSync(file, 'utf8')).toContain(
-                "if: github.event_name != 'push' || github.event.forced != true"
-            );
-        }
+        expect(readFileSync(visualRelease, 'utf8')).toContain(
+            "if: github.event_name != 'push' || github.event.forced != true"
+        );
+        const media = readFileSync(mediaSync, 'utf8');
+        expect(media).toContain(
+            "github.event_name != 'push' || github.event.forced != true"
+        );
+        expect(media).toContain("github.event_name != 'pull_request'");
     });
 
     it('queues validation runs and keeps the token out of the checkout config', () => {
@@ -1188,6 +1279,14 @@ describe('publication guards', () => {
         expect(visual).toContain(
             "- 'packages/assets/media/*/backgrounds/*.dvc'"
         );
+        expect(visual).toContain(
+            "- 'packages/assets/media/*/backgrounds/**/*.dvc'"
+        );
+        expect(visual).toContain(
+            "- 'packages/assets/media/*/characters/**/*.dvc'"
+        );
+        expect(visual).toContain("- 'packages/assets/media/*/sfx/**/*.dvc'");
+        expect(visual).toContain("- 'packages/assets/media/*/bgm/**/*.dvc'");
         expect(visual).toContain(
             "'!packages/assets/media/*/backgrounds/_reference.dvc'"
         );

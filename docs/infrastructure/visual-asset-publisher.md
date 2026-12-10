@@ -31,7 +31,9 @@ It needs no manual step after a merge.
 
 - **On merge.** Every push to `main` that touches
   `packages/assets/media/<story>/backgrounds.dvc`, `characters.dvc` or a split
-  `backgrounds/*.dvc` pointer publishes and activates that story's release
+  `backgrounds/**/*.dvc`/`characters/**/*.dvc` pointer publishes and activates
+  that story's visual release; a change to `sfx.dvc`/`bgm.dvc` or a split
+  `sfx/**/*.dvc`/`bgm/**/*.dvc` pointer does the same for its audio release
   (`publish --confirm-production`), then checks the public CDN serves the exact
   manifest. It always builds from the tip of `main`, so re-running an old run
   cannot bring older art back. `the_seventh_mirror` is skipped and refused for
@@ -100,11 +102,12 @@ publication:
    legitimate no-source `plan` case is `train_adventure` (cues but no sound
    pointer); a story with no audio plan, such as `day_4012`, exits 2 and is
    not a missing-publication signal.
-4. For a missing `Media Sync` run, dispatch it with `dry_run` and compare the
-   keys it reports creating or updating with the baseline. When the report
-   names intended changes, follow it with a normal `Media Sync` dispatch
-   (`dry_run` false) so those changes go live; a dry run on its own leaves them
-   unpublished. A dry run proves a no-op only when it succeeds with an empty
+4. For a missing `Media Sync` run, dispatch it with `dry_run` (the default)
+   and compare the keys it reports creating or updating with the baseline.
+   When the report names intended changes, follow it with a production
+   `Media Sync` dispatch on `main` with `dry_run` explicitly false so those
+   changes go live; a dry run on its own leaves them unpublished. A dry run
+   proves a no-op only when it succeeds with an empty
    created/updated list and zero conflicts: an immutable voice conflict skips
    the mutable phase, including the index comparisons, and fails the run, so
    such a report proves nothing. Investigate and resolve every conflict, then
@@ -135,9 +138,11 @@ Run from the repository root with the locked dependencies installed. Source
 root precedence is `--source-root`, then `AQUILA_ASSET_SOURCE_ROOT`, then
 `packages/assets/media`. Authoring media is DVC-tracked, so hydrate the
 selected story's pointers first (`dvc pull` on its
-`backgrounds.dvc`/`characters.dvc` or split `backgrounds/*.dvc`, and on
-`sfx.dvc`/`bgm.dvc` for audio). A pointer with no checked-out directory fails
-with the exact pull command instead of publishing an empty or partial release.
+`backgrounds.dvc`/`characters.dvc` or split
+`backgrounds/**/*.dvc`/`characters/**/*.dvc`, and on `sfx.dvc`/`bgm.dvc` or
+split `sfx/**/*.dvc`/`bgm/**/*.dvc` for audio). A pointer with no checked-out
+output fails with the exact pull command instead of publishing an empty or
+partial release.
 
 R2 uses the committed delivery configuration in
 `packages/infra-cloudflare/r2-delivery.config.json` and one shared scoped

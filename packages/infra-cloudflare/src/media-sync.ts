@@ -12,6 +12,7 @@ import {
     assertHydratedDirectory,
     listPointerNames,
 } from '@aquila/stories/source-assets/hydration';
+import { VoiceIndexSchema, type VoiceIndex } from '@aquila/stories/voice';
 import sharp from 'sharp';
 import { loadR2DeliveryConfig } from './config';
 
@@ -74,6 +75,21 @@ function isMissingFile(error: unknown): boolean {
     );
 }
 
+function missingIndexTakes(
+    index: VoiceIndex,
+    files: readonly string[]
+): string[] {
+    const missing = new Set<string>();
+    for (const lines of Object.values(index.scenes)) {
+        for (const line of lines) {
+            if (line === null) continue;
+            const file = `${line}.mp3`;
+            if (!files.includes(file)) missing.add(file);
+        }
+    }
+    return [...missing].sort();
+}
+
 /** `<root>/<story>/<lineId>.mp3` and `<root>/<story>/index.json`. */
 export async function collectVoiceObjects(
     voiceRoot: string
@@ -97,13 +113,30 @@ export async function collectVoiceObjects(
     }
     const objects: MediaObject[] = [];
     for (const story of await listDirectories(voiceRoot)) {
-        const files = await readdir(join(voiceRoot, story));
-        for (const file of files.sort()) {
+        const storyDir = join(voiceRoot, story);
+        const files = (await readdir(storyDir)).sort();
+        let indexBody: Buffer | undefined;
+        if (files.includes('index.json')) {
+            indexBody = await readFile(join(storyDir, 'index.json'));
+            const missing = missingIndexTakes(
+                VoiceIndexSchema.parse(JSON.parse(indexBody.toString('utf8'))),
+                files
+            );
+            if (missing.length > 0) {
+                throw new Error(
+                    `voice output ${storyDir} index.json references missing take ${missing[0]}. Run: dvc pull ${storyDir}.dvc`
+                );
+            }
+        }
+        for (const file of files) {
             const isIndex = file === 'index.json';
             if (!isIndex && !file.endsWith('.mp3')) continue;
             objects.push({
                 key: `vn/voice/${story}/${file}`,
-                body: await readFile(join(voiceRoot, story, file)),
+                body:
+                    isIndex && indexBody
+                        ? indexBody
+                        : await readFile(join(storyDir, file)),
                 contentType: isIndex ? 'application/json' : 'audio/mpeg',
                 cacheControl: isIndex ? REVALIDATE_CACHE : IMMUTABLE_CACHE,
                 immutable: !isIndex,

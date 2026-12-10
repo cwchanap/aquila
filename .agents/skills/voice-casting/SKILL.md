@@ -60,7 +60,7 @@ Casting rules:
 
 ### 4. Generate
 
-Pull every voice target first (from the repository root: `dvc pull packages/assets/voice/*.dvc`). The story's own pull keeps the CLI from treating every existing take as missing and paying to regenerate them; `index.json` and the existing takes are part of the same DVC target. The other stories' pulls hydrate them for `voice:check` at ship time. Pull before generating, never after: a pull after generation tries to restore the old pointer revision over the new takes, which DVC refuses as unsaved files (do not use `--force`).
+Pull every voice target once before the first generation in a checkout (from the repository root: `dvc pull packages/assets/voice/*.dvc`). The story's own pull keeps the CLI from treating every existing take as missing and paying to regenerate them; `index.json` and the existing takes are part of the same DVC target. The other stories' pulls hydrate them for `voice:check` at ship time. Pull before generating, never after: a pull after generation tries to restore the old pointer revision over the new takes, which DVC refuses as unsaved files (do not use `--force`).
 
 **With an API key:**
 ```bash
@@ -91,7 +91,7 @@ Add the story to `STORY_VOICE_LANGUAGE` in `src/voice/index.ts`. The CLI prints 
 ### 6. Listen and re-roll
 
 - Listen in the reader: `bun dev:web`, then open `/<locale>/reader?story=<storyId>&scene=<sceneId>&dialogue=1` in Visual Novel mode and step with Enter. Try more than one locale.
-- To re-roll one line, delete its mp3 and repeat only step 4's generation or import command, not its pull. Only missing lines are pending.
+- To re-roll one line, delete its mp3 and repeat step 4 from its generation command onward, not its pull. For connector takes, regenerate and download the line before importing it. Only missing lines are pending.
 - `--prune` deletes takes no current line uses. Run it after a recast or a text edit.
 
 ### 7. Ship
@@ -101,8 +101,8 @@ Add the story to `STORY_VOICE_LANGUAGE` in `src/voice/index.ts`. The CLI prints 
 
 ## When text changes
 
-- **zh edit in a voiced scene**: `voice:check` fails. Update the matching `zh`/`ja` pair in the voice script, then re-run step 4 for that scene (only changed lines are pending) with `--prune`.
-- **Japanese reader text edit**: the prompt changes, so the line id changes. Re-run step 4 with `--prune`.
+- **zh edit in a voiced scene**: `voice:check` fails. Update the matching `zh`/`ja` pair in the voice script, then repeat step 4 from its generation command onward for that scene (only changed lines are pending) with `--prune`.
+- **Japanese reader text edit**: the prompt changes, so the line id changes. Repeat step 4 from its generation command onward with `--prune`.
 
 ## When the transcode changes
 

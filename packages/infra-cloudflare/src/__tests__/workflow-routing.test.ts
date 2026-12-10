@@ -160,7 +160,7 @@ function pickReleases(
     return { result, releases: line ? JSON.parse(line[1]) : undefined };
 }
 
-/** Runs the Media Sync routing step for a push. */
+/** Runs the Media Sync routing step for a push or pull request. */
 function syncMode(
     repo: GitRepo,
     before: string,
@@ -168,13 +168,15 @@ function syncMode(
     extra: Record<string, string> = {}
 ) {
     const output = join(tempDir('workflow-output-'), 'github-output');
+    const eventName = extra.EVENT_NAME ?? 'push';
     const result = run(
         stepScript(mediaSync, 'Choose the sync mode'),
         repo.root,
         {
             GITHUB_OUTPUT: output,
-            EVENT_NAME: 'push',
+            EVENT_NAME: eventName,
             BEFORE_SHA: before,
+            PR_BASE_SHA: eventName === 'pull_request' ? before : '',
             HEAD_SHA: head,
             ...extra,
         }
@@ -529,6 +531,7 @@ describe('Media Sync routing', () => {
                 GITHUB_OUTPUT: output,
                 EVENT_NAME: 'pull_request',
                 BEFORE_SHA: zeros,
+                PR_BASE_SHA: zeros,
                 HEAD_SHA: zeros,
             }
         );
@@ -553,6 +556,25 @@ describe('Media Sync routing', () => {
         expect(result.status).toBe(0);
         expect(output).toContain('validate_only=true');
         expect(checkOnly).toBe(true);
+    });
+
+    it('diffs a synchronize pull request against its base, not the prior tip', () => {
+        const repo = makeRepo();
+        const base = commit(repo, { 'src/app.ts': 'base' });
+        const previousTip = commit(repo, {
+            'packages/assets/voice/day_4012.dvc': 'outs: voice',
+        });
+        const tip = commit(repo, { 'docs/readme.md': 'docs' });
+        publish(repo);
+
+        const { result, output, checkOnly } = syncMode(repo, previousTip, tip, {
+            EVENT_NAME: 'pull_request',
+            PR_BASE_SHA: base,
+        });
+
+        expect(result.status).toBe(0);
+        expect(output).toContain('validate_only=true');
+        expect(checkOnly).toBe(false);
     });
 
     it('fails instead of guessing when the previous tip cannot be read', () => {
@@ -630,6 +652,7 @@ describe('Visual Release hydration', () => {
         const repo = pointerTree([
             'packages/assets/media/train_adventure/characters.dvc',
             'packages/assets/media/train_adventure/backgrounds/branch_1b/branch_2a.dvc',
+            'packages/assets/media/train_adventure/backgrounds/_reference/outfits/mio.dvc',
         ]);
         const dvc = fakeDvc();
         const result = run(script(), repo.root, {

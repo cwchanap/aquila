@@ -234,7 +234,7 @@ jobs:
             [[ -f "$pointer" ]] || continue
             # Reference art is an authoring input, not runtime art. Character
             # targets are all real sources, so nothing else is skipped.
-            case "$pointer" in */backgrounds/_reference.dvc) continue ;; esac
+            case "$pointer" in */backgrounds/_reference.dvc|*/backgrounds/_reference/*) continue ;; esac
             targets+=("$pointer")
           done
           if (( ${#targets[@]} == 0 )); then

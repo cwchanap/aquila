@@ -95,13 +95,17 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
           EVENT_NAME: ${{ github.event_name }}
-          BEFORE_SHA: ${{ github.event.before || github.event.pull_request.base.sha }}
+          BEFORE_SHA: ${{ github.event.before }}
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
           HEAD_SHA: ${{ github.sha }}
         run: |
           set -euo pipefail
           if [[ "$EVENT_NAME" == "pull_request" ]]; then
             echo 'validate_only=true' >> "$GITHUB_OUTPUT"
             echo 'Pull request: validating without publishing'
+            # A synchronize event's `before` is only the previous tip; mode
+            # selection must see every media change in the pull request.
+            BEFORE_SHA="$PR_BASE_SHA"
           fi
           if [[ "$BEFORE_SHA" == "0000000000000000000000000000000000000000" ]]; then
             echo "New main history; syncing covers and voice"

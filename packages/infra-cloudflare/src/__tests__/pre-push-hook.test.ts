@@ -57,6 +57,7 @@ function makeRepo(withFakeDvc = true): Repo {
                 '#!/bin/sh',
                 'printf "%s\\n" "$*" >> "$DVC_LOG"',
                 'if [ "$1" = "push" ] && [ "${DVC_PUSH_FAIL:-0}" = "1" ]; then exit 1; fi',
+                'if [ "$1" = "push" ] && [ -n "${DVC_MUTATE_FILE:-}" ]; then printf "outs: concurrent\n" > "$DVC_MUTATE_FILE"; fi',
                 'if [ "$1" = "status" ]; then',
                 '  if [ "${DVC_STATUS_FAIL:-0}" = "1" ]; then exit 1; fi',
                 '  status_json="${DVC_STATUS_JSON-}"',
@@ -672,6 +673,26 @@ describe('pre-push DVC guard', () => {
 
         expect(result.status).not.toBe(0);
         expect(result.stderr).toContain('missing objects');
+    });
+
+    it('fails when a pointer changes during the upload', () => {
+        const repo = makeRepo();
+        const base = commit(repo, { 'src/app.ts': 'base' });
+        const tip = commit(repo, { 'media/story/backgrounds.dvc': 'outs:\n' });
+
+        const result = runHook(
+            repo,
+            [pushLine('refs/heads/feature', tip, base)],
+            { DVC_MUTATE_FILE: 'media/story/backgrounds.dvc' }
+        );
+
+        expect(result.status).not.toBe(0);
+        expect(result.stderr).toContain(
+            'changed while its revision was uploading'
+        );
+        expect(dvcCalls(repo)).toContain(
+            'push -j 4 -- media/story/backgrounds.dvc'
+        );
     });
 });
 

@@ -278,4 +278,21 @@ if [ "$status" != "{}" ]; then
     exit 1
 fi
 
+# dvc push/status read the worktree pointers, so a concurrent dvc add during
+# the upload can publish a revision the pushed commit does not name.
+# shortcut: a rewrite restored to the tip value before this check still
+# passes; upload from a snapshot of the pushed pointers if that ever matters.
+while IFS= read -r target; do
+    [ -n "$target" ] || continue
+    expected=$(git rev-parse -q --verify "$head_sha:$target" 2>/dev/null) ||
+        expected=
+    worktree_blob=$(git hash-object -- "$target" 2>/dev/null) ||
+        worktree_blob=
+    if [ "$worktree_blob" != "$expected" ]; then
+        say "pre-push: pointer $target changed while its revision was uploading; the pushed commit does not name the uploaded revision."
+        say "  Commit or discard the change, then push again. Do not bypass this hook with git push --no-verify."
+        exit 1
+    fi
+done < "$work/targets.unique"
+
 exit 0

@@ -50,7 +50,10 @@ export function assertHydratedTargets(
 ): void {
     assertHydratedDirectory(dir);
     for (const name of listNestedPointerNames(dir)) {
-        if (options.exclude?.includes(name)) continue;
+        const excluded = options.exclude?.some(
+            exclude => name === exclude || name.startsWith(`${exclude}/`)
+        );
+        if (excluded) continue;
         assertHydratedDirectory(join(dir, name));
     }
 }

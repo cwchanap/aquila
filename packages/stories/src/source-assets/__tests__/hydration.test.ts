@@ -118,6 +118,26 @@ describe('assertHydratedTargets', () => {
         );
     });
 
+    it('skips nested split targets under an excluded reference root', () => {
+        const root = tempDir();
+        mkdirSync(join(root, 'backgrounds', '_reference', 'outfits'), {
+            recursive: true,
+        });
+        writeFileSync(
+            join(root, 'backgrounds', '_reference', 'outfits', 'mio.dvc'),
+            'outs:\n- md5: 0123456789abcdef0123456789abcdef.dir\n  path: mio\n'
+        );
+
+        expect(() =>
+            assertHydratedTargets(join(root, 'backgrounds'), {
+                exclude: ['_reference'],
+            })
+        ).not.toThrow();
+        expect(() => assertHydratedTargets(join(root, 'backgrounds'))).toThrow(
+            `dvc pull ${join(root, 'backgrounds', '_reference', 'outfits', 'mio')}.dvc`
+        );
+    });
+
     it('fails when a split target was never pulled', () => {
         const root = tempDir();
         mkdirSync(join(root, 'backgrounds'));

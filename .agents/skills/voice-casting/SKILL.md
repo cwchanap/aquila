@@ -60,7 +60,7 @@ Casting rules:
 
 ### 4. Generate
 
-Pull the story's voice directory first (from the repository root: `dvc pull packages/assets/voice/<storyId>.dvc`). Without it, the CLI fails with that command instead of treating every take as missing and paying to regenerate them; `index.json` and the existing takes are part of the same DVC target.
+Pull every voice target first (from the repository root: `dvc pull packages/assets/voice/*.dvc`). The story's own pull keeps the CLI from treating every existing take as missing and paying to regenerate them; `index.json` and the existing takes are part of the same DVC target. The other stories' pulls hydrate them for `voice:check` at ship time. Pull before generating, never after: a pull after generation tries to restore the old pointer revision over the new takes, which DVC refuses as unsaved files (do not use `--force`).
 
 **With an API key:**
 ```bash
@@ -96,7 +96,7 @@ Add the story to `STORY_VOICE_LANGUAGE` in `src/voice/index.ts`. The CLI prints 
 
 ### 7. Ship
 
-- Run `bun run voice:check`, `bun --filter @aquila/stories test` and `bun --filter web test`. `voice:check` validates every tracked voice directory, so first pull all of them from the repository root (`dvc pull packages/assets/voice/*.dvc`); hydrating only the story you edited fails the check on the others. The unit suite builds indexes in temp roots, so the real committed-index check runs here (hydrated) and in the hydrated `Media Sync` workflow.
+- Run `bun run voice:check`, `bun --filter @aquila/stories test` and `bun --filter web test`. `voice:check` validates every tracked voice directory, hydrated by the step-4 pull; do not pull again here, since the edited story's new takes are not `dvc add`ed yet and a pull would try to restore the old pointer revision over them. If you reach this step without that pull, pull only the other stories' targets. The unit suite builds indexes in temp roots, so the real committed-index check runs here (hydrated) and in the hydrated `Media Sync` workflow.
 - Commit the cast, the script and the voice pointer in the same PR as any text change they belong to. The takes and `index.json` go through DVC (from the repository root): `dvc add packages/assets/voice/<storyId>` then `dvc push`, then `git add` the pointer. Never `git add -f` a take or run Git with `--no-verify`.
 
 ## When text changes

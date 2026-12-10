@@ -33,14 +33,28 @@ const FIXTURES = [
 
 const PAYLOADS = [
     'packages/assets/media/new_story/backgrounds/_root/ch1_s0.png',
+    'packages/assets/media/new_story/backgrounds/_root/ch1_s0.PNG',
     'packages/assets/media/new_story/backgrounds/branch_1a/ch1_s1.jpg',
+    'packages/assets/media/new_story/backgrounds/branch_1a/ch1_s1.Jpg',
     'packages/assets/media/new_story/characters/mio/base.jpeg',
+    'packages/assets/media/new_story/characters/mio/base.JPEG',
     'packages/assets/media/new_story/covers/cover.png',
+    'packages/assets/media/new_story/covers/cover.PNG',
+    'packages/assets/media/new_story/covers/cover.gif',
+    'packages/assets/media/new_story/covers/cover.GIF',
+    'packages/assets/media/new_story/covers/cover.webp',
+    'packages/assets/media/new_story/covers/cover.WebP',
     'packages/assets/media/new_story/sfx/boom.mp3',
+    'packages/assets/media/new_story/sfx/boom.MP3',
+    'packages/assets/media/new_story/sfx/boom.ogg',
+    'packages/assets/media/new_story/sfx/boom.OGG',
     'packages/assets/media/new_story/bgm/loop.wav',
+    'packages/assets/media/new_story/bgm/loop.WAV',
     'packages/assets/media/train_adventure/backgrounds/branch_1a/extra.webp',
     'packages/assets/voice/new_story/0123456789abcd.mp3',
+    'packages/assets/voice/new_story/0123456789abcd.MP3',
     'packages/assets/voice/new_story/index.json',
+    'packages/assets/voice/new_story/index.JSON',
     'packages/assets/media/the_seventh_mirror/covers/cover.png',
 ];
 
@@ -92,7 +106,37 @@ function isIgnored(root: string, path: string): boolean {
     }
 }
 
+function isAllowedTrackedAssetPath(path: string): boolean {
+    return (
+        path.endsWith('.dvc') ||
+        path.endsWith('/.gitignore') ||
+        path === 'packages/assets/package.json' ||
+        path === 'packages/assets/types.d.ts' ||
+        FIXTURES.includes(path)
+    );
+}
+
 describe('root payload ignores', () => {
+    it('tracks only pointers, DVC ignore files and approved fixtures', () => {
+        const tracked = execFileSync(
+            'git',
+            ['ls-files', '-z', '--', 'packages/assets'],
+            { cwd: repositoryRoot }
+        )
+            .toString()
+            .split('\0')
+            .filter(Boolean);
+
+        expect(
+            isAllowedTrackedAssetPath(
+                'packages/assets/media/new_story/covers/cover.png'
+            )
+        ).toBe(false);
+        expect(
+            tracked.filter(path => !isAllowedTrackedAssetPath(path))
+        ).toEqual([]);
+    });
+
     it('ignores every authoring payload except the four Git fixtures', () => {
         const root = makeRepository();
 

@@ -21,12 +21,16 @@ on:
       # DVC pointers: a whole-directory target or a split one.
       - 'packages/assets/media/*/backgrounds.dvc'
       - 'packages/assets/media/*/backgrounds/*.dvc'
+      - 'packages/assets/media/*/backgrounds/**/*.dvc'
       - 'packages/assets/media/*/characters.dvc'
       - 'packages/assets/media/*/characters/*.dvc'
+      - 'packages/assets/media/*/characters/**/*.dvc'
       - 'packages/assets/media/*/sfx.dvc'
       - 'packages/assets/media/*/sfx/*.dvc'
+      - 'packages/assets/media/*/sfx/**/*.dvc'
       - 'packages/assets/media/*/bgm.dvc'
       - 'packages/assets/media/*/bgm/*.dvc'
+      - 'packages/assets/media/*/bgm/**/*.dvc'
       # Pre-DVC payload paths, still meaningful on older branches.
       - 'packages/assets/media/*/backgrounds/**'
       - 'packages/assets/media/*/characters/**'
@@ -219,11 +223,11 @@ jobs:
             echo "No media folder for story $STORY" >&2
             exit 1
           fi
-          shopt -s nullglob
+          shopt -s nullglob globstar
           if [[ "$MEDIA" == "visual" ]]; then
-            pointers=("$root/backgrounds.dvc" "$root/characters.dvc" "$root"/backgrounds/*.dvc "$root"/characters/*.dvc)
+            pointers=("$root/backgrounds.dvc" "$root/characters.dvc" "$root"/backgrounds/**/*.dvc "$root"/characters/**/*.dvc)
           else
-            pointers=("$root/sfx.dvc" "$root/bgm.dvc" "$root"/sfx/*.dvc "$root"/bgm/*.dvc)
+            pointers=("$root/sfx.dvc" "$root/bgm.dvc" "$root"/sfx/**/*.dvc "$root"/bgm/**/*.dvc)
           fi
           targets=()
           for pointer in "${pointers[@]}"; do

@@ -1,4 +1,4 @@
-import { readdirSync, statSync } from 'node:fs';
+import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 
 /**
@@ -26,8 +26,12 @@ export function assertHydratedDirectory(dir: string): void {
             `${dir} is not hydrated (its DVC pointer ${pointer} exists). Run: dvc pull ${pointer}`
         );
     };
+    const fileTarget = /md5:\s*[0-9a-f]+\s*$/m.test(
+        readFileSync(pointer, 'utf8')
+    );
     try {
-        if (!statSync(dir).isDirectory()) fail();
+        const output = statSync(dir);
+        if (fileTarget ? !output.isFile() : !output.isDirectory()) fail();
     } catch (error) {
         if (isMissing(error)) fail();
         throw error;
@@ -36,19 +40,51 @@ export function assertHydratedDirectory(dir: string): void {
 
 /**
  * A DVC target that may be split into child targets: guard `<dir>.dvc` and
- * every `<dir>/*.dvc` sibling, except names the caller excludes. Train
- * Adventure's backgrounds use one target per branch (`backgrounds/_root.dvc`,
- * `backgrounds/branch_1a.dvc`, ...).
+ * every nested `.dvc` sibling, except names the caller excludes.
+ * Train Adventure's backgrounds use one target per branch
+ * (`backgrounds/_root.dvc`, `backgrounds/branch_1a.dvc`, ...).
  */
 export function assertHydratedTargets(
     dir: string,
     options: { exclude?: readonly string[] } = {}
 ): void {
     assertHydratedDirectory(dir);
-    for (const name of listPointerNames(dir)) {
+    for (const name of listNestedPointerNames(dir)) {
         if (options.exclude?.includes(name)) continue;
         assertHydratedDirectory(join(dir, name));
     }
+}
+
+function listNestedPointerNames(root: string): string[] {
+    const names: string[] = [];
+    const walk = (dir: string, prefix: string): void => {
+        let entries;
+        try {
+            entries = readdirSync(dir, { withFileTypes: true });
+        } catch (error) {
+            if (isMissing(error)) return;
+            throw error;
+        }
+        const pointers = new Set(
+            entries
+                .filter(entry => entry.isFile() && entry.name.endsWith('.dvc'))
+                .map(entry => entry.name.slice(0, -'.dvc'.length))
+        );
+        for (const name of pointers) {
+            names.push(prefix ? `${prefix}/${name}` : name);
+        }
+        for (const entry of entries) {
+            // A tracked output cannot contain another target, so do not walk it.
+            if (entry.isDirectory() && !pointers.has(entry.name)) {
+                walk(
+                    join(dir, entry.name),
+                    prefix ? `${prefix}/${entry.name}` : entry.name
+                );
+            }
+        }
+    };
+    walk(root, '');
+    return names.sort();
 }
 
 /** Story ids of the sibling `<story>.dvc` pointers in a DVC root. */

@@ -15,12 +15,31 @@ describe('read-only workflow dispatch modes', () => {
 
     it('maps Media Sync dry_run to the existing CLI --dry-run flag', () => {
         expect(mediaSync).toContain('dry_run:');
-        expect(mediaSync).toContain('default: false');
+        expect(mediaSync).toContain('default: true');
         expect(mediaSync).toContain('args+=(--dry-run)');
         expect(mediaSync).toContain(
             'bun --filter @aquila/infra-cloudflare media:sync "${args[@]}"'
         );
         expect(mediaSync).toContain('voice:check');
+    });
+
+    it('validates same-repo pull requests without publishing them', () => {
+        expect(mediaSync).toContain('pull_request:');
+        expect(mediaSync).toContain('validate_only=true');
+        expect(mediaSync).toContain('VALIDATE_ONLY');
+        expect(mediaSync).toContain(
+            'if [[ "$DRY_RUN" == "true" || "$VALIDATE_ONLY" == "true" ]]; then args+=(--dry-run); fi'
+        );
+        expect(mediaSync).toContain(
+            'github.event.pull_request.head.repo.full_name == github.repository'
+        );
+        expect(mediaSync).toContain('github.event.pull_request.draft == false');
+    });
+
+    it('refuses a manually dispatched production upload outside main', () => {
+        expect(mediaSync).toContain('Refuse production writes outside main');
+        expect(mediaSync).toContain("github.event.inputs.dry_run == 'false'");
+        expect(mediaSync).toContain("github.ref != 'refs/heads/main'");
     });
 
     const visualRelease = workflow('visual-release.yml');

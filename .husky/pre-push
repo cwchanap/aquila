@@ -70,14 +70,19 @@ while read -r local_ref local_sha remote_ref remote_sha; do
         fi
         known_base=1
     else
-        # A new ref: exclude only commits already reachable from the
-        # destination remote's tracking refs. Another remote's refs are not
-        # proof that this remote has the pointer data, and with no trustworthy
-        # base there, conservatively inspect the whole pushed history.
+        # A new ref: exclude commits already reachable from the destination
+        # remote's tracking refs. A direct URL or never-fetched remote has no
+        # such refs; there, every fetched remote is the best local evidence
+        # that a historical pointer revision was already published. With no
+        # tracking refs at all, inspect the whole pushed history.
         if [ -n "$remote_name" ] && [ -n "$(git for-each-ref \
             --count=1 "refs/remotes/$remote_name" --format='%(refname)')" ]; then
             git rev-list --reverse "$local_commit" \
                 --not --remotes="$remote_name" > "$commits"
+        elif [ -n "$(git for-each-ref \
+            --count=1 refs/remotes --format='%(refname)')" ]; then
+            git rev-list --reverse "$local_commit" \
+                --not --remotes > "$commits"
         else
             git rev-list --reverse "$local_commit" > "$commits"
         fi
@@ -227,6 +232,23 @@ if [ ! -s "$work/targets.unique" ]; then
     exit 0
 fi
 
+# dvc data status addresses outputs (media/story/backgrounds), while add,
+# push and the local status command address their pointers (.dvc).
+: > "$work/data-targets"
+while IFS= read -r target; do
+    [ -n "$target" ] || continue
+    printf '%s\n' "${target%.dvc}" >> "$work/data-targets"
+done < "$work/targets.unique"
+
+dvc_data_status() {
+    set --
+    while IFS= read -r target; do
+        [ -n "$target" ] || continue
+        set -- "$@" "$target"
+    done < "$work/data-targets"
+    dvc data status --not-in-remote --json --granular -- "$@"
+}
+
 # Keep every target as one literal argument. Shell glob expansion otherwise
 # rewrites names such as take[1].dvc before dvc receives them.
 set --
@@ -242,40 +264,54 @@ if ! command -v dvc >/dev/null 2>&1; then
     exit 1
 fi
 
-# dvc push can exit 0 while warning that cache files are missing, and cloud
-# status then prints {} because it cannot compare the directory, so check the
-# local cache can supply the pushed revisions first.
-if ! local_status=$(dvc status --json -- "$@" 2>/dev/null); then
-    say "pre-push: cannot read the local DVC cache status for the pushed pointers."
+# Check the remote before the local cache: a revert or cherry-pick can name a
+# revision the remote already has, and then an empty local cache is irrelevant.
+# dvc push/status -c cannot prove that case: both can print success when the
+# cache is too incomplete to compare the remote directory object.
+if ! remote_status=$(dvc_data_status 2>/dev/null); then
+    say "pre-push: cannot inspect the DVC remote for the pushed pointers."
+    say "  Install the pinned DVC (requirements-dvc.txt), check the default remote, then retry."
     exit 1
 fi
-case "$local_status" in
-    *'"not in cache"'*)
-        say "pre-push: the local DVC cache is missing objects for the pushed pointers."
-        say "  Run dvc add again from the hydrated sources, then push. Do not bypass this hook with git push --no-verify."
-        exit 1
-        ;;
+needs_upload=0
+case "$remote_status" in
+    *'"not_in_remote"'*) needs_upload=1 ;;
 esac
 
-if ! dvc push -j 4 -- "$@"; then
-    say "pre-push: dvc push failed for the pushed pointer revisions."
-    say "  Keep this checkout and retry; if the local cache is incomplete, run dvc add again from the hydrated sources."
-    say "  Do not advance the ref with git push --no-verify."
-    exit 1
-fi
+if [ "$needs_upload" -eq 1 ]; then
+    # Only objects the remote lacks need a local cache copy to upload.
+    if ! local_status=$(dvc status --json -- "$@" 2>/dev/null); then
+        say "pre-push: cannot read the local DVC cache status for the pushed pointers."
+        exit 1
+    fi
+    case "$local_status" in
+        *'"not in cache"'*)
+            say "pre-push: the local DVC cache is missing objects for the pushed pointers."
+            say "  The remote does not already have them. Run dvc add again from the hydrated sources, or push them from a checkout that has them."
+            say "  Do not bypass this hook with git push --no-verify."
+            exit 1
+            ;;
+    esac
 
-# dvc status -c compares the cache with the default remote and prints {} when
-# every object the targets reference is present there.
-if ! status=$(dvc status -c --json -- "$@" 2>/dev/null); then
-    say "pre-push: cannot verify the pushed pointers against the DVC remote."
-    say "  Run dvc status -c --json -- $(tr '\n' ' ' < "$work/targets.unique") and fix the remote or cache."
-    exit 1
-fi
-status=$(printf '%s' "$status" | tr -d '[:space:]')
-if [ "$status" != "{}" ]; then
-    say "pre-push: the DVC remote is missing objects for the pushed pointers: $status"
-    say "  Run dvc push -j 4 -- $(tr '\n' ' ' < "$work/targets.unique") and push again."
-    exit 1
+    if ! dvc push -j 4 -- "$@"; then
+        say "pre-push: dvc push failed for the pushed pointer revisions."
+        say "  Keep this checkout and retry; if the local cache is incomplete, run dvc add again from the hydrated sources."
+        say "  Do not advance the ref with git push --no-verify."
+        exit 1
+    fi
+
+    if ! remote_status=$(dvc_data_status 2>/dev/null); then
+        say "pre-push: cannot verify the pushed pointers against the DVC remote."
+        say "  Run dvc data status --not-in-remote --json --granular -- $(tr '\n' ' ' < "$work/data-targets") and fix the remote or cache."
+        exit 1
+    fi
+    case "$remote_status" in
+        *'"not_in_remote"'*)
+            say "pre-push: the DVC remote is missing objects for the pushed pointers: $remote_status"
+            say "  Run dvc push -j 4 -- $(tr '\n' ' ' < "$work/targets.unique") and push again."
+            exit 1
+            ;;
+    esac
 fi
 
 # dvc push/status read the worktree pointers, so a concurrent dvc add during

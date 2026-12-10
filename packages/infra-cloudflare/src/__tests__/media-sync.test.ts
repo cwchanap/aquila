@@ -72,6 +72,12 @@ function stored(body: MediaObject): Stored {
     };
 }
 
+const EMPTY_VOICE_INDEX = JSON.stringify({
+    schemaVersion: 2,
+    language: 'ja',
+    scenes: {},
+});
+
 describe('syncMediaObjects', () => {
     it('creates missing objects and skips identical ones', async () => {
         const existing = object({ key: 'vn/voice/story/bbbbbbbbbbbbbb.mp3' });
@@ -273,7 +279,7 @@ describe('collecting media from disk', () => {
 
     it('maps voice files to immutable takes and a revalidated index', async () => {
         await mkdir(join(root, 'story_a'));
-        await writeFile(join(root, 'story_a', 'index.json'), '{}');
+        await writeFile(join(root, 'story_a', 'index.json'), EMPTY_VOICE_INDEX);
         await writeFile(join(root, 'story_a', '0123456789abcd.mp3'), 'mp3');
         await writeFile(join(root, 'story_a', 'notes.txt'), 'ignored');
 
@@ -316,13 +322,32 @@ describe('collecting media from disk', () => {
     it('collects a hydrated tracked voice output', async () => {
         await writeFile(join(root, 'story_a.dvc'), 'outs:\n');
         await mkdir(join(root, 'story_a'));
-        await writeFile(join(root, 'story_a', 'index.json'), '{}');
+        await writeFile(join(root, 'story_a', 'index.json'), EMPTY_VOICE_INDEX);
 
         const objects = await collectVoiceObjects(root);
 
         expect(objects.map(item => item.key)).toEqual([
             'vn/voice/story_a/index.json',
         ]);
+    });
+
+    it('refuses a voice index whose take was never pulled', async () => {
+        await writeFile(join(root, 'story_a.dvc'), 'outs:\n');
+        await mkdir(join(root, 'story_a'));
+        await writeFile(
+            join(root, 'story_a', 'index.json'),
+            JSON.stringify({
+                schemaVersion: 2,
+                language: 'ja',
+                scenes: {
+                    scene_1: [null, '0123456789abcd'],
+                },
+            })
+        );
+
+        await expect(collectVoiceObjects(root)).rejects.toThrow(
+            'index.json references missing take 0123456789abcd.mp3'
+        );
     });
 
     it('fails cover collection when a tracked cover was never pulled', async () => {

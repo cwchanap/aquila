@@ -23,12 +23,27 @@ on:
       - 'packages/stories/src/voice/**'
       - 'packages/stories/src/stories/**'
       - 'packages/stories/src/*.ts'
+  pull_request:
+    branches: ['main']
+    types: [opened, synchronize, reopened, ready_for_review]
+    paths:
+      - 'packages/assets/voice/**'
+      - 'packages/assets/media/*/covers.dvc'
+      - 'packages/assets/media/*/covers/**'
+      - 'packages/infra-cloudflare/src/media-sync.ts'
+      - '.github/workflows/media-sync.yml'
+      # Compiler inputs and the code that turns them into a voice index.
+      - 'packages/stories/raw/**'
+      - 'packages/stories/src/compiler/**'
+      - 'packages/stories/src/voice/**'
+      - 'packages/stories/src/stories/**'
+      - 'packages/stories/src/*.ts'
   workflow_dispatch:
     inputs:
       dry_run:
         description: Compare R2 with the committed media and report changes without writing
         type: boolean
-        default: false
+        default: true
 
 permissions:
   contents: read
@@ -49,13 +64,20 @@ jobs:
   media-sync:
     runs-on: ubuntu-latest
     # A forced push (history rewrite) never publishes by itself; a manual
-    # dispatch still can.
-    if: github.event_name != 'push' || github.event.forced != true
+    # dispatch still can. Pull-request validation needs secrets, so forked and
+    # draft pull requests do not run it automatically.
+    if: (github.event_name != 'push' || github.event.forced != true) && (github.event_name != 'pull_request' || (github.event.pull_request.draft == false && github.event.pull_request.head.repo.full_name == github.repository))
     # The measured cold run pulled 1,943 objects in 8m34s with an empty cache,
     # after bun install, the real voice:check and every HeadObject comparison;
     # the old 15-minute limit was too tight for that path.
     timeout-minutes: 30
     steps:
+      - name: Refuse production writes outside main
+        if: github.event_name == 'workflow_dispatch' && github.event.inputs.dry_run == 'false' && github.ref != 'refs/heads/main'
+        run: |
+          echo 'A production Media Sync upload can only be dispatched on main; use dry_run for a branch check.' >&2
+          exit 1
+
       - name: Checkout repository
         uses: actions/checkout@v7
         with:
@@ -63,19 +85,24 @@ jobs:
           # to that one command instead of leaving it in .git/config.
           persist-credentials: false
 
-      # The path filter above only says this push touched something. This diff
+      # The path filter above only says this event touched something. This diff
       # says whether it touched media or only the inputs the voice indexes
       # derive from; only the latter skips covers and every R2 write.
       - name: Choose the sync mode
         id: mode
-        if: github.event_name == 'push'
+        if: github.event_name != 'workflow_dispatch'
         shell: bash
         env:
           GITHUB_TOKEN: ${{ github.token }}
-          BEFORE_SHA: ${{ github.event.before }}
+          EVENT_NAME: ${{ github.event_name }}
+          BEFORE_SHA: ${{ github.event.before || github.event.pull_request.base.sha }}
           HEAD_SHA: ${{ github.sha }}
         run: |
           set -euo pipefail
+          if [[ "$EVENT_NAME" == "pull_request" ]]; then
+            echo 'validate_only=true' >> "$GITHUB_OUTPUT"
+            echo 'Pull request: validating without publishing'
+          fi
           if [[ "$BEFORE_SHA" == "0000000000000000000000000000000000000000" ]]; then
             echo "New main history; syncing covers and voice"
             exit 0
@@ -192,7 +219,8 @@ jobs:
           R2_RELEASE_ACCESS_KEY_ID: ${{ secrets.R2_RELEASE_ACCESS_KEY_ID }}
           R2_RELEASE_SECRET_ACCESS_KEY: ${{ secrets.R2_RELEASE_SECRET_ACCESS_KEY }}
           DRY_RUN: ${{ inputs.dry_run }}
+          VALIDATE_ONLY: ${{ steps.mode.outputs.validate_only }}
         run: |
           args=()
-          if [[ "$DRY_RUN" == "true" ]]; then args+=(--dry-run); fi
+          if [[ "$DRY_RUN" == "true" || "$VALIDATE_ONLY" == "true" ]]; then args+=(--dry-run); fi
           bun --filter @aquila/infra-cloudflare media:sync "${args[@]}"

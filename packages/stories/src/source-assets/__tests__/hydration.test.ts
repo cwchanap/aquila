@@ -51,14 +51,33 @@ describe('assertHydratedDirectory', () => {
         );
     });
 
-    it('fails when the tracked output is not a directory', () => {
+    it('fails when a directory target is replaced by a file', () => {
         const root = tempDir();
-        writeFileSync(join(root, 'covers.dvc'), 'outs:\n');
+        writeFileSync(
+            join(root, 'covers.dvc'),
+            'outs:\n- md5: 0123456789abcdef0123456789abcdef.dir\n  path: covers\n'
+        );
         writeFileSync(join(root, 'covers'), 'not a directory');
 
         expect(() => assertHydratedDirectory(join(root, 'covers'))).toThrow(
             'is not hydrated'
         );
+    });
+
+    it('accepts a hydrated single-file target and fails a missing one', () => {
+        const root = tempDir();
+        writeFileSync(
+            join(root, 'door.mp3.dvc'),
+            'outs:\n- md5: 0123456789abcdef0123456789abcdef\n  path: door.mp3\n'
+        );
+
+        expect(() => assertHydratedDirectory(join(root, 'door.mp3'))).toThrow(
+            `dvc pull ${join(root, 'door.mp3')}.dvc`
+        );
+        writeFileSync(join(root, 'door.mp3'), 'sound');
+        expect(() =>
+            assertHydratedDirectory(join(root, 'door.mp3'))
+        ).not.toThrow();
     });
 
     it('does not mistake a directory named like a pointer for one', () => {
@@ -109,6 +128,40 @@ describe('assertHydratedTargets', () => {
         expect(() => assertHydratedTargets(join(root, 'backgrounds'))).toThrow(
             `dvc pull ${join(root, 'backgrounds', '_root')}.dvc`
         );
+    });
+
+    it('guards a nested split target', () => {
+        const root = tempDir();
+        mkdirSync(join(root, 'backgrounds', 'branch_1b'), {
+            recursive: true,
+        });
+        writeFileSync(
+            join(root, 'backgrounds', 'branch_1b', 'branch_2a.dvc'),
+            'outs:\n- md5: 0123456789abcdef0123456789abcdef.dir\n  path: branch_2a\n'
+        );
+
+        expect(() => assertHydratedTargets(join(root, 'backgrounds'))).toThrow(
+            `dvc pull ${join(root, 'backgrounds', 'branch_1b', 'branch_2a')}.dvc`
+        );
+        mkdirSync(join(root, 'backgrounds', 'branch_1b', 'branch_2a'));
+        expect(() =>
+            assertHydratedTargets(join(root, 'backgrounds'))
+        ).not.toThrow();
+    });
+
+    it('guards a single-file split target', () => {
+        const root = tempDir();
+        mkdirSync(join(root, 'sfx'));
+        writeFileSync(
+            join(root, 'sfx', 'door.mp3.dvc'),
+            'outs:\n- md5: 0123456789abcdef0123456789abcdef\n  path: door.mp3\n'
+        );
+
+        expect(() => assertHydratedTargets(join(root, 'sfx'))).toThrow(
+            `dvc pull ${join(root, 'sfx', 'door.mp3')}.dvc`
+        );
+        writeFileSync(join(root, 'sfx', 'door.mp3'), 'sound');
+        expect(() => assertHydratedTargets(join(root, 'sfx'))).not.toThrow();
     });
 });
 

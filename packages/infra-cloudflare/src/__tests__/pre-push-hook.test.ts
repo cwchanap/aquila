@@ -56,6 +56,7 @@ function makeRepo(withFakeDvc = true): Repo {
             [
                 '#!/bin/sh',
                 'printf "%s\\n" "$*" >> "$DVC_LOG"',
+                'if [ "$1" = "push" ]; then : > "$DVC_PUSHED_FILE"; fi',
                 'if [ "$1" = "push" ] && [ "${DVC_PUSH_FAIL:-0}" = "1" ]; then exit 1; fi',
                 'if [ "$1" = "push" ] && [ -n "${DVC_MUTATE_FILE:-}" ]; then printf "outs: concurrent\n" > "$DVC_MUTATE_FILE"; fi',
                 'if [ "$1" = "status" ]; then',
@@ -63,6 +64,15 @@ function makeRepo(withFakeDvc = true): Repo {
                 '  status_json="${DVC_STATUS_JSON-}"',
                 '  if [ -z "$status_json" ]; then status_json="{}"; fi',
                 '  printf "%s" "$status_json"',
+                'fi',
+                'if [ "$1" = "data" ] && [ "$2" = "status" ]; then',
+                '  if [ "${DVC_DATA_STATUS_FAIL:-0}" = "1" ]; then exit 1; fi',
+                '  if [ -f "$DVC_PUSHED_FILE" ]; then',
+                '    data_json="${DVC_DATA_STATUS_FINAL_JSON:-{}}"',
+                '  else',
+                '    data_json="${DVC_DATA_STATUS_INITIAL_JSON:-{\\"not_in_remote\\":[\\"missing\\"]}}"',
+                '  fi',
+                '  printf "%s" "$data_json"',
                 'fi',
                 'exit 0',
                 '',
@@ -134,6 +144,7 @@ function runHook(
                 ...process.env,
                 PATH: path,
                 DVC_LOG: repo.log,
+                DVC_PUSHED_FILE: `${repo.log}.pushed`,
                 ...env,
             },
         }
@@ -212,9 +223,30 @@ describe('pre-push DVC guard', () => {
 
         expect(result.status).toBe(0);
         expect(dvcCalls(repo)).toEqual([
+            'data status --not-in-remote --json --granular -- media/story/backgrounds',
             'status --json -- media/story/backgrounds.dvc',
             'push -j 4 -- media/story/backgrounds.dvc',
-            'status -c --json -- media/story/backgrounds.dvc',
+            'data status --not-in-remote --json --granular -- media/story/backgrounds',
+        ]);
+    });
+
+    it('does not require the local cache when the remote already has the revision', () => {
+        const repo = makeRepo();
+        const base = commit(repo, { 'src/app.ts': 'base' });
+        const tip = commit(repo, { 'media/story/backgrounds.dvc': 'outs:\n' });
+
+        const result = runHook(
+            repo,
+            [pushLine('refs/heads/feature', tip, base)],
+            {
+                DVC_DATA_STATUS_INITIAL_JSON:
+                    '{"not_in_cache":["media/story/backgrounds/"]}',
+            }
+        );
+
+        expect(result.status).toBe(0);
+        expect(dvcCalls(repo)).toEqual([
+            'data status --not-in-remote --json --granular -- media/story/backgrounds',
         ]);
     });
 
@@ -341,6 +373,32 @@ describe('pre-push DVC guard', () => {
         expect(dvcCalls(repo)).toContain(
             'push -j 4 -- media/story/backgrounds.dvc'
         );
+    });
+
+    it('uses all known remote refs when the destination was never fetched', () => {
+        const repo = makeRepo(false);
+        const origin = mkdtempSync(join(tmpdir(), 'pre-push-origin-'));
+        dirs.push(origin);
+        git(origin, 'init', '-q', '--bare');
+        git(repo.root, 'remote', 'add', 'origin', origin);
+        commit(repo, { 'media/story/backgrounds.dvc': 'outs: old\n' });
+        commit(repo, { 'media/story/backgrounds.dvc': 'outs: middle\n' });
+        const tip = commit(repo, {
+            'media/story/backgrounds.dvc': 'outs: tip\n',
+        });
+        git(repo.root, 'push', '-q', 'origin', 'main');
+        git(repo.root, 'fetch', '-q', 'origin');
+
+        const result = runHook(
+            repo,
+            [pushLine('refs/heads/feature', tip, zero)],
+            {},
+            '/usr/bin:/bin',
+            'upstream'
+        );
+
+        expect(result.status).toBe(0);
+        expect(dvcCalls(repo)).toEqual([]);
     });
 
     it('treats a rebase onto a destination pointer revision as code-only', () => {
@@ -668,7 +726,10 @@ describe('pre-push DVC guard', () => {
         const result = runHook(
             repo,
             [pushLine('refs/heads/feature', tip, base)],
-            { DVC_STATUS_JSON: '{"media/story/backgrounds":"new"}' }
+            {
+                DVC_DATA_STATUS_FINAL_JSON:
+                    '{"not_in_remote":["media/story/backgrounds/"]}',
+            }
         );
 
         expect(result.status).not.toBe(0);
@@ -745,6 +806,50 @@ describe.skipIf(!hasDvc)('pre-push DVC guard with real DVC', () => {
         expect(result.stderr).toContain(
             'the local DVC cache is missing objects'
         );
+    }, 60_000);
+
+    it('accepts a revision the remote already has when the local cache is empty', () => {
+        const repo = makeRepo(false);
+        const remote = mkdtempSync(join(tmpdir(), 'pre-push-dvc-remote-'));
+        dirs.push(remote);
+        const media = 'media/story/backgrounds';
+        const dvc = (...args: string[]) => {
+            const result = spawnSync('dvc', args, {
+                cwd: repo.root,
+                encoding: 'utf8',
+            });
+            if (result.status !== 0) {
+                throw new Error(
+                    `dvc ${args.join(' ')} failed: ${result.stderr || result.stdout}`
+                );
+            }
+        };
+
+        dvc('init', '-q');
+        dvc('remote', 'add', '-d', 'storage', remote);
+        dvc('cache', 'dir', join(repo.root, '.dvc', 'cache'), '--local');
+        mkdirSync(join(repo.root, media), { recursive: true });
+        writeFileSync(join(repo.root, media, 'a.png'), 'base');
+        dvc('add', '-q', media);
+        const base = commit(repo, {}, 'base');
+        writeFileSync(join(repo.root, media, 'a.png'), 'revision one');
+        dvc('add', '-q', media);
+        const tip = commit(repo, {}, 'revision one');
+        dvc('push', '-q', '--', `${media}.dvc`);
+        rmSync(join(repo.root, '.dvc', 'cache'), {
+            recursive: true,
+            force: true,
+        });
+        rmSync(join(repo.root, media), { recursive: true, force: true });
+
+        const result = runHook(
+            repo,
+            [pushLine('refs/heads/feature', tip, base)],
+            {},
+            process.env.PATH ?? '/usr/bin:/bin'
+        );
+
+        expect(result.status).toBe(0);
     }, 60_000);
 
     it('pushes two successive revisions and restores each from an empty cache', () => {

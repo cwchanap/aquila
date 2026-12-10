@@ -501,8 +501,8 @@ async function check(
         for (const [storyId, language] of Object.entries(
             STORY_VOICE_LANGUAGE
         )) {
-            if (tracked.includes(storyId)) continue;
-            if (!known.has(storyId)) {
+            const isTracked = tracked.includes(storyId);
+            if (!isTracked && !known.has(storyId)) {
                 invalid += 1;
                 log(
                     `STORY_VOICE_LANGUAGE lists ${storyId}, but no raw story has docs/voice-cast.json`
@@ -511,10 +511,13 @@ async function check(
             }
             const indexPath = join(voiceRoot, voiceIndexPath(storyId));
             if (!existsSync(indexPath)) {
-                invalid += 1;
-                log(
-                    `${indexPath} is missing for reader-enabled story ${storyId}; generate and track its voice output, or remove it from STORY_VOICE_LANGUAGE`
-                );
+                // A tracked story's missing index was already reported above.
+                if (!isTracked) {
+                    invalid += 1;
+                    log(
+                        `${indexPath} is missing for reader-enabled story ${storyId}; generate and track its voice output, or remove it from STORY_VOICE_LANGUAGE`
+                    );
+                }
                 continue;
             }
             let index: VoiceIndex;

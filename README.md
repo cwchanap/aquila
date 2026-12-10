@@ -172,11 +172,11 @@ Backgrounds, portraits, covers, SFX/BGM and voice takes live in DVC; Git carries
 dvc cache dir --local ~/.cache/dvc/aquila
 
 # Pull just the directory you are about to read or edit
-dvc pull packages/assets/voice/train_adventure.dvc
+dvc pull packages/assets/media/train_adventure/characters.dvc
 
 # After editing a payload directory
 dvc add packages/assets/media/train_adventure/characters
-dvc push                       # upload every revision before pushing its pointer
+dvc push -- packages/assets/media/train_adventure/characters.dvc  # upload before pushing its pointer
 git add packages/assets/media/train_adventure/characters.dvc
 ```
 

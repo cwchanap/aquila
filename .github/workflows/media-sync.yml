@@ -88,7 +88,7 @@ jobs:
           # --no-renames lists both the old and the new path of a moved file.
           changed=$(git diff --no-renames --name-only "$BEFORE_SHA" "$HEAD_SHA")
           media='^(packages/assets/voice/|packages/assets/media/[^/]+/covers(\.dvc|/)|packages/infra-cloudflare/src/media-sync\.ts$|\.github/workflows/media-sync\.yml$)'
-          if printf '%s\n' "$changed" | grep -Eq "$media"; then
+          if grep -Eq "$media" <<< "$changed"; then
             echo "Media or pointer changed; syncing covers and voice"
             exit 0
           fi

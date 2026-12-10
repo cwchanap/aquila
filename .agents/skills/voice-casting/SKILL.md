@@ -37,6 +37,8 @@ Add the scene to `docs/voice-script.ja.json`:
 
 ### 3. Cast
 
+If the story already has a voice pointer, pull it first (from the repository root: `dvc pull packages/assets/voice/<storyId>.dvc`): in a pointer-only checkout the CLI fails its hydration check before the dry run, so no pending or uncast lines are listed. A story without a pointer needs no pull.
+
 ```bash
 bun src/voice/cli.ts generate --story <rawDir> --scene <sceneId> --dry-run
 ```
@@ -58,7 +60,7 @@ Casting rules:
 
 ### 4. Generate
 
-Pull the story's voice directory first (`dvc pull packages/assets/voice/<storyId>.dvc`). Without it, the CLI fails with that command instead of treating every take as missing and paying to regenerate them; `index.json` and the existing takes are part of the same DVC target.
+Pull the story's voice directory first (from the repository root: `dvc pull packages/assets/voice/<storyId>.dvc`). Without it, the CLI fails with that command instead of treating every take as missing and paying to regenerate them; `index.json` and the existing takes are part of the same DVC target.
 
 **With an API key:**
 ```bash
@@ -94,8 +96,8 @@ Add the story to `STORY_VOICE_LANGUAGE` in `src/voice/index.ts`. The CLI prints 
 
 ### 7. Ship
 
-- Run `bun run voice:check`, `bun --filter @aquila/stories test` and `bun --filter web test`. The unit suite builds indexes in temp roots, so the real committed-index check runs here (hydrated) and in the hydrated `Media Sync` workflow.
-- Commit the cast, the script and the voice pointer in the same PR as any text change they belong to. The takes and `index.json` go through DVC: `dvc add packages/assets/voice/<storyId>` then `dvc push`, then `git add` the pointer. Never `git add -f` a take or run Git with `--no-verify`.
+- Run `bun run voice:check`, `bun --filter @aquila/stories test` and `bun --filter web test`. `voice:check` validates every tracked voice directory, so first pull all of them from the repository root (`dvc pull packages/assets/voice/*.dvc`); hydrating only the story you edited fails the check on the others. The unit suite builds indexes in temp roots, so the real committed-index check runs here (hydrated) and in the hydrated `Media Sync` workflow.
+- Commit the cast, the script and the voice pointer in the same PR as any text change they belong to. The takes and `index.json` go through DVC (from the repository root): `dvc add packages/assets/voice/<storyId>` then `dvc push`, then `git add` the pointer. Never `git add -f` a take or run Git with `--no-verify`.
 
 ## When text changes
 
@@ -108,6 +110,6 @@ Takes on R2 can't be replaced (see Delivery), so audio processed differently nee
 
 ## Delivery
 
-Voice is generated media, so it is served from the R2 CDN and never from `apps/web/public` (see "Authoring Sources" and "Generated Asset Delivery" in `CLAUDE.md`). New takes are a DVC revision under `packages/assets/voice/<storyId>`: `dvc add`, `dvc push`, commit the pointer. After the PR merges, `.github/workflows/media-sync.yml` runs `bun --filter @aquila/infra-cloudflare media:sync`, which uploads new `.mp3`s (create-only, one-year immutable cache) and replaces each story's `index.json` (revalidated on every load). To publish or dry-run by hand, hydrate the voice pointer first and run the same command with `R2_RELEASE_ACCESS_KEY_ID` and `R2_RELEASE_SECRET_ACCESS_KEY` set (`--dry-run` lists what would change). Locally the dub is silent unless `PUBLIC_ASSET_BASE_URL` points at the asset host.
+Voice is generated media, so it is served from the R2 CDN and never from `apps/web/public` (see "Authoring Sources" and "Generated Asset Delivery" in `CLAUDE.md`). New takes are a DVC revision under `packages/assets/voice/<storyId>`: `dvc add`, `dvc push`, commit the pointer. After the PR merges, `.github/workflows/media-sync.yml` runs `bun --filter @aquila/infra-cloudflare media:sync`, which uploads new `.mp3`s (create-only, one-year immutable cache) and replaces each story's `index.json` (revalidated on every load). To publish or dry-run by hand, hydrate every tracked voice and cover target first (all `packages/assets/voice/*.dvc` and `packages/assets/media/*/covers.dvc`) — the CLI scans all of them and stops at the first unhydrated one — or dispatch the hosted `Media Sync` workflow, which restores both sets itself. Then run the same command with `R2_RELEASE_ACCESS_KEY_ID` and `R2_RELEASE_SECRET_ACCESS_KEY` set (`--dry-run` lists what would change). Locally the dub is silent unless `PUBLIC_ASSET_BASE_URL` points at the asset host.
 
 Re-roll takes (step 6) **before the PR merges**. A take already on R2 is create-only with a one-year immutable cache, and a re-rolled take keeps its line id, so `media:sync` reports a conflict (and the workflow fails) instead of replacing it. Redoing a published take is a manual job: delete the object from the bucket, purge it from the CDN cache, then re-run `media:sync`.

@@ -712,6 +712,39 @@ describe('runVoiceCli', () => {
         expect(staleLog.mock.calls[0][0]).toContain('out of date');
     });
 
+    it('fails check when a tracked index speaks the wrong language', async () => {
+        const out = tempDir();
+        const takes = tempDir();
+        const log = vi.fn();
+        await runVoiceCli([...base, '--dry-run', '--out', out], { log });
+        for (const job of JSON.parse(log.mock.calls[0][0]).pending) {
+            writeFileSync(join(takes, `${job.lineId}.mp3`), 'take');
+        }
+        await runVoiceCli([...base, '--out', out, '--from-dir', takes], {
+            transcode: copyTranscode,
+            log: () => {},
+        });
+        // Track the output, then flip its language: the registry check must
+        // still run for tracked indexes, not only pointer-less ones.
+        writeFileSync(join(out, 'the_seventh_mirror.dvc'), 'outs:\n');
+        const indexPath = join(out, 'the_seventh_mirror/index.json');
+        const index = JSON.parse(readFileSync(indexPath, 'utf8'));
+        writeFileSync(
+            indexPath,
+            `${JSON.stringify({ ...index, language: 'en' }, null, 2)}\n`
+        );
+
+        const checkLog = vi.fn();
+        expect(
+            await runVoiceCli(['check', '--out', out], { log: checkLog })
+        ).toBe(1);
+        expect(
+            checkLog.mock.calls
+                .map(([line]) => line as string)
+                .some(line => line.includes('but STORY_VOICE_LANGUAGE says ja'))
+        ).toBe(true);
+    });
+
     it('fails check when a tracked voice output was never pulled', async () => {
         const out = tempDir();
         writeFileSync(join(out, 'the_seventh_mirror.dvc'), 'outs:\n');

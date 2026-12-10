@@ -24,9 +24,16 @@ work=$(mktemp -d "${TMPDIR:-/tmp}/aquila-pre-push.XXXXXX") || {
 }
 trap 'rm -rf "$work"' EXIT HUP INT TERM
 
-head_sha=$(git rev-parse --verify HEAD 2>/dev/null) || {
-    say "pre-push: cannot resolve HEAD in $(pwd)"
-    exit 1
+# HEAD is needed only when a surviving ref carries a new pointer revision;
+# a deletion-only push must also work from an unborn checkout.
+head_sha=
+require_head() {
+    if [ -z "$head_sha" ]; then
+        head_sha=$(git rev-parse --verify HEAD 2>/dev/null) || {
+            say "pre-push: cannot resolve HEAD in $(pwd)"
+            exit 1
+        }
+    fi
 }
 
 failed=0
@@ -39,6 +46,14 @@ while read -r local_ref local_sha remote_ref remote_sha; do
     # Deleting a remote ref publishes no new pointer.
     [ "${local_sha:-$zero}" = "$zero" ] && continue
 
+    # Annotated tags arrive as tag object IDs. Peel every surviving ref to
+    # its commit before walking history or comparing the tip with HEAD.
+    if ! local_commit=$(git rev-parse --verify "$local_sha^{commit}" 2>/dev/null); then
+        failed=1
+        say "pre-push: refusing $local_ref: its tip $local_sha is not a commit."
+        continue
+    fi
+
     commits="$work/commits"
     : > "$commits"
     if [ "${remote_sha:-$zero}" != "$zero" ] &&
@@ -48,10 +63,10 @@ while read -r local_ref local_sha remote_ref remote_sha; do
         # pointer revisions were published when they were pushed.
         if [ -n "$remote_name" ] && [ -n "$(git for-each-ref \
             --count=1 "refs/remotes/$remote_name" --format='%(refname)')" ]; then
-            git rev-list --reverse "$local_sha" --not "$remote_sha" \
+            git rev-list --reverse "$local_commit" --not "$remote_sha" \
                 --remotes="$remote_name" > "$commits"
         else
-            git rev-list --reverse "$remote_sha..$local_sha" > "$commits"
+            git rev-list --reverse "$remote_sha..$local_commit" > "$commits"
         fi
         known_base=1
     else
@@ -61,10 +76,10 @@ while read -r local_ref local_sha remote_ref remote_sha; do
         # base there, conservatively inspect the whole pushed history.
         if [ -n "$remote_name" ] && [ -n "$(git for-each-ref \
             --count=1 "refs/remotes/$remote_name" --format='%(refname)')" ]; then
-            git rev-list --reverse "$local_sha" \
+            git rev-list --reverse "$local_commit" \
                 --not --remotes="$remote_name" > "$commits"
         else
-            git rev-list --reverse "$local_sha" > "$commits"
+            git rev-list --reverse "$local_commit" > "$commits"
         fi
         known_base=0
     fi
@@ -126,7 +141,7 @@ while read -r local_ref local_sha remote_ref remote_sha; do
                 [ "$inherited" -eq 0 ] || continue
             fi
             printf '%s\n' "$path" >> "$changed"
-            tip=$(git rev-parse -q --verify "$local_sha:$path" 2>/dev/null) ||
+            tip=$(git rev-parse -q --verify "$local_commit:$path" 2>/dev/null) ||
                 tip=
             if [ "$value" != "$tip" ]; then
                 failed=1
@@ -147,7 +162,7 @@ while read -r local_ref local_sha remote_ref remote_sha; do
     : > "$actual"
     while IFS= read -r path; do
         [ -n "$path" ] || continue
-        tip=$(git rev-parse -q --verify "$local_sha:$path" 2>/dev/null) ||
+        tip=$(git rev-parse -q --verify "$local_commit:$path" 2>/dev/null) ||
             tip=
         if [ "$known_base" -eq 1 ]; then
             old=$(git rev-parse -q --verify "$remote_sha:$path" 2>/dev/null) ||
@@ -165,16 +180,27 @@ while read -r local_ref local_sha remote_ref remote_sha; do
     [ -s "$actual" ] || continue
     pointer_updates=1
 
-    if [ "$local_sha" != "$head_sha" ]; then
+    require_head
+    if [ "$local_commit" != "$head_sha" ]; then
         failed=1
-        say "pre-push: refusing $local_ref: its tip $local_sha is not the checked-out HEAD $head_sha."
+        say "pre-push: refusing $local_ref: its tip $local_commit is not the checked-out HEAD $head_sha."
         say "  Push from the checkout whose HEAD is the pushed tip, or squash the pointer changes into one revision."
     fi
 
     while IFS= read -r path; do
         [ -n "$path" ] || continue
         dirty=$(git status --porcelain -- "$path")
-        if [ -n "$dirty" ]; then
+        content_differs=0
+        tip=$(git rev-parse -q --verify "$local_commit:$path" 2>/dev/null) ||
+            tip=
+        # git status trusts assume-unchanged. Compare the worktree blob with
+        # the pushed tree as well; a final deletion has no blob to compare.
+        if [ -n "$tip" ]; then
+            worktree_blob=$(git hash-object -- "$path" 2>/dev/null) ||
+                worktree_blob=
+            [ "$worktree_blob" = "$tip" ] || content_differs=1
+        fi
+        if [ -n "$dirty" ] || [ "$content_differs" -ne 0 ]; then
             failed=1
             say "pre-push: refusing $local_ref: worktree pointer metadata for $path differs from the pushed commit."
             say "  Commit or discard the change, then push from that checkout."
@@ -201,6 +227,14 @@ if [ ! -s "$work/targets.unique" ]; then
     exit 0
 fi
 
+# Keep every target as one literal argument. Shell glob expansion otherwise
+# rewrites names such as take[1].dvc before dvc receives them.
+set --
+while IFS= read -r target; do
+    [ -n "$target" ] || continue
+    set -- "$@" "$target"
+done < "$work/targets.unique"
+
 if ! command -v dvc >/dev/null 2>&1; then
     say "pre-push: DVC is required to push changed DVC pointers but is not on PATH."
     say "  Install the pinned DVC (requirements-dvc.txt), then: dvc push -j 4 -- $(tr '\n' ' ' < "$work/targets.unique")"
@@ -208,12 +242,10 @@ if ! command -v dvc >/dev/null 2>&1; then
     exit 1
 fi
 
-# Asset pointer paths never contain whitespace; word splitting is intended.
 # dvc push can exit 0 while warning that cache files are missing, and cloud
 # status then prints {} because it cannot compare the directory, so check the
 # local cache can supply the pushed revisions first.
-# shellcheck disable=SC2046
-if ! local_status=$(dvc status --json -- $(cat "$work/targets.unique") 2>/dev/null); then
+if ! local_status=$(dvc status --json -- "$@" 2>/dev/null); then
     say "pre-push: cannot read the local DVC cache status for the pushed pointers."
     exit 1
 fi
@@ -225,8 +257,7 @@ case "$local_status" in
         ;;
 esac
 
-# shellcheck disable=SC2046
-if ! dvc push -j 4 -- $(cat "$work/targets.unique"); then
+if ! dvc push -j 4 -- "$@"; then
     say "pre-push: dvc push failed for the pushed pointer revisions."
     say "  Keep this checkout and retry; if the local cache is incomplete, run dvc add again from the hydrated sources."
     say "  Do not advance the ref with git push --no-verify."
@@ -235,8 +266,7 @@ fi
 
 # dvc status -c compares the cache with the default remote and prints {} when
 # every object the targets reference is present there.
-# shellcheck disable=SC2046
-if ! status=$(dvc status -c --json -- $(cat "$work/targets.unique") 2>/dev/null); then
+if ! status=$(dvc status -c --json -- "$@" 2>/dev/null); then
     say "pre-push: cannot verify the pushed pointers against the DVC remote."
     say "  Run dvc status -c --json -- $(tr '\n' ' ' < "$work/targets.unique") and fix the remote or cache."
     exit 1

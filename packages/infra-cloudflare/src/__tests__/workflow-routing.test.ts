@@ -864,6 +864,36 @@ describe('Visual Release hydration', () => {
         expect(dvc.calls()).toEqual([]);
     });
 
+    it('lets a manual audio plan skip hydration when the media folder is absent', () => {
+        const repo = pointerTree(visualPointers);
+        const dvc = fakeDvc();
+        const result = run(script(), repo.root, {
+            ...env(dvc),
+            STORY: 'no_media_story',
+            MEDIA: 'audio',
+        });
+
+        expect(result.status).toBe(0);
+        expect(dvc.calls()).toEqual([]);
+    });
+
+    it('fails a push-selected audio job when the media folder is absent', () => {
+        const repo = pointerTree(visualPointers);
+        const dvc = fakeDvc();
+        const result = run(script(), repo.root, {
+            ...env(dvc),
+            GITHUB_EVENT_NAME: 'push',
+            STORY: 'no_media_story',
+            MEDIA: 'audio',
+        });
+
+        expect(result.status).not.toBe(0);
+        expect(result.stderr).toContain(
+            'Refusing to publish a silent audio release'
+        );
+        expect(dvc.calls()).toEqual([]);
+    });
+
     it('fails a push-selected audio job with no sound pointers before it can publish', () => {
         const repo = pointerTree(visualPointers);
         // With the Drive secret present the refusal still stands: zero sources

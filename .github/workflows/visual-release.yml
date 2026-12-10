@@ -219,7 +219,9 @@ jobs:
         run: |
           set -euo pipefail
           root="packages/assets/media/$STORY"
-          if [[ ! -d "$root" ]]; then
+          # An audio plan can validly have no sound directory yet; the
+          # zero-source publishing refusal below still applies to it.
+          if [[ "$MEDIA" == "visual" && ! -d "$root" ]]; then
             echo "No media folder for story $STORY" >&2
             exit 1
           fi

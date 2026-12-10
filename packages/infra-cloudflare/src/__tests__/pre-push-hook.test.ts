@@ -5,6 +5,7 @@ import {
     mkdtempSync,
     readFileSync,
     rmSync,
+    symlinkSync,
     writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -90,6 +91,28 @@ function commit(
     return git(repo.root, 'rev-parse', 'HEAD');
 }
 
+function isolatedPathWithoutDvc(repo: Repo): string {
+    for (const tool of [
+        'sh',
+        'git',
+        'mktemp',
+        'rm',
+        'sort',
+        'wc',
+        'tr',
+        'cat',
+    ]) {
+        for (const dir of ['/usr/bin', '/bin']) {
+            const source = join(dir, tool);
+            if (!existsSync(source)) continue;
+            const target = join(repo.bin, tool);
+            if (!existsSync(target)) symlinkSync(source, target);
+            break;
+        }
+    }
+    return repo.bin;
+}
+
 function runHook(
     repo: Repo,
     updates: string[],
@@ -139,6 +162,36 @@ describe('pre-push DVC guard', () => {
 
         expect(result.status).toBe(0);
         expect(dvcCalls(repo)).toEqual([]);
+    });
+
+    it('allows a deletion-only push from an unborn checkout', () => {
+        const repo = makeRepo(false);
+
+        const result = runHook(
+            repo,
+            [`refs/heads/gone ${zero} refs/heads/gone ${'1'.repeat(40)}`],
+            {},
+            isolatedPathWithoutDvc(repo)
+        );
+
+        expect(result.status).toBe(0);
+        expect(dvcCalls(repo)).toEqual([]);
+    });
+
+    it('peels an annotated tag before comparing its tip with HEAD', () => {
+        const repo = makeRepo();
+        commit(repo, { 'src/app.ts': 'base' });
+        const tip = commit(repo, { 'media/story/backgrounds.dvc': 'outs:\n' });
+        git(repo.root, 'tag', '-a', '-m', 'asset revision', 'v1');
+        const tag = git(repo.root, 'rev-parse', 'v1');
+        expect(tag).not.toBe(tip);
+
+        const result = runHook(repo, [pushLine('refs/tags/v1', tag, zero)]);
+
+        expect(result.status).toBe(0);
+        expect(dvcCalls(repo)).toContain(
+            'push -j 4 -- media/story/backgrounds.dvc'
+        );
     });
 
     it('pushes the changed pointer for a new ref', () => {
@@ -389,22 +442,38 @@ describe('pre-push DVC guard', () => {
         expect(dvcCalls(repo)).toEqual([]);
     });
 
-    it('does not silently skip a non-ASCII .dvc path', () => {
-        const repo = makeRepo(false);
+    it('passes a non-ASCII .dvc path to DVC unchanged', () => {
+        const repo = makeRepo();
         const base = commit(repo, { 'src/app.ts': 'base' });
         const tip = commit(repo, {
             'media/story/第一幕/branch_1a.dvc': 'outs:\n',
         });
 
-        const result = runHook(
-            repo,
-            [pushLine('refs/heads/feature', tip, base)],
-            {},
-            '/usr/bin:/bin'
-        );
+        const result = runHook(repo, [
+            pushLine('refs/heads/feature', tip, base),
+        ]);
 
-        expect(result.status).not.toBe(0);
-        expect(result.stderr).toContain('DVC is required');
+        expect(result.status).toBe(0);
+        expect(dvcCalls(repo)).toContain(
+            'push -j 4 -- media/story/第一幕/branch_1a.dvc'
+        );
+    });
+
+    it('passes a glob-like .dvc path to DVC literally', () => {
+        const repo = makeRepo();
+        const base = commit(repo, { 'media/story/take1.dvc': 'outs: old\n' });
+        const tip = commit(repo, {
+            'media/story/take[1].dvc': 'outs: new\n',
+        });
+
+        const result = runHook(repo, [
+            pushLine('refs/heads/feature', tip, base),
+        ]);
+
+        expect(result.status).toBe(0);
+        expect(dvcCalls(repo)).toContain(
+            'push -j 4 -- media/story/take[1].dvc'
+        );
     });
 
     it('rejects a .dvc path with control characters instead of skipping it', () => {
@@ -541,6 +610,24 @@ describe('pre-push DVC guard', () => {
         expect(dvcCalls(repo)).toEqual([]);
     });
 
+    it('refuses an assume-unchanged pointer whose content differs', () => {
+        const repo = makeRepo();
+        const base = commit(repo, { 'src/app.ts': 'base' });
+        const tip = commit(repo, { 'media/story/backgrounds.dvc': 'outs:\n' });
+        const path = 'media/story/backgrounds.dvc';
+        git(repo.root, 'update-index', '--assume-unchanged', path);
+        writeFileSync(join(repo.root, path), 'outs: locally edited\n');
+        expect(git(repo.root, 'status', '--porcelain', '--', path)).toBe('');
+
+        const result = runHook(repo, [
+            pushLine('refs/heads/feature', tip, base),
+        ]);
+
+        expect(result.status).not.toBe(0);
+        expect(result.stderr).toContain('worktree pointer metadata');
+        expect(dvcCalls(repo)).toEqual([]);
+    });
+
     it('fails without DVC on a pointer push', () => {
         const repo = makeRepo(false);
         const base = commit(repo, { 'src/app.ts': 'base' });
@@ -550,7 +637,7 @@ describe('pre-push DVC guard', () => {
             repo,
             [pushLine('refs/heads/feature', tip, base)],
             {},
-            '/usr/bin:/bin'
+            isolatedPathWithoutDvc(repo)
         );
 
         expect(result.status).not.toBe(0);

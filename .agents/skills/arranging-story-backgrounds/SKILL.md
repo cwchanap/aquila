@@ -135,7 +135,7 @@ Pass the **image being fixed first** (the latest accepted image: the approved on
 
 ## Delivery
 
-- Commit a pointer with `git add` after `dvc add` and a successful `dvc push`, and push in batches (for example every four images) so a reviewer can look as you go. The pre-push hook refuses a pointer whose data is not on the remote.
+- Commit a pointer with `git add` after `dvc add` and a successful `dvc push`, and push in batches (for example every four images) so a reviewer can look as you go. Use one pointer commit per target in each batch: if a target's pointer changed in several commits, squash those commits before pushing or push each revision separately. The pre-push hook refuses a pointer whose data is not on the remote.
 - Keep the art bible and the shot list in step with the final images. If a prompt change was needed to get a good result, put it back into the shot's YAML entry so a regenerate gives the same result.
 - When a character's look changes, change it in one PR everywhere it lives: the `base` portrait prompt in `docs/characters.md` and the portrait itself, the Outfits row and the character's full-body image, and every prompt in `docs/backgrounds/` that names the old clothes (search that folder), then redraw the shots that show them. The portrait prompt covers the upper body only; the Outfits row is the head-to-toe source.
 - Portraits are generated on a plain backdrop and cut out to transparent PNG (1024x1536 RGBA) with `rembg` using the `birefnet-general` model; `isnet-anime` leaves dark clothing semi-transparent.

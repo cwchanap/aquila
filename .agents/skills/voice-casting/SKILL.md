@@ -91,7 +91,7 @@ Add the story to `STORY_VOICE_LANGUAGE` in `src/voice/index.ts`. The CLI prints 
 ### 6. Listen and re-roll
 
 - Listen in the reader: `bun dev:web`, then open `/<locale>/reader?story=<storyId>&scene=<sceneId>&dialogue=1` in Visual Novel mode and step with Enter. Try more than one locale.
-- To re-roll one line, delete its mp3 and run step 4 again. Only missing lines are pending.
+- To re-roll one line, delete its mp3 and repeat only step 4's generation or import command, not its pull. Only missing lines are pending.
 - `--prune` deletes takes no current line uses. Run it after a recast or a text edit.
 
 ### 7. Ship

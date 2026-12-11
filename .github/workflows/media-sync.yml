@@ -49,11 +49,14 @@ permissions:
   contents: read
 
 concurrency:
-  group: media-sync
+  # Read-only runs get their own groups so PR validations and dry runs cannot
+  # delay a production main sync queued behind their ~6-9 minute cold pulls.
+  # Production writes (push, plus non-dry-run dispatches) share one group.
+  group: media-sync-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || github.event_name == 'workflow_dispatch' && github.event.inputs.dry_run == 'true' && 'dry-run' || 'write' }}
   cancel-in-progress: false
   # The sync/check-only/dry-run mode is chosen after checkout, so a newer push
   # would otherwise evict a queued validation run before it reads anything.
-  # Keep every queued run and let each decide from its own diff.
+  # Keep every queued run in its group and let each decide from its own diff.
   queue: max
 
 env:

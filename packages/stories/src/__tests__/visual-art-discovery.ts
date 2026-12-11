@@ -31,9 +31,7 @@ function containsArt(dir: string): boolean {
     return readEntries(dir).some(entry => {
         const path = join(dir, entry.name);
         if (entry.isFile()) {
-            return isPointer(entry.name)
-                ? entry.name !== `${REFERENCE}.dvc`
-                : ART_FILE.test(entry.name);
+            return isPointer(entry.name) || ART_FILE.test(entry.name);
         }
         return entry.isDirectory() && containsArt(path);
     });
@@ -49,7 +47,12 @@ function hasKind(storyDir: string, kind: 'backgrounds' | 'characters') {
     }
     const dir = join(storyDir, kind);
     return readEntries(dir).some(entry => {
-        if (entry.name === REFERENCE || entry.name === `${REFERENCE}.dvc`) {
+        // Only backgrounds/_reference is authoring-only; character targets are
+        // always runtime art (see release-plan.ts), so scope the skip to it.
+        if (
+            kind === 'backgrounds' &&
+            (entry.name === REFERENCE || entry.name === `${REFERENCE}.dvc`)
+        ) {
             return false;
         }
         const path = join(dir, entry.name);

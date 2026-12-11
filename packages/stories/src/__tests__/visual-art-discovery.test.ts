@@ -72,6 +72,24 @@ describe('discoverStoriesWithVisualArt', () => {
         expect(discoverStoriesWithVisualArt(media)).toEqual([]);
     });
 
+    it('treats character _reference art as published art, hydrated or pointer', () => {
+        const hydrated = tempMedia();
+        touch(hydrated, 'char_ref/characters/_reference/base.png');
+        touch(hydrated, 'nested_ref/backgrounds/branch/_reference/ref.png');
+
+        const pointers = tempMedia();
+        touch(pointers, 'char_ref/characters/_reference.dvc');
+        touch(pointers, 'nested_ref/backgrounds/branch/_reference.dvc');
+
+        expect(discoverStoriesWithVisualArt(hydrated)).toEqual([
+            'char_ref',
+            'nested_ref',
+        ]);
+        expect(discoverStoriesWithVisualArt(pointers)).toEqual(
+            discoverStoriesWithVisualArt(hydrated)
+        );
+    });
+
     it('ignores empty scratch directories', () => {
         const media = tempMedia();
         mkdirSync(join(media, 'scratch_story/backgrounds'), {

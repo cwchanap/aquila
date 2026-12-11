@@ -60,13 +60,13 @@ function makeRepo(withFakeDvc = true): Repo {
                 'if [ "$1" = "push" ] && [ "${DVC_PUSH_FAIL:-0}" = "1" ]; then exit 1; fi',
                 'if [ "$1" = "push" ] && [ -n "${DVC_MUTATE_FILE:-}" ]; then printf "outs: concurrent\n" > "$DVC_MUTATE_FILE"; fi',
                 'if [ "$1" = "status" ]; then',
-                '  if [ "${DVC_STATUS_FAIL:-0}" = "1" ]; then exit 1; fi',
+                '  if [ "${DVC_STATUS_FAIL:-0}" = "1" ]; then printf "fake status failure\\n" >&2; exit 1; fi',
                 '  status_json="${DVC_STATUS_JSON-}"',
                 '  if [ -z "$status_json" ]; then status_json="{}"; fi',
                 '  printf "%s" "$status_json"',
                 'fi',
                 'if [ "$1" = "data" ] && [ "$2" = "status" ]; then',
-                '  if [ "${DVC_DATA_STATUS_FAIL:-0}" = "1" ]; then exit 1; fi',
+                '  if [ "${DVC_DATA_STATUS_FAIL:-0}" = "1" ]; then printf "fake data status failure\\n" >&2; exit 1; fi',
                 '  if [ -f "$DVC_PUSHED_FILE" ]; then',
                 '    data_json="${DVC_DATA_STATUS_FINAL_JSON:-{}}"',
                 '  else',
@@ -701,6 +701,22 @@ describe('pre-push DVC guard', () => {
 
         expect(result.status).not.toBe(0);
         expect(result.stderr).toContain('DVC is required');
+    });
+
+    it('surfaces the DVC error when the remote cannot be inspected', () => {
+        const repo = makeRepo();
+        const base = commit(repo, { 'src/app.ts': 'base' });
+        const tip = commit(repo, { 'media/story/backgrounds.dvc': 'outs:\n' });
+
+        const result = runHook(
+            repo,
+            [pushLine('refs/heads/feature', tip, base)],
+            { DVC_DATA_STATUS_FAIL: '1' }
+        );
+
+        expect(result.status).not.toBe(0);
+        expect(result.stderr).toContain('cannot inspect the DVC remote');
+        expect(result.stderr).toContain('fake data status failure');
     });
 
     it('fails when the upload fails', () => {

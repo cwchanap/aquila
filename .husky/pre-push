@@ -268,9 +268,10 @@ fi
 # revision the remote already has, and then an empty local cache is irrelevant.
 # dvc push/status -c cannot prove that case: both can print success when the
 # cache is too incomplete to compare the remote directory object.
-if ! remote_status=$(dvc_data_status 2>/dev/null); then
+if ! remote_status=$(dvc_data_status 2>"$work/dvc.err"); then
     say "pre-push: cannot inspect the DVC remote for the pushed pointers."
     say "  Install the pinned DVC (requirements-dvc.txt), check the default remote, then retry."
+    if [ -s "$work/dvc.err" ]; then cat "$work/dvc.err" >&2; fi
     exit 1
 fi
 needs_upload=0
@@ -280,8 +281,9 @@ esac
 
 if [ "$needs_upload" -eq 1 ]; then
     # Only objects the remote lacks need a local cache copy to upload.
-    if ! local_status=$(dvc status --json -- "$@" 2>/dev/null); then
+    if ! local_status=$(dvc status --json -- "$@" 2>"$work/dvc.err"); then
         say "pre-push: cannot read the local DVC cache status for the pushed pointers."
+        if [ -s "$work/dvc.err" ]; then cat "$work/dvc.err" >&2; fi
         exit 1
     fi
     case "$local_status" in
@@ -300,9 +302,10 @@ if [ "$needs_upload" -eq 1 ]; then
         exit 1
     fi
 
-    if ! remote_status=$(dvc_data_status 2>/dev/null); then
+    if ! remote_status=$(dvc_data_status 2>"$work/dvc.err"); then
         say "pre-push: cannot verify the pushed pointers against the DVC remote."
         say "  Run dvc data status --not-in-remote --json --granular -- $(tr '\n' ' ' < "$work/data-targets") and fix the remote or cache."
+        if [ -s "$work/dvc.err" ]; then cat "$work/dvc.err" >&2; fi
         exit 1
     fi
     case "$remote_status" in

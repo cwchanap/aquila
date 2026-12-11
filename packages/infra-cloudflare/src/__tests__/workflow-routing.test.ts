@@ -80,10 +80,14 @@ function run(
 ): ReturnType<typeof spawnSync> {
     const file = join(tempDir('workflow-script-'), 'step.sh');
     writeFileSync(file, script);
+    // A developer or agent shell may already export the Drive secret. Each case
+    // decides for itself whether it is set, so never inherit it.
+    const inherited = { ...process.env };
+    delete inherited.GDRIVE_CREDENTIALS_DATA;
     return spawnSync('bash', ['-eo', 'pipefail', file], {
         cwd,
         encoding: 'utf8',
-        env: { ...process.env, ...env },
+        env: { ...inherited, ...env },
     });
 }
 

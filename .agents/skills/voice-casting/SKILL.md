@@ -96,7 +96,7 @@ Add the story to `STORY_VOICE_LANGUAGE` in `src/voice/index.ts`. The CLI prints 
 
 ### 7. Ship
 
-- Run `bun run voice:check`, `bun --filter @aquila/stories test` and `bun --filter web test`. `voice:check` validates every tracked voice directory, hydrated by the step-4 pull; do not pull again here, since the edited story's new takes are not `dvc add`ed yet and a pull would try to restore the old pointer revision over them. If you reach this step without that pull, pull only the other stories' targets. The unit suite builds indexes in temp roots, so the real committed-index check runs here (hydrated) and in the hydrated `Media Sync` workflow.
+- Run `bun --filter @aquila/stories voice:check`, `bun --filter @aquila/stories test` and `bun --filter web test`. `voice:check` validates every tracked voice directory, hydrated by the step-4 pull; do not pull again here, since the edited story's new takes are not `dvc add`ed yet and a pull would try to restore the old pointer revision over them. If you reach this step without that pull, pull only the other stories' targets. The unit suite builds indexes in temp roots, so the real committed-index check runs here (hydrated) and in the hydrated `Media Sync` workflow.
 - Commit the cast, the script and the voice pointer in the same PR as any text change they belong to. The takes and `index.json` go through DVC (from the repository root): `dvc add packages/assets/voice/<storyId>` then `dvc push`, then `git add` the pointer. Never `git add -f` a take or run Git with `--no-verify`.
 
 ## When text changes

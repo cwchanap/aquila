@@ -1115,6 +1115,7 @@ describe('Visual Release hydration', () => {
     it('skips Drive entirely for a rollback', () => {
         for (const step of [
             'Setup Python',
+            'Install uv',
             'Install DVC',
             'Hydrate the story sources',
         ])

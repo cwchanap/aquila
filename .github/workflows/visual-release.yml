@@ -247,8 +247,9 @@ jobs:
             # The selector marks what the push did. Zero remaining pointers
             # at the checked-out tip then means the story has no sound at all:
             # either this push deleted the last pointer, or a later push did
-            # while this release waited. Both refuse. Only a story that never
-            # had sound at the pushed head, and a manual dispatch, reach the
+            # while this release waited. Both refuse. The fail-closed check
+            # below also refuses every other push (and publish dispatch) with
+            # zero pointers, so only a manual plan dispatch reaches the
             # no-audio path where the audio plan reports the omitted cues.
             if [[ "${SOUND_DELETED:-}" == "true" ]]; then
               echo "This push deleted the last sound pointer for $STORY; refusing to publish a silent audio release" >&2

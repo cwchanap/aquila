@@ -1014,7 +1014,7 @@ describe('Visual Release hydration', () => {
         expect(dvc.calls()).toEqual([]);
     });
 
-    it('allows a generated .gitignore edit for a story that never had sound', () => {
+    it('refuses a generated .gitignore edit for a story that never had sound on push', () => {
         const repo = makeRepo();
         const base = commit(repo, {
             'packages/assets/media/day_4012/backgrounds.dvc': 'outs: art',
@@ -1027,14 +1027,20 @@ describe('Visual Release hydration', () => {
         const { releases } = pickReleases(repo, base, tip);
         expect(releases).toEqual([{ story: 'day_4012', media: 'audio' }]);
 
+        // Real Actions push runs set GITHUB_EVENT_NAME=push, and the fail-closed
+        // check below refuses zero-pointer publishing runs before any publish.
         const dvc = fakeDvc();
         const result = run(script(), repo.root, {
             ...env(dvc, soundFlags(releases[0])),
+            GITHUB_EVENT_NAME: 'push',
             STORY: 'day_4012',
             MEDIA: 'audio',
         });
 
-        expect(result.status).toBe(0);
+        expect(result.status).not.toBe(0);
+        expect(result.stderr).toContain(
+            'Refusing to publish a silent audio release'
+        );
         expect(dvc.calls()).toEqual([]);
     });
 
@@ -1350,6 +1356,15 @@ describe('publication guards', () => {
         );
         expect(stepScript(mediaSync, 'Choose the sync mode')).toContain(
             'http.extraheader'
+        );
+    });
+
+    it('runs read-only Media Sync runs outside the production write group', () => {
+        const media = readFileSync(mediaSync, 'utf8');
+        // PR validations are per-PR and manual dry runs are separate, so a
+        // queued cold pull can never delay a production main sync.
+        expect(media).toContain(
+            "group: media-sync-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || github.event_name == 'workflow_dispatch' && github.event.inputs.dry_run == 'true' && 'dry-run' || 'write' }}"
         );
     });
 

@@ -200,9 +200,13 @@ jobs:
         with:
           python-version: '3.12'
 
+      - name: Install uv
+        if: inputs.action != 'rollback'
+        uses: astral-sh/setup-uv@v7
+
       - name: Install DVC
         if: inputs.action != 'rollback'
-        run: pip install --quiet -r requirements-dvc.txt
+        run: uv pip install --system --quiet -r requirements-dvc.txt
 
       # Restore only the selected story's publishable pointers, then prove the
       # scoped workspace is complete. A missing secret, pointer or object

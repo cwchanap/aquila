@@ -142,8 +142,11 @@ jobs:
         with:
           python-version: '3.12'
 
+      - name: Install uv
+        uses: astral-sh/setup-uv@v7
+
       - name: Install DVC
-        run: pip install --quiet -r requirements-dvc.txt
+        run: uv pip install --system --quiet -r requirements-dvc.txt
 
       # Restore the tracked voice and cover targets this job reads, then prove
       # the scoped workspace is complete: a missing secret, pointer, object or

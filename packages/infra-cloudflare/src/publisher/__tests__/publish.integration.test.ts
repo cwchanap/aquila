@@ -25,7 +25,7 @@ import { publishRelease, type PublishReleaseOptions } from '../publish';
 import { sha256Bytes } from '../hash';
 import * as encoder from '../image-encoder';
 import { buildPublicationPlan } from '../publication-plan';
-import type { PublisherReportV1 } from '../report';
+import { renderJsonReport, type PublisherReportV1 } from '../report';
 import type {
     DeliveryStore,
     ImmutableCreateRequest,
@@ -457,6 +457,41 @@ describe('publishRelease', () => {
         encode.mockClear();
         await buildPublicationPlan(options(paths));
         expect(encode).not.toHaveBeenCalled();
+    });
+
+    it('warns when a corrupt index wins a create race and remains on a no-op publish', async () => {
+        const paths = await fixture();
+        const store = new RecordingStore(paths.local);
+        let indexKey = '';
+        store.onCreate = async request => {
+            if (request.key.startsWith('vn/encoding-cache/')) {
+                indexKey = request.key;
+                const bytes = Uint8Array.from(request.bytes);
+                bytes[0] ^= 1;
+                await paths.local.createImmutable({ ...request, bytes });
+            }
+            return paths.local.createImmutable(request);
+        };
+
+        const first = await publishRelease(options(paths, store));
+        const retry = new RecordingStore(paths.local);
+        const second = await publishRelease(options(paths, retry));
+        expect(first.status).toBe('success');
+        expect(second.status).toBe('no-op');
+        expect(second.releaseId).toBe(first.releaseId);
+        expect(retry.immutableRequests).toHaveLength(0);
+        expect(retry.pointerRequests).toHaveLength(0);
+        for (const report of [first, second]) {
+            const json = JSON.parse(
+                renderJsonReport(report)
+            ) as PublisherReportV1;
+            expect(json.warnings).toContainEqual(
+                expect.objectContaining({
+                    code: 'encoding/cache-write',
+                    safePath: indexKey,
+                })
+            );
+        }
     });
 
     it.each(['unreadable', 'malformed'])(

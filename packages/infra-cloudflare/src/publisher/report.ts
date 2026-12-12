@@ -222,7 +222,7 @@ function safeDiagnosticMessage(
         return `Referenced ${assetType} has no artwork and is omitted`;
     }
     if (code === 'encoding/cache-write') {
-        return 'Could not cache verified visual encodings';
+        return 'Could not write or verify the visual encoding index';
     }
     if (code === 'pointer-invalid') {
         return 'Current active-release pointer is invalid; every release is reported as inactive';

@@ -2,7 +2,7 @@ import {
     getObjectPath,
     isSafeRelativePath,
 } from '@aquila/stories/runtime-assets';
-import sharp from 'sharp';
+import sharp, { type Sharp } from 'sharp';
 import { ENCODER_POLICY_V1 } from './encoder-policy';
 import { PublisherError } from './errors';
 import { sha256Bytes } from './hash';
@@ -25,7 +25,7 @@ function maximumFor(identity: EncodedAsset['identity']) {
 }
 
 async function encodeVariant(
-    base: sharp.Sharp,
+    base: Sharp,
     format: EncodedVariant['format']
 ): Promise<EncodedVariant> {
     const bytes =

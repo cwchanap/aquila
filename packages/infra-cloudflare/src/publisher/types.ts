@@ -123,6 +123,7 @@ export interface PublisherProgressEvent {
         | 'input'
         | 'source'
         | 'encode'
+        | 'reuse'
         | 'inspect'
         | 'upload'
         | 'verify'

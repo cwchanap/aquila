@@ -37,7 +37,7 @@ function recordsEqual(
     );
 }
 
-function requiredMetadataMatches(
+export function requiredMetadataMatches(
     actual: StoredObjectMetadata,
     candidate: CandidateInput | PlannedImmutableCandidate
 ): boolean {
@@ -180,8 +180,7 @@ export async function publishImmutableCandidate(
     candidate: PlannedImmutableCandidate
 ): Promise<'created' | 'reused'> {
     let result:
-        | Awaited<ReturnType<DeliveryStore['createImmutable']>>
-        | undefined;
+        Awaited<ReturnType<DeliveryStore['createImmutable']>> | undefined;
     if (candidate.status === 'create') {
         try {
             result = await store.createImmutable({

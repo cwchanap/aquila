@@ -61,16 +61,16 @@ It needs no manual step after a merge.
   selection, reports the release-plan JSON and never writes, activates, rolls
   back or verifies the CDN. `rollback` with a `release_id` returns
   to an earlier release. A merge after a manual publish of the same art is a
-  no-op, apart from the encode time. The last run for a story wins: a manual
+  no-op after verification. The last run for a story wins: a manual
   publish from a branch stays live until the next run for that story, and
   re-running an old merge run publishes `main`'s art again.
 - **Rolling back.** Every run's summary shows the release id that was live
   before it. Run the workflow with `rollback`, the story and that id.
-- **Time.** Every publish re-encodes every image (AVIF dominates, about 20
-  seconds per background on one core), four at a time on a four-core runner:
-  5 to 8 seconds per image, so a full `train_adventure` release (about 180
-  images) takes 15 to 25 minutes. Runs for the same story queue one at a
-  time; different stories run in parallel.
+- **Time.** The first publish of an unindexed release and the first publish
+  with a new encoder fingerprint encode every image. Allow about 50 minutes
+  for a full `train_adventure` run. Later runs can reuse unchanged images
+  from the live release. Runs for the same story queue one at a time.
+  Different stories run in parallel.
 - **Failure.** A conflict fails the run and leaves the live release as it was.
   A storage error while the pointer is written can have an unknown outcome (the
   write may have landed), so check which release is live with `releases` before
@@ -131,6 +131,26 @@ file exists under `--source-root`; assets without art yet are omitted, and a
 story with no art at all is refused. `plan` reports the included and omitted
 counts, so check them before publishing. `--plan <file>` remains only for test
 fixtures that publish a chosen subset (CI and the smoke seed).
+
+## Reusing live visual assets
+
+Both `plan` and `publish` still read every included source and check coverage.
+The publisher matches each type-qualified identity, source SHA-256 and encoder
+fingerprint (policy ID, sharp and libvips versions, platform and architecture)
+against the target's live manifest and its encoding index. It verifies each
+stored variant's metadata, digest, format and dimensions before reuse. A
+missing or mismatched variant triggers a fresh encode of the whole image.
+Conflicting immutable objects still block publication. Progress on stderr
+distinguishes `reuse` from `encode`. Both count completed images.
+
+After deep verification, `publish` can create a small immutable index under
+`vn/encoding-cache/v1/<manifest-sha256>/<index-sha256>.json`. It contains
+only digests bound to that manifest. Several source sets can produce the same
+manifest, so each set gets its own index. The index is separate from runtime
+manifests, release IDs and report counts. A runtime no-op can populate a
+missing index. A failed index write produces an `encoding/cache-write`
+warning. Missing or unreadable indexes fall back to encoding. A read-only
+`plan` never populates the cache.
 
 ## Credentials and configuration
 
@@ -294,9 +314,9 @@ This command deep-verifies the retained production candidate and changes only
 
 ## Unchanged rerun and no-op
 
-An unchanged candidate-only publish may re-encode locally to prove current
-inputs, but creates no externally visible writes when all immutable bytes
-already exist:
+An unchanged candidate-only publish can skip encoding when the candidate is
+live and indexed. It performs no writes when all immutable objects, the
+manifest and the matching index already exist.
 
 ```bash
 bun --filter @aquila/infra-cloudflare assets -- publish \

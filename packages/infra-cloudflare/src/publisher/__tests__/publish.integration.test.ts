@@ -9,7 +9,7 @@ import {
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import sharp from 'sharp';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
     RUNTIME_ASSET_CACHE_POLICY,
     canonicalJson,
@@ -22,6 +22,7 @@ import { coordinateStaleConflict } from '../../../scripts/r2-stale-conflict-coor
 import { verifyStoredRelease } from '../candidate-verifier';
 import { PublisherError } from '../errors';
 import { publishRelease, type PublishReleaseOptions } from '../publish';
+import * as encoder from '../image-encoder';
 import { buildPublicationPlan } from '../publication-plan';
 import type { PublisherReportV1 } from '../report';
 import type {
@@ -48,6 +49,7 @@ const stores: DeliveryStore[] = [];
 const textEncoder = new TextEncoder();
 
 afterEach(async () => {
+    vi.restoreAllMocks();
     await Promise.all(stores.splice(0).map(store => store.close()));
     await Promise.all(
         roots.splice(0).map(root => rm(root, { recursive: true, force: true }))
@@ -329,6 +331,196 @@ function republishedPointer(
 }
 
 describe('publishRelease', () => {
+    it('skips encoding on a warm plan and publish, then encodes only the changed background', async () => {
+        const paths = await fixture();
+        const input = options(paths);
+        const cold = await buildPublicationPlan(input);
+        await publishRelease(input);
+        const encode = vi.spyOn(encoder, 'encodeAsset');
+        const before = await snapshotFiles(paths.destinationRoot);
+        const warm = await buildPublicationPlan(input);
+        expect(await snapshotFiles(paths.destinationRoot)).toEqual(before);
+        expect(warm.preparedRelease).toEqual(cold.preparedRelease);
+        expect(warm.report.warnings).toEqual(cold.report.warnings);
+        await publishRelease(input);
+        expect(encode).not.toHaveBeenCalled();
+
+        await sharp({
+            create: {
+                width: 32,
+                height: 18,
+                channels: 3,
+                background: { r: 20, g: 170, b: 90 },
+            },
+        })
+            .png()
+            .toFile(join(paths.sourceRoot, 'backgrounds/room.png'));
+        const changed = await buildPublicationPlan(input);
+        expect(encode).toHaveBeenCalledExactlyOnceWith(
+            expect.objectContaining({
+                identity: { type: 'background', key: 'chapter_1/room' },
+            })
+        );
+        const empty = new LocalDeliveryStore(
+            join(paths.repositoryRoot, 'empty')
+        );
+        stores.push(empty);
+        const full = await buildPublicationPlan(options(paths, empty));
+        expect(changed.preparedRelease.releaseId).not.toBe(
+            cold.preparedRelease.releaseId
+        );
+        expect(changed.preparedRelease).toEqual(full.preparedRelease);
+        encode.mockClear();
+        const report = await publishRelease(input);
+        expect(report.releaseId).toBe(full.preparedRelease.releaseId);
+        expect(report.manifestSha256).toBe(full.preparedRelease.manifestSha256);
+        expect(encode).toHaveBeenCalledTimes(1);
+        encode.mockClear();
+        await buildPublicationPlan(input);
+        expect(encode).not.toHaveBeenCalled();
+    });
+
+    it('keeps omissions visible, encodes added art and refuses an empty source root even with a live release', async () => {
+        const paths = await fixture();
+        const input = options(paths);
+        const portrait = join(paths.sourceRoot, 'portraits/mio.png');
+        const bytes = await readFile(portrait);
+        await rm(portrait);
+        await publishRelease(input);
+        const encode = vi.spyOn(encoder, 'encodeAsset');
+        const warm = await buildPublicationPlan(input);
+        expect(warm.report.counts).toMatchObject({ included: 1, omitted: 1 });
+        expect(warm.report.warnings).toContainEqual(
+            expect.objectContaining({
+                code: 'coverage/no-artwork',
+                assetType: 'portrait',
+            })
+        );
+        expect(encode).not.toHaveBeenCalled();
+
+        await writeFile(portrait, bytes);
+        await buildPublicationPlan(input);
+        expect(encode).toHaveBeenCalledTimes(1);
+        expect(encode.mock.calls[0]?.[0].identity.type).toBe('portrait');
+
+        await rm(portrait);
+        await rm(join(paths.sourceRoot, 'backgrounds/room.png'));
+        await expect(buildPublicationPlan(input)).rejects.toMatchObject({
+            code: 'input',
+            message: 'Story has no artwork to publish',
+        });
+    });
+
+    it('remembers distinct source bytes that encode to the same manifest', async () => {
+        const paths = await fixture();
+        const input = options(paths);
+        const first = await publishRelease(input);
+        const encode = vi.spyOn(encoder, 'encodeAsset');
+        const path = join(paths.sourceRoot, 'backgrounds/room.png');
+        const original = await readFile(path);
+        await sharp(original).png({ compressionLevel: 0 }).toFile(path);
+        const second = await publishRelease(input);
+        expect(encode).toHaveBeenCalledTimes(1);
+        expect(second.manifestSha256).toBe(first.manifestSha256);
+        encode.mockClear();
+        await buildPublicationPlan(input);
+        await writeFile(path, original);
+        await buildPublicationPlan(input);
+        expect(encode).not.toHaveBeenCalled();
+    });
+
+    it('warns on a failed cache write and fully encodes an unindexed live release', async () => {
+        const paths = await fixture();
+        const store = new RecordingStore(paths.local);
+        store.onCreate = async request => {
+            if (request.key.startsWith('vn/encoding-cache/')) {
+                throw new Error('unavailable');
+            }
+            return paths.local.createImmutable(request);
+        };
+        const report = await publishRelease(options(paths, store));
+        expect(report.warnings).toContainEqual(
+            expect.objectContaining({ code: 'encoding/cache-write' })
+        );
+        const encode = vi.spyOn(encoder, 'encodeAsset');
+        const plan = await buildPublicationPlan(options(paths));
+        expect(encode).toHaveBeenCalledTimes(2);
+        expect(plan.report.status).toBe('no-op');
+        expect(plan.report.releaseId).toBe(report.releaseId);
+    });
+
+    it('rejects a corrupt index even if the matching source token is intact', async () => {
+        const paths = await fixture();
+        await publishRelease(options(paths));
+        const encode = vi.spyOn(encoder, 'encodeAsset');
+        const store = new RecordingStore(paths.local);
+        vi.spyOn(store, 'read').mockImplementation(async key => {
+            const object = await paths.local.read(key);
+            if (key.startsWith('vn/encoding-cache/')) {
+                // A valid array of the same tokens with a different checksum.
+                const tokens = JSON.parse(
+                    new TextDecoder().decode(object.bytes)
+                ) as string[];
+                object.bytes = textEncoder.encode(
+                    JSON.stringify(tokens.reverse())
+                );
+            }
+            return object;
+        });
+        const plan = await buildPublicationPlan(options(paths, store));
+        expect(encode).toHaveBeenCalledTimes(2);
+        expect(plan.report.status).toBe('no-op');
+    });
+
+    it.each(['policyId', 'sharpVersion', 'libvipsVersion', 'platform', 'arch'])(
+        're-encodes all sources when %s changes',
+        async field => {
+            const paths = await fixture();
+            await publishRelease(options(paths));
+            const encode = vi.spyOn(encoder, 'encodeAsset');
+            const fingerprint = encoder.getEncoderFingerprint();
+            vi.spyOn(encoder, 'getEncoderFingerprint').mockReturnValue({
+                ...fingerprint,
+                [field]: 'different',
+            });
+            await buildPublicationPlan(options(paths));
+            expect(encode).toHaveBeenCalledTimes(2);
+        }
+    );
+
+    it('re-encodes the whole background if one live variant is missing', async () => {
+        const paths = await fixture();
+        await publishRelease(options(paths));
+        const encode = vi.spyOn(encoder, 'encodeAsset');
+        const store = new RecordingStore(paths.local);
+        vi.spyOn(store, 'stat').mockImplementation(key =>
+            key.endsWith('.avif')
+                ? Promise.resolve(null)
+                : paths.local.stat(key)
+        );
+        const plan = await buildPublicationPlan(options(paths, store));
+        expect(encode).toHaveBeenCalledTimes(1);
+        expect(encode.mock.calls[0]?.[0].identity.type).toBe('background');
+        expect(plan.report.counts.objectsCreated).toBe(1);
+    });
+
+    it('falls back to encoding and still rejects corrupt immutable bytes', async () => {
+        const paths = await fixture();
+        await publishRelease(options(paths));
+        const encode = vi.spyOn(encoder, 'encodeAsset');
+        const store = new RecordingStore(paths.local);
+        vi.spyOn(store, 'read').mockImplementation(async key => {
+            const object = await paths.local.read(key);
+            if (key.endsWith('.avif')) object.bytes[0] ^= 1;
+            return object;
+        });
+        await expect(
+            buildPublicationPlan(options(paths, store))
+        ).rejects.toMatchObject({ code: 'integrity' });
+        expect(encode).toHaveBeenCalledTimes(1);
+        expect(encode.mock.calls[0]?.[0].identity.type).toBe('background');
+    });
+
     it('publishes immutable objects and manifest before a final pointer, then unchanged publication is a zero-write no-op', async () => {
         const paths = await fixture();
         const store = new RecordingStore(paths.local);
@@ -360,6 +552,7 @@ describe('publishRelease', () => {
         expect(
             store.immutableRequests.map(request => request.contentType).sort()
         ).toEqual([
+            'application/json',
             'application/json',
             'image/avif',
             'image/webp',
@@ -531,7 +724,7 @@ describe('publishRelease', () => {
         ).toHaveLength(1);
     });
 
-    it('coordinates stale drift when every object is reused and only the preview manifest is created', async () => {
+    it('coordinates stale drift when every image is reused and the preview manifest is created', async () => {
         const paths = await fixture();
         const active = await publishRelease(options(paths));
         if (
@@ -632,7 +825,10 @@ describe('publishRelease', () => {
             status: 'success',
             counts: { pointersWritten: 1 },
         });
-        expect(publishStore.immutableRequests).toHaveLength(1);
+        expect(publishStore.immutableRequests).toHaveLength(2);
+        expect(publishStore.immutableRequests[1]?.key).toBe(
+            candidate.encodingIndex.key
+        );
         expect(publishStore.immutableRequests[0]?.key).toBe(
             candidate.manifest.key
         );

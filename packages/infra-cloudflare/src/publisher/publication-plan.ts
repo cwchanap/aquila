@@ -6,12 +6,19 @@ import {
     parseActiveReleasePointer,
     qualifyAssetIdentity,
     validatePointerManifestPair,
+    type ActiveReleasePointerV1,
     type PublicationTarget,
     type StoryAssetReleasePlanEntryV1,
 } from '@aquila/stories/runtime-assets';
 import { discoverAuthoringCatalog } from './authoring-catalog';
 import { validatePublisherCoverage } from './coverage';
 import { evaluateSourceDiagnostics } from './encoder-policy';
+import {
+    hashEncodingInputs,
+    buildEncodingIndex,
+    loadReusableEntries,
+    readVerifiedEncoding,
+} from './encoding-cache';
 import { PublisherError } from './errors';
 import { encodeAsset, getEncoderFingerprint } from './image-encoder';
 import {
@@ -27,7 +34,11 @@ import {
 } from './report';
 import { buildPreparedRelease } from './runtime-release';
 import { resolveIncludedSources, resolveSourceRoot } from './source-files';
-import type { DeliveryStore, PointerSnapshot } from './stores/delivery-store';
+import type {
+    DeliveryStore,
+    ImmutableCreateRequest,
+    PointerSnapshot,
+} from './stores/delivery-store';
 import type {
     EncodedAsset,
     EncodedVariant,
@@ -79,6 +90,7 @@ export type AdvisoryPointerState =
 
 export interface PublicationPlan {
     readonly preparedRelease: PreparedRelease;
+    readonly encodingIndex: ImmutableCreateRequest;
     readonly objects: readonly PlannedImmutableCandidate[];
     readonly manifest: PlannedImmutableCandidate;
     /**
@@ -149,12 +161,11 @@ function uniqueVariants(encodedAssets: readonly EncodedAsset[]): Array<{
     );
 }
 
-async function advisoryPointerState(
+async function readAdvisoryPointer(
     store: DeliveryStore,
     storyId: string,
-    target: PublicationTarget,
-    preparedRelease: PreparedRelease
-): Promise<AdvisoryPointerState> {
+    target: PublicationTarget
+): Promise<{ pointer: ActiveReleasePointerV1; etag: string } | undefined> {
     const key = getCurrentPointerPath(storyId, target);
     let snapshot: PointerSnapshot;
     try {
@@ -165,9 +176,7 @@ async function advisoryPointerState(
             context: { key },
         });
     }
-    if (!snapshot.exists) {
-        return { exists: false, activationNeeded: true };
-    }
+    if (!snapshot.exists) return;
     if (
         snapshot.contentType !== JSON_CONTENT_TYPE ||
         snapshot.cacheControl !== POINTER_CACHE_CONTROL
@@ -191,6 +200,19 @@ async function advisoryPointerState(
             context: { key },
         });
     }
+    return { pointer, etag: snapshot.etag };
+}
+
+function advisoryPointerState(
+    observed: Awaited<ReturnType<typeof readAdvisoryPointer>>,
+    preparedRelease: PreparedRelease
+): AdvisoryPointerState {
+    if (!observed) return { exists: false, activationNeeded: true };
+    const { pointer, etag } = observed;
+    const key = getCurrentPointerPath(
+        preparedRelease.storyId,
+        preparedRelease.target
+    );
     if (pointer.releaseId === preparedRelease.releaseId) {
         try {
             validatePointerManifestPair(
@@ -208,7 +230,7 @@ async function advisoryPointerState(
     }
     return {
         exists: true,
-        etag: snapshot.etag,
+        etag,
         beforeReleaseId: pointer.releaseId,
         activationNeeded: pointer.releaseId !== preparedRelease.releaseId,
     };
@@ -304,7 +326,23 @@ export async function buildPublicationPlan(
     for (const source of resolved.sources) {
         sourceWarnings.push(...evaluateSourceDiagnostics(source));
     }
-    let encodedCount = 0;
+    const observed = await readAdvisoryPointer(
+        options.store,
+        options.storyId,
+        options.target
+    );
+    const fingerprint = getEncoderFingerprint();
+    const inputs = hashEncodingInputs(resolved.sources, fingerprint);
+    const live =
+        observed &&
+        (await loadReusableEntries(
+            options.store,
+            options.target,
+            observed.pointer,
+            inputs
+        ));
+    const inspected = new Set<EncodedVariant>();
+    let completed = 0;
     // Results keep the source order, so the manifest and release id do not
     // depend on which encode finishes first.
     const encodedAssets: EncodedAsset[] = await mapConcurrent(
@@ -314,23 +352,38 @@ export async function buildPublicationPlan(
             const identity = qualifyAssetIdentity(source.identity);
             const authoring = catalogByIdentity.get(identity);
             const planned = planByIdentity.get(identity);
-            const encoded = await encodeAsset({
+            const fields = {
                 identity: source.identity,
                 sourcePath: source.sourcePath,
-                bytes: source.bytes,
                 ...(authoring?.section === undefined
                     ? {}
                     : { authoringSection: authoring.section }),
                 ...(planned?.section === undefined
                     ? {}
                     : { planSection: planned.section }),
-            });
-            encodedCount += 1;
+            };
+            const entry = live?.get(identity);
+            const reused =
+                entry &&
+                (await readVerifiedEncoding(
+                    options.store,
+                    entry,
+                    fields,
+                    source.metadata.hasAlpha
+                ));
+            const encoded =
+                reused ??
+                (await encodeAsset({ ...fields, bytes: source.bytes }));
+            // These exact bytes have already passed both destination checks.
+            if (reused) {
+                for (const variant of reused.variants) inspected.add(variant);
+            }
+            completed += 1;
             progress(options.progress, {
-                stage: 'encode',
-                completed: encodedCount,
+                stage: reused ? 'reuse' : 'encode',
+                completed,
                 total: resolved.sources.length,
-                message: `encoded ${identity}`,
+                message: `${reused ? 'reused' : 'encoded'} ${identity}`,
             });
             return encoded;
         }
@@ -346,15 +399,18 @@ export async function buildPublicationPlan(
     const variants = uniqueVariants(encodedAssets);
     const objects: PlannedImmutableCandidate[] = [];
     for (const [index, { variant, identity }] of variants.entries()) {
+        const candidate = {
+            kind: 'object' as const,
+            key: variant.path,
+            bytes: variant.bytes,
+            contentType: variant.contentType,
+            cacheControl: IMMUTABLE_CACHE_CONTROL,
+            identity,
+        };
         objects.push(
-            await inspectImmutableCandidate(options.store, {
-                kind: 'object',
-                key: variant.path,
-                bytes: variant.bytes,
-                contentType: variant.contentType,
-                cacheControl: IMMUTABLE_CACHE_CONTROL,
-                identity,
-            })
+            inspected.has(variant)
+                ? { ...candidate, status: 'reuse' }
+                : await inspectImmutableCandidate(options.store, candidate)
         );
         progress(options.progress, {
             stage: 'inspect',
@@ -381,12 +437,7 @@ export async function buildPublicationPlan(
         total: variants.length + 1,
         message: 'inspected release manifest',
     });
-    const advisoryPointer = await advisoryPointerState(
-        options.store,
-        options.storyId,
-        options.target,
-        preparedRelease
-    );
+    const advisoryPointer = advisoryPointerState(observed, preparedRelease);
 
     const actions: PublisherActionV1[] = [
         ...inputActions(releasePlan.entries),
@@ -432,7 +483,7 @@ export async function buildPublicationPlan(
         target: options.target,
         releaseId: preparedRelease.releaseId,
         manifestSha256: preparedRelease.manifestSha256,
-        encoderFingerprint: getEncoderFingerprint(),
+        encoderFingerprint: fingerprint,
         coverage,
         counts: {
             included: coverage.totals.included,
@@ -460,5 +511,15 @@ export async function buildPublicationPlan(
             changed: advisoryPointer.activationNeeded,
         },
     };
-    return { preparedRelease, objects, manifest, advisoryPointer, report };
+    return {
+        preparedRelease,
+        encodingIndex: buildEncodingIndex(
+            preparedRelease.manifestSha256,
+            inputs
+        ),
+        objects,
+        manifest,
+        advisoryPointer,
+        report,
+    };
 }

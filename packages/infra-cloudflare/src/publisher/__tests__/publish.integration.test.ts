@@ -22,6 +22,7 @@ import { coordinateStaleConflict } from '../../../scripts/r2-stale-conflict-coor
 import { verifyStoredRelease } from '../candidate-verifier';
 import { PublisherError } from '../errors';
 import { publishRelease, type PublishReleaseOptions } from '../publish';
+import { sha256Bytes } from '../hash';
 import * as encoder from '../image-encoder';
 import { buildPublicationPlan } from '../publication-plan';
 import type { PublisherReportV1 } from '../report';
@@ -203,7 +204,7 @@ class RecordingStore implements DeliveryStore {
         request: ImmutableCreateRequest,
         attempt: number
     ) => Promise<{ status: 'created' | 'already-exists' }>;
-    afterInspectPointer?: (snapshot: PointerSnapshot) => Promise<void> | void;
+    beforeFirstCreate?: () => Promise<void>;
     afterReadPointer?: (
         snapshot: PointerSnapshot,
         attempt: number
@@ -226,6 +227,9 @@ class RecordingStore implements DeliveryStore {
             bytes: Uint8Array.from(request.bytes),
         });
         this.events.push(`create:${request.key}`);
+        if (this.immutableRequests.length === 1) {
+            await this.beforeFirstCreate?.();
+        }
         if (this.onCreate !== undefined) {
             return this.onCreate(request, this.immutableRequests.length);
         }
@@ -235,7 +239,6 @@ class RecordingStore implements DeliveryStore {
     async inspectPointer(key: string): Promise<PointerSnapshot> {
         const snapshot = await this.base.inspectPointer(key);
         this.events.push(`inspect-pointer:${key}`);
-        await this.afterInspectPointer?.(snapshot);
         return cloneSnapshot(snapshot);
     }
 
@@ -429,7 +432,7 @@ describe('publishRelease', () => {
         expect(encode).not.toHaveBeenCalled();
     });
 
-    it('warns on a failed cache write and fully encodes an unindexed live release', async () => {
+    it('backfills an unindexed live release on a no-op publish after a cache write failure', async () => {
         const paths = await fixture();
         const store = new RecordingStore(paths.local);
         store.onCreate = async request => {
@@ -447,7 +450,43 @@ describe('publishRelease', () => {
         expect(encode).toHaveBeenCalledTimes(2);
         expect(plan.report.status).toBe('no-op');
         expect(plan.report.releaseId).toBe(report.releaseId);
+
+        const backfill = await publishRelease(options(paths));
+        expect(backfill.status).toBe('no-op');
+        expect(backfill.counts.pointersWritten).toBe(0);
+        encode.mockClear();
+        await buildPublicationPlan(options(paths));
+        expect(encode).not.toHaveBeenCalled();
     });
+
+    it.each(['unreadable', 'malformed'])(
+        'reuses valid input tokens when a sibling index is %s',
+        async failure => {
+            const paths = await fixture();
+            const report = await publishRelease(options(paths));
+            const store = new RecordingStore(paths.local);
+            const bytes = textEncoder.encode('invalid json');
+            const key = `vn/encoding-cache/v1/${report.manifestSha256}/${sha256Bytes(bytes)}.json`;
+            await paths.local.createImmutable({
+                key,
+                bytes,
+                contentType: 'application/json',
+                cacheControl:
+                    RUNTIME_ASSET_CACHE_POLICY.immutableRelease
+                        .responseCacheControl,
+            });
+            if (failure === 'unreadable') {
+                vi.spyOn(store, 'read').mockImplementation(async path => {
+                    if (path === key) throw new Error('read failed');
+                    return paths.local.read(path);
+                });
+            }
+            const encode = vi.spyOn(encoder, 'encodeAsset');
+            const plan = await buildPublicationPlan(options(paths, store));
+            expect(plan.report.status).toBe('no-op');
+            expect(encode).not.toHaveBeenCalled();
+        }
+    );
 
     it('rejects a corrupt index even if the matching source token is intact', async () => {
         const paths = await fixture();
@@ -697,6 +736,43 @@ describe('publishRelease', () => {
         expect(storedObjects).toHaveLength(3);
     });
 
+    it.each(['plan', 'publish'])(
+        '%s sees a candidate activated during manifest inspection as a no-op',
+        async command => {
+            const paths = await fixture();
+            const input = options(paths);
+            await publishRelease({ ...input, noActivate: true });
+            const { manifest, preparedRelease } =
+                await buildPublicationPlan(input);
+            const store = new RecordingStore(paths.local);
+            vi.spyOn(store, 'stat').mockImplementation(async key => {
+                if (key === manifest.key) {
+                    await writePointer(
+                        paths.local,
+                        PREVIEW_TARGET,
+                        pointer(
+                            preparedRelease.releaseId,
+                            preparedRelease.manifestSha256,
+                            PREVIEW_TARGET,
+                            '2026-08-01T19:59:00.000Z'
+                        )
+                    );
+                }
+                return paths.local.stat(key);
+            });
+            const request = options(paths, store);
+            const report =
+                command === 'plan'
+                    ? (await buildPublicationPlan(request)).report
+                    : await publishRelease(request);
+            expect(report.status).toBe('no-op');
+            expect(report.pointer?.beforeReleaseId).toBe(
+                preparedRelease.releaseId
+            );
+            expect(store.pointerRequests).toEqual([]);
+        }
+    );
+
     it('detects advisory pointer drift before CAS and returns a conflict', async () => {
         const paths = await fixture();
         const store = new RecordingStore(paths.local);
@@ -705,8 +781,7 @@ describe('publishRelease', () => {
             PREVIEW_TARGET,
             fakePointer(1, PREVIEW_TARGET)
         );
-        store.afterInspectPointer = async () => {
-            store.afterInspectPointer = undefined;
+        store.beforeFirstCreate = async () => {
             await writePointer(
                 paths.local,
                 PREVIEW_TARGET,
@@ -848,8 +923,7 @@ describe('publishRelease', () => {
         const store = new RecordingStore(paths.local);
         const active = fakePointer(1, PREVIEW_TARGET);
         await writePointer(paths.local, PREVIEW_TARGET, active);
-        store.afterInspectPointer = async () => {
-            store.afterInspectPointer = undefined;
+        store.beforeFirstCreate = async () => {
             await writePointer(
                 paths.local,
                 PREVIEW_TARGET,
@@ -872,8 +946,7 @@ describe('publishRelease', () => {
         const store = new RecordingStore(paths.local);
         const active = fakePointer(1, PREVIEW_TARGET);
         await writePointer(paths.local, PREVIEW_TARGET, active);
-        store.afterInspectPointer = async () => {
-            store.afterInspectPointer = undefined;
+        store.beforeFirstCreate = async () => {
             await writePointer(
                 paths.local,
                 PREVIEW_TARGET,
@@ -901,8 +974,7 @@ describe('publishRelease', () => {
             PREVIEW_TARGET,
             fakePointer(1, PREVIEW_TARGET)
         );
-        store.afterInspectPointer = async () => {
-            store.afterInspectPointer = undefined;
+        store.beforeFirstCreate = async () => {
             await writePointer(
                 paths.local,
                 PREVIEW_TARGET,

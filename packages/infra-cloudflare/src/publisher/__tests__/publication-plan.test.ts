@@ -255,9 +255,8 @@ describe('buildPublicationPlan', () => {
             'write-pointer',
         ]);
         expect(store.stats).toHaveLength(4);
-        expect(store.pointerReads).toEqual([
-            getCurrentPointerPath(storyId, target),
-        ]);
+        const pointerKey = getCurrentPointerPath(storyId, target);
+        expect(store.pointerReads).toEqual([pointerKey, pointerKey]);
         expect(store.writeAttempts).toEqual([]);
     });
 

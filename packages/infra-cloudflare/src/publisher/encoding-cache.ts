@@ -97,9 +97,15 @@ async function loadInputTokens(
         ) {
             continue;
         }
-        const { bytes } = await store.read(key);
-        if (key !== indexKey(manifestSha256, bytes)) continue;
-        const values: unknown = JSON.parse(new TextDecoder().decode(bytes));
+        let values: unknown;
+        try {
+            const { bytes } = await store.read(key);
+            if (key !== indexKey(manifestSha256, bytes)) continue;
+            values = JSON.parse(new TextDecoder().decode(bytes));
+        } catch {
+            // Each index stands alone. A bad one must not invalidate its siblings.
+            continue;
+        }
         if (
             Array.isArray(values) &&
             values.every(value => typeof value === 'string' && isSha256(value))

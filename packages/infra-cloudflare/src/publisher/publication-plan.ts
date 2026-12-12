@@ -161,7 +161,7 @@ function uniqueVariants(encodedAssets: readonly EncodedAsset[]): Array<{
     );
 }
 
-async function readAdvisoryPointer(
+async function inspectActivePointer(
     store: DeliveryStore,
     storyId: string,
     target: PublicationTarget
@@ -204,7 +204,7 @@ async function readAdvisoryPointer(
 }
 
 function advisoryPointerState(
-    observed: Awaited<ReturnType<typeof readAdvisoryPointer>>,
+    observed: Awaited<ReturnType<typeof inspectActivePointer>>,
     preparedRelease: PreparedRelease
 ): AdvisoryPointerState {
     if (!observed) return { exists: false, activationNeeded: true };
@@ -326,7 +326,7 @@ export async function buildPublicationPlan(
     for (const source of resolved.sources) {
         sourceWarnings.push(...evaluateSourceDiagnostics(source));
     }
-    const observed = await readAdvisoryPointer(
+    const cacheSnapshot = await inspectActivePointer(
         options.store,
         options.storyId,
         options.target
@@ -334,11 +334,11 @@ export async function buildPublicationPlan(
     const fingerprint = getEncoderFingerprint();
     const inputs = hashEncodingInputs(resolved.sources, fingerprint);
     const live =
-        observed &&
+        cacheSnapshot &&
         (await loadReusableEntries(
             options.store,
             options.target,
-            observed.pointer,
+            cacheSnapshot.pointer,
             inputs
         ));
     const inspected = new Set<EncodedVariant>();
@@ -437,7 +437,16 @@ export async function buildPublicationPlan(
         total: variants.length + 1,
         message: 'inspected release manifest',
     });
-    const advisoryPointer = advisoryPointerState(observed, preparedRelease);
+    // Encoding can take minutes. Start drift detection at the end of planning,
+    // independently of the earlier snapshot used to look up cached variants.
+    const advisoryPointer = advisoryPointerState(
+        await inspectActivePointer(
+            options.store,
+            options.storyId,
+            options.target
+        ),
+        preparedRelease
+    );
 
     const actions: PublisherActionV1[] = [
         ...inputActions(releasePlan.entries),

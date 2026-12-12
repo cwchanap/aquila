@@ -258,6 +258,20 @@ export async function publishRelease(
         depth: 'deep',
     });
 
+    // Only a deeply verified release can seed future encoding reuse. This
+    // optional index is independent of runtime objects and pointer activation.
+    try {
+        if ((await options.store.stat(plan.encodingIndex.key)) === null) {
+            await options.store.createImmutable(plan.encodingIndex);
+        }
+    } catch {
+        plan.report.warnings.push({
+            code: 'encoding/cache-write',
+            stage: 'upload',
+            message: 'Could not cache verified visual encodings',
+        });
+    }
+
     if (options.noActivate === true) {
         return report(
             plan,

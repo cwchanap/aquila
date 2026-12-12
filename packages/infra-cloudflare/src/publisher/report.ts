@@ -69,6 +69,7 @@ const PUBLISHER_STAGES = new Set([
     'source',
     'decode',
     'encode',
+    'reuse',
     'hash',
     'inspect',
     'object-inspection',
@@ -109,6 +110,7 @@ const DIAGNOSTIC_CODES = new Set([
     'activation-target',
     'clock-skew',
     'non-monotonic-pointer-time',
+    'encoding/cache-write',
     'source/aspect-ratio',
     'source/minimum-dimension',
     'coverage/source-path-mismatch',
@@ -218,6 +220,9 @@ function safeDiagnosticMessage(
     }
     if (code === 'coverage/no-artwork' && assetType !== undefined) {
         return `Referenced ${assetType} has no artwork and is omitted`;
+    }
+    if (code === 'encoding/cache-write') {
+        return 'Could not cache verified visual encodings';
     }
     if (code === 'pointer-invalid') {
         return 'Current active-release pointer is invalid; every release is reported as inactive';

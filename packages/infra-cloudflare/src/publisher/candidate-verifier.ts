@@ -1,4 +1,4 @@
-import sharp from 'sharp';
+import sharp, { type Metadata } from 'sharp';
 import {
     RUNTIME_ASSET_CACHE_POLICY,
     assertReleaseIdMatchesContentSha256,
@@ -246,9 +246,9 @@ function expectedImageContentType(format: AssetFormat): string {
     return format === 'webp' ? 'image/webp' : 'image/avif';
 }
 
-function assertDecodedFormat(
+export function assertDecodedFormat(
     format: AssetFormat,
-    metadata: sharp.Metadata,
+    metadata: Metadata,
     key: string
 ): void {
     const matches =

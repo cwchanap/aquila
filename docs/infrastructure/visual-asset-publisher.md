@@ -148,9 +148,17 @@ After deep verification, `publish` can create a small immutable index under
 only digests bound to that manifest. Several source sets can produce the same
 manifest, so each set gets its own index. The index is separate from runtime
 manifests, release IDs and report counts. A runtime no-op can populate a
-missing index. A failed index write produces an `encoding/cache-write`
-warning. Missing or unreadable indexes fall back to encoding. A read-only
-`plan` never populates the cache.
+missing index. Missing, corrupt or unreadable indexes fall back to encoding.
+A read-only `plan` never populates the cache.
+
+`publish` verifies the stored index even if it already exists or another
+publisher wins the create race. A write or verification failure produces an
+`encoding/cache-write` warning without blocking activation. If the warning
+persists, use its `safePath` in the JSON report to fetch that exact index.
+Compare the SHA-256 of the raw bytes with the filename minus `.json`. If
+they differ, delete only that corrupt index and republish the same inputs to
+the same target. Leave sibling indexes intact. If the digest matches or the
+read fails, check storage access and metadata before retrying.
 
 ## Credentials and configuration
 
@@ -403,5 +411,6 @@ collection is a separate, explicitly reviewed operation.
 
 Temporary `.tmp` reports and local destination data contain no credentials, but
 may contain public release identities and paths. Remove them locally when their
-evidence-retention window ends. Never use a broad recursive cleanup target; do
-not delete R2 objects as part of publisher recovery.
+evidence-retention window ends. Never use a broad recursive cleanup target.
+The only R2 deletion for publisher recovery is the confirmed corrupt encoding
+index described above. Never delete runtime objects, manifests or pointers.

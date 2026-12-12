@@ -261,14 +261,18 @@ export async function publishRelease(
     // Only a deeply verified release can seed future encoding reuse. This
     // optional index is independent of runtime objects and pointer activation.
     try {
-        if ((await options.store.stat(plan.encodingIndex.key)) === null) {
-            await options.store.createImmutable(plan.encodingIndex);
-        }
+        const existing = await options.store.stat(plan.encodingIndex.key);
+        await publishImmutableCandidate(options.store, {
+            ...plan.encodingIndex,
+            kind: 'object',
+            status: existing === null ? 'create' : 'reuse',
+        });
     } catch {
         plan.report.warnings.push({
             code: 'encoding/cache-write',
             stage: 'upload',
-            message: 'Could not cache verified visual encodings',
+            safePath: plan.encodingIndex.key,
+            message: 'Could not write or verify the visual encoding index',
         });
     }
 

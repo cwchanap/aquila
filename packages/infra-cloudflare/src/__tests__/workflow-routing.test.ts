@@ -91,6 +91,29 @@ function run(
     });
 }
 
+describe('workflow step environment', () => {
+    it('does not leak an inherited Drive secret into the child script', () => {
+        const previous = process.env.GDRIVE_CREDENTIALS_DATA;
+        process.env.GDRIVE_CREDENTIALS_DATA = 'inherited-secret';
+        try {
+            const result = run(
+                'printf "%s" "${GDRIVE_CREDENTIALS_DATA-unset}"',
+                tempDir('workflow-cwd-'),
+                {}
+            );
+
+            expect(result.status).toBe(0);
+            expect(result.stdout).toBe('unset');
+        } finally {
+            if (previous === undefined) {
+                delete process.env.GDRIVE_CREDENTIALS_DATA;
+            } else {
+                process.env.GDRIVE_CREDENTIALS_DATA = previous;
+            }
+        }
+    });
+});
+
 type GitRepo = { root: string; origin: string };
 
 function git(root: string, ...args: string[]): string {

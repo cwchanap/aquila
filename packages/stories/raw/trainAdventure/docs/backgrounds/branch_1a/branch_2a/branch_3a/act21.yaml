@@ -26,14 +26,14 @@ branch_1a/branch_2a/branch_3a/b1a_b2a_b3a_act21_cooking:
     sneakers show under her robe. The small tent stands at the left behind
     them under its few trees, Li Jie's black backpack on the grass beside
     it. Warm orange firelight on their faces against the silver-blue glow.
-    Only these two people in view. Li Jie and Emi are ordinary humans with
-    round ears, while every elf has long pointed ears; Li Jie and Emi wear
-    only the plain white elf robe described here, never the clothes shown in
-    their reference images (no pink dress, no earphones, no sketchbook, no
-    pencil, no bag strap unless named above). Soft silver-blue palette with
-    deep violet-black shadows and warm orange firelight on the faces near
-    the fire, serene fantasy visual-novel background art with crisp, clean
-    line art, 16:9, no text, no logo
+    Only these two people in view. Emi is an ordinary human with round ears,
+    while every elf has long pointed ears; Emi wears only the plain white
+    elf robe described here, never the clothes shown in her reference image
+    (no pink dress, no earphones, no sketchbook, no pencil, no bag strap
+    unless named above). Soft silver-blue palette with deep violet-black
+    shadows and warm orange firelight on the faces near the fire, serene
+    fantasy visual-novel background art with crisp, clean line art, 16:9, no
+    text, no logo
 
 branch_1a/branch_2a/branch_3a/b1a_b2a_b3a_act21_fireside:
   prompt: >-
@@ -57,12 +57,13 @@ branch_1a/branch_2a/branch_3a/b1a_b2a_b3a_act21_fireside:
     soft linen with a loose cloth belt and a thin line of silver thread at
     the collar, no jacket, no tie) has just walked up and sits down
     cross-legged on the grass across the steaming iron pot from her, an
-    embarrassed, affectionate half-smile, his black dress shoes showing; at
-    the far right edge the young elf girl (slim, long straight pale-gold
-    hair tied back with a green ribbon, pale green robe) has risen and walks
-    away along the shore with a graceful, half-turned nod. The pot steams
-    between Emi and Li Jie, warm firelight on their faces, the tent soft
-    behind them. Only these three people in view. Li Jie and Emi are
+    embarrassed, affectionate half-smile, his shoes showing; at the far
+    right edge the young elf girl (slim, long straight pale-gold hair tied
+    back with a green ribbon, pale green robe) has risen and walks away
+    along the shore with a graceful, half-turned nod. The pot steams between
+    Emi and Li Jie, warm firelight on their faces, the tent soft behind
+    them. Only these three people in view. Li Jie wears black leather
+    lace-up dress shoes and Emi white canvas sneakers. Li Jie and Emi are
     ordinary humans with round ears, while every elf has long pointed ears;
     Li Jie and Emi wear only the plain white elf robe described here, never
     the clothes shown in their reference images (no pink dress, no
@@ -98,13 +99,15 @@ branch_1a/branch_2a/branch_3a/b1a_b2a_b3a_act21_porridge_lake:
     at his face with eager, hopeful eyes and a growing happy smile. Before
     them the lake mirrors the two moons with its floating silver glowing
     flowers; the tent and the small fire are far behind at the left, soft.
-    Only these two people in view. Li Jie and Emi are ordinary humans with
-    round ears, while every elf has long pointed ears; Li Jie and Emi wear
-    only the plain white elf robe described here, never the clothes shown in
-    their reference images (no pink dress, no earphones, no sketchbook, no
-    pencil, no bag strap unless named above). Soft silver-blue palette with
-    deep violet-black shadows, serene fantasy visual-novel background art
-    with crisp, clean line art, 16:9, no text, no logo
+    Only these two people in view. Li Jie wears black leather lace-up dress
+    shoes and Emi white canvas sneakers. Li Jie and Emi are ordinary humans
+    with round ears, while every elf has long pointed ears; Li Jie and Emi
+    wear only the plain white elf robe described here, never the clothes
+    shown in their reference images (no pink dress, no earphones, no
+    sketchbook, no pencil, no bag strap unless named above). Soft
+    silver-blue palette with deep violet-black shadows, serene fantasy
+    visual-novel background art with crisp, clean line art, 16:9, no text,
+    no logo
 
 branch_1a/branch_2a/branch_3a/b1a_b2a_b3a_act21_news:
   prompt: >-
@@ -191,14 +194,15 @@ branch_1a/branch_2a/branch_3a/b1a_b2a_b3a_act21_deal:
     on the grass with an easy, warm smile, looking out over the lake as if
     on a holiday; their shoes show under the robe hems. Behind them the
     glowing lake with its floating flowers, the meadow, and a few elves far
-    off, small and faceless. Only these two people sharp. Li Jie and Emi are
-    ordinary humans with round ears, while every elf has long pointed ears;
-    Li Jie and Emi wear only the plain white elf robe described here, never
-    the clothes shown in their reference images (no pink dress, no
-    earphones, no sketchbook, no pencil, no bag strap unless named above).
-    Soft silver-blue palette with deep violet-black shadows, serene fantasy
-    visual-novel background art with crisp, clean line art, 16:9, no text,
-    no logo
+    off, small and faceless. Only these two people sharp. Li Jie wears black
+    leather lace-up dress shoes and Emi white canvas sneakers. Li Jie and
+    Emi are ordinary humans with round ears, while every elf has long
+    pointed ears; Li Jie and Emi wear only the plain white elf robe
+    described here, never the clothes shown in their reference images (no
+    pink dress, no earphones, no sketchbook, no pencil, no bag strap unless
+    named above). Soft silver-blue palette with deep violet-black shadows,
+    serene fantasy visual-novel background art with crisp, clean line art,
+    16:9, no text, no logo
 
 branch_1a/branch_2a/branch_3a/b1a_b2a_b3a_act21_lake_days:
   prompt: >-
@@ -488,15 +492,15 @@ branch_1a/branch_2a/branch_3a/b1a_b2a_b3a_act21_packing:
     black hair, no glasses, in a simple ankle-length white elf robe of soft
     linen with a loose cloth belt and a thin line of silver thread at the
     collar, no jacket, no tie) rolls up the grey blankets beside the tent,
-    his black backpack open and half packed at his feet. Both wear their
-    shoes. Only these two people in view. Li Jie and Emi are ordinary humans
-    with round ears, while every elf has long pointed ears; Li Jie and Emi
-    wear only the plain white elf robe described here, never the clothes
-    shown in their reference images (no pink dress, no earphones, no
-    sketchbook, no pencil, no bag strap unless named above). Soft
-    silver-blue palette with deep violet-black shadows, serene fantasy
-    visual-novel background art with crisp, clean line art, 16:9, no text,
-    no logo
+    his black backpack open and half packed at his feet. Li Jie wears black
+    leather lace-up dress shoes and Emi white canvas sneakers. Only these
+    two people in view. Li Jie and Emi are ordinary humans with round ears,
+    while every elf has long pointed ears; Li Jie and Emi wear only the
+    plain white elf robe described here, never the clothes shown in their
+    reference images (no pink dress, no earphones, no sketchbook, no pencil,
+    no bag strap unless named above). Soft silver-blue palette with deep
+    violet-black shadows, serene fantasy visual-novel background art with
+    crisp, clean line art, 16:9, no text, no logo
 
 branch_1a/branch_2a/branch_3a/b1a_b2a_b3a_act21_last_look:
   prompt: >-
@@ -526,7 +530,7 @@ branch_1a/branch_2a/branch_3a/b1a_b2a_b3a_act21_last_look:
     edge, backs to the camera, small against the lake, her head tilted
     toward his shoulder, both looking out at the mirrored moons and the
     drifting glowing flowers. Far along the shore at the left a few elves
-    stand, small and faceless. Only these two people in view. Li Jie and Emi
+    stand, small and faceless. Only these two people sharp. Li Jie and Emi
     are ordinary humans with round ears, while every elf has long pointed
     ears; Li Jie and Emi wear only the plain white elf robe described here,
     never the clothes shown in their reference images (no pink dress, no

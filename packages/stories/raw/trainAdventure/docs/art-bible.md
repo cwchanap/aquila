@@ -995,20 +995,20 @@ Line numbers count every `**X**:` line in the act from 1. Only Li Jie is in view
 | b1b_b2a_b3b_b4b_act18_coffins_wary (L20) | '棺材...' he stops, grip tightening; only the plain stone sides show | medium close, floor height, from beyond the coffins | Li Jie looking down |
 | b1b_b2a_b3b_b4b_act18_coffins_differ (L23) | Two coffins that are not alike: the left open, the right shut under a white sword | wide, eye level, from the doorway | Li Jie at their foot, both coffins |
 | b1b_b2a_b3b_b4b_act18_sword_detail (L27) | The pure white sword: jade blade, white leather, milky gem | detail insert, close, three-quarter from above | the sword only |
-| b1b_b2a_b3b_b4b_act18_sword_reach (L31) | '可以拿嗎...' his hand an inch from the hilt | medium, low, side-on across the coffins | Li Jie leaning over |
+| b1b_b2a_b3b_b4b_act18_sword_reach (L31) | '可以拿嗎...' his hand an inch from the hilt | medium, low, diagonal from the door end of the open coffin | Li Jie at the foot of the closed coffin, leaning over |
 | b1b_b2a_b3b_b4b_act18_power_surge (L36) | The grip: power floods in, a fullness, no pain | medium close, slightly low, from the front | Li Jie, fist on the hilt |
 | b1b_b2a_b3b_b4b_act18_sword_raised (L42) | He lifts it, light as a feather; white blade against the rusty one | medium, low angle, from the side | Li Jie, both swords |
-| b1b_b2a_b3b_b4b_act18_rusty_dropped (L46) | He throws the rusty sword down and scans the empty room (to L50) | medium-wide, high, from a back corner | Li Jie, the rusty sword on the floor |
+| b1b_b2a_b3b_b4b_act18_rusty_dropped (L46) | He throws the rusty sword down and scans the empty room (to L50) | medium-wide, high, from a corner on the door side | Li Jie at the foot of the coffins, the rusty sword on the floor |
 | b1b_b2a_b3b_b4b_act18_groove (L51) | The empty coffin's floor has a shallow sword-shaped groove | close detail, high, looking down into the coffin | Li Jie's head at the edge |
 | b1b_b2a_b3b_b4b_act18_groove_match (L55) | The white sword fits the groove exactly: where is the other one? (to L60) | close, from directly above | Li Jie's hands only |
-| b1b_b2a_b3b_b4b_act18_leave_room (L61) | He goes out; the door closes; he walks back lit by the blade (to L65) | medium-wide, eye level, from the corridor, looking back through the door | Li Jie stepping out |
+| b1b_b2a_b3b_b4b_act18_leave_room (L61) | He goes out; the door closes; he walks back lit by the blade (to L65) | medium-wide, eye level, from the corridor, looking back through the half-open door | Li Jie stepping out |
 | b1b_b2a_b3b_b4b_act18_crossroads_return (L66) | Back at the crossroads, 'only the top is left' | wide, eye level, from the corridor mouth (as in act 17) | Li Jie small, white glow |
 | b1b_b2a_b3b_b4b_act18_stairs_up (L69) | He starts up the steep stair, step firm (to L72) | low, wide, from the foot of the flight | Li Jie at the first steps |
 | b1b_b2a_b3b_b4b_act19_stairs_climb (act 19 L1) | The climb begins; the stair looks like the one going down | medium-wide, from behind and slightly below | Li Jie climbing |
 | b1b_b2a_b3b_b4b_act19_climb_calm (L7) | Half an hour, an hour, and no tiredness: the sword feeds him (to L12) | medium close, side-on | Li Jie in profile |
 | b1b_b2a_b3b_b4b_act19_door_top (L13) | The stair ends at a sinister door | wide, eye level, from a few steps below | Li Jie, the door |
 | b1b_b2a_b3b_b4b_act19_door_skull (L16) | Twisted faces, claws, a huge skull: 'very wrong' (to L21) | low angle, close, from beside his hip | the door, Li Jie's shoulder |
-| b1b_b2a_b3b_b4b_act19_door_open (L22) | It opens outward on cold forest air and a violet night (to L26) | medium, eye level, from just behind him, inside | Li Jie in the doorway |
+| b1b_b2a_b3b_b4b_act19_door_open (L22) | It opens outward on cold forest air and a violet night (to L26) | medium, eye level, from just behind him, inside; both door leaves pushed outward, seen edge-on | Li Jie in the doorway |
 | b1b_b2a_b3b_b4b_act19_platform_out (L27) | He steps onto a big bare platform of polished black rock (to L30) | wide, eye level, from the gatehouse, looking outward | Li Jie from behind |
 | b1b_b2a_b3b_b4b_act19_drop_below (L31) | At the rim: the island far below, the black block ringed by green water, mist at the edges (to L36) | high, steeply down over the rim | Li Jie at the edge, the island |
 | b1b_b2a_b3b_b4b_act19_twisted_trees (L37) | Huge twisted trees with black metallic leaves ring the platform: 'I've seen these' (to L40) | medium, low, from beside him at the rim | Li Jie looking up |
@@ -1025,7 +1025,7 @@ Line numbers count every `**X**:` line in the act from 1. Only Li Jie is in view
 | b1b_b2a_b3b_b4b_act20_ceiling_stuck (L24) | A sealed plank ceiling at the top; he searches (to L29) | medium close, from below and behind | Li Jie crouched |
 | b1b_b2a_b3b_b4b_act20_hatch_open (L30) | The recessed handle, the hatch lifts, fresh air (to L32) | low angle, close, from below | Li Jie's hand and face |
 | b1b_b2a_b3b_b4b_act20_guard_room (L33) | A bigger room: desk, notices, papers, a window (to L35) | wide, eye level, from the far corner | Li Jie beside the open hatch |
-| b1b_b2a_b3b_b4b_act20_window_view (L36) | Out of the window: the empty platform of 幽冥之都; 'the guard room' (to L44) | medium, three-quarter from behind, through the window | Li Jie at the window |
+| b1b_b2a_b3b_b4b_act20_window_view (L36) | Out of the window: the empty platform of 幽冥之都; 'the guard room' (to L44) | medium, three-quarter from behind, at the small barred window, platform and two crescents beyond | Li Jie at the window |
 | b1b_b2a_b3b_b4b_act20_hatch_look (L45) | '祭壇把我傳送回來了?' the sword, the hatch (to L49) | medium close, high, three-quarter | Li Jie above the trapdoor |
 | reuse b1b_b2a_b3b_b4b_act20_window_view (L50) | Back at the window, 'at least I have this sword' (to L53) | (the existing shot) |  |
 | b1b_b2a_b3b_b4b_act20_gravel_path (L54) | Out onto the crushed-stone path, the white sword lighting it (to L56) | wide, low, from behind | Li Jie walking away |

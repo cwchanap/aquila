@@ -1031,7 +1031,7 @@ Line numbers count every `**X**:` line in the act from 1. Only Li Jie is in view
 | b1b_b2a_b3b_b4b_act20_gravel_path (L54) | Out onto the crushed-stone path, the white sword lighting it (to L56) | wide, low, from behind | Li Jie walking away |
 | b1b_b2a_b3b_b4b_act20_crossroads (L57) | The crossroads again: ahead the lake, right the cabin, left the mist forest (to L62) | wide, eye level, from behind | Li Jie at the crossing |
 | b1b_b2a_b3b_b4b_act20_sword_shakes (L63) | The blade trembles as he steps north (to L65) | close detail, low | Li Jie's fist and the blade |
-| b1b_b2a_b3b_b4b_act20_sword_pulls (L66) | It tugs his arm to the left, to the mist forest (to L72) | medium-wide, from behind and to his right (north-east of him); he has turned to face the south trail | Li Jie, white sword in his right hand, arm stretched toward the mist |
+| b1b_b2a_b3b_b4b_act20_sword_pulls (L66) | It tugs his arm to the left, to the mist forest (to L72) | medium-wide, from behind and to his right (north-west of him, looking south-east); he has turned to face the south trail, so unlike `crossroads` the mist is in the right half of the frame (from behind and to his right the near arm is his right arm) | Li Jie, white sword in his right hand, arm stretched toward the mist |
 | b1b_b2a_b3b_b4b_act20_choose_south (L73) | A last look at the north trail; he takes the south one (to L77) | medium, eye level, from the south trail, looking back | Li Jie at the crossing |
 
 ## Portraits

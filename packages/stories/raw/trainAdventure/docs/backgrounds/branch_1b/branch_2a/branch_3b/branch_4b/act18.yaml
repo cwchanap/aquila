@@ -165,18 +165,21 @@ branch_1b/branch_2a/branch_3b/branch_4b/b1b_b2a_b3b_b4b_act18_sword_reach:
     perfectly straight and flawless as if carved from white jade and glowing
     with a soft holy white light, the grip wrapped in white leather, one
     milky-white gemstone set in the crossguard giving off a warm glow). Camera:
-    medium, low, side-on from the open left coffin's end, looking across the two
-    coffins: Li Jie (28-year-old man, short black hair, dark suit jacket,
-    loosened navy tie, white shirt, dark trousers, black dress shoes, black
-    backpack on one shoulder) leans over the closed right coffin, his right hand
-    an inch from the white sword's leather grip with the fingers open, wary, the
-    rusty sword (a long straight sword, its blade pitted with red-brown rust and
-    dull along the edge, a plain iron crossguard, the grip wrapped in old
-    rotting cloth strips) hanging from his left hand, the white sword's glow
-    lighting his face and chest; the empty left coffin and its lid on the floor
-    in the foreground, soft. Only Li Jie in view. Very dark blue-black palette
-    with the cool white glow of the blade as the main light, moody cinematic
-    visual-novel background art, 16:9, no text, no logo
+    medium, low, diagonal from the door end of the open left coffin, looking
+    across to the closed right coffin (both coffins run away from the door,
+    almost touching, and the closed one's short foot end faces the camera): Li
+    Jie (28-year-old man, short black hair, dark suit jacket, loosened navy tie,
+    white shirt, dark trousers, black dress shoes, black backpack on one
+    shoulder) stands at the foot of the closed right coffin, not between the
+    coffins, and leans forward over its lid, his right hand an inch from the
+    white sword's leather grip with the fingers open, wary, the rusty sword (a
+    long straight sword, its blade pitted with red-brown rust and dull along the
+    edge, a plain iron crossguard, the grip wrapped in old rotting cloth strips)
+    hanging from his left hand, the white sword's glow lighting his face and
+    chest; the empty left coffin and its lid on the floor in the foreground,
+    soft. Only Li Jie in view. Very dark blue-black palette with the cool white
+    glow of the blade as the main light, moody cinematic visual-novel background
+    art, 16:9, no text, no logo
 
 branch_1b/branch_2a/branch_3b/branch_4b/b1b_b2a_b3b_b4b_act18_power_surge:
   prompt: >-
@@ -224,9 +227,10 @@ branch_1b/branch_2a/branch_3b/branch_4b/b1b_b2a_b3b_b4b_act18_sword_raised:
     its blade pitted with red-brown rust and dull along the edge, a plain iron
     crossguard, the grip wrapped in old rotting cloth strips) hangs dull and
     pitted, the contrast between the two blades the heart of the picture; his
-    expression resolute, satisfied. Only Li Jie in view. Very dark blue-black
-    palette with the cool white glow of the blade as the main light, moody
-    cinematic visual-novel background art, 16:9, no text, no logo
+    mouth closed with no teeth shown, his expression resolute, at most a faint
+    satisfied half-smile. Only Li Jie in view. Very dark blue-black palette with
+    the cool white glow of the blade as the main light, moody cinematic
+    visual-novel background art, 16:9, no text, no logo
 
 branch_1b/branch_2a/branch_3b/branch_4b/b1b_b2a_b3b_b4b_act18_rusty_dropped:
   prompt: >-
@@ -242,20 +246,24 @@ branch_1b/branch_2a/branch_3b/branch_4b/b1b_b2a_b3b_b4b_act18_rusty_dropped:
     and no emblem; the left coffin (as seen from the door) is open, its flat
     stone lid lifted off and laid flat on the floor to its left, and inside it
     is empty, only smooth bare stone walls and floor; the right coffin is closed
-    under its own lid, its flat top bare. Camera: medium-wide, high, from a back
-    corner of the room: Li Jie (28-year-old man, short black hair, dark suit
-    jacket, loosened navy tie, white shirt, dark trousers, black dress shoes,
-    black backpack on one shoulder) stands by the two coffins holding the white
-    sword (a long straight slender sword of pure white, the blade perfectly
-    straight and flawless as if carved from white jade and glowing with a soft
-    holy white light, the grip wrapped in white leather, one milky-white
-    gemstone set in the crossguard giving off a warm glow) upright in his right
-    hand, white light on his face, turning his head to scan the bare room; on
-    the stone floor at his feet, where he has just dropped it, lies the rusty
-    sword, pitted and dull with its grip of old rotting cloth; the right
-    coffin's lid is bare; nothing else in the room. Only Li Jie in view. Very
-    dark blue-black palette with the cool white glow of the blade as the main
-    light, moody cinematic visual-novel background art, 16:9, no text, no logo
+    under its own lid, its flat top bare. Camera: medium-wide, high, from a
+    corner of the room on the door side, looking down the length of the coffins
+    (the plain wooden door is behind the camera, the open coffin and its flat
+    lid are on the left of the frame): Li Jie (28-year-old man, short black
+    hair, dark suit jacket, loosened navy tie, white shirt, dark trousers, black
+    dress shoes, black backpack on one shoulder) stands at the foot of the two
+    coffins, between them and the door and not in an aisle between the coffins,
+    holding the white sword (a long straight slender sword of pure white, the
+    blade perfectly straight and flawless as if carved from white jade and
+    glowing with a soft holy white light, the grip wrapped in white leather, one
+    milky-white gemstone set in the crossguard giving off a warm glow) upright
+    in his right hand, white light on his face, turning his head to scan the
+    bare room; on the stone floor at his feet, where he has just dropped it,
+    lies the rusty sword, pitted and dull with its grip of old rotting cloth;
+    the right coffin's lid is bare; nothing else in the room. Only Li Jie in
+    view. Very dark blue-black palette with the cool white glow of the blade as
+    the main light, moody cinematic visual-novel background art, 16:9, no text,
+    no logo
 
 branch_1b/branch_2a/branch_3b/branch_4b/b1b_b2a_b3b_b4b_act18_groove:
   prompt: >-
@@ -300,21 +308,23 @@ branch_1b/branch_2a/branch_3b/branch_4b/b1b_b2a_b3b_b4b_act18_leave_room:
     lock, no emblem), set in a bare frame of rough dark stone, with a single
     faint blue gemstone in the wall beside it; nothing like the ornate stone
     doors of the rest of the building; no text. Camera: medium-wide, eye level,
-    from out in the narrow corridor, looking back through the open door into the
-    storeroom: Li Jie (28-year-old man, short black hair, dark suit jacket,
-    loosened navy tie, white shirt, dark trousers, black dress shoes, black
-    backpack on one shoulder) steps out over the sill toward the camera with the
-    white sword (a long straight slender sword of pure white, the blade
+    from out in the narrow corridor, looking back through the half-open doorway
+    into the storeroom: Li Jie (28-year-old man, short black hair, dark suit
+    jacket, loosened navy tie, white shirt, dark trousers, black dress shoes,
+    black backpack on one shoulder) steps out over the sill toward the camera
+    with the white sword (a long straight slender sword of pure white, the blade
     perfectly straight and flawless as if carved from white jade and glowing
     with a soft holy white light, the grip wrapped in white leather, one
     milky-white gemstone set in the crossguard giving off a warm glow) in his
     right hand, its white glow spilling backward over the two plain coffins and
     the rusty sword on the floor beyond the doorway; the plain wooden door
-    swinging slowly shut behind his shoulder; his posture upright and confident,
-    no longer weary, the narrow pick-marked corridor lit by the sword around the
-    camera. Only Li Jie in view. Very dark blue-black palette with the cool
-    white glow of the blade as the main light, moody cinematic visual-novel
-    background art, 16:9, no text, no logo
+    swinging slowly shut behind his shoulder, about half closed, its hinges on
+    the left side of the doorway as seen from the corridor; his mouth closed
+    with a faint calm half-smile, his posture upright and confident, no longer
+    weary, the narrow pick-marked corridor lit by the sword around the camera.
+    Only Li Jie in view. Very dark blue-black palette with the cool white glow
+    of the blade as the main light, moody cinematic visual-novel background art,
+    16:9, no text, no logo
 
 branch_1b/branch_2a/branch_3b/branch_4b/b1b_b2a_b3b_b4b_act18_crossroads_return:
   prompt: >-

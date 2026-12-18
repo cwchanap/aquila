@@ -60,7 +60,7 @@ summary: <one line>        (optional; HPA-1126 writes these)
 ### 2. The compiler checks the list and emits it beside the stats
 
 - **Read the notes files once.** `compile.ts` calls `readStoryNotesFiles(rawDir)` in `build-notes.ts` once per story, which returns the parsed `{ zh, en, ja }` notes, and passes the result to both compilers below. Both live in `build-notes.ts`, so they share `textWithFallback`, the "en or ja without zh" check and the orphan-section checks.
-- **`compileStoryNotes` keeps its meaning.** It returns `undefined` when zh declares no characters and no mysteries. Before returning, it runs the same check for stray unlock markers that it runs today when `notes/zh.md` is missing. So `StoryIR.notes` still means "absent when the story has no notes" (`ir.ts`), even for a story whose notes file holds only endings.
+- **`compileStoryNotes` keeps its meaning.** It runs every check it runs today, then returns `undefined` at the very end when zh declares no characters and no mysteries. An early return would skip the narrator check, the orphan character, fact, mystery and clue checks on en and ja, and the unlock-marker checks. Seven stories will have zh notes with no characters or mysteries, so a stray `## emi` in their `en.md`, or an unlock marker in their acts, must still fail with its line. So `StoryIR.notes` still means "absent when the story has no notes" (`ir.ts`), even for a story whose notes file holds only endings.
 - **`compileStoryEndings`** returns `StoryEnding[]`. When an id is not a scene, or the scene has a next scene, it fails with `[story-compiler] notes/zh.md:<line>: ending "<id>" is not a terminal scene`.
 - `StoryEnding` lives in `story-stats.ts`: `{ id: string; title: StoryNoteText; summary?: StoryNoteText }`, where `StoryNoteText` is `{ zh, en, ja }` from `notes-types.ts`.
 - `compile.ts` sets `story.endings`. `emit.ts` writes `export const <name>Endings: readonly StoryEnding[]` into the generated `stats.ts`, next to `<name>Stats`.
@@ -91,7 +91,7 @@ Storage, the API and the schema do not change. `StoryProgress.endings` already r
   - `avatarUrl` is `assetHostUrl(\`vn/endings/${storyId}/${id}.webp\`, assetBaseUrl)`. `assetHostUrl` already takes an optional base, which defaults to `PUBLIC_ASSET_BASE_URL`, so tests pass a base instead of stubbing the environment. It is undefined when no asset host is configured.
   - `href` is `readerHref(locale, storyId, { sceneId: id, dialogueIndex: 0 })`, which gives `?story=&scene=&dialogue=1`.
   - The rail lists sagas, then quick reads, in catalog order within each group, as in the mockup.
-  - The selected story is a valid `?story=`, or else the most recently read story, or else the first saga.
+  - The selected story is a valid `?story=`, or else the most recently read story (`startedStoryCards(cards)[0]` from `progress-summary.ts`, the order My Progress uses), or else the first saga.
 - **View (`components/EndingGallery.svelte`):**
   - It uses `StoryProgressView`, the same progress lifecycle as My Progress and Notes, so signed-in and signed-out readers see the same saved progress.
   - **Summary bar:** "N / 39", a segmented bar and a short blurb.

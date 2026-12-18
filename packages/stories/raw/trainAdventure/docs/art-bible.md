@@ -1127,7 +1127,7 @@ Line numbers count every `**X**:` line in the act from 1. Li Jie is in view unle
 | b1b_b2a_b3b_b4b_act22_stub_knocked (L91) | He lunges with the stump; Li Jie sweeps it out of his hand (to L98) | medium-wide, eye level, side-on | Li Jie, Ling Mo |
 | b1b_b2a_b3b_b4b_act22_thrust_through (L99) | '就是現在！' the white sword through the chest; relief, no words (to L105) | medium, side-on, eye level | Li Jie, Ling Mo |
 | b1b_b2a_b3b_b4b_act22_falls (L106) | '...對不起' he pulls it out; Ling Mo falls, eyes open (to L110) | wide, high angle, slightly behind Li Jie's left shoulder | Li Jie, Ling Mo |
-| b1b_b2a_b3b_b4b_act22_arm_wound (L111) | A deep cut on the left arm he never felt (to L115) | medium close, eye level, three-quarter from the front | Li Jie |
+| b1b_b2a_b3b_b4b_act22_arm_wound (L111) | A deep cut on the left arm he never felt (to L115) | medium close, eye level, three-quarter from the front; the white sword hangs at his side and runs out of the frame at the bottom (a medium close frame is too tight to show the whole blade with its point on the ground: the first redraw came out as a short spike, Hapadona 2026-12-18 "this ratio seems weird") | Li Jie |
 | b1b_b2a_b3b_b4b_act22_healing (L116) | The sword's light flows into the arm; the wound closes (to L119) | close-up detail, front-on, slightly low | Li Jie's arm, face blurred |
 | b1b_b2a_b3b_b4b_act22_survey (L120) | '謝謝你...' He looks over the dead and wonders why (to L125) | wide, eye level, from the village side looking back toward the forest road | Li Jie, the dead small |
 | b1b_b2a_b3b_b4b_act22_footsteps (L126) | Footsteps: a figure walks out of the village (to L128) | medium, low, from behind Li Jie's right shoulder | Li Jie, a far figure |

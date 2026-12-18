@@ -10,21 +10,23 @@ Implementation checklist · 2026-12-18 · **one draft PR**
 
 ### 1. Compiler: parse, check and emit the ending list
 
-- [ ] **Parser.** In `packages/stories/src/compiler/parse-notes.ts`, add `## ending:<scene id>` sections (id `^[A-Za-z0-9_]+$`) with the fields `title:` and `summary:`. Add `ParsedNotes.endings` and `getEndingById`. A duplicate section, a duplicate field or any other line inside an ending section fails with `file:line`, as the mystery branch does. Cover it in `compiler/__tests__/parse-notes.test.ts`.
-- [ ] **Shared reader.** Export `readNotesFile` from `compiler/build-notes.ts`.
-- [ ] **`compileStoryEndings`.** Add `compiler/build-endings.ts` with `compileStoryEndings({ rawDir, scenes }): StoryEnding[]`. It enforces these rules:
+- [ ] **Parser.** In `packages/stories/src/compiler/parse-notes.ts`, add `## ending:<scene id>` sections (id checked with the existing `CHARACTER_ID_RE`) with the fields `title:` and `summary:`, plus their line numbers. Add `ParsedNotes.endings`. Do not add `getEndingById`, because nothing would call it. A duplicate section, a duplicate field or any other line inside an ending section fails with `file:line`, as the mystery branch does. Cover it in `compiler/__tests__/parse-notes.test.ts`.
+- [ ] **Read the notes files once.** In `compiler/build-notes.ts`, replace the three `readNotesFile` calls inside `compileStoryNotes` with `readStoryNotesFiles(rawDir): { zh?, en?, ja? }`. `compile.ts` calls it once per story and passes the result to `compileStoryNotes` and to `compileStoryEndings`. Move the "en or ja exists without zh" check into `readStoryNotesFiles`, so both compilers get it.
+- [ ] **Keep `StoryIR.notes` absent for ending-only notes.** `compileStoryNotes` returns `undefined` when zh declares no characters and no mysteries, after the same stray-unlock-marker check it runs when `notes/zh.md` is missing. Add a `notes.test.ts` case: a story whose zh notes hold only an ending section gives `notes === undefined`, and an unlock marker in its acts still fails.
+- [ ] **`compileStoryEndings`.** Add `compileStoryEndings(files, scenes): StoryEnding[]` in `build-notes.ts`, reusing `textWithFallback`. It enforces these rules:
   - zh `title` is required.
-  - An en or ja section must name an id that zh declares.
+  - An en or ja section must name an id that zh declares (`orphan ending "<id>"; add it to notes/zh.md first`).
+  - An en or ja `summary:` without a zh summary fails with `notes/<locale>.md:<line>: summary can only be declared in zh.md`.
   - The id must be a scene whose `next === null`. Otherwise it fails with `notes/zh.md:<line>: ending "<id>" is not a terminal scene`.
-  - en and ja fall back to zh for `title`, and for `summary` when zh has one.
+  - en and ja fall back to zh for `title` and `summary`.
   - The output keeps the zh section order.
 
-  Test it in `compiler/__tests__/build-endings.test.ts` against temporary raw directories. Cover a non-terminal id, an unknown id, an en-only id, the fallback, the order, and a story without notes files (which returns `[]`).
+  Test it in `compiler/__tests__/notes.test.ts` (it builds temporary raw stories). Cover a non-terminal id, an unknown id, an orphan en section, a mirror-only summary, the fallback, the order, and a story without notes files (which returns `[]`).
 - [ ] **Types and emit.**
   - `story-stats.ts`: add `StoryEnding`. Remove `StoryStats.endings` and rename `endingSceneIds` to `terminalSceneIds`.
   - `stats.ts`: emit the new name.
   - `ir.ts`: add `StoryIR.endings?`.
-  - `compile.ts`: set `story.endings`.
+  - `compile.ts`: read the notes files once and set `story.notes` and `story.endings`.
   - `emit.ts`: write `export const <name>Endings` into the generated `stats.ts`.
   - Update `stats.test.ts` and `emit.test.ts`.
 - [ ] **Catalog.** In `packages/stories/src/catalog.ts`, import `<name>Endings` and add `endings` to every `StoryCatalogEntry`. In `__tests__/catalog.test.ts`, assert these counts:
@@ -45,40 +47,60 @@ Implementation checklist · 2026-12-18 · **one draft PR**
 
 - [ ] **`story-select.ts`.**
   - Add `foundEndingIds(entry, progress)`: the listed ids, in order, that are in `progress.endings`.
-  - In `buildCard`, set `endingsTotal = entry.endings.length` and `endingsFound = foundEndingIds(…).length`. `finished` keeps using `stats.terminalSceneIds`.
+  - In `buildCard`, set `endingsTotal = entry.endings.length` and `endingsFound = foundEndingIds(…).length`.
+  - Split the old `finished`:
+    - **At a terminal scene:** `progress.finished` and the saved scene is in `stats.terminalSceneIds`. This picks only the action: Read again, not Continue.
+    - **Finished:** at a terminal scene that is also on the ending list. This drives the "Finished · x of y" status and `fraction = 1`, and is exposed as a new `StoryCardModel.finished`.
+
+    A stop only at act 30 shows "In progress" with Read again.
   - `lengthLabel` uses `entry.endings.length`.
-- [ ] **Unit tests.** Give the test catalogs `endings`, in `story-select.test.ts`, `progress-summary.test.ts`, `MyProgress.test.ts` and `story-map.test.ts` (wherever a catalog entry is built). Add one case: Platform progress with act 30 plus one listed ending counts 1 of 26.
+- [ ] **`progress-summary.ts`.** Count a story as finished when `card.endingsFound > 0 || card.finished`, replacing `card.action === 'readAgain'`.
+- [ ] **Unit tests.** Give the hand-built catalog entries `endings` in `story-select.test.ts`, `progress-summary.test.ts` and `MyProgress.test.ts`. `story-map.test.ts` needs nothing: it only iterates `STORY_CATALOG`, and its `stats.endings` is the story map's own stat. Add these cases:
+  - Platform progress with act 30 plus one listed ending counts 1 of 26.
+  - Progress whose only stop is act 30 (`finished: true`, `endings: [act30]`) gives the action `readAgain`, the status "In progress", `finished: false`, Finished 0 on My Progress, and 0 endings found.
+  - A finished flag at a listed ending with `endings` trimmed to `[]` still counts as finished.
+- [ ] **E2E expectations that move.** In `packages/e2e/tests/my-progress.spec.ts`, line 181 changes from `'/ 43'` to `'/ 39'`, and line 409 changes from `'Finished · 1 of 30 endings'` to `'Finished · 1 of 26 endings'`. That test reaches the branch 8a epilogue, which is on the list. Search the other specs for `43` and `of 30` too.
 
 ### 4. The gallery page
 
 - [ ] **Translations.** Add an `endings.*` block (title, heading, tagline, blurb, sagas, quick reads, story found line, ending slot, "???", open story, rail and chip labels) and `progress.viewAll`, in `packages/stories/src/translations/en.json`, `zh.json` and `ja.json`. Reuse `stories.readAgain`, `stories.start`, `stories.allEndingsFound`, `progress.endingsFoundLabel`, `progress.formatSaga` and `progress.formatShort`.
-- [ ] **Model.** Add `apps/web/src/lib/ending-gallery.ts` with `buildEndingGallery(cards, locale, t)`, as the spec section "The gallery page" describes. It covers slots, kind through `actLabel(extractActName(id), t)`, the avatar URL through `assetHostUrl`, the Read again link through `readerHref`, the rail order and `pickSelectedStory(gallery, storyId)`. Test it in `lib/__tests__/ending-gallery.test.ts`:
+- [ ] **Model.** Add `apps/web/src/lib/ending-gallery.ts` with `buildEndingGallery(cards, locale, t, { assetBaseUrl })`, as the spec section "The gallery page" describes. Page totals come from `summarizeProgress(cards)`, and per-story counts from `card.endingsFound` and `card.endingsTotal`. Do not sum them again. It also covers slots, kind through `actLabel(extractActName(id), t)`, the avatar URL through `assetHostUrl(path, assetBaseUrl)`, the Read again link through `readerHref`, the rail order and `pickSelectedStory(gallery, storyId)`. Test it in `lib/__tests__/ending-gallery.test.ts`, passing `assetBaseUrl` rather than stubbing the environment:
   - found and locked slots, and that an unlisted terminal scene is ignored
   - kind in en, zh and ja
-  - `avatarUrl` is undefined without a host and has the `vn/endings/<story>/<id>.webp` path with one
+  - `avatarUrl` is undefined without a base and is `<base>vn/endings/<story>/<id>.webp` with one, distinct for `elevator_game/b1a_act4` and `day_4012/b1a_act4`
   - the href format
-  - gallery totals equal `summarizeProgress`
   - the selection fallbacks
-- [ ] **View.** Add `apps/web/src/components/EndingGallery.svelte`, built on `StoryProgressView`. It renders the summary bar, the desktop rail and the phone chip row, the story header, the complete banner, Start reading, a two-column grid on desktop and one column on phones, the avatar `<img>` with the icon-on-gradient fallback, and the shared lock tile. Use `data-testid` hooks: `endings-summary`, `endings-rail`, `endings-chips`, `ending-card-found`, `ending-card-locked`, `ending-avatar-img`, `ending-avatar-fallback`. Test it in `components/__tests__/EndingGallery.test.ts`:
+- [ ] **View.** Add `apps/web/src/components/EndingGallery.svelte`, built on `StoryProgressView`. It renders the summary bar, the desktop rail and the phone chip row, the story header, the complete banner, Start reading, a two-column grid on desktop and one column on phones, the avatar `<img>` with the icon-on-gradient fallback, and the shared lock tile. Failed avatars go in a `SvelteSet` keyed by `avatarUrl`. When `view.localReadFailed`, show the My Progress read-error notice in place of the gallery. Use `data-testid` hooks: `endings-summary`, `endings-rail`, `endings-chips`, `ending-card-found`, `ending-card-locked`, `ending-avatar-img`, `ending-avatar-fallback`, `read-error`. Test it in `components/__tests__/EndingGallery.test.ts`:
   - the locked DOM contains no name
-  - an image error falls back to the icon tile
+  - an image error falls back to the icon tile, and one story's failed `b1a_act4` avatar does not hide another story's `b1a_act4`
+  - `localReadFailed` shows `read-error` and no "0 / 39"
   - an empty summary hides its line
   - the banner and Start reading appear in their states
   - with mocked `authClient`, signed in syncs through `/api/progress` and renders the merged progress, and signed out makes no `/api/progress` call
 - [ ] **Route.** Add `apps/web/src/pages/[locale]/endings.astro`, modeled on `notes.astro` (`OceanPageShell`, `backHref` set to `/${locale}/progress`, `?story=`). Do not edit the generated zh and ja proxy pages.
+- [ ] **Chunk guard.** Add `'EndingGallery.svelte'` to the component list in `apps/web/scripts/assert-story-chunks.ts`, beside `NotesPage.svelte` and `MyProgress.svelte`. `bun --filter web build` runs it. Import from `@aquila/stories/catalog` and `@aquila/stories/translations` and use `import type` from the root, so the guard passes.
 - [ ] **Entry point.** On My Progress, wrap the `count-endings` tile in a link to `/${locale}/endings` with "View all ›", and extend `MyProgress.test.ts`.
 
 ### 5. Publish avatars through media sync
 
-- [ ] **Collector.** In `packages/infra-cloudflare/src/media-sync.ts`, add `collectEndingObjects(mediaRoot)`: `<story>/endings/<id>.png` becomes `vn/endings/<story>/<id>.webp` (256 × 256 cover crop, WebP quality 85, `COVER_CACHE`, `immutable: false`). A missing folder is fine. A tracked `endings.dvc` without pulled files fails with the `dvc pull` hint. Wire it into `runMediaSync`. In `__tests__/media-sync.test.ts`, use temporary folders and a generated PNG to assert the key, the content type and 256 × 256 WebP metadata from `sharp`, an empty result for a missing folder, and the error for an unpulled pointer.
-- [ ] **Workflow.** In `.github/workflows/media-sync.yml`, add `packages/assets/media/*/endings.dvc` and `packages/assets/media/*/endings/**` to the `push` and `pull_request` path filters and to the change regex. Pull `packages/assets/media/*/endings.dvc` with the cover targets (skipped in check-only runs, like covers). Zero endings pointers must not fail.
+- [ ] **Collector.** In `packages/infra-cloudflare/src/media-sync.ts`, add `collectEndingObjects(mediaRoot, endingsByStory: Map<storyId, Set<endingId>>)`. `<story>/endings/<id>.png` becomes `vn/endings/<story>/<id>.webp` (256 × 256 cover crop, WebP quality 85, `COVER_CACHE`, `immutable: false`). It accepts a story with no folder and no pointer. It fails on:
+  - an `endings/` folder for a story not in the map
+  - a `.png` whose name is not in that story's set
+  - a tracked `endings.dvc` that was not pulled (with the `dvc pull` hint)
+  - a pulled folder with no `.png`
+
+  `runMediaSync` builds the map from `STORY_CATALOG` (`@aquila/stories/catalog`). Change the `media:sync` script to `bun --filter @aquila/stories compile --quiet && bun src/media-sync.ts`, so the catalog is current.
+
+  In `__tests__/media-sync.test.ts`, use temporary folders, an injected map and a generated PNG. Assert the key, the content type and 256 × 256 WebP metadata from `sharp`. Assert an empty result for a missing folder. Assert the four errors, including `b1b_b2b_b3a_act30.png` (an unlisted terminal scene) and a typo id.
+- [ ] **Workflow.** In `.github/workflows/media-sync.yml`, add `packages/assets/media/*/endings.dvc` and `packages/assets/media/*/endings/**` to the `push` and `pull_request` path filters and to the change regex. Pull `packages/assets/media/*/endings.dvc` with the cover targets (skipped in check-only runs, like covers). After the pull, fail an endings pointer whose folder has no `.png`, next to the `cover.png` check. Zero endings pointers must not fail.
 - [ ] **Docs.** In `CLAUDE.md`, under Generated Asset Delivery, "Covers and voice": add `packages/assets/media/<story>/endings/<id>.png` → `vn/endings/<story>/<id>.webp`.
 
 ### 6. Committed end-to-end tests
 
 - [ ] **Spec file.** Add `packages/e2e/tests/endings.spec.ts`. Seed signed-out `localStorage` progress the same way `my-progress.spec.ts` does:
-  - train_adventure with `b1a_b2a_b3a_b4a_act48`, `b1b_b2c_actEpilogue` and the unlisted `b1b_b2b_b3a_act30`
+  - train_adventure with `finished: true` and `sceneId: 'b1b_b2c_actEpilogue'`, a listed ending. `buildCard` prints "Finished · x of y" only at a finished, listed ending, so this seed is required. Its endings are `b1a_b2a_b3a_b4a_act48`, `b1b_b2c_actEpilogue` and the unlisted `b1b_b2b_b3a_act30`.
   - demon_lord_is_hiring with all 3 endings
+  - one more test with only act 30 for train_adventure (`finished: true`, `sceneId` and `endings` both act 30), for the act-30-only case
 
   It covers the cases listed under acceptance criteria 2–6.
 - [ ] **Phone projects.** Add `endings` to the `mobile-chrome` and `mobile-safari` `testMatch` in `packages/e2e/playwright.config.ts`.
@@ -88,21 +110,26 @@ Implementation checklist · 2026-12-18 · **one draft PR**
 
 An agent runs each check through MCP tools (Bash for the committed suites, the Playwright MCP for the browser, and `gh` for the workflow). None needs a person.
 
-1. **The compiler enforces the list.** `bun compile:stories` exits 0. `build-endings.test.ts` proves that listing a non-terminal scene fails with `notes/zh.md:<line>: ending "<id>" is not a terminal scene`. `catalog.test.ts` proves the per-story counts and the total of 39.
+1. **The compiler enforces the list.** `bun compile:stories` exits 0. `notes.test.ts` proves these failures and results:
+   - Listing a non-terminal scene fails with `notes/zh.md:<line>: ending "<id>" is not a terminal scene`.
+   - A mirror-only `summary:` fails with `summary can only be declared in zh.md`.
+   - Ending-only notes give `StoryIR.notes === undefined`.
+
+   `catalog.test.ts` proves the per-story counts and the total of 39.
 2. **The counts match across pages.** With the seeded progress, `endings.spec.ts` asserts these values:
-   - The story select Platform card reads "2 of 26".
+   - The story select Platform card reads "Finished · 2 of 26 endings".
    - My Progress reads "5 / 39".
    - The gallery summary reads "5 / 39".
    - The Platform rail item reads "2/26".
    - Demon Lord shows the complete badge and the "All endings found" banner.
 
-   Act 30 is recorded in progress but counts nowhere.
+   Act 30 is recorded in progress but counts nowhere. A separate seed whose only stop is act 30 shows "In progress" with Read again on the Platform card, Finished 0 and "0 / 39" on My Progress, and "0 / 39" in the gallery.
 3. **The cards work.** A found card shows kind and name and has no summary line. A locked card shows "Ending 2" and "???". No locked ending's name in any language appears in the page text. Read again has the href `/en/reader?story=train_adventure&scene=b1a_b2a_b3a_b4a_act48&dialogue=1`, and clicking it opens the reader on that scene. A not-started story shows only locked slots and a Start reading link.
 4. **It works in three languages.** `/en/endings`, `/zh/endings` and `/ja/endings` render a localized heading, ending name and kind (Final, 最終章, 最終幕). The My Progress "View all" link opens the gallery in each language.
 5. **It works on phones.** The same spec runs on Pixel 5 and iPhone 12. On those, the chip row is visible, the rail is hidden and the grid is one column.
 6. **Signed in and signed out read the same progress.** Playwright asserts that a signed-out visit makes no `/api/progress` request. `EndingGallery.test.ts` uses a mocked `authClient` for signed in and checks that the sync request goes out and the merged progress renders. This repeats the HPA-911 approach, because the app has no OAuth browser fixture. MCP runs both suites.
-7. **A missing avatar shows the fallback.** The e2e server has no asset host, so `ending-avatar-fallback` (story icon on its accent gradient) renders for every found card. That is the launch state. `EndingGallery.test.ts` proves that an image error with a host falls back and that a successful load keeps `ending-avatar-img` at `…/vn/endings/train_adventure/<id>.webp`.
-8. **Media sync publishes avatars.** `media-sync.test.ts` proves the WebP output and the error paths. After the PR is pushed, MCP runs `gh workflow run media-sync.yml --ref <branch> -f dry_run=true`, waits with `gh run watch`, and reads the run summary: no `vn/endings/` keys (no avatars yet), zero conflicts, and a green status with zero endings pointers.
+7. **A missing avatar shows the fallback.** The e2e server has no asset host, so `ending-avatar-fallback` (story icon on its accent gradient) renders for every found card. That is the launch state. `EndingGallery.test.ts` proves that an image error with a host falls back for that story only, and that a successful load keeps `ending-avatar-img` at `…/vn/endings/train_adventure/<id>.webp`. It also proves that broken browser storage shows `read-error` instead of "0 / 39".
+8. **Media sync publishes only valid avatars.** `media-sync.test.ts` proves the WebP output and that sync refuses an unknown story, an unlisted or misspelled id (including act 30), an unpulled pointer and an empty pulled folder. After the PR is pushed, MCP runs `gh workflow run media-sync.yml --ref <branch> -f dry_run=true`, waits with `gh run watch`, and reads the run summary: no `vn/endings/` keys (no avatars yet), zero conflicts, and a green status with zero endings pointers.
 9. **The screens match the mockups.** In the Playwright MCP, take screenshots of these states:
    - en desktop at 1512 px wide: compare with mockup 2. Then serve one sample PNG for `**/vn/endings/**` through `page.route`, on a dev server started with `PUBLIC_ASSET_BASE_URL=https://assets.aquila.cwchanap.dev/`, and compare with mockup 1.
    - en phone and zh phone: compare with mockup 3.
@@ -110,4 +137,4 @@ An agent runs each check through MCP tools (Bash for the committed suites, the P
    - Found, fallback, locked, complete, not started and the rail: compare with mockup 5.
 
    Attach the screenshots and a short list of differences to the PR. The yellow mockup callouts are not product UI.
-10. **Nothing regresses.** MCP runs every gate in step 6 and reports green. CI on the PR is green.
+10. **Nothing regresses, and the page carries no story text.** MCP runs every gate in step 6 and reports green, including `bun --filter web build`, whose `assert-story-chunks.ts` now checks `EndingGallery.svelte`. CI on the PR is green.

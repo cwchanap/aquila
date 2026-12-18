@@ -50,15 +50,18 @@ title: 新生活的開始
 summary: <one line>        (optional; HPA-1126 writes these)
 ```
 
-- The id is the scene id (`^[A-Za-z0-9_]+$`, which allows mixed case such as `actFinal`). It is also the avatar's file name and R2 key, so never rename a scene once its avatar exists.
+- The id is the scene id, checked with the existing `CHARACTER_ID_RE` (`^[A-Za-z0-9_]+$`, which allows mixed case such as `actFinal`). It is also the avatar's file name and R2 key, so never rename a scene once its avatar exists.
 - zh requires `title`. en and ja may set `title` and `summary` only for an id that zh declares. A duplicate section, a duplicate field or an unknown line fails, as it does for the other section kinds.
+- zh declares `summary`, as it does `known-as` and `answer`. An en or ja `summary:` for an ending with no zh summary fails with `notes/<locale>.md:<line>: summary can only be declared in zh.md`. en and ja fall back to zh for both fields.
 - The order of the zh sections is the slot order (Ending 1, 2, …). The seed list follows graph order.
-- `summary` exists in a locale only when zh has one, and en and ja fall back to zh, as `title` does.
-- Seven stories get new `notes/zh.md`, `en.md` and `ja.md` files that hold only ending sections. This does not turn on the Notes page for them: `hasStoryNotes` reads a hand-registered importer list in `packages/stories/src/async/registry.ts`.
+- No `getEndingById`. Nothing would call it (`getMysteryById` has no caller outside tests either).
+- Seven stories get new `notes/zh.md`, `en.md` and `ja.md` files that hold only ending sections. This does not turn on the Notes page for them: `hasStoryNotes` reads a hand-registered importer list in `packages/stories/src/async/registry.ts`. Their `StoryIR.notes` also stays absent (see section 2).
 
 ### 2. The compiler checks the list and emits it beside the stats
 
-- New `compiler/build-endings.ts` exports `compileStoryEndings({ rawDir, scenes })`. It reads the three notes files through `readNotesFile`, now exported from `build-notes.ts`. When an id is not a scene, or the scene has a next scene, it fails with `[story-compiler] notes/zh.md:<line>: ending "<id>" is not a terminal scene`. It returns `StoryEnding[]`.
+- **Read the notes files once.** `compile.ts` calls `readStoryNotesFiles(rawDir)` in `build-notes.ts` once per story, which returns the parsed `{ zh, en, ja }` notes, and passes the result to both compilers below. Both live in `build-notes.ts`, so they share `textWithFallback`, the "en or ja without zh" check and the orphan-section checks.
+- **`compileStoryNotes` keeps its meaning.** It returns `undefined` when zh declares no characters and no mysteries. Before returning, it runs the same check for stray unlock markers that it runs today when `notes/zh.md` is missing. So `StoryIR.notes` still means "absent when the story has no notes" (`ir.ts`), even for a story whose notes file holds only endings.
+- **`compileStoryEndings`** returns `StoryEnding[]`. When an id is not a scene, or the scene has a next scene, it fails with `[story-compiler] notes/zh.md:<line>: ending "<id>" is not a terminal scene`.
 - `StoryEnding` lives in `story-stats.ts`: `{ id: string; title: StoryNoteText; summary?: StoryNoteText }`, where `StoryNoteText` is `{ zh, en, ja }` from `notes-types.ts`.
 - `compile.ts` sets `story.endings`. `emit.ts` writes `export const <name>Endings: readonly StoryEnding[]` into the generated `stats.ts`, next to `<name>Stats`.
 - `StoryStats` drops `endings` (the count) and renames `endingSceneIds` to `terminalSceneIds`. Terminal scenes still decide whether a saved place is "finished" (the 2026-12-07 fix in `07f1de44`), but they are no longer counted as endings. The rename keeps the two ideas apart, so nobody counts the wrong one again.
@@ -66,17 +69,26 @@ summary: <one line>        (optional; HPA-1126 writes these)
 
 ### 3. One count everywhere
 
-`story-select.ts` exports `foundEndingIds(entry, progress): string[]`: the listed ids, in list order, that appear in `progress.endings`. `buildCard` uses it, with `endingsTotal = entry.endings.length`, and `lengthLabel` uses `entry.endings.length`. `finished` still uses `stats.terminalSceneIds`. My Progress sums the card values in `summarizeProgress`, so it follows without changes. The gallery calls the same `foundEndingIds`.
+`story-select.ts` exports `foundEndingIds(entry, progress): string[]`: the listed ids, in list order, that appear in `progress.endings`. `buildCard` uses it, with `endingsTotal = entry.endings.length`, and `lengthLabel` uses `entry.endings.length`. The gallery calls the same `foundEndingIds`.
+
+`buildCard` splits "stopped at a terminal scene" from "finished":
+
+- **At a terminal scene** means `progress.finished` and a saved scene in `stats.terminalSceneIds`. It decides only the action: Read again, never Continue, so a reader at the end of act 30 is not sent back to a dead end.
+- **Finished** means at a terminal scene that is also on the ending list. It drives the "Finished · x of y" status and the full bar. It is exposed as a new `StoryCardModel.finished`.
+
+`summarizeProgress` counts a finished story as `card.endingsFound > 0 || card.finished`. That replaces `card.action === 'readAgain'`, which would count act 30. A finished flag at a listed ending still counts after `boundStoryProgressMap` trims `endings`.
+
+So a reader whose only stop is act 30 sees "In progress" and Read again on the saga card. That stop adds nothing to My Progress's Finished count or to the endings found, and nothing contradicts "act 30 counts nowhere". Unit tests in `story-select.test.ts` and `progress-summary.test.ts` pin this.
 
 Storage, the API and the schema do not change. `StoryProgress.endings` already records every terminal scene reached. An unlisted one, such as act 30, simply does not count.
 
 ### 4. The gallery page
 
 - **Route:** `pages/[locale]/endings.astro` uses `OceanPageShell` with `backHref` set to `/[locale]/progress`, takes its heading and tagline from new `endings.*` keys, and reads `?story=`. It mounts `EndingGallery.svelte client:load` with `locale`, `authState`, `userId` and `storyId`, as `notes.astro` does. The zh and ja proxy pages are generated by the existing script.
-- **Model (`lib/ending-gallery.ts`, pure functions):** `buildEndingGallery(cards, locale, t)` takes the output of `buildCards(STORY_CATALOG, progress, …)` and returns `{ found, total, stories }`. Each story has `{ card, found, total, complete, notStarted, slots }`. A slot is either `{ n, locked: true }` or `{ n, locked: false, id, kind, name, summary, avatarUrl, href }`:
+- **Model (`lib/ending-gallery.ts`, pure functions):** `buildEndingGallery(cards, locale, t, { assetBaseUrl })` takes the output of `buildCards(STORY_CATALOG, progress, …)` and returns `{ summary, stories }`. `summary` is `summarizeProgress(cards)`, so the page's "N / 39" is the My Progress number by construction, not a second sum. Each story has `{ card, complete, notStarted, slots }`, and per-story counts come from `card.endingsFound` and `card.endingsTotal`. A slot is either `{ n, locked: true }` or `{ n, locked: false, id, kind, name, summary, avatarUrl, href }`:
   - `kind` is `actLabel(extractActName(id), t)` from `act-navigation.ts` (Final, Epilogue or Act n, localized). The reader already uses it.
   - `name` is `ending.title[locale]` and `summary` is `ending.summary?.[locale]`. Fallbacks are applied at compile time.
-  - `avatarUrl` is `assetHostUrl(\`vn/endings/${storyId}/${id}.webp\`)`. It is undefined when no asset host is configured.
+  - `avatarUrl` is `assetHostUrl(\`vn/endings/${storyId}/${id}.webp\`, assetBaseUrl)`. `assetHostUrl` already takes an optional base, which defaults to `PUBLIC_ASSET_BASE_URL`, so tests pass a base instead of stubbing the environment. It is undefined when no asset host is configured.
   - `href` is `readerHref(locale, storyId, { sceneId: id, dialogueIndex: 0 })`, which gives `?story=&scene=&dialogue=1`.
   - The rail lists sagas, then quick reads, in catalog order within each group, as in the mockup.
   - The selected story is a valid `?story=`, or else the most recently read story, or else the first saga.
@@ -87,17 +99,27 @@ Storage, the API and the schema do not change. `StoryProgress.endings` already r
   - **Story header:** icon, title, "x of y endings found · Saga", and an "Open story" link to `card.href`.
   - **Story states:** an "All endings found" banner when every ending is found. A "Start reading" link to `card.href` when the story is not started.
   - **Grid:** two columns of slots on desktop and one column on phones.
-  - **Avatar:** an `<img>` when `avatarUrl` is set and the image has not failed to load. Otherwise, the story icon (`STORY_ICONS`) on its `STORY_ACCENTS[accent].cover` gradient, the same fallback the story select covers use. `onerror` marks the image as failed.
+  - **Avatar:** an `<img>` when `avatarUrl` is set and the image has not failed to load. Otherwise, the story icon (`STORY_ICONS`) on its `STORY_ACCENTS[accent].cover` gradient, the same fallback the story select covers use. `onerror` adds the image to a `SvelteSet` keyed by `avatarUrl`, not by the ending id. Four quick reads share the ids `b1a_act4` and `b1b_act4`, so keying by id would let one story's missing avatar hide another's.
+  - **Browser storage:** when `view.localReadFailed`, show the same read-error notice as `MyProgress.svelte` (reusing `progress.readErrorTitle` and `progress.readErrorBody`) instead of a misleading "0 / 39".
   - **Locked card:** one shared lock tile, "Ending n" and "???". Its name, kind, summary and art are not in the DOM.
   - **Found card:** the summary line is hidden while the summary is empty.
+- **No story text in the bundle:** add `'EndingGallery.svelte'` to the component list in `apps/web/scripts/assert-story-chunks.ts`, beside `NotesPage.svelte` and `MyProgress.svelte`. The web build then fails if the page's client entry ever reaches dialogue, a flow or a notes module, for example through a value import from the `@aquila/stories` root.
 - **Entry point:** on My Progress, the `count-endings` tile becomes `<a href="/[locale]/endings">` with "View all ›".
 - **Translations:** a new `endings.*` block and `progress.viewAll`, in en, zh and ja. Existing keys are reused where the wording matches: `stories.readAgain`, `stories.start`, `stories.allEndingsFound`, `progress.endingsFoundLabel`, `progress.formatSaga` and `progress.formatShort`.
 
 ### 5. Avatars on the CDN
 
 - **Source:** `packages/assets/media/<story>/endings/<ending id>.png`, a square 1024 px image, tracked in DVC as `endings.dvc`. This PR adds no avatar files.
-- **Media sync:** `collectEndingObjects(mediaRoot)` in `infra-cloudflare/src/media-sync.ts` sits next to `collectCoverObjects`. It maps each `<id>.png` to `vn/endings/<story>/<id>.webp`, crops it to 256 × 256 with `sharp`, and encodes WebP at quality 85 with `COVER_CACHE` and `immutable: false`, so a redraw replaces the old file. A story without an `endings/` folder is normal. A tracked `endings.dvc` without pulled files fails with the `dvc pull` command, as covers do. `runMediaSync` calls it.
-- **Workflow:** `.github/workflows/media-sync.yml` adds `packages/assets/media/*/endings.dvc` and `packages/assets/media/*/endings/**` to both path filters and to the change regex, and pulls every `*/endings.dvc` beside the covers. Zero endings pointers is the launch state and must pass. Covers still require at least one pointer.
+- **Media sync:** `collectEndingObjects(mediaRoot, endingsByStory)` in `infra-cloudflare/src/media-sync.ts` sits next to `collectCoverObjects`. It maps each `<id>.png` to `vn/endings/<story>/<id>.webp`, crops it to 256 × 256 with `sharp`, and encodes WebP at quality 85 with `COVER_CACHE` and `immutable: false`, so a redraw replaces the old file. `runMediaSync` calls it with a map built from `STORY_CATALOG`. `@aquila/infra-cloudflare` already depends on `@aquila/stories`. Tests pass their own map.
+- **Avatar checks:** these are the contract HPA-1123 and HPA-1125 deliver against, and the page hides a missing image without an error. So sync fails, rather than uploading a key nothing reads, when:
+  - an `endings/` folder sits under a story that is not in the catalog
+  - a `<id>.png` names an id that is not on that story's ending list (a typo, or an unfinished route such as act 30)
+  - a tracked `endings.dvc` has not been pulled (the error gives the `dvc pull` command, as for covers)
+  - a pulled `endings/` folder has no `.png`
+
+  A story with no `endings/` folder and no pointer is normal.
+- **Fresh catalog:** the `media:sync` script compiles the stories first (`bun --filter @aquila/stories compile --quiet && bun src/media-sync.ts`), as the `assets` publisher does. The ending list it checks against is then always current.
+- **Workflow:** `.github/workflows/media-sync.yml` adds `packages/assets/media/*/endings.dvc` and `packages/assets/media/*/endings/**` to both path filters and to the change regex, and pulls every `*/endings.dvc` beside the covers. After the pull, each endings pointer must hold at least one `.png`, mirroring the `cover.png` check. Zero endings pointers is the launch state and must pass. Covers still require at least one pointer.
 - **Docs:** add ending avatars to the "Covers and voice" line in `CLAUDE.md`.
 
 ### Trade-offs

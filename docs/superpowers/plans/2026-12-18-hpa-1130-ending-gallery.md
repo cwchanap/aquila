@@ -12,7 +12,10 @@ Implementation checklist · 2026-12-18 · **one draft PR**
 
 - [ ] **Parser.** In `packages/stories/src/compiler/parse-notes.ts`, add `## ending:<scene id>` sections (id checked with the existing `CHARACTER_ID_RE`) with the fields `title:` and `summary:`, plus their line numbers. Add `ParsedNotes.endings`. Do not add `getEndingById`, because nothing would call it. A duplicate section, a duplicate field or any other line inside an ending section fails with `file:line`, as the mystery branch does. Cover it in `compiler/__tests__/parse-notes.test.ts`.
 - [ ] **Read the notes files once.** In `compiler/build-notes.ts`, replace the three `readNotesFile` calls inside `compileStoryNotes` with `readStoryNotesFiles(rawDir): { zh?, en?, ja? }`. `compile.ts` calls it once per story and passes the result to `compileStoryNotes` and to `compileStoryEndings`. Move the "en or ja exists without zh" check into `readStoryNotesFiles`, so both compilers get it.
-- [ ] **Keep `StoryIR.notes` absent for ending-only notes.** `compileStoryNotes` returns `undefined` when zh declares no characters and no mysteries, after the same stray-unlock-marker check it runs when `notes/zh.md` is missing. Add a `notes.test.ts` case: a story whose zh notes hold only an ending section gives `notes === undefined`, and an unlock marker in its acts still fails.
+- [ ] **Keep `StoryIR.notes` absent for ending-only notes.** `compileStoryNotes` runs all of its existing checks, then returns `undefined` at the very end when zh declares no characters and no mysteries. Do not return early: that would skip the narrator, orphan and unlock-marker checks. In `notes.test.ts`:
+  - A story whose zh notes hold only an ending section gives `notes === undefined`.
+  - Add ending-only zh variants of "rejects orphan mirror characters and facts" and of the orphan mystery case: an en-only `## emi` still fails with `notes/en.md:1: orphan character "emi"`, and an en-only `## mystery:b` with `notes/en.md:1: orphan mystery "b"`.
+  - An unlock marker in the acts of an ending-only story still fails.
 - [ ] **`compileStoryEndings`.** Add `compileStoryEndings(files, scenes): StoryEnding[]` in `build-notes.ts`, reusing `textWithFallback`. It enforces these rules:
   - zh `title` is required.
   - An en or ja section must name an id that zh declares (`orphan ending "<id>"; add it to notes/zh.md first`).
@@ -64,9 +67,9 @@ Implementation checklist · 2026-12-18 · **one draft PR**
 ### 4. The gallery page
 
 - [ ] **Translations.** Add an `endings.*` block (title, heading, tagline, blurb, sagas, quick reads, story found line, ending slot, "???", open story, rail and chip labels) and `progress.viewAll`, in `packages/stories/src/translations/en.json`, `zh.json` and `ja.json`. Reuse `stories.readAgain`, `stories.start`, `stories.allEndingsFound`, `progress.endingsFoundLabel`, `progress.formatSaga` and `progress.formatShort`.
-- [ ] **Model.** Add `apps/web/src/lib/ending-gallery.ts` with `buildEndingGallery(cards, locale, t, { assetBaseUrl })`, as the spec section "The gallery page" describes. Page totals come from `summarizeProgress(cards)`, and per-story counts from `card.endingsFound` and `card.endingsTotal`. Do not sum them again. It also covers slots, kind through `actLabel(extractActName(id), t)`, the avatar URL through `assetHostUrl(path, assetBaseUrl)`, the Read again link through `readerHref`, the rail order and `pickSelectedStory(gallery, storyId)`. Test it in `lib/__tests__/ending-gallery.test.ts`, passing `assetBaseUrl` rather than stubbing the environment:
+- [ ] **Model.** Add `apps/web/src/lib/ending-gallery.ts` with `buildEndingGallery(cards, locale, t, { assetBaseUrl })`, as the spec section "The gallery page" describes. Page totals come from `summarizeProgress(cards)`, and per-story counts from `card.endingsFound` and `card.endingsTotal`. Do not sum them again. It also covers slots, kind through `actLabel(extractActName(id), t)`, the avatar URL through `assetHostUrl(path, assetBaseUrl)`, the Read again link through `readerHref`, the rail order and `pickSelectedStory(gallery, storyId)`, whose most-recent fallback is `startedStoryCards(cards)[0]`. Test it in `lib/__tests__/ending-gallery.test.ts`, passing `assetBaseUrl` rather than stubbing the environment:
   - found and locked slots, and that an unlisted terminal scene is ignored
-  - kind in en, zh and ja
+  - kind in en, zh and ja, including an `actFinal` id (Final, 最終章, 最終幕), which the e2e seed does not reach
   - `avatarUrl` is undefined without a base and is `<base>vn/endings/<story>/<id>.webp` with one, distinct for `elevator_game/b1a_act4` and `day_4012/b1a_act4`
   - the href format
   - the selection fallbacks
@@ -93,6 +96,11 @@ Implementation checklist · 2026-12-18 · **one draft PR**
 
   In `__tests__/media-sync.test.ts`, use temporary folders, an injected map and a generated PNG. Assert the key, the content type and 256 × 256 WebP metadata from `sharp`. Assert an empty result for a missing folder. Assert the four errors, including `b1b_b2b_b3a_act30.png` (an unlisted terminal scene) and a typo id.
 - [ ] **Workflow.** In `.github/workflows/media-sync.yml`, add `packages/assets/media/*/endings.dvc` and `packages/assets/media/*/endings/**` to the `push` and `pull_request` path filters and to the change regex. Pull `packages/assets/media/*/endings.dvc` with the cover targets (skipped in check-only runs, like covers). After the pull, fail an endings pointer whose folder has no `.png`, next to the `cover.png` check. Zero endings pointers must not fail.
+
+  A manual dispatch skips "Choose the sync mode", so it cannot catch a missing regex branch, which would send the first avatar push to check-only and skip the upload. Extend `packages/infra-cloudflare/src/__tests__/workflow-routing.test.ts`:
+  - **Sync mode:** add `packages/assets/media/day_4012/endings.dvc` to the "syncs when voice or cover media changed with the inputs" loop, and add a case whose diff is **only** that pointer. Both expect `checkOnly === false`.
+  - **Path filters:** assert that both filters list `packages/assets/media/*/endings.dvc` and `packages/assets/media/*/endings/**`, beside the existing `covers.dvc` assertion.
+  - **Hydration, with the fake DVC fixture:** add an endings pointer and its PNG to the `story()` tree, and assert it appears in the `pull` and `status --json` target lists. Assert that a check-only run does not pull it. Assert that a pulled endings folder with no `.png` fails before the upload.
 - [ ] **Docs.** In `CLAUDE.md`, under Generated Asset Delivery, "Covers and voice": add `packages/assets/media/<story>/endings/<id>.png` → `vn/endings/<story>/<id>.webp`.
 
 ### 6. Committed end-to-end tests
@@ -102,7 +110,7 @@ Implementation checklist · 2026-12-18 · **one draft PR**
   - demon_lord_is_hiring with all 3 endings
   - one more test with only act 30 for train_adventure (`finished: true`, `sceneId` and `endings` both act 30), for the act-30-only case
 
-  It covers the cases listed under acceptance criteria 2–6.
+  It covers the cases listed under acceptance criteria 2–6. The seeded found endings are Act 48, Epilogue and three Act 3 cards, so no found card shows Final. The locale test therefore opens `?story=train_adventure` and checks the `b1b_b2c_actEpilogue` card, whose name and kind exist in all three languages.
 - [ ] **Phone projects.** Add `endings` to the `mobile-chrome` and `mobile-safari` `testMatch` in `packages/e2e/playwright.config.ts`.
 - [ ] **CI gates.** Run the existing gates: `bun compile:stories`, `bun lint`, `bun --filter web test:coverage`, `bun --filter @aquila/stories test`, `bun --filter @aquila/infra-cloudflare test`, `bun --filter web build` and `bun test:e2e`.
 
@@ -113,7 +121,7 @@ An agent runs each check through MCP tools (Bash for the committed suites, the P
 1. **The compiler enforces the list.** `bun compile:stories` exits 0. `notes.test.ts` proves these failures and results:
    - Listing a non-terminal scene fails with `notes/zh.md:<line>: ending "<id>" is not a terminal scene`.
    - A mirror-only `summary:` fails with `summary can only be declared in zh.md`.
-   - Ending-only notes give `StoryIR.notes === undefined`.
+   - Ending-only notes give `StoryIR.notes === undefined`, and an orphan en character or mystery in an ending-only story still fails with its line.
 
    `catalog.test.ts` proves the per-story counts and the total of 39.
 2. **The counts match across pages.** With the seeded progress, `endings.spec.ts` asserts these values:
@@ -125,11 +133,11 @@ An agent runs each check through MCP tools (Bash for the committed suites, the P
 
    Act 30 is recorded in progress but counts nowhere. A separate seed whose only stop is act 30 shows "In progress" with Read again on the Platform card, Finished 0 and "0 / 39" on My Progress, and "0 / 39" in the gallery.
 3. **The cards work.** A found card shows kind and name and has no summary line. A locked card shows "Ending 2" and "???". No locked ending's name in any language appears in the page text. Read again has the href `/en/reader?story=train_adventure&scene=b1a_b2a_b3a_b4a_act48&dialogue=1`, and clicking it opens the reader on that scene. A not-started story shows only locked slots and a Start reading link.
-4. **It works in three languages.** `/en/endings`, `/zh/endings` and `/ja/endings` render a localized heading, ending name and kind (Final, 最終章, 最終幕). The My Progress "View all" link opens the gallery in each language.
+4. **It works in three languages.** `/en/endings?story=train_adventure`, `/zh/endings?story=train_adventure` and `/ja/endings?story=train_adventure` render a localized heading, and the same found card shows the name A New Life / 新的人生 / 新たな人生 with the kind Epilogue / 尾聲 / エピローグ. `ending-gallery.test.ts` covers Final / 最終章 / 最終幕, which the seed does not reach. The My Progress "View all" link opens the gallery in each language.
 5. **It works on phones.** The same spec runs on Pixel 5 and iPhone 12. On those, the chip row is visible, the rail is hidden and the grid is one column.
 6. **Signed in and signed out read the same progress.** Playwright asserts that a signed-out visit makes no `/api/progress` request. `EndingGallery.test.ts` uses a mocked `authClient` for signed in and checks that the sync request goes out and the merged progress renders. This repeats the HPA-911 approach, because the app has no OAuth browser fixture. MCP runs both suites.
 7. **A missing avatar shows the fallback.** The e2e server has no asset host, so `ending-avatar-fallback` (story icon on its accent gradient) renders for every found card. That is the launch state. `EndingGallery.test.ts` proves that an image error with a host falls back for that story only, and that a successful load keeps `ending-avatar-img` at `…/vn/endings/train_adventure/<id>.webp`. It also proves that broken browser storage shows `read-error` instead of "0 / 39".
-8. **Media sync publishes only valid avatars.** `media-sync.test.ts` proves the WebP output and that sync refuses an unknown story, an unlisted or misspelled id (including act 30), an unpulled pointer and an empty pulled folder. After the PR is pushed, MCP runs `gh workflow run media-sync.yml --ref <branch> -f dry_run=true`, waits with `gh run watch`, and reads the run summary: no `vn/endings/` keys (no avatars yet), zero conflicts, and a green status with zero endings pointers.
+8. **Media sync publishes only valid avatars.** `media-sync.test.ts` proves the WebP output and that sync refuses an unknown story, an unlisted or misspelled id (including act 30), an unpulled pointer and an empty pulled folder. `workflow-routing.test.ts` proves that a push changing only an `endings.dvc` pointer runs a full sync rather than check-only, that both path filters include it, and that hydration pulls it, skips it in check-only runs and fails on an empty pulled folder. After the PR is pushed, MCP runs `gh workflow run media-sync.yml --ref <branch> -f dry_run=true`, waits with `gh run watch`, and reads the run summary: no `vn/endings/` keys (no avatars yet), zero conflicts, and a green status with zero endings pointers.
 9. **The screens match the mockups.** In the Playwright MCP, take screenshots of these states:
    - en desktop at 1512 px wide: compare with mockup 2. Then serve one sample PNG for `**/vn/endings/**` through `page.route`, on a dev server started with `PUBLIC_ASSET_BASE_URL=https://assets.aquila.cwchanap.dev/`, and compare with mockup 1.
    - en phone and zh phone: compare with mockup 3.

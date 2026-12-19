@@ -1,6 +1,6 @@
 name: Media Sync
 
-# Publishes committed covers and voice to the R2 delivery bucket. Generated
+# Publishes committed covers, ending avatars and voice to the R2 delivery bucket. Generated
 # media is served from the CDN, never from the Vercel bundle, so a merged PR
 # that touches these paths is what makes new voice takes go live.
 #
@@ -94,7 +94,7 @@ jobs:
 
       # The path filter above only says this event touched something. This diff
       # says whether it touched media or only the inputs the voice indexes
-      # derive from; only the latter skips covers and every R2 write.
+      # derive from; only the latter skips covers, ending avatars and every R2 write.
       - name: Choose the sync mode
         id: mode
         if: github.event_name != 'workflow_dispatch'
@@ -115,7 +115,7 @@ jobs:
             BEFORE_SHA="$PR_BASE_SHA"
           fi
           if [[ "$BEFORE_SHA" == "0000000000000000000000000000000000000000" ]]; then
-            echo "New main history; syncing covers and voice"
+            echo "New main history; syncing covers, ending avatars and voice"
             exit 0
           fi
           # Trees only: no media blob is needed to compare paths. Authenticate
@@ -127,7 +127,7 @@ jobs:
           changed=$(git diff --no-renames --name-only "$BEFORE_SHA" "$HEAD_SHA")
           media='^(packages/assets/voice/|packages/assets/media/[^/]+/covers(\.dvc|/)|packages/assets/media/[^/]+/endings(\.dvc|/)|packages/infra-cloudflare/src/media-sync\.ts$|\.github/workflows/media-sync\.yml$)'
           if grep -Eq "$media" <<< "$changed"; then
-            echo "Media or pointer changed; syncing covers and voice"
+            echo "Media or pointer changed; syncing covers, ending avatars and voice"
             exit 0
           fi
           echo 'check_only=true' >> "$GITHUB_OUTPUT"
@@ -152,10 +152,10 @@ jobs:
       - name: Install DVC
         run: uv pip install --system --quiet -r requirements-dvc.txt
 
-      # Restore the tracked voice and cover targets this job reads, then prove
-      # the scoped workspace is complete: a missing secret, pointer, object or
-      # expected file fails here, before the upload step exists.
-      - name: Hydrate voice and cover sources
+      # Restore the tracked voice, cover and ending-avatar targets this job
+      # reads, then prove the scoped workspace is complete: a missing secret,
+      # pointer, object or expected file fails here, before the upload step exists.
+      - name: Hydrate voice, cover and ending-avatar sources
         shell: bash
         env:
           GDRIVE_CREDENTIALS_DATA: ${{ secrets.GDRIVE_CREDENTIALS_DATA }}
@@ -238,7 +238,7 @@ jobs:
       - name: Check voice indexes match the stories
         run: bun --filter @aquila/stories voice:check
 
-      - name: Upload covers and voice to R2
+      - name: Upload covers, ending avatars and voice to R2
         if: steps.mode.outputs.check_only != 'true'
         env:
           R2_RELEASE_ACCESS_KEY_ID: ${{ secrets.R2_RELEASE_ACCESS_KEY_ID }}

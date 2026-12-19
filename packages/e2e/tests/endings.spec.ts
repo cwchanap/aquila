@@ -1,6 +1,7 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import { STORY_CATALOG } from '@aquila/stories/catalog';
 import { scene as act48Scene } from '../../stories/src/generated/trainAdventure/scenes/b1a_b2a_b3a_b4a_act48';
+import { composite, contrastRatio, readCssColor } from './utils';
 
 const PROGRESS_KEY = 'aquila:storyProgress:v1';
 const TRAIN_STORY_ID = 'train_adventure';
@@ -69,6 +70,108 @@ function watchProgressApi(page: Page): string[] {
         }
     });
     return calls;
+}
+
+/** Makes the island hydrating as a signed-in account whose cloud sync fails,
+ *  by rewriting the server-rendered auth props as bookmarks.spec.ts does. */
+async function useSignedInSyncFailure(page: Page) {
+    await page.route(
+        url =>
+            url.pathname.endsWith('/endings') &&
+            !url.pathname.startsWith('/api/'),
+        async route => {
+            const response = await route.fetch();
+            const html = await response.text();
+            await route.fulfill({
+                response,
+                body: html
+                    .replace(
+                        /&quot;authState&quot;:\[0,&quot;(?:signed-out|unavailable)&quot;\]/,
+                        '&quot;authState&quot;:[0,&quot;signed-in&quot;]'
+                    )
+                    .replace(
+                        /&quot;userId&quot;:\[0,null\]/,
+                        '&quot;userId&quot;:[0,&quot;user-1&quot;]'
+                    ),
+            });
+        }
+    );
+    await page.route('**/api/progress', route =>
+        route.fulfill({
+            status: 500,
+            contentType: 'application/json',
+            body: '{"error":"offline"}',
+        })
+    );
+}
+
+type Box = { x: number; y: number; width: number; height: number };
+
+function overlaps(first: Box, second: Box): boolean {
+    return (
+        first.x < second.x + second.width &&
+        second.x < first.x + first.width &&
+        first.y < second.y + second.height &&
+        second.y < first.y + first.height
+    );
+}
+
+async function boxesFor(...locators: Locator[]): Promise<Box[]> {
+    return Promise.all(
+        locators.map(async locator => {
+            const box = await locator.boundingBox();
+            if (!box) throw new Error('element has no bounding box');
+            return box;
+        })
+    );
+}
+
+async function expectWithinViewport(page: Page, locator: Locator) {
+    await expect(locator).toBeVisible();
+    const box = await locator.boundingBox();
+    const viewport = page.viewportSize();
+    if (!box || !viewport) throw new Error('missing box or viewport');
+    expect(box.x).toBeGreaterThanOrEqual(-1);
+    expect(box.x + box.width).toBeLessThanOrEqual(viewport.width + 1);
+    expect(box.y).toBeGreaterThanOrEqual(-1);
+    expect(box.y + box.height).toBeLessThanOrEqual(viewport.height + 1);
+}
+
+/** Contrast of gallery text against the lightest sky stop it can sit on. */
+async function expectReadable(page: Page, text: Locator) {
+    const styles = await text.evaluate(element => {
+        const backgrounds: string[] = [];
+        let node: Element | null = element;
+        while (
+            node &&
+            node !== document.body &&
+            node !== document.documentElement
+        ) {
+            backgrounds.push(getComputedStyle(node).backgroundColor);
+            node = node.parentElement;
+        }
+        return { color: getComputedStyle(element).color, backgrounds };
+    });
+    const gradient = await page
+        .locator('.bg-linear-to-b')
+        .evaluate(element => getComputedStyle(element).backgroundImage);
+    const firstStop = gradient.match(
+        /(?:oklch|oklab|rgba?|hsla?)\([^)]*\)|#[0-9a-f]{3,8}/i
+    )?.[0];
+    if (!firstStop)
+        throw new Error(`Cannot read gradient stop from ${gradient}`);
+    let background = await readCssColor(page, firstStop);
+    for (const color of [...styles.backgrounds].reverse()) {
+        background = composite(await readCssColor(page, color), background);
+    }
+    const foreground = composite(
+        await readCssColor(page, styles.color),
+        background
+    );
+    expect(
+        contrastRatio(foreground, background),
+        `Contrast for ${await text.textContent()}`
+    ).toBeGreaterThanOrEqual(4.5);
 }
 
 function foundCardByName(page: Page, name: string) {
@@ -266,7 +369,9 @@ test.describe('Ending gallery signed out', () => {
 
         await expectNoLockedTitlesInPage(page);
 
-        const readAgain = act48.getByRole('link', { name: 'Read again' });
+        const readAgain = act48.getByRole('link', {
+            name: 'Read again — A New Life Begins',
+        });
         await expect(readAgain).toHaveAttribute(
             'href',
             '/en/reader?story=train_adventure&scene=b1a_b2a_b3a_b4a_act48&dialogue=1'
@@ -332,6 +437,242 @@ test.describe('Ending gallery signed out', () => {
             await expect(rail).toBeVisible();
             await expect(chips).toBeHidden();
         }
+    });
+
+    test('phone chips show counts and keep the selected later quick read in view', async ({
+        page,
+    }) => {
+        await page.setViewportSize({ width: 390, height: 844 });
+        await seedProgress(page, {
+            one_pot_before_dawn: {
+                sceneId: 'b1b_act4',
+                dialogueIndex: 0,
+                updatedAt: Date.now() - 300_000,
+                finished: true,
+                endings: ['b1b_act4'],
+            },
+        });
+        await page.goto('/en/endings');
+        await expect(page.getByTestId('endings-summary')).toContainText(
+            '1 / 39'
+        );
+        const chips = page.getByTestId('endings-chips');
+        await expect(chips).toBeVisible();
+        const activeChip = chips.locator('[aria-current="true"]');
+        await expect(activeChip).toContainText('One Pot Before Dawn');
+        await expect(activeChip).toContainText('1/2');
+        await expectWithinViewport(page, activeChip);
+        expect(
+            await chips.evaluate(element => element.scrollLeft)
+        ).toBeGreaterThan(0);
+        expect(await page.evaluate(() => window.scrollX)).toBe(0);
+
+        const laundromat = chips.getByRole('button', {
+            name: /The 3 A.M. Laundromat/,
+        });
+        await expect(laundromat).toContainText('0/2');
+        await laundromat.click();
+        await expect(activeChip).toContainText('The 3 A.M. Laundromat');
+        await expectWithinViewport(page, activeChip);
+        expect(await page.evaluate(() => window.scrollX)).toBe(0);
+    });
+
+    for (const width of [320, 390]) {
+        test(`keeps the failed sync card and long story header readable at ${width}px`, async ({
+            page,
+        }) => {
+            await page.setViewportSize({ width, height: 844 });
+            await seedSignedOutProgress(page);
+            await useSignedInSyncFailure(page);
+            await page.goto('/en/endings?story=train_adventure');
+
+            const saveCard = page.getByTestId('save-card');
+            await expect(saveCard).toContainText("Couldn't reach your account");
+            const cardTitle = saveCard.getByRole('heading', {
+                name: 'Cloud save is on',
+            });
+            const cardBody = saveCard.getByText(
+                /Couldn't reach your account\. Progress is kept/
+            );
+            const retry = saveCard.getByRole('button', { name: 'Retry' });
+            const status = saveCard.getByRole('status');
+            await expect(retry).toBeVisible();
+            await expect(status).toContainText('Not synced');
+
+            const [titleBox, bodyBox, retryBox, statusBox] = await boxesFor(
+                cardTitle,
+                cardBody,
+                retry,
+                status
+            );
+            expect(overlaps(bodyBox, retryBox)).toBe(false);
+            expect(overlaps(bodyBox, statusBox)).toBe(false);
+            expect(overlaps(retryBox, statusBox)).toBe(false);
+            expect(overlaps(titleBox, bodyBox)).toBe(false);
+            expect(bodyBox.width).toBeGreaterThanOrEqual(
+                width === 320 ? 180 : 240
+            );
+            // Phone layout stacks the cloud controls below the message row.
+            expect(retryBox.y).toBeGreaterThanOrEqual(
+                bodyBox.y + bodyBox.height
+            );
+            expect(statusBox.y).toBeGreaterThanOrEqual(
+                bodyBox.y + bodyBox.height
+            );
+            for (const box of [titleBox, bodyBox, retryBox, statusBox]) {
+                expect(box.x).toBeGreaterThanOrEqual(0);
+                expect(box.x + box.width).toBeLessThanOrEqual(width);
+            }
+
+            const header = page.getByTestId('ending-header');
+            const storyTitle = header.getByRole('heading', {
+                name: 'The Platform at the End of the World',
+            });
+            const storyCount = header.getByText(/2 of 26 endings found/);
+            const open = header.getByRole('link', { name: 'Open story' });
+            await expect(storyTitle).toBeVisible();
+            await expect(storyCount).toBeVisible();
+            await expect(open).toBeVisible();
+            const [storyTitleBox, storyCountBox, openBox] = await boxesFor(
+                storyTitle,
+                storyCount,
+                open
+            );
+            expect(overlaps(storyTitleBox, storyCountBox)).toBe(false);
+            expect(overlaps(storyTitleBox, openBox)).toBe(false);
+            expect(overlaps(storyCountBox, openBox)).toBe(false);
+            expect(storyTitleBox.width).toBeGreaterThanOrEqual(
+                width === 320 ? 160 : 220
+            );
+            expect(openBox.y).toBeGreaterThanOrEqual(
+                Math.max(
+                    storyTitleBox.y + storyTitleBox.height,
+                    storyCountBox.y + storyCountBox.height
+                )
+            );
+            for (const box of [storyTitleBox, storyCountBox, openBox]) {
+                expect(box.x).toBeGreaterThanOrEqual(0);
+                expect(box.x + box.width).toBeLessThanOrEqual(width);
+            }
+            expect(
+                await page.evaluate(() => document.documentElement.scrollWidth)
+            ).toBeLessThanOrEqual(width);
+        });
+    }
+
+    test('renders avatar and lock tiles at 88px desktop and 68px phone', async ({
+        page,
+    }) => {
+        await seedSignedOutProgress(page);
+        await page.goto('/en/endings?story=train_adventure');
+        const expected = isPhone(page) ? 68 : 88;
+        const fallback = page.getByTestId('ending-avatar-fallback').first();
+        await expect(fallback).toBeVisible();
+        const fallbackBox = await fallback.boundingBox();
+        expect(fallbackBox).not.toBeNull();
+        expect(Math.round(fallbackBox!.width)).toBe(expected);
+        expect(Math.round(fallbackBox!.height)).toBe(expected);
+        const lockTile = page
+            .getByTestId('ending-card-locked')
+            .first()
+            .locator('[aria-hidden="true"]')
+            .first();
+        const lockBox = await lockTile.boundingBox();
+        expect(lockBox).not.toBeNull();
+        expect(Math.round(lockBox!.width)).toBe(expected);
+        expect(Math.round(lockBox!.height)).toBe(expected);
+    });
+
+    test('wraps long desktop rail titles without truncation', async ({
+        page,
+    }) => {
+        test.skip(isPhone(page), 'desktop rail only');
+        await seedSignedOutProgress(page);
+        await page.goto('/en/endings?story=train_adventure');
+        const titles = page
+            .getByTestId('endings-rail')
+            .locator('button > span:nth-child(2)');
+        await expect(titles).toHaveCount(8);
+        const metrics = await titles.evaluateAll(elements =>
+            elements.map(element => {
+                const style = getComputedStyle(element);
+                return {
+                    text: element.textContent ?? '',
+                    scrollWidth: element.scrollWidth,
+                    clientWidth: element.clientWidth,
+                    height: element.getBoundingClientRect().height,
+                    lineHeight: parseFloat(style.lineHeight),
+                };
+            })
+        );
+        for (const metric of metrics) {
+            expect(
+                metric.scrollWidth,
+                `${metric.text} is clipped`
+            ).toBeLessThanOrEqual(metric.clientWidth + 1);
+            expect(
+                metric.height,
+                `${metric.text} exceeds two lines`
+            ).toBeLessThanOrEqual(metric.lineHeight * 2 + 1);
+        }
+    });
+
+    test('keeps gallery text at 4.5:1 contrast over the sky gradient', async ({
+        page,
+    }) => {
+        await seedSignedOutProgress(page);
+        await page.setViewportSize({ width: 1440, height: 900 });
+        await page.goto('/en/endings?story=train_adventure');
+        await expect(page.getByTestId('endings-summary')).toContainText(
+            '5 / 39'
+        );
+        const found = foundCardByName(page, 'A New Life Begins');
+        await expectReadable(
+            page,
+            page.getByTestId('endings-summary').getByText(/Reach an ending/)
+        );
+        await expectReadable(page, page.getByText('Ending 2', { exact: true }));
+        await expectReadable(
+            page,
+            page.getByText('???', { exact: true }).first()
+        );
+        await expectReadable(
+            page,
+            found.getByRole('heading', { name: 'A New Life Begins' })
+        );
+        await expectReadable(page, found.getByText('Act 48', { exact: true }));
+        await expectReadable(
+            page,
+            found.getByRole('link', { name: /Read again/ })
+        );
+        await expectReadable(
+            page,
+            page.getByTestId('ending-header').getByText(/2 of 26 endings found/)
+        );
+        await expectReadable(
+            page,
+            page.getByTestId('endings-rail').getByText('Sagas')
+        );
+
+        await page.goto('/en/endings?story=demon_lord_is_hiring');
+        const banner = page.getByText('All endings found', { exact: true });
+        await expect(banner).toBeVisible();
+        await expectReadable(page, banner);
+
+        await page.goto('/en/endings?story=dont_save_me_before_midnight');
+        const start = page.getByRole('link', { name: 'Start reading' });
+        await expect(start).toBeVisible();
+        await expectReadable(page, start);
+
+        await page.setViewportSize({ width: 390, height: 844 });
+        await page.goto('/en/endings?story=train_adventure');
+        const chips = page.getByTestId('endings-chips');
+        await expect(chips).toBeVisible();
+        await expectReadable(page, chips.getByText('Sagas'));
+        await expectReadable(
+            page,
+            chips.getByRole('button', { name: /One Pot Before Dawn/ })
+        );
     });
 });
 

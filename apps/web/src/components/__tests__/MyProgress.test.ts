@@ -581,6 +581,32 @@ describe('MyProgress', () => {
         expect(row).not.toHaveTextContent('Last read');
     });
 
+    it('does not count a Platform act 30 stop as finished or as an ending found', () => {
+        saveProgress({
+            train_adventure: {
+                sceneId: 'b1b_b2b_b3a_act30',
+                dialogueIndex: 0,
+                updatedAt: NOW - HOUR,
+                finished: true,
+                endings: ['b1b_b2b_b3a_act30'],
+            },
+        });
+        renderProgress();
+
+        expect(screen.getByTestId('count-started')).toHaveTextContent('1');
+        expect(screen.getByTestId('count-finished')).toHaveTextContent('0');
+        expect(screen.getByTestId('count-endings')).toHaveTextContent('0');
+        expect(screen.getByTestId('count-endings')).toHaveTextContent('/ 39');
+        const row = rowLink('train_adventure');
+        expect(row).toHaveTextContent('In progress');
+        expect(row).not.toHaveTextContent('Finished');
+        expect(row).toHaveTextContent('Read again');
+        expect(row).toHaveAttribute(
+            'href',
+            '/en/reader?story=train_adventure&restart=1'
+        );
+    });
+
     it('links a finished story to a fresh read', () => {
         saveProgress({
             demon_lord_is_hiring: {

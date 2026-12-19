@@ -194,7 +194,7 @@
     "blurb": "達成結局即可揭曉卡片。尚未達成的結局會保持隱藏，直到你找到它們。",
     "sagas": "長篇故事",
     "quickReads": "輕讀短篇",
-    "storyFound": "已解鎖 {found}／{total} 個結局",
+    "storyFound": { "one": "已解鎖 {found}／{total} 個結局", "other": "已解鎖 {found}／{total} 個結局" },
     "slot": "結局 {n}",
     "unknown": "???",
     "openStory": "開啟故事",

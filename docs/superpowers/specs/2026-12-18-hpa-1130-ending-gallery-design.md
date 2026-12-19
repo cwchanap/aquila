@@ -89,7 +89,7 @@ Storage, the API and the schema do not change. `StoryProgress.endings` already r
   - `kind` is `actLabel(extractActName(id), t)` from `act-navigation.ts` (Final, Epilogue or Act n, localized). The reader already uses it.
   - `name` is `ending.title[locale]` and `summary` is `ending.summary?.[locale]`. Fallbacks are applied at compile time.
   - `avatarUrl` is `assetHostUrl(\`vn/endings/${storyId}/${id}.webp\`, assetBaseUrl)`. `assetHostUrl` already takes an optional base, which defaults to `PUBLIC_ASSET_BASE_URL`, so tests pass a base instead of stubbing the environment. It is undefined when no asset host is configured.
-  - `href` is `readerHref(locale, storyId, { sceneId: id, dialogueIndex: 0 })`, which gives `?story=&scene=&dialogue=1`.
+  - `href` is `readerHref(locale, storyId, { sceneId: id, dialogueIndex: 0 }, { replay: true })`, which gives `?story=&scene=&dialogue=1&replay=1`. The replay parameter keeps a gallery reread from overwriting saved progress until the reader navigates into a different scene.
   - The rail lists sagas, then quick reads, in catalog order within each group, as in the mockup.
   - The selected story is a valid `?story=`, or else the most recently read story (`startedStoryCards(cards)[0]` from `progress-summary.ts`, the order My Progress uses), or else the first saga.
 - **View (`components/EndingGallery.svelte`):**
@@ -105,7 +105,7 @@ Storage, the API and the schema do not change. `StoryProgress.endings` already r
   - **Found card:** the summary line is hidden while the summary is empty.
 - **No story text in the bundle:** add `'EndingGallery.svelte'` to the component list in `apps/web/scripts/assert-story-chunks.ts`, beside `NotesPage.svelte` and `MyProgress.svelte`. The web build then fails if the page's client entry ever reaches dialogue, a flow or a notes module, for example through a value import from the `@aquila/stories` root.
 - **Entry point:** on My Progress, the `count-endings` tile becomes `<a href="/[locale]/endings">` with "View all ›".
-- **Translations:** a new `endings.*` block and `progress.viewAll`, in en, zh and ja. Existing keys are reused where the wording matches: `stories.readAgain`, `stories.start`, `stories.allEndingsFound`, `progress.endingsFoundLabel`, `progress.formatSaga` and `progress.formatShort`.
+- **Translations:** a new `endings.*` block and `progress.viewAll`, in en, zh and ja. `endings.storyFound` has CLDR `one` and `other` forms so English singularizes a one-ending story; zh and ja use the same text for both categories. Existing keys are reused where the wording matches: `stories.readAgain`, `stories.start`, `stories.allEndingsFound`, `progress.endingsFoundLabel`, `progress.formatSaga` and `progress.formatShort`.
 
 ### 5. Avatars on the CDN
 
@@ -116,10 +116,11 @@ Storage, the API and the schema do not change. `StoryProgress.endings` already r
   - a `<id>.png` names an id that is not on that story's ending list (a typo, or an unfinished route such as act 30)
   - a tracked `endings.dvc` has not been pulled (the error gives the `dvc pull` command, as for covers)
   - a pulled `endings/` folder has no `.png`
+  - an `endings/` folder holds anything other than lowercase `.png` files and `.gitignore`
 
   A story with no `endings/` folder and no pointer is normal.
 - **Fresh catalog:** the `media:sync` script compiles the stories first (`bun --filter @aquila/stories compile --quiet && bun src/media-sync.ts`), as the `assets` publisher does. The ending list it checks against is then always current.
-- **Workflow:** `.github/workflows/media-sync.yml` adds `packages/assets/media/*/endings.dvc` and `packages/assets/media/*/endings/**` to both path filters and to the change regex, and pulls every `*/endings.dvc` beside the covers. After the pull, each endings pointer must hold at least one `.png`, mirroring the `cover.png` check. Zero endings pointers is the launch state and must pass. Covers still require at least one pointer.
+- **Workflow:** `.github/workflows/media-sync.yml` adds `packages/assets/media/*/endings.dvc` and `packages/assets/media/*/endings/**` to both path filters. The full-sync mode regex also treats `packages/stories/raw/*/notes/`, `packages/stories/src/compiler/` and `packages/stories/src/catalog.ts` as media inputs because they determine the valid ending ids. The job pulls every `*/endings.dvc` beside the covers. After the pull, each endings pointer must hold at least one `.png`, mirroring the `cover.png` check. Zero endings pointers is the launch state and must pass. Covers still require at least one pointer.
 - **Docs:** add ending avatars to the "Covers and voice" line in `CLAUDE.md`.
 
 ### Trade-offs

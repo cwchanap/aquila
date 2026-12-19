@@ -170,6 +170,22 @@ describe('translations', () => {
             );
         });
 
+        it('provides pluralized ending-gallery count templates in every locale', () => {
+            for (const locale of ['en', 'zh', 'ja'] as const) {
+                const storyFound = getTranslations(locale).endings.storyFound;
+                expect(storyFound.one).toContain('{found}');
+                expect(storyFound.one).toContain('{total}');
+                expect(storyFound.other).toContain('{found}');
+                expect(storyFound.other).toContain('{total}');
+            }
+            expect(getTranslations('en').endings.storyFound.one).toBe(
+                '{found} of {total} ending found'
+            );
+            expect(getTranslations('en').endings.storyFound.other).toBe(
+                '{found} of {total} endings found'
+            );
+        });
+
         it('retains the desktop menu.settings and adventure.title keys in every locale', () => {
             for (const locale of ['en', 'zh', 'ja'] as const) {
                 const t = getTranslations(locale);

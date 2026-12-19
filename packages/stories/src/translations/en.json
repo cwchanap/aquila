@@ -194,7 +194,7 @@
     "blurb": "Reach an ending to reveal its card. Locked endings stay hidden until you find them.",
     "sagas": "Sagas",
     "quickReads": "Quick reads",
-    "storyFound": "{found} of {total} endings found",
+    "storyFound": { "one": "{found} of {total} ending found", "other": "{found} of {total} endings found" },
     "slot": "Ending {n}",
     "unknown": "???",
     "openStory": "Open story",

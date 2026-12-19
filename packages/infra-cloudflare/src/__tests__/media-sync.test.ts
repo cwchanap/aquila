@@ -459,6 +459,25 @@ describe('collecting media from disk', () => {
         });
     });
 
+    it.each([
+        ['a non-png avatar', 'b1a_act4.jpg'],
+        ['an uppercase png extension', 'b1a_act4.PNG'],
+        ['a nested directory', 'nested'],
+    ])('rejects %s in an endings folder', async (_label, entryName) => {
+        const endingsDir = join(root, 'day_4012', 'endings');
+        await mkdir(endingsDir, { recursive: true });
+        await writePng(join(endingsDir, 'b1a_act4.png'));
+        if (entryName === 'nested') {
+            await mkdir(join(endingsDir, entryName));
+        } else {
+            await writeFile(join(endingsDir, entryName), 'unexpected');
+        }
+
+        await expect(
+            collectEndingObjects(root, ENDINGS_BY_STORY)
+        ).rejects.toThrow('contains unsupported entries');
+    });
+
     it('skips a story with no endings folder or pointer', async () => {
         await mkdir(join(root, 'day_4012', 'covers'), { recursive: true });
 

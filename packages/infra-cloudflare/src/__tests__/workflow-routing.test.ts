@@ -557,6 +557,7 @@ describe('Media Sync routing', () => {
         for (const input of [
             'packages/stories/raw/trainAdventure/notes/zh.md',
             'packages/stories/src/compiler/compile.ts',
+            'packages/stories/src/catalog.ts',
         ]) {
             const repo = makeRepo();
             const base = commit(repo, { 'src/app.ts': 'base' });

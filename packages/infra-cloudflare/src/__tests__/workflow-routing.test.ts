@@ -1173,7 +1173,7 @@ describe('Visual Release hydration', () => {
 
 describe('Media Sync hydration', () => {
     const script = () =>
-        stepScript(mediaSync, 'Hydrate voice and cover sources');
+        stepScript(mediaSync, 'Hydrate voice, cover and ending-avatar sources');
     const story = () =>
         pointerTree([
             'packages/assets/voice/day_4012.dvc',
@@ -1397,16 +1397,23 @@ describe('Media Sync hydration', () => {
 
     it('checks indexes after hydration and before the upload', () => {
         const text = readFileSync(mediaSync, 'utf8');
-        const hydrate = text.indexOf('Hydrate voice and cover sources');
+        const hydrate = text.indexOf(
+            'Hydrate voice, cover and ending-avatar sources'
+        );
         const check = text.indexOf('Check voice indexes match the stories');
-        const upload = text.indexOf('Upload covers and voice to R2');
+        const upload = text.indexOf(
+            'Upload covers, ending avatars and voice to R2'
+        );
 
         expect(hydrate).toBeGreaterThan(-1);
         expect(check).toBeGreaterThan(hydrate);
         expect(upload).toBeGreaterThan(check);
-        expect(stepBlock(mediaSync, 'Upload covers and voice to R2')).toContain(
-            "if: steps.mode.outputs.check_only != 'true'"
-        );
+        expect(
+            stepBlock(
+                mediaSync,
+                'Upload covers, ending avatars and voice to R2'
+            )
+        ).toContain("if: steps.mode.outputs.check_only != 'true'");
     });
 });
 

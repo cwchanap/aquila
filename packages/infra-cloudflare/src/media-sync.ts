@@ -19,8 +19,8 @@ import { loadR2DeliveryConfig } from './config';
 
 /**
  * One-way sync of committed media that is not a versioned visual release
- * (story covers and line voice) to the R2 delivery bucket. Visual releases
- * go through the `assets` publisher instead.
+ * (story covers, ending avatars and line voice) to the R2 delivery bucket.
+ * Visual releases go through the `assets` publisher instead.
  *
  * Voice line ids hash the voice and the prompt, not the audio, so a take that
  * is already published is never re-rolled in place: `.mp3` objects are

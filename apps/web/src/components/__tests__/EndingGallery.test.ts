@@ -50,7 +50,9 @@ function serverResponse(payload: unknown): Response {
 function progressCalls(
     fetchMock: ReturnType<typeof vi.fn>
 ): Array<[unknown, RequestInit]> {
-    return fetchMock.mock.calls.filter(([url]) => url === '/api/progress');
+    return fetchMock.mock.calls.filter(
+        ([url]) => url === '/api/progress'
+    ) as Array<[unknown, RequestInit]>;
 }
 
 const taskTurn = () => vi.advanceTimersByTimeAsync(0);
@@ -128,7 +130,12 @@ describe('EndingGallery', () => {
         expect(within(chips).getByText('Quick reads')).toBeInTheDocument();
         expect(
             within(chips).getByRole('button', {
-                name: 'The Platform at the End of the World',
+                name: /The Platform at the End of the World.*2\/26/,
+            })
+        ).toBeInTheDocument();
+        expect(
+            within(chips).getByRole('button', {
+                name: /The Demon Lord Is Hiring.*3\/3/,
             })
         ).toBeInTheDocument();
 
@@ -148,6 +155,14 @@ describe('EndingGallery', () => {
         );
         expect(screen.getAllByTestId('ending-card-found')).toHaveLength(2);
         expect(screen.getAllByTestId('ending-card-locked')).toHaveLength(24);
+        expect(
+            screen.getByRole('link', {
+                name: 'Read again — A New Life Begins',
+            })
+        ).toBeInTheDocument();
+        expect(
+            screen.getByRole('link', { name: 'Read again — A New Life' })
+        ).toBeInTheDocument();
     });
 
     it('keeps locked cards free of names, kinds, summaries and art', () => {
@@ -216,6 +231,12 @@ describe('EndingGallery', () => {
             'src',
             'https://assets.example/vn/endings/elevator_game/b1a_act4.webp'
         );
+        expect(img).toHaveClass(
+            'h-[4.25rem]',
+            'w-[4.25rem]',
+            'sm:h-[5.5rem]',
+            'sm:w-[5.5rem]'
+        );
         expect(
             within(elevatorCard).queryByTestId('ending-avatar-fallback')
         ).toBeNull();
@@ -226,6 +247,12 @@ describe('EndingGallery', () => {
         ).toBeNull();
         const fallback = within(elevatorCard).getByTestId(
             'ending-avatar-fallback'
+        );
+        expect(fallback).toHaveClass(
+            'h-[4.25rem]',
+            'w-[4.25rem]',
+            'sm:h-[5.5rem]',
+            'sm:w-[5.5rem]'
         );
         expect(fallback.querySelector('svg')).not.toBeNull();
 
@@ -286,11 +313,56 @@ describe('EndingGallery', () => {
         expect(card).toHaveTextContent('Ground Floor');
         expect(card.querySelector('[data-ending-summary]')).toBeNull();
         expect(
-            within(card).getByRole('link', { name: 'Read again' })
+            within(card).getByRole('link', {
+                name: 'Read again — Ground Floor',
+            })
         ).toHaveAttribute(
             'href',
             '/en/reader?story=elevator_game&scene=b1a_act4&dialogue=1'
         );
+    });
+
+    it('centers the active chip in the phone chip row when selection changes', async () => {
+        renderGallery({ storyId: 'train_adventure' });
+        const chips = screen.getByTestId('endings-chips');
+        const rect = (left: number, width: number) =>
+            ({
+                x: left,
+                y: 0,
+                left,
+                top: 0,
+                right: left + width,
+                bottom: 0,
+                width,
+                height: 0,
+                toJSON: () => ({}),
+            }) as DOMRect;
+        const spy = vi
+            .spyOn(HTMLElement.prototype, 'getBoundingClientRect')
+            .mockImplementation(function (this: HTMLElement) {
+                if (this === chips) return rect(0, 390);
+                if (this.getAttribute('aria-current') === 'true') {
+                    return rect(
+                        this.textContent?.includes('One Pot Before Dawn')
+                            ? 600
+                            : 10,
+                        100
+                    );
+                }
+                return rect(0, 0);
+            });
+        try {
+            await fireEvent.click(
+                within(chips).getByRole('button', {
+                    name: /One Pot Before Dawn/,
+                })
+            );
+            await tick();
+            expect(chips.scrollLeft).toBe(600 - (390 - 100) / 2);
+            expect(window.scrollX).toBe(0);
+        } finally {
+            spy.mockRestore();
+        }
     });
 
     it('shows the complete badge and banner when every ending is found', () => {
@@ -352,7 +424,7 @@ describe('EndingGallery', () => {
         expect(card).toHaveTextContent('尾聲');
         expect(card).toHaveTextContent('新的人生');
         expect(
-            within(card).getByRole('link', { name: '再讀一次' })
+            within(card).getByRole('link', { name: '再讀一次 — 新的人生' })
         ).toHaveAttribute(
             'href',
             '/zh/reader?story=train_adventure&scene=b1b_b2c_actEpilogue&dialogue=1'

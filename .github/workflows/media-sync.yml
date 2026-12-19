@@ -211,7 +211,10 @@ jobs:
           dvc remote modify --local gdrive_storage gdrive_service_account_json_file_path "$creds"
           # A replacement take keeps its line id, and therefore its immutable
           # R2 key. Compare the tiny DVC directory manifests before the pull so
-          # a same-name take with different bytes cannot merge and conflict on main.
+          # a same-name take with different bytes cannot merge and conflict on main;
+          # takes absent from the base also read the object at their public production key,
+          # because pruning can remove a take from the base while its immutable
+          # object stays live.
           if [[ "${EVENT_NAME:-}" == "pull_request" && -n "${PR_BASE_SHA:-}" ]]; then
             export PR_BASE_SHA HEAD_SHA GDRIVE_SERVICE_ACCOUNT_JSON_FILE_PATH="$creds"
             python3 - <<'PY'
@@ -224,6 +227,7 @@ jobs:
           import sys
           import tempfile
           from pathlib import Path
+          from urllib.parse import quote
 
           base = os.environ.get('PR_BASE_SHA', '')
           head = os.environ.get('HEAD_SHA') or 'HEAD'
@@ -265,6 +269,19 @@ jobs:
               return url.rstrip('/')
 
 
+          def trusted_delivery_hostname():
+              try:
+                  config = json.loads(
+                      git_show(base, 'packages/infra-cloudflare/r2-delivery.config.json')
+                  )
+              except json.JSONDecodeError as error:
+                  fail(f'Could not parse the base revision R2 delivery config: {error}')
+              hostname = config.get('hostname') if isinstance(config, dict) else None
+              if not isinstance(hostname, str) or not re.fullmatch(r'[a-z0-9.-]+', hostname):
+                  fail('The base revision R2 delivery config has no valid hostname')
+              return hostname
+
+
           def pointer_hash(pointer, path, revision):
               entries = re.findall(r'(?m)^- md5:\s*(\S+)\s*$', pointer)
               if len(entries) != 1:
@@ -277,6 +294,39 @@ jobs:
 
           def object_url(value):
               return f'{remote}/files/md5/{value[:2]}/{value[2:]}'
+
+
+          def read_published_md5(url, tmpdir):
+              destination = Path(tmpdir) / f'published-{hashlib.md5(url.encode()).hexdigest()}'
+              result = subprocess.run(
+                  [
+                      'curl',
+                      '--silent',
+                      '--show-error',
+                      '--max-time',
+                      '30',
+                      '--output',
+                      str(destination),
+                      '--write-out',
+                      '%{http_code}',
+                      url,
+                  ],
+                  cwd=tmpdir,
+                  text=True,
+                  capture_output=True,
+              )
+              if result.returncode != 0:
+                  fail(f'Could not read published voice take {url}: {result.stderr.strip()}')
+              status = result.stdout.strip()
+              if status == '404':
+                  return None
+              if status != '200':
+                  fail(f'Could not read published voice take {url}: HTTP {status}')
+              try:
+                  data = destination.read_bytes()
+              except OSError as error:
+                  fail(f'Could not read published voice take {url}: {error}')
+              return hashlib.md5(data).hexdigest()
 
 
           def read_manifest(value, tmpdir):
@@ -353,6 +403,7 @@ jobs:
 
           remote = trusted_remote_url()
           violations = []
+          delivery_hostname = None
           with tempfile.TemporaryDirectory() as tmpdir:
               manifests = {}
               for path in changed:
@@ -378,11 +429,29 @@ jobs:
                               head_entries[relpath],
                           )
                       )
+                  story = path.split('/')[-1][: -len('.dvc')]
+                  for relpath in sorted(set(head_entries) - set(base_entries)):
+                      if not relpath.endswith('.mp3'):
+                          continue
+                      if delivery_hostname is None:
+                          delivery_hostname = trusted_delivery_hostname()
+                      key = f'vn/voice/{story}/{relpath}'
+                      url = f'https://{delivery_hostname}/{quote(key, safe="/")}'
+                      published_md5 = read_published_md5(url, tmpdir)
+                      if published_md5 is None or published_md5 == head_entries[relpath]:
+                          continue
+                      violations.append(
+                          (
+                              f'{output_dir}/{relpath}',
+                              published_md5,
+                              head_entries[relpath],
+                          )
+                      )
 
           if violations:
               for path, old, new in violations:
                   print(
-                      f'immutable voice take changed: {path} (base md5 {old}, PR md5 {new})',
+                      f'immutable voice take changed: {path} (existing md5 {old}, PR md5 {new})',
                       file=sys.stderr,
                   )
               print(

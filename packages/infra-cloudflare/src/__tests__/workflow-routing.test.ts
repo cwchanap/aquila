@@ -253,6 +253,57 @@ function fakeDvc(): { dir: string; log: string; calls: () => string[] } {
     };
 }
 
+function shellQuote(value: string): string {
+    return `'${value.replace(/'/g, `'\\''`)}'`;
+}
+
+function fakeCurl(
+    responses: Record<string, { status: string; body?: string }>
+): { dir: string; calls: () => string[] } {
+    const dir = tempDir('workflow-curl-');
+    const log = join(dir, 'curl.log');
+    const cases: string[] = [];
+    let index = 0;
+    for (const [url, response] of Object.entries(responses)) {
+        const body = join(dir, `body-${index}`);
+        index += 1;
+        writeFileSync(body, response.body ?? '');
+        cases.push(
+            `${shellQuote(url)}) status=${shellQuote(response.status)}; body=${shellQuote(body)} ;;`
+        );
+    }
+    writeFileSync(
+        join(dir, 'curl'),
+        [
+            '#!/bin/sh',
+            `printf "%s\n" "$*" >> ${shellQuote(log)}`,
+            'out=',
+            'url=',
+            'while [ "$#" -gt 0 ]; do',
+            '  if [ "$1" = "--output" ]; then out="$2"; shift 2; continue; fi',
+            '  url="$1"',
+            '  shift',
+            'done',
+            'case "$url" in',
+            ...cases,
+            '*) echo "unexpected curl url $url" >&2; exit 2 ;;',
+            'esac',
+            'cp "$body" "$out"',
+            'printf "%s" "$status"',
+            'exit 0',
+            '',
+        ].join('\n'),
+        { mode: 0o755 }
+    );
+    return {
+        dir,
+        calls: () =>
+            existsSync(log)
+                ? readFileSync(log, 'utf8').trim().split('\n').filter(Boolean)
+                : [],
+    };
+}
+
 function failingRm(): string {
     const dir = tempDir('workflow-rm-');
     writeFileSync(
@@ -1245,12 +1296,17 @@ function pullRequestVoiceFixture(
     const repo = makeRepo();
     const base = commit(repo, {
         '.dvc/config': dvcConfig(remote),
+        'packages/infra-cloudflare/r2-delivery.config.json':
+            '{"hostname":"assets.aquila.cwchanap.dev"}',
         'packages/assets/voice/day_4012.dvc': voicePointer(baseDirHash),
         'packages/assets/media/day_4012/covers.dvc': 'outs:\n',
     });
     const tip = commit(repo, {
         // A PR must not redirect the trusted manifest lookup through DVC config.
         '.dvc/config': dvcConfig(join(remote, 'pr-controlled')),
+        // Nor send the trusted published-key lookup to a host it controls.
+        'packages/infra-cloudflare/r2-delivery.config.json':
+            '{"hostname":"cdn.pr-controlled.invalid"}',
         'packages/assets/voice/day_4012.dvc': voicePointer(headDirHash),
         'packages/assets/voice/day_4012/index.json': '{}',
         'packages/assets/voice/new_story.dvc': 'outs:\n',
@@ -1497,6 +1553,83 @@ describe('Media Sync hydration', () => {
         );
     });
 
+    it('rejects a reintroduced voice take when the published object differs', () => {
+        const replacementMd5 = createHash('md5')
+            .update('replacement')
+            .digest('hex');
+        const indexHash = '3'.repeat(32);
+        const { repo, base, tip } = pullRequestVoiceFixture(
+            [{ md5: indexHash, relpath: 'index.json' }],
+            [
+                { md5: replacementMd5, relpath: 'aaa.mp3' },
+                { md5: indexHash, relpath: 'index.json' },
+            ]
+        );
+        const dvc = fakeDvc();
+        const curl = fakeCurl({
+            'https://assets.aquila.cwchanap.dev/vn/voice/day_4012/aaa.mp3': {
+                status: '200',
+                body: 'original',
+            },
+        });
+
+        const result = run(
+            script(),
+            repo.root,
+            env(dvc, {
+                EVENT_NAME: 'pull_request',
+                PR_BASE_SHA: base,
+                HEAD_SHA: tip,
+                PATH: `${dvc.dir}:${curl.dir}:${process.env.PATH ?? '/usr/bin:/bin'}`,
+            })
+        );
+
+        expect(result.status).not.toBe(0);
+        expect(result.stderr).toContain('immutable voice take changed');
+        expect(result.stderr).toContain(
+            'packages/assets/voice/day_4012/aaa.mp3'
+        );
+        expect(curl.calls().join('\n')).toContain(
+            'https://assets.aquila.cwchanap.dev/vn/voice/day_4012/aaa.mp3'
+        );
+    });
+
+    it.each([
+        ['identical to the published object', 'original', '200', 'original'],
+        ['missing from the published object ledger', 'replacement', '404', ''],
+    ])('accepts a voice take %s', (_case, headBody, status, publishedBody) => {
+        const headMd5 = createHash('md5').update(headBody).digest('hex');
+        const indexHash = '3'.repeat(32);
+        const { repo, base, tip } = pullRequestVoiceFixture(
+            [{ md5: indexHash, relpath: 'index.json' }],
+            [
+                { md5: headMd5, relpath: 'aaa.mp3' },
+                { md5: indexHash, relpath: 'index.json' },
+            ]
+        );
+        const dvc = fakeDvc();
+        const url =
+            'https://assets.aquila.cwchanap.dev/vn/voice/day_4012/aaa.mp3';
+        const curl = fakeCurl({
+            [url]: { status, body: publishedBody },
+        });
+
+        const result = run(
+            script(),
+            repo.root,
+            env(dvc, {
+                EVENT_NAME: 'pull_request',
+                PR_BASE_SHA: base,
+                HEAD_SHA: tip,
+                PATH: `${dvc.dir}:${curl.dir}:${process.env.PATH ?? '/usr/bin:/bin'}`,
+            })
+        );
+
+        expect(result.status).toBe(0);
+        expect(result.stdout).toContain('Immutable voice-take check passed');
+        expect(curl.calls()).toHaveLength(1);
+    });
+
     it('allows a pull request voice pointer that changes only the index', () => {
         const takeHash = '1'.repeat(32);
         const { repo, base, tip } = pullRequestVoiceFixture(
@@ -1510,6 +1643,7 @@ describe('Media Sync hydration', () => {
             ]
         );
         const dvc = fakeDvc();
+        const curl = fakeCurl({});
 
         const result = run(
             script(),
@@ -1518,11 +1652,13 @@ describe('Media Sync hydration', () => {
                 EVENT_NAME: 'pull_request',
                 PR_BASE_SHA: base,
                 HEAD_SHA: tip,
+                PATH: `${dvc.dir}:${curl.dir}:${process.env.PATH ?? '/usr/bin:/bin'}`,
             })
         );
 
         expect(result.status).toBe(0);
         expect(result.stdout).toContain('Immutable voice-take check passed');
+        expect(curl.calls()).toEqual([]);
     });
 
     it('fails when a tracked kind has no pointer left', () => {

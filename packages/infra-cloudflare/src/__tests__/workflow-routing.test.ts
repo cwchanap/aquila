@@ -1245,14 +1245,14 @@ describe('Visual Release hydration', () => {
     });
 });
 
-function voicePointer(dirHash: string): string {
+function voicePointer(dirHash: string, path = 'day_4012'): string {
     return [
         'outs:',
         `- md5: ${dirHash}.dir`,
         '  size: 12',
         '  nfiles: 2',
         '  hash: md5',
-        '  path: day_4012',
+        `  path: ${path}`,
         '',
     ].join('\n');
 }
@@ -1288,11 +1288,15 @@ function writeDvcManifest(
 
 function pullRequestVoiceFixture(
     baseEntries: Array<{ md5: string; relpath: string }>,
-    headEntries: Array<{ md5: string; relpath: string }>
+    headEntries: Array<{ md5: string; relpath: string }>,
+    addedEntries: Array<{ md5: string; relpath: string }> = [
+        { md5: '5'.repeat(32), relpath: 'index.json' },
+    ]
 ): { repo: GitRepo; base: string; tip: string; remote: string } {
     const remote = tempDir('voice-remote-');
     const baseDirHash = writeDvcManifest(remote, baseEntries);
     const headDirHash = writeDvcManifest(remote, headEntries);
+    const addedDirHash = writeDvcManifest(remote, addedEntries);
     const repo = makeRepo();
     const base = commit(repo, {
         '.dvc/config': dvcConfig(remote),
@@ -1309,7 +1313,10 @@ function pullRequestVoiceFixture(
             '{"hostname":"cdn.pr-controlled.invalid"}',
         'packages/assets/voice/day_4012.dvc': voicePointer(headDirHash),
         'packages/assets/voice/day_4012/index.json': '{}',
-        'packages/assets/voice/new_story.dvc': 'outs:\n',
+        'packages/assets/voice/new_story.dvc': voicePointer(
+            addedDirHash,
+            'new_story'
+        ),
         'packages/assets/voice/new_story/index.json': '{}',
         'packages/assets/media/day_4012/covers/cover.png': 'png',
     });
@@ -1612,6 +1619,81 @@ describe('Media Sync hydration', () => {
             'https://assets.aquila.cwchanap.dev/vn/voice/day_4012/aaa.mp3';
         const curl = fakeCurl({
             [url]: { status, body: publishedBody },
+        });
+
+        const result = run(
+            script(),
+            repo.root,
+            env(dvc, {
+                EVENT_NAME: 'pull_request',
+                PR_BASE_SHA: base,
+                HEAD_SHA: tip,
+                PATH: `${dvc.dir}:${curl.dir}:${process.env.PATH ?? '/usr/bin:/bin'}`,
+            })
+        );
+
+        expect(result.status).toBe(0);
+        expect(result.stdout).toContain('Immutable voice-take check passed');
+        expect(curl.calls()).toHaveLength(1);
+    });
+
+    it('rejects an added voice pointer when the published object differs', () => {
+        const replacementMd5 = createHash('md5')
+            .update('replacement')
+            .digest('hex');
+        const indexHash = '3'.repeat(32);
+        const { repo, base, tip } = pullRequestVoiceFixture(
+            [{ md5: indexHash, relpath: 'index.json' }],
+            [{ md5: indexHash, relpath: 'index.json' }],
+            [
+                { md5: replacementMd5, relpath: 'aaa.mp3' },
+                { md5: indexHash, relpath: 'index.json' },
+            ]
+        );
+        const dvc = fakeDvc();
+        const curl = fakeCurl({
+            'https://assets.aquila.cwchanap.dev/vn/voice/new_story/aaa.mp3': {
+                status: '200',
+                body: 'original',
+            },
+        });
+
+        const result = run(
+            script(),
+            repo.root,
+            env(dvc, {
+                EVENT_NAME: 'pull_request',
+                PR_BASE_SHA: base,
+                HEAD_SHA: tip,
+                PATH: `${dvc.dir}:${curl.dir}:${process.env.PATH ?? '/usr/bin:/bin'}`,
+            })
+        );
+
+        expect(result.status).not.toBe(0);
+        expect(result.stderr).toContain('immutable voice take changed');
+        expect(result.stderr).toContain(
+            'packages/assets/voice/new_story/aaa.mp3'
+        );
+    });
+
+    it('accepts an added voice pointer when its takes are unpublished', () => {
+        const replacementMd5 = createHash('md5')
+            .update('replacement')
+            .digest('hex');
+        const indexHash = '3'.repeat(32);
+        const { repo, base, tip } = pullRequestVoiceFixture(
+            [{ md5: indexHash, relpath: 'index.json' }],
+            [{ md5: indexHash, relpath: 'index.json' }],
+            [
+                { md5: replacementMd5, relpath: 'aaa.mp3' },
+                { md5: indexHash, relpath: 'index.json' },
+            ]
+        );
+        const dvc = fakeDvc();
+        const url =
+            'https://assets.aquila.cwchanap.dev/vn/voice/new_story/aaa.mp3';
+        const curl = fakeCurl({
+            [url]: { status: '404' },
         });
 
         const result = run(

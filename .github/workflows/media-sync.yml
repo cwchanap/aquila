@@ -393,9 +393,9 @@ jobs:
                   len(parts) == 4
                   and parts[:3] == ['packages', 'assets', 'voice']
                   and parts[3].endswith('.dvc')
-                  and status not in {'A', 'D'}
+                  and status != 'D'
               ):
-                  changed.append(path)
+                  changed.append((path, status))
 
           if not changed:
               print('No modified voice pointers in this pull request')
@@ -406,15 +406,19 @@ jobs:
           delivery_hostname = None
           with tempfile.TemporaryDirectory() as tmpdir:
               manifests = {}
-              for path in changed:
-                  base_hash = pointer_hash(git_show(base, path), path, base)
+              for path, status in changed:
                   head_hash = pointer_hash(git_show(head, path), path, head)
-                  if base_hash == head_hash:
-                      continue
-                  for value in (base_hash, head_hash):
-                      if value not in manifests:
-                          manifests[value] = read_manifest(value, tmpdir)
-                  base_entries = manifests[base_hash]
+                  if status == 'A':
+                      base_entries = {}
+                  else:
+                      base_hash = pointer_hash(git_show(base, path), path, base)
+                      if base_hash == head_hash:
+                          continue
+                      if base_hash not in manifests:
+                          manifests[base_hash] = read_manifest(base_hash, tmpdir)
+                      base_entries = manifests[base_hash]
+                  if head_hash not in manifests:
+                      manifests[head_hash] = read_manifest(head_hash, tmpdir)
                   head_entries = manifests[head_hash]
                   output_dir = path[: -len('.dvc')]
                   for relpath in sorted(set(base_entries) & set(head_entries)):

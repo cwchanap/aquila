@@ -1418,19 +1418,51 @@ describe('Media Sync hydration', () => {
             'Hydrate voice, cover and ending-avatar sources'
         );
         const check = text.indexOf('Check voice indexes match the stories');
+        const validate = text.indexOf(
+            'Validate covers, ending avatars and voice'
+        );
         const upload = text.indexOf(
             'Upload covers, ending avatars and voice to R2'
         );
 
         expect(hydrate).toBeGreaterThan(-1);
         expect(check).toBeGreaterThan(hydrate);
-        expect(upload).toBeGreaterThan(check);
+        expect(validate).toBeGreaterThan(check);
+        expect(upload).toBeGreaterThan(validate);
+        const validateBlock = stepBlock(
+            mediaSync,
+            'Validate covers, ending avatars and voice'
+        );
+        expect(validateBlock).toContain(
+            "if: steps.mode.outputs.validate_only == 'true' && steps.mode.outputs.check_only != 'true'"
+        );
+        expect(validateBlock).toContain(
+            'run: bun --filter @aquila/infra-cloudflare media:sync --validate-only'
+        );
+        expect(validateBlock).not.toContain('R2_RELEASE');
+        const uploadBlock = stepBlock(
+            mediaSync,
+            'Upload covers, ending avatars and voice to R2'
+        );
+        expect(uploadBlock).toContain(
+            "if: steps.mode.outputs.validate_only != 'true' && steps.mode.outputs.check_only != 'true'"
+        );
+        expect(uploadBlock).toContain('R2_RELEASE_ACCESS_KEY_ID');
+        expect(uploadBlock).toContain('R2_RELEASE_SECRET_ACCESS_KEY');
+    });
+
+    it('keeps the R2 release credentials out of pull-request validation', () => {
+        const text = readFileSync(mediaSync, 'utf8');
+        expect(text.match(/R2_RELEASE_ACCESS_KEY_ID:/g)).toHaveLength(1);
+        expect(text.match(/R2_RELEASE_SECRET_ACCESS_KEY:/g)).toHaveLength(1);
         expect(
             stepBlock(
                 mediaSync,
                 'Upload covers, ending avatars and voice to R2'
             )
-        ).toContain("if: steps.mode.outputs.check_only != 'true'");
+        ).toContain(
+            "if: steps.mode.outputs.validate_only != 'true' && steps.mode.outputs.check_only != 'true'"
+        );
     });
 });
 

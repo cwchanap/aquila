@@ -9,7 +9,8 @@ name: Media Sync
 # restores the voice targets and runs the real index check. Ending notes,
 # catalog bindings and compiler code also decide which avatar names are valid,
 # so the mode diff treats those inputs as media. Other input-only pushes
-# publish nothing.
+# publish nothing. Pull requests validate those sources without the R2 release
+# credentials, so PR-controlled compiler and catalog code never reaches R2.
 on:
   push:
     branches: ['main']
@@ -241,14 +242,19 @@ jobs:
       - name: Check voice indexes match the stories
         run: bun --filter @aquila/stories voice:check
 
+      # Pull requests compile and load their own story compiler and catalog, so
+      # they validate the hydrated sources without the R2 release credentials.
+      - name: Validate covers, ending avatars and voice
+        if: steps.mode.outputs.validate_only == 'true' && steps.mode.outputs.check_only != 'true'
+        run: bun --filter @aquila/infra-cloudflare media:sync --validate-only
+
       - name: Upload covers, ending avatars and voice to R2
-        if: steps.mode.outputs.check_only != 'true'
+        if: steps.mode.outputs.validate_only != 'true' && steps.mode.outputs.check_only != 'true'
         env:
           R2_RELEASE_ACCESS_KEY_ID: ${{ secrets.R2_RELEASE_ACCESS_KEY_ID }}
           R2_RELEASE_SECRET_ACCESS_KEY: ${{ secrets.R2_RELEASE_SECRET_ACCESS_KEY }}
           DRY_RUN: ${{ inputs.dry_run }}
-          VALIDATE_ONLY: ${{ steps.mode.outputs.validate_only }}
         run: |
           args=()
-          if [[ "$DRY_RUN" == "true" || "$VALIDATE_ONLY" == "true" ]]; then args+=(--dry-run); fi
+          if [[ "$DRY_RUN" == "true" ]]; then args+=(--dry-run); fi
           bun --filter @aquila/infra-cloudflare media:sync "${args[@]}"

@@ -412,10 +412,29 @@ export async function runMediaSync(argv: string[]): Promise<number> {
         args: argv,
         options: {
             'dry-run': { type: 'boolean' },
+            'validate-only': { type: 'boolean' },
             'voice-root': { type: 'string' },
             'media-root': { type: 'string' },
         },
     });
+    const mediaRoot = values['media-root'] ?? repoPath('packages/assets/media');
+    const endingsByStory = new Map<string, Set<string>>(
+        STORY_CATALOG.map(entry => [
+            entry.id,
+            new Set(entry.endings.map(ending => ending.id)),
+        ])
+    );
+    const objects = [
+        ...(await collectVoiceObjects(
+            values['voice-root'] ?? repoPath('packages/assets/voice')
+        )),
+        ...(await collectCoverObjects(mediaRoot)),
+        ...(await collectEndingObjects(mediaRoot, endingsByStory)),
+    ];
+    if (values['validate-only'] === true) {
+        console.log(`Validated media sources: ${objects.length}`);
+        return 0;
+    }
     const accessKeyId = process.env.R2_RELEASE_ACCESS_KEY_ID;
     const secretAccessKey = process.env.R2_RELEASE_SECRET_ACCESS_KEY;
     if (!accessKeyId || !secretAccessKey) {
@@ -431,21 +450,6 @@ export async function runMediaSync(argv: string[]): Promise<number> {
         credentials: { accessKeyId, secretAccessKey },
     });
     try {
-        const mediaRoot =
-            values['media-root'] ?? repoPath('packages/assets/media');
-        const endingsByStory = new Map<string, Set<string>>(
-            STORY_CATALOG.map(entry => [
-                entry.id,
-                new Set(entry.endings.map(ending => ending.id)),
-            ])
-        );
-        const objects = [
-            ...(await collectVoiceObjects(
-                values['voice-root'] ?? repoPath('packages/assets/voice')
-            )),
-            ...(await collectCoverObjects(mediaRoot)),
-            ...(await collectEndingObjects(mediaRoot, endingsByStory)),
-        ];
         const dryRun = values['dry-run'] === true;
         const report = await syncMediaObjects(
             client,

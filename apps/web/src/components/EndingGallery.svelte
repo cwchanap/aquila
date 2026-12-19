@@ -76,18 +76,27 @@
   let cloudCard = $derived(progressSyncPresentation(progressT)[cloudState]);
 
   // Keep the selected phone chip visible after initial selection, progress
-  // hydration and chip clicks; only the chip row scrolls, never the page.
-  // Reading `selected` here makes the attachment re-run on every change.
+  // hydration, chip clicks and a desktop-to-phone breakpoint resize; only the
+  // chip row scrolls, never the page. Reading `selected` here makes the
+  // attachment re-run on every selection change, and the ResizeObserver
+  // catches the row becoming visible or changing width.
   function centerActiveChip(row: HTMLElement) {
     const activeId = selected?.card.entry.id;
     if (!activeId) return;
-    const chip = row.querySelector<HTMLElement>('[aria-current="true"]');
-    if (!chip) return;
-    const rowRect = row.getBoundingClientRect();
-    const chipRect = chip.getBoundingClientRect();
-    if (rowRect.width === 0 || chipRect.width === 0) return;
-    row.scrollLeft +=
-      chipRect.left - rowRect.left - (rowRect.width - chipRect.width) / 2;
+    const center = () => {
+      const chip = row.querySelector<HTMLElement>('[aria-current="true"]');
+      if (!chip) return;
+      const rowRect = row.getBoundingClientRect();
+      const chipRect = chip.getBoundingClientRect();
+      if (rowRect.width === 0 || chipRect.width === 0) return;
+      row.scrollLeft +=
+        chipRect.left - rowRect.left - (rowRect.width - chipRect.width) / 2;
+    };
+    center();
+    if (typeof window.ResizeObserver === 'undefined') return;
+    const observer = new window.ResizeObserver(center);
+    observer.observe(row);
+    return () => observer.disconnect();
   }
 
   onMount(() => view.mount());

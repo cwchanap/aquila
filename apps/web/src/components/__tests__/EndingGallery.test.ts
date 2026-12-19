@@ -365,6 +365,82 @@ describe('EndingGallery', () => {
         }
     });
 
+    it('re-centers the active chip when the chip row resizes into view', async () => {
+        const observers: Array<{
+            callback: ResizeObserverCallback;
+            disconnected: boolean;
+        }> = [];
+        const observe = vi.fn();
+        const disconnect = vi.fn();
+        class FakeResizeObserver {
+            entry: { callback: ResizeObserverCallback; disconnected: boolean };
+            constructor(callback: ResizeObserverCallback) {
+                this.entry = { callback, disconnected: false };
+                observers.push(this.entry);
+            }
+            observe = observe;
+            unobserve = vi.fn();
+            disconnect = () => {
+                this.entry.disconnected = true;
+                disconnect();
+            };
+        }
+        const browser = window as unknown as {
+            ResizeObserver?: typeof ResizeObserver;
+        };
+        const originalObserver = browser.ResizeObserver;
+        browser.ResizeObserver =
+            FakeResizeObserver as unknown as typeof ResizeObserver;
+        let rowVisible = false;
+        const rect = (left: number, width: number) =>
+            ({
+                x: left,
+                y: 0,
+                left,
+                top: 0,
+                right: left + width,
+                bottom: 0,
+                width,
+                height: 0,
+                toJSON: () => ({}),
+            }) as DOMRect;
+        const spy = vi
+            .spyOn(HTMLElement.prototype, 'getBoundingClientRect')
+            .mockImplementation(function (this: HTMLElement) {
+                if (this.dataset.testid === 'endings-chips') {
+                    return rect(0, rowVisible ? 390 : 0);
+                }
+                if (this.getAttribute('aria-current') === 'true') {
+                    return rect(rowVisible ? 600 : 0, rowVisible ? 100 : 0);
+                }
+                return rect(0, 0);
+            });
+        try {
+            const { unmount } = renderGallery({
+                storyId: 'one_pot_before_dawn',
+            });
+            await tick();
+            const chips = screen.getByTestId('endings-chips');
+            expect(observe).toHaveBeenCalledWith(chips);
+            expect(chips.scrollLeft).toBe(0);
+            rowVisible = true;
+            for (const entry of observers) {
+                if (!entry.disconnected)
+                    entry.callback([], {} as ResizeObserver);
+            }
+            expect(chips.scrollLeft).toBe(600 - (390 - 100) / 2);
+            unmount();
+            expect(disconnect).toHaveBeenCalled();
+        } finally {
+            spy.mockRestore();
+            if (originalObserver === undefined) {
+                delete browser.ResizeObserver;
+            } else {
+                browser.ResizeObserver = originalObserver;
+            }
+        }
+    });
+
     it('shows the complete badge and banner when every ending is found', () => {
         saveProgress({ demon_lord_is_hiring: DEMON_COMPLETE });
         renderGallery({ storyId: 'demon_lord_is_hiring' });

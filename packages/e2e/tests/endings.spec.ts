@@ -477,6 +477,39 @@ test.describe('Ending gallery signed out', () => {
         expect(await page.evaluate(() => window.scrollX)).toBe(0);
     });
 
+    test('keeps the selected chip in view after resizing from desktop to phone', async ({
+        page,
+    }) => {
+        await page.setViewportSize({ width: 1280, height: 900 });
+        await seedSignedOutProgress(page);
+        await page.goto('/en/endings?story=demon_lord_is_hiring');
+        await expect(page.getByTestId('endings-summary')).toContainText(
+            '5 / 39'
+        );
+        const rail = page.getByTestId('endings-rail');
+        await expect(rail).toBeVisible();
+        await rail.getByRole('button', { name: /One Pot Before Dawn/ }).click();
+        await expect(
+            page.getByRole('heading', { name: 'One Pot Before Dawn' })
+        ).toBeVisible();
+
+        await page.setViewportSize({ width: 390, height: 844 });
+        const chips = page.getByTestId('endings-chips');
+        await expect(chips).toBeVisible();
+        const activeChip = chips.locator('[aria-current="true"]');
+        await expect(activeChip).toContainText('One Pot Before Dawn');
+        await expect
+            .poll(async () => {
+                const box = await activeChip.boundingBox();
+                return box
+                    ? box.x >= -1 && box.x + box.width <= 390 + 1
+                    : false;
+            })
+            .toBe(true);
+        await expectWithinViewport(page, activeChip);
+        expect(await page.evaluate(() => window.scrollX)).toBe(0);
+    });
+
     for (const width of [320, 390]) {
         test(`keeps the failed sync card and long story header readable at ${width}px`, async ({
             page,

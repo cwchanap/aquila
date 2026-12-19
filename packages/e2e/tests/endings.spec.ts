@@ -94,11 +94,38 @@ function lockedEndingTitles(): string[] {
 }
 
 async function expectNoLockedTitlesInPage(page: Page) {
-    const text = await page.locator('body').innerText();
-    for (const title of lockedEndingTitles()) {
-        expect(text, `locked ending name leaked: ${title}`).not.toContain(
-            title
-        );
+    const titles = lockedEndingTitles();
+    expect(titles.length).toBeGreaterThan(0);
+
+    // Locked cards must not carry names even in hidden markup, which
+    // innerText() skips. textContent() inspects every card child.
+    const lockedCards = await page
+        .getByTestId('ending-card-locked')
+        .evaluateAll(cards => cards.map(card => card.textContent ?? ''));
+    expect(lockedCards.length).toBeGreaterThan(0);
+    for (const cardText of lockedCards) {
+        for (const title of titles) {
+            expect(
+                cardText,
+                `locked ending name leaked into locked card: ${title}`
+            ).not.toContain(title);
+        }
+    }
+
+    // Check the whole page DOM too, excluding script/style/template/noscript
+    // (serialized page data and non-rendered metadata).
+    const pageText = await page.locator('body').evaluate(body => {
+        const clone = body.cloneNode(true) as HTMLElement;
+        clone
+            .querySelectorAll('script, style, template, noscript')
+            .forEach(node => node.remove());
+        return clone.textContent ?? '';
+    });
+    for (const title of titles) {
+        expect(
+            pageText,
+            `locked ending name leaked in page DOM: ${title}`
+        ).not.toContain(title);
     }
 }
 

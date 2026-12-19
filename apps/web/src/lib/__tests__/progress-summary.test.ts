@@ -54,7 +54,7 @@ describe('summarizeProgress', () => {
             finished: 2,
             endingsFound: 3,
             endingsTotal: STORY_CATALOG.reduce(
-                (n, e) => n + e.stats.endings,
+                (n, e) => n + e.endings.length,
                 0
             ),
         });

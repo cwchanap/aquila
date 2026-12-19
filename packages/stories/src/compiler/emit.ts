@@ -12,6 +12,7 @@ import { randomBytes } from 'node:crypto';
 import { dirname, join } from 'node:path';
 import type { DialogueEntryIR, StoryIR } from './ir';
 import { MIRROR_LOCALES, type MirrorLocale } from './localize';
+import type { StoryEnding } from '../story-stats';
 import type { StoryNoteText } from '../notes-types';
 import { parseRuby } from '../ruby';
 import {
@@ -190,19 +191,37 @@ function emitDialogueIndex(
     return out;
 }
 
+function endingLines(endings: readonly StoryEnding[]): string {
+    if (endings.length === 0) return '[]';
+    const items = endings
+        .map(e =>
+            [
+                '    {',
+                `        id: ${q(e.id)},`,
+                `        title: ${noteText(e.title)},`,
+                ...(e.summary !== undefined
+                    ? [`        summary: ${noteText(e.summary)},`]
+                    : []),
+                '    },',
+            ].join('\n')
+        )
+        .join('\n');
+    return `[\n${items}\n]`;
+}
+
 function emitStats(story: StoryIR): string {
     const s = story.stats!;
     return (
         HEADER +
-        `import type { StoryStats } from '../../story-stats';\n\n` +
+        `import type { StoryEnding, StoryStats } from '../../story-stats';\n\n` +
         `export const ${story.name}Stats: StoryStats = {\n` +
         `    scenes: ${s.scenes},\n` +
         `    chapters: ${s.chapters},\n` +
-        `    endings: ${s.endings},\n` +
-        `    endingSceneIds: [${s.endingSceneIds.map(q).join(', ')}],\n` +
+        `    terminalSceneIds: [${s.terminalSceneIds.map(q).join(', ')}],\n` +
         `    minPathChars: ${s.minPathChars},\n` +
         `    maxPathChars: ${s.maxPathChars},\n` +
-        `};\n`
+        `};\n\n` +
+        `export const ${story.name}Endings: readonly StoryEnding[] = ${endingLines(story.endings ?? [])};\n`
     );
 }
 

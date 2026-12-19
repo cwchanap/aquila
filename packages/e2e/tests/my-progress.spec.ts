@@ -45,8 +45,8 @@ function expectBranch8aCompiledPath() {
     ).toEqual([BRANCH_8A_EPILOGUE]);
 
     const trainEntry = STORY_CATALOG.find(entry => entry.id === TRAIN_STORY_ID);
-    expect(trainEntry?.stats.endingSceneIds).toContain(BRANCH_8A_EPILOGUE);
-    expect(trainEntry?.stats.endingSceneIds).not.toContain(BRANCH_8A_ACT71);
+    expect(trainEntry?.stats.terminalSceneIds).toContain(BRANCH_8A_EPILOGUE);
+    expect(trainEntry?.stats.terminalSceneIds).not.toContain(BRANCH_8A_ACT71);
 }
 
 function seedStaleBranch8aEnding(page: Page) {
@@ -178,7 +178,7 @@ test.describe('My Progress signed out', () => {
         await expect(page.getByTestId('count-started')).toContainText('/ 8');
         await expect(page.getByTestId('count-finished')).toContainText('1');
         await expect(page.getByTestId('count-endings')).toContainText('1');
-        await expect(page.getByTestId('count-endings')).toContainText('/ 43');
+        await expect(page.getByTestId('count-endings')).toContainText('/ 39');
 
         await expect(
             page.getByRole('heading', { name: 'Your stories' })
@@ -406,7 +406,7 @@ test.describe('My Progress signed out', () => {
 
         await page.goto('/en/progress');
         await expect(page.getByTestId('count-endings')).toContainText('1');
-        await expect(row).toContainText('Finished · 1 of 30 endings');
+        await expect(row).toContainText('Finished · 1 of 26 endings');
         await expect(row).toContainText('Read again');
     });
 });

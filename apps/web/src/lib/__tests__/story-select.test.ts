@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { getTranslations } from '@aquila/stories/translations';
-import type { StoryCatalogEntry } from '@aquila/stories/catalog';
+import type { StoryCatalogEntry, StoryEnding } from '@aquila/stories/catalog';
 import type { StoryProgress } from '../story-progress-store';
 import {
     buildCard,
@@ -15,6 +15,11 @@ import {
 const en = getTranslations('en').stories;
 const zh = getTranslations('zh').stories;
 
+const ending = (id: string): StoryEnding => ({
+    id,
+    title: { zh: id, en: id, ja: id },
+});
+
 const saga: StoryCatalogEntry = {
     id: 'the_seventh_mirror',
     format: 'saga',
@@ -24,11 +29,11 @@ const saga: StoryCatalogEntry = {
     stats: {
         scenes: 215,
         chapters: 28,
-        endings: 1,
-        endingSceneIds: ['ch28_act9'],
+        terminalSceneIds: ['ch28_act9'],
         minPathChars: 567_413,
         maxPathChars: 567_413,
     },
+    endings: [ending('ch28_act9')],
 };
 
 const branchingEndingIds = [
@@ -45,11 +50,11 @@ const branchingSaga: StoryCatalogEntry = {
     stats: {
         scenes: 495,
         chapters: 0,
-        endings: 30,
-        endingSceneIds: branchingEndingIds,
+        terminalSceneIds: branchingEndingIds,
         minPathChars: 34_803,
         maxPathChars: 209_736,
     },
+    endings: branchingEndingIds.map(ending),
 };
 
 const short: StoryCatalogEntry = {
@@ -59,11 +64,11 @@ const short: StoryCatalogEntry = {
     stats: {
         scenes: 5,
         chapters: 0,
-        endings: 2,
-        endingSceneIds: ['b1a_act4', 'b1b_act4'],
+        terminalSceneIds: ['b1a_act4', 'b1b_act4'],
         minPathChars: 2990,
         maxPathChars: 3259,
     },
+    endings: ['b1a_act4', 'b1b_act4'].map(ending),
 };
 
 function progress(over: Partial<StoryProgress> = {}): StoryProgress {

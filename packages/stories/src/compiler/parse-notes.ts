@@ -24,9 +24,19 @@ export interface ParsedNoteCharacter {
     facts: ParsedNoteFact[];
 }
 
+export interface ParsedEnding {
+    id: string;
+    line: number;
+    title?: string;
+    titleLine?: number;
+    summary?: string;
+    summaryLine?: number;
+}
+
 export interface ParsedNotes {
     characters: ParsedNoteCharacter[];
     mysteries: ParsedMystery[];
+    endings: ParsedEnding[];
     getById(id: string): ParsedNoteCharacter | undefined;
     getMysteryById(id: string): ParsedMystery | undefined;
 }
@@ -62,10 +72,12 @@ const KNOWN_AS_RE = /^known-as\s*:\s*(.+)$/;
 const NAME_RE = /^name\s*:\s*(.+)$/;
 const NAME_ALIASES_RE = /^name-aliases\s*:\s*(.*)$/;
 const MYSTERY_SECTION_PREFIX = 'mystery:';
+const ENDING_SECTION_PREFIX = 'ending:';
 const ICON_RE = /^icon\s*:\s*(.+)$/;
 const TITLE_RE = /^title\s*:\s*(.+)$/;
 const QUESTION_RE = /^question\s*:\s*(.+)$/;
 const ANSWER_RE = /^answer\s*:\s*(.+)$/;
+const SUMMARY_RE = /^summary\s*:\s*(.+)$/;
 
 function fail(sourcePath: string, line: number, message: string): never {
     throw new Error(`[story-compiler] ${sourcePath}:${line}: ${message}`);
@@ -90,12 +102,16 @@ export function parseNotesMarkdown(
     const byId = new Map<string, ParsedNoteCharacter>();
     const mysteries: ParsedMystery[] = [];
     const mysteryById = new Map<string, ParsedMystery>();
+    const endings: ParsedEnding[] = [];
+    const endingById = new Map<string, ParsedEnding>();
     let current: ParsedNoteCharacter | undefined;
     let currentMystery: ParsedMystery | undefined;
+    let currentEnding: ParsedEnding | undefined;
     let currentFacts = new Set<string>();
     let currentClues = new Set<string>();
     let metadata = new Set<string>();
     let mysteryMetadata = new Set<string>();
+    let endingMetadata = new Set<string>();
 
     for (let i = 0; i < lines.length; i++) {
         const lineNo = i + 1;
@@ -130,6 +146,7 @@ export function parseNotesMarkdown(
                     );
                 }
                 current = undefined;
+                currentEnding = undefined;
                 currentFacts = new Set();
                 metadata = new Set();
                 currentMystery = {
@@ -141,6 +158,32 @@ export function parseNotesMarkdown(
                 mysteryMetadata = new Set();
                 mysteries.push(currentMystery);
                 mysteryById.set(mysteryId, currentMystery);
+                continue;
+            }
+            if (id.startsWith(ENDING_SECTION_PREFIX)) {
+                const endingId = id.slice(ENDING_SECTION_PREFIX.length).trim();
+                if (!CHARACTER_ID_RE.test(endingId)) {
+                    fail(
+                        sourcePath,
+                        lineNo,
+                        `invalid ending id "${endingId || id}"; use a scene id from the acts`
+                    );
+                }
+                if (endingById.has(endingId)) {
+                    fail(
+                        sourcePath,
+                        lineNo,
+                        `duplicate ending section "${endingId}"`
+                    );
+                }
+                current = undefined;
+                currentMystery = undefined;
+                currentClues = new Set();
+                mysteryMetadata = new Set();
+                currentEnding = { id: endingId, line: lineNo };
+                endingMetadata = new Set();
+                endings.push(currentEnding);
+                endingById.set(endingId, currentEnding);
                 continue;
             }
             if (!CHARACTER_ID_RE.test(id)) {
@@ -156,12 +199,37 @@ export function parseNotesMarkdown(
             currentMystery = undefined;
             currentClues = new Set();
             mysteryMetadata = new Set();
+            currentEnding = undefined;
             current = { id, line: lineNo, hidden: false, facts: [] };
             currentFacts = new Set();
             metadata = new Set();
             characters.push(current);
             byId.set(id, current);
             continue;
+        }
+
+        if (currentEnding) {
+            const title = TITLE_RE.exec(line);
+            if (title) {
+                if (endingMetadata.has('title')) {
+                    fail(sourcePath, lineNo, 'duplicate title field');
+                }
+                endingMetadata.add('title');
+                currentEnding.title = title[1].trim();
+                currentEnding.titleLine = lineNo;
+                continue;
+            }
+            const summary = SUMMARY_RE.exec(line);
+            if (summary) {
+                if (endingMetadata.has('summary')) {
+                    fail(sourcePath, lineNo, 'duplicate summary field');
+                }
+                endingMetadata.add('summary');
+                currentEnding.summary = summary[1].trim();
+                currentEnding.summaryLine = lineNo;
+                continue;
+            }
+            fail(sourcePath, lineNo, `unrecognized notes line "${line}"`);
         }
 
         if (currentMystery) {
@@ -404,6 +472,7 @@ export function parseNotesMarkdown(
     return {
         characters,
         mysteries,
+        endings,
         getById: id => byId.get(id),
         getMysteryById: id => mysteryById.get(id),
     };

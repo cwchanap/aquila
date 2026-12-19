@@ -21,7 +21,11 @@ import type { SceneAssets } from './resolve-assets';
 import { loadAudioPlan } from '../audio-plan-loader';
 import { collectAudioUsage, validateAudioUsage } from './audio-usage';
 import { buildMirrorScenes, MIRROR_LOCALES } from './localize';
-import { compileStoryNotes } from './build-notes';
+import {
+    compileStoryEndings,
+    compileStoryNotes,
+    readStoryNotesFiles,
+} from './build-notes';
 import { computeStoryStats } from './stats';
 
 export interface CompileOptions {
@@ -131,14 +135,16 @@ export function compileStory(opts: CompileOptions): StoryIR {
         if (mirror) (story.mirrors ??= {})[locale] = mirror;
     }
 
+    const notesFiles = readStoryNotesFiles(opts.rawDir);
     story.notes = compileStoryNotes({
-        rawDir: opts.rawDir,
+        files: notesFiles,
         storyId: opts.config.storyId,
         scenes,
         mirrors: story.mirrors,
         charDir,
         suffixRegex: opts.config.suffixRegex,
     });
+    story.endings = compileStoryEndings(notesFiles, scenes);
 
     const audioPlan = loadAudioPlan(opts.rawDir);
     const audioUsage = collectAudioUsage(story);

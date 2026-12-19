@@ -1581,3 +1581,167 @@ describe('compileStory notes', () => {
         });
     });
 });
+
+describe('compiled endings', () => {
+    const endingZh = (id: string, title: string, summary?: string) =>
+        [
+            `## ending:${id}`,
+            '',
+            `title: ${title}`,
+            ...(summary !== undefined ? ['', `summary: ${summary}`] : []),
+        ].join('\n');
+
+    it('returns an empty ending list for a story without notes files', () => {
+        const story = compile(makeFixture(), { writeOutputs: false });
+        expect(story.endings).toEqual([]);
+    });
+
+    it('keeps notes absent for an ending-only zh notes file while compiling endings', () => {
+        const rawDir = makeFixture({
+            notesZh: endingZh('act2', '終焉'),
+        });
+        const story = compile(rawDir, { writeOutputs: false });
+
+        expect(story.notes).toBeUndefined();
+        expect(story.endings).toEqual([
+            {
+                id: 'act2',
+                title: { zh: '終焉', en: '終焉', ja: '終焉' },
+            },
+        ]);
+    });
+
+    it('falls back per field and keeps the zh section order', () => {
+        const rawDir = makeFixture({
+            branches: {
+                a: ['# A', '', '**旁白**：A。'].join('\n'),
+                b: ['# B', '', '**旁白**：B。'].join('\n'),
+            },
+            notesZh: [
+                endingZh('b1b_act3', '第二', '摘要二'),
+                '',
+                endingZh('b1a_act3', '第一', '摘要一'),
+            ].join('\n'),
+            notesEn: [
+                endingZh('b1a_act3', 'First'),
+                '',
+                endingZh('b1b_act3', 'Second', 'Summary two'),
+            ].join('\n'),
+            notesJa: endingZh('b1a_act3', '最初', '要約一'),
+        });
+        const story = compile(rawDir, { writeOutputs: false });
+
+        expect(story.endings).toEqual([
+            {
+                id: 'b1b_act3',
+                title: { zh: '第二', en: 'Second', ja: '第二' },
+                summary: { zh: '摘要二', en: 'Summary two', ja: '摘要二' },
+            },
+            {
+                id: 'b1a_act3',
+                title: { zh: '第一', en: 'First', ja: '最初' },
+                summary: { zh: '摘要一', en: '摘要一', ja: '要約一' },
+            },
+        ]);
+        expect(story.notes).toBeUndefined();
+    });
+
+    it('rejects a non-terminal ending scene id', () => {
+        const rawDir = makeFixture({
+            notesZh: endingZh('act1', '不是結局'),
+        });
+        expect(() => compile(rawDir, { writeOutputs: false })).toThrow(
+            /notes\/zh\.md:1: ending "act1" is not a terminal scene/
+        );
+    });
+
+    it('rejects an unknown ending scene id', () => {
+        const rawDir = makeFixture({
+            notesZh: endingZh('nope', '未知'),
+        });
+        expect(() => compile(rawDir, { writeOutputs: false })).toThrow(
+            /notes\/zh\.md:1: ending "nope" is not a terminal scene/
+        );
+    });
+
+    it('requires a zh title for every ending', () => {
+        const rawDir = makeFixture({
+            notesZh: ['## ending:act2', '', 'summary: 一句。'].join('\n'),
+        });
+        expect(() => compile(rawDir, { writeOutputs: false })).toThrow(
+            /notes\/zh\.md:1: ending "act2" needs a "title:" line/
+        );
+    });
+
+    it('rejects orphan mirror ending sections', () => {
+        const enDir = makeFixture({
+            notesZh: endingZh('act2', '終焉'),
+            notesEn: endingZh('other', 'Other'),
+        });
+        expect(() => compile(enDir, { writeOutputs: false })).toThrow(
+            /notes\/en\.md:1: orphan ending "other"; add it to notes\/zh\.md first/
+        );
+
+        const jaDir = makeFixture({
+            notesZh: endingZh('act2', '終焉'),
+            notesJa: endingZh('other', '別'),
+        });
+        expect(() => compile(jaDir, { writeOutputs: false })).toThrow(
+            /notes\/ja\.md:1: orphan ending "other"; add it to notes\/zh\.md first/
+        );
+    });
+
+    it('rejects a mirror-only ending summary', () => {
+        const enDir = makeFixture({
+            notesZh: endingZh('act2', '終焉'),
+            notesEn: ['## ending:act2', '', 'summary: A summary.'].join('\n'),
+        });
+        expect(() => compile(enDir, { writeOutputs: false })).toThrow(
+            /notes\/en\.md:3: summary can only be declared in zh\.md/
+        );
+
+        const jaDir = makeFixture({
+            notesZh: endingZh('act2', '終焉'),
+            notesJa: ['## ending:act2', '', 'summary: 要約。'].join('\n'),
+        });
+        expect(() => compile(jaDir, { writeOutputs: false })).toThrow(
+            /notes\/ja\.md:3: summary can only be declared in zh\.md/
+        );
+    });
+
+    it('still rejects orphan mirror characters on an ending-only story', () => {
+        const rawDir = makeFixture({
+            notesZh: endingZh('act2', '終焉'),
+            notesEn: '## emi',
+        });
+        expect(() => compile(rawDir, { writeOutputs: false })).toThrow(
+            /notes\/en\.md:1: orphan character "emi"/
+        );
+    });
+
+    it('still rejects orphan mirror mysteries on an ending-only story', () => {
+        const rawDir = makeFixture({
+            notesZh: endingZh('act2', '終焉'),
+            notesEn: '## mystery:b',
+        });
+        expect(() => compile(rawDir, { writeOutputs: false })).toThrow(
+            /notes\/en\.md:1: orphan mystery "b"/
+        );
+    });
+
+    it('still rejects unlock markers on an ending-only story', () => {
+        const rawDir = makeFixture({
+            notesZh: endingZh('act2', '終焉'),
+            act1: [
+                '```unlock',
+                'li_jie.age',
+                '```',
+                '',
+                '**李杰**：我是李杰。',
+            ].join('\n'),
+        });
+        expect(() => compile(rawDir, { writeOutputs: false })).toThrow(
+            /act1\.md:1: unlock target "li_jie\.age" at entry 1 references character "li_jie" with no notes section/
+        );
+    });
+});

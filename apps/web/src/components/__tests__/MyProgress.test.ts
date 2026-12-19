@@ -294,7 +294,7 @@ describe('MyProgress', () => {
         expect(screen.getByTestId('count-finished')).toHaveTextContent('2');
         expect(screen.getByTestId('count-endings')).toHaveTextContent('4');
         expect(screen.getByTestId('count-endings')).toHaveTextContent(
-            String(STORY_CATALOG.reduce((n, e) => n + e.stats.endings, 0))
+            String(STORY_CATALOG.reduce((n, e) => n + e.endings.length, 0))
         );
 
         const rows = document.querySelectorAll('a[data-story-id]');

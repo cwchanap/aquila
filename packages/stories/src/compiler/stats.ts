@@ -68,14 +68,13 @@ export function computeStoryStats(
     }
 
     const root = span.get(story.start) ?? { min: 0, max: 0 };
-    const endingSceneIds = story.scenes
+    const terminalSceneIds = story.scenes
         .filter(s => s.next === null)
         .map(s => s.id);
     return {
         scenes: story.scenes.length,
         chapters,
-        endings: endingSceneIds.length,
-        endingSceneIds,
+        terminalSceneIds,
         minPathChars: root.min,
         maxPathChars: root.max,
     };

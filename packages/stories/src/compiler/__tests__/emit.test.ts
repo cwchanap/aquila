@@ -119,6 +119,79 @@ describe('emitStory', () => {
         expect(idx).toContain('"b1b_act2": s_b1b_act2');
     });
 
+    it('emits terminal scene ids and the ending list into stats.ts', () => {
+        const isolated = mkdtempSync(join(tmpdir(), 'emit-stats-'));
+        try {
+            const storyWithStats: StoryIR = {
+                ...story,
+                stats: {
+                    scenes: 3,
+                    chapters: 0,
+                    terminalSceneIds: ['b1a_act2', 'b1b_act2'],
+                    minPathChars: 1,
+                    maxPathChars: 2,
+                },
+                endings: [
+                    {
+                        id: 'b1a_act2',
+                        title: { zh: '甲', en: 'Alpha', ja: '甲' },
+                    },
+                    {
+                        id: 'b1b_act2',
+                        title: { zh: '乙', en: '乙', ja: '乙' },
+                        summary: { zh: '摘要', en: 'Summary', ja: '要約' },
+                    },
+                ],
+            };
+            emitStory(storyWithStats, isolated, mockCharDir);
+            const stats = readFileSync(join(isolated, 'stats.ts'), 'utf8');
+
+            expect(stats).toContain('export const demoStoryStats: StoryStats');
+            expect(stats).toContain(
+                'terminalSceneIds: ["b1a_act2", "b1b_act2"]'
+            );
+            expect(stats).not.toContain('endingSceneIds');
+            expect(stats).toContain(
+                'export const demoStoryEndings: readonly StoryEnding[] = ['
+            );
+            expect(stats).toContain('id: "b1a_act2"');
+            expect(stats).toContain(
+                'title: { zh: "甲", en: "Alpha", ja: "甲" }'
+            );
+            expect(stats).toContain(
+                'summary: { zh: "摘要", en: "Summary", ja: "要約" }'
+            );
+        } finally {
+            rmSync(isolated, { recursive: true, force: true });
+        }
+    });
+
+    it('emits an empty ending list when the story has none', () => {
+        const isolated = mkdtempSync(join(tmpdir(), 'emit-no-endings-'));
+        try {
+            emitStory(
+                {
+                    ...story,
+                    stats: {
+                        scenes: 3,
+                        chapters: 0,
+                        terminalSceneIds: ['b1a_act2', 'b1b_act2'],
+                        minPathChars: 1,
+                        maxPathChars: 2,
+                    },
+                },
+                isolated,
+                mockCharDir
+            );
+            const stats = readFileSync(join(isolated, 'stats.ts'), 'utf8');
+            expect(stats).toContain(
+                'export const demoStoryEndings: readonly StoryEnding[] = [];'
+            );
+        } finally {
+            rmSync(isolated, { recursive: true, force: true });
+        }
+    });
+
     it('emits background and portrait keys in scene files', () => {
         const storyWithAssets: StoryIR = {
             storyId: 'demo_story',

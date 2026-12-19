@@ -147,3 +147,107 @@ question: What kind of place is the station called "Jakkai"?
 - dead_silence: Everyone held their breath waiting for an announcement — only a deathly silence came.
 
 - no_lights_no_people: Beyond the platform lay bottomless darkness: no lights, and no figures at all.
+
+## ending:b1a_b2a_b3a_b4a_act48
+
+title: A New Life Begins
+
+## ending:b1a_b2a_b3a_b4b_actFinal
+
+title: The Eternal End
+
+## ending:b1a_b2b_b3a_b4a_actFinal
+
+title: Where It Ends
+
+## ending:b1a_b2b_b3a_b4b_actEpilogue
+
+title: Three Months Later
+
+## ending:b1a_b2b_b3b_b4a_actFinal
+
+title: The Forgotten Dream
+
+## ending:b1a_b2b_b3b_b4b_b5a_b6a_actFinal
+
+title: The Red Pill
+
+## ending:b1a_b2b_b3b_b4b_b5a_b6b_actFinal
+
+title: The Blue Pill
+
+## ending:b1a_b2b_b3b_b4b_b5a_b6c_actFinal
+
+title: Game Over
+
+## ending:b1a_b2b_b3b_b4b_b5b_actFinal
+
+title: The Choice to Forget
+
+## ending:b1b_b2a_b3a_actFinal
+
+title: A Full Stop in a Pool of Blood
+
+## ending:b1b_b2a_b3b_b4a_b5a_b6a_actFinal
+
+title: The Forgotten Echo
+
+## ending:b1b_b2a_b3b_b4a_b5a_b6b_b7a_b8a_actEpilogue
+
+title: The Hachioji Dinner Table and the Unfinished Mystery
+
+## ending:b1b_b2a_b3b_b4a_b5a_b6b_b7b_actFinal
+
+title: The Final End
+
+## ending:b1b_b2a_b3b_b4a_b5b_b6a_b7a_b8a_b9a_b10a_b11a_actFinal
+
+title: The Fork in Time
+
+## ending:b1b_b2a_b3b_b4a_b5b_b6a_b7a_b8a_b9a_b10a_b11b_actEpilogue
+
+title: Five Years Later
+
+## ending:b1b_b2a_b3b_b4a_b5b_b6a_b7a_b8a_b9a_b10b_b11a_actFinal
+
+title: The Last Watchers
+
+## ending:b1b_b2a_b3b_b4a_b5b_b6a_b7a_b8a_b9b_actFinal
+
+title: The Wrong Choice
+
+## ending:b1b_b2a_b3b_b4a_b5b_b6a_b7b_actFinal
+
+title: The End of the Curse
+
+## ending:b1b_b2a_b3b_b4a_b5b_b6b_b7b_actFinal
+
+title: A Coward's Ending
+
+## ending:b1b_b2a_b3b_b4b_b5a_actEpilogue
+
+title: The Buried Truth
+
+## ending:b1b_b2a_b3b_b4b_b5b_b6a_actFinal
+
+title: A Deadly Trap
+
+## ending:b1b_b2a_b3b_b4b_b5b_b6b_b7a_b8a_actEpilogue
+
+title: A Return to Ordinary Life
+
+## ending:b1b_b2a_b3b_b4b_b5b_b6b_b7a_b8b_actFinal
+
+title: A Tragic Ending
+
+## ending:b1b_b2a_b3b_b4b_b5b_b6b_b7b_actFinal
+
+title: The Lonely End
+
+## ending:b1b_b2b_b3b_actFinal
+
+title: The End
+
+## ending:b1b_b2c_actEpilogue
+
+title: A New Life

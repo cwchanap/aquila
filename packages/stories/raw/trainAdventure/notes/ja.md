@@ -147,3 +147,107 @@ question: 「寂海」という名の駅は、いったいどんな場所なの�
 - dead_silence: みなが息をひそめて放送を待っていたが、聞こえてきたのは死んだような静けさだけだった。
 
 - no_lights_no_people: ホームの外には底知れない闇が広がり、明かりも、人の姿もない。
+
+## ending:b1a_b2a_b3a_b4a_act48
+
+title: 新しい暮らしの始まり
+
+## ending:b1a_b2a_b3a_b4b_actFinal
+
+title: 永遠の終焉
+
+## ending:b1a_b2b_b3a_b4a_actFinal
+
+title: 終わりの場所
+
+## ending:b1a_b2b_b3a_b4b_actEpilogue
+
+title: 三か月後
+
+## ending:b1a_b2b_b3b_b4a_actFinal
+
+title: 忘れられた夢
+
+## ending:b1a_b2b_b3b_b4b_b5a_b6a_actFinal
+
+title: 赤い薬
+
+## ending:b1a_b2b_b3b_b4b_b5a_b6b_actFinal
+
+title: 青い薬
+
+## ending:b1a_b2b_b3b_b4b_b5a_b6c_actFinal
+
+title: ゲームオーバー
+
+## ending:b1a_b2b_b3b_b4b_b5b_actFinal
+
+title: 忘却の選択
+
+## ending:b1b_b2a_b3a_actFinal
+
+title: 血だまりの句点
+
+## ending:b1b_b2a_b3b_b4a_b5a_b6a_actFinal
+
+title: 忘れられた残響
+
+## ending:b1b_b2a_b3b_b4a_b5a_b6b_b7a_b8a_actEpilogue
+
+title: 八王子の食卓と未解決の謎
+
+## ending:b1b_b2a_b3b_b4a_b5a_b6b_b7b_actFinal
+
+title: 終焉
+
+## ending:b1b_b2a_b3b_b4a_b5b_b6a_b7a_b8a_b9a_b10a_b11a_actFinal
+
+title: 時間の分岐
+
+## ending:b1b_b2a_b3b_b4a_b5b_b6a_b7a_b8a_b9a_b10a_b11b_actEpilogue
+
+title: 五年後
+
+## ending:b1b_b2a_b3b_b4a_b5b_b6a_b7a_b8a_b9a_b10b_b11a_actFinal
+
+title: 最後の見守り手
+
+## ending:b1b_b2a_b3b_b4a_b5b_b6a_b7a_b8a_b9b_actFinal
+
+title: 間違った選択
+
+## ending:b1b_b2a_b3b_b4a_b5b_b6a_b7b_actFinal
+
+title: 呪いの終わり
+
+## ending:b1b_b2a_b3b_b4a_b5b_b6b_b7b_actFinal
+
+title: 臆病者の末路
+
+## ending:b1b_b2a_b3b_b4b_b5a_actEpilogue
+
+title: 葬られた真相
+
+## ending:b1b_b2a_b3b_b4b_b5b_b6a_actFinal
+
+title: 致命的な罠
+
+## ending:b1b_b2a_b3b_b4b_b5b_b6b_b7a_b8a_actEpilogue
+
+title: 平凡へ帰る
+
+## ending:b1b_b2a_b3b_b4b_b5b_b6b_b7a_b8b_actFinal
+
+title: 悲劇の結末
+
+## ending:b1b_b2a_b3b_b4b_b5b_b6b_b7b_actFinal
+
+title: 孤独の終着点
+
+## ending:b1b_b2b_b3b_actFinal
+
+title: 終わり
+
+## ending:b1b_b2c_actEpilogue
+
+title: 新たな人生

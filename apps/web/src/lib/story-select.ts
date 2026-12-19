@@ -70,7 +70,7 @@ export function lengthLabel(entry: StoryCatalogEntry, t: StoriesText): string {
     const size =
         stats.chapters > 0
             ? fill(t.chapters, { n: stats.chapters })
-            : fill(t.endings, { n: stats.endings });
+            : fill(t.endings, { n: entry.endings.length });
     return `${size} · ${duration}`;
 }
 
@@ -104,8 +104,8 @@ export function buildCard(
     t: StoriesText
 ): StoryCardModel {
     const strings = t as unknown as Record<string, string>;
-    const endingsTotal = entry.stats.endings;
-    const currentEndings = new Set(entry.stats.endingSceneIds);
+    const endingsTotal = entry.endings.length;
+    const currentEndings = new Set(entry.stats.terminalSceneIds);
     const validEndings = new Set(
         (progress?.endings ?? []).filter(id => currentEndings.has(id))
     );

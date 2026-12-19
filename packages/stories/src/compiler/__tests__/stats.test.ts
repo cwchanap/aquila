@@ -27,8 +27,7 @@ describe('computeStoryStats', () => {
         expect(computeStoryStats(s, 0)).toEqual({
             scenes: 2,
             chapters: 0,
-            endings: 1,
-            endingSceneIds: ['act2'],
+            terminalSceneIds: ['act2'],
             minPathChars: 5,
             maxPathChars: 5,
         });
@@ -53,8 +52,7 @@ describe('computeStoryStats', () => {
             ]
         );
         const stats = computeStoryStats(s, 2);
-        expect(stats.endings).toBe(2);
-        expect(stats.endingSceneIds).toEqual(['b1a_act2', 'b1b_act2']);
+        expect(stats.terminalSceneIds).toEqual(['b1a_act2', 'b1b_act2']);
         expect(stats.chapters).toBe(2);
         expect(stats.minPathChars).toBe(3);
         expect(stats.maxPathChars).toBe(6);

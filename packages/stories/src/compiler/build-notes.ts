@@ -14,11 +14,18 @@ import type { MirrorLocale } from './localize';
 import type { ParsedCharacterDirectory } from './parse-characters';
 import { parseNotesMarkdown, type ParsedNotes } from './parse-notes';
 import { DEFAULT_SUFFIX_RE, stripSuffix } from './resolve-character';
+import type { StoryEnding } from '../story-stats';
 
 const NARRATOR_ID = 'narrator';
 
+export interface StoryNotesFiles {
+    zh?: ParsedNotes;
+    en?: ParsedNotes;
+    ja?: ParsedNotes;
+}
+
 export interface CompileStoryNotesOptions {
-    rawDir: string;
+    files: StoryNotesFiles;
     storyId: string;
     scenes: SceneIR[];
     mirrors?: Partial<Record<MirrorLocale, SceneIR[]>>;
@@ -38,6 +45,19 @@ function readNotesFile(
         sourcePath,
         locale
     );
+}
+
+/** Reads `notes/{zh,en,ja}.md` once for both notes and ending compilers. */
+export function readStoryNotesFiles(rawDir: string): StoryNotesFiles {
+    const zh = readNotesFile(rawDir, 'zh');
+    const en = readNotesFile(rawDir, 'en');
+    const ja = readNotesFile(rawDir, 'ja');
+    if (!zh && (en || ja)) {
+        throw new Error(
+            `[story-compiler] notes/${en ? 'en' : 'ja'}.md exists without notes/zh.md`
+        );
+    }
+    return { zh, en, ja };
 }
 
 function textWithFallback(
@@ -67,16 +87,9 @@ function labelOf(
 export function compileStoryNotes(
     opts: CompileStoryNotesOptions
 ): StoryNotes | undefined {
-    const zh = readNotesFile(opts.rawDir, 'zh');
-    const en = readNotesFile(opts.rawDir, 'en');
-    const ja = readNotesFile(opts.rawDir, 'ja');
+    const { zh, en, ja } = opts.files;
 
     if (!zh) {
-        if (en || ja) {
-            throw new Error(
-                `[story-compiler] notes/${en ? 'en' : 'ja'}.md exists without notes/zh.md`
-            );
-        }
         for (const scene of opts.scenes) {
             for (const [entryIndex, entry] of scene.entries.entries()) {
                 const firstUnlock = entry.unlocks?.[0];
@@ -482,6 +495,10 @@ export function compileStoryNotes(
         }
     }
 
+    if (zh.characters.length === 0 && zh.mysteries.length === 0) {
+        return undefined;
+    }
+
     return {
         storyId: opts.storyId,
         characters,
@@ -489,4 +506,77 @@ export function compileStoryNotes(
         mysteries,
         mysteryEvents,
     };
+}
+
+/** Compiles the authored `## ending:<scene id>` list, validating zh structure
+ *  and falling en/ja text back to zh per field. */
+export function compileStoryEndings(
+    files: StoryNotesFiles,
+    scenes: SceneIR[]
+): StoryEnding[] {
+    const { zh, en, ja } = files;
+    if (!zh) return [];
+
+    const sceneById = new Map(scenes.map(s => [s.id, s]));
+    const zhById = new Map(zh.endings.map(e => [e.id, e]));
+    const enById = new Map((en?.endings ?? []).map(e => [e.id, e]));
+    const jaById = new Map((ja?.endings ?? []).map(e => [e.id, e]));
+
+    for (const section of zh.endings) {
+        if (section.title === undefined) {
+            throw new Error(
+                `[story-compiler] notes/zh.md:${section.line}: ending "${section.id}" needs a "title:" line`
+            );
+        }
+        const scene = sceneById.get(section.id);
+        if (!scene || scene.next !== null) {
+            throw new Error(
+                `[story-compiler] notes/zh.md:${section.line}: ending "${section.id}" is not a terminal scene`
+            );
+        }
+    }
+
+    for (const [locale, parsed] of [
+        ['en', en],
+        ['ja', ja],
+    ] as const) {
+        for (const section of parsed?.endings ?? []) {
+            const zhSection = zhById.get(section.id);
+            if (!zhSection) {
+                throw new Error(
+                    `[story-compiler] notes/${locale}.md:${section.line}: orphan ending "${section.id}"; add it to notes/zh.md first`
+                );
+            }
+            if (
+                section.summary !== undefined &&
+                zhSection.summary === undefined
+            ) {
+                throw new Error(
+                    `[story-compiler] notes/${locale}.md:${section.summaryLine}: summary can only be declared in zh.md`
+                );
+            }
+        }
+    }
+
+    return zh.endings.map(section => {
+        const enSection = enById.get(section.id);
+        const jaSection = jaById.get(section.id);
+        return {
+            id: section.id,
+            title: textWithFallback(
+                section.title!,
+                enSection?.title,
+                jaSection?.title
+            ),
+            ...(section.summary !== undefined
+                ? {
+                      summary: textWithFallback(
+                          section.summary,
+                          enSection?.summary,
+                          jaSection?.summary
+                      ),
+                  }
+                : {}),
+        };
+    });
 }

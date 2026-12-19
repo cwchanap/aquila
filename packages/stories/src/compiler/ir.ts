@@ -1,5 +1,5 @@
 import type { AssetManifest } from './resolve-assets';
-import type { StoryStats } from '../story-stats';
+import type { StoryEnding, StoryStats } from '../story-stats';
 import type { MirrorLocale } from './localize';
 import type { StoryNotes } from '../notes-types';
 
@@ -97,5 +97,7 @@ export interface StoryIR {
     mirrors?: Partial<Record<MirrorLocale, SceneIR[]>>;
     /** Compiled character notes, absent when the story has no notes/zh.md. */
     notes?: StoryNotes;
+    /** Authored ending list in zh section order. */
+    endings?: StoryEnding[];
     stats?: StoryStats;
 }

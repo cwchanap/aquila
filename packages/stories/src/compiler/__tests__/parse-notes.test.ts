@@ -399,3 +399,114 @@ describe('mystery sections', () => {
         ).toThrow(/duplicate clue "a" for mystery "a"/);
     });
 });
+
+describe('ending sections', () => {
+    it('parses zh ending sections with title, summary and line numbers in order', () => {
+        const parsed = parseNotesMarkdown(
+            [
+                '## ending:act48',
+                '',
+                'title: 新生活的開始',
+                '',
+                'summary: 一句話。',
+                '',
+                '## ending:actFinal',
+                '',
+                'title: 終焉',
+            ].join('\n'),
+            'notes/zh.md',
+            'zh'
+        );
+
+        expect(parsed.endings).toEqual([
+            {
+                id: 'act48',
+                line: 1,
+                title: '新生活的開始',
+                titleLine: 3,
+                summary: '一句話。',
+                summaryLine: 5,
+            },
+            {
+                id: 'actFinal',
+                line: 7,
+                title: '終焉',
+                titleLine: 9,
+            },
+        ]);
+    });
+
+    it('accepts title and summary overrides in mirror locales', () => {
+        const parsed = parseNotesMarkdown(
+            [
+                '## ending:actFinal',
+                '',
+                'title: The End',
+                '',
+                'summary: A summary.',
+            ].join('\n'),
+            'notes/en.md',
+            'en'
+        );
+
+        expect(parsed.endings).toEqual([
+            {
+                id: 'actFinal',
+                line: 1,
+                title: 'The End',
+                titleLine: 3,
+                summary: 'A summary.',
+                summaryLine: 5,
+            },
+        ]);
+    });
+
+    it('rejects invalid, empty and duplicate ending ids', () => {
+        expect(() =>
+            parseNotesMarkdown('## ending:Bad-Id', 'notes/zh.md', 'zh')
+        ).toThrow(/notes\/zh\.md:1: invalid ending id "Bad-Id"/);
+        expect(() =>
+            parseNotesMarkdown('## ending:', 'notes/zh.md', 'zh')
+        ).toThrow(/notes\/zh\.md:1: invalid ending id "ending:"/);
+        expect(() =>
+            parseNotesMarkdown(
+                ['## ending:act2', '', '## ending:act2'].join('\n'),
+                'notes/zh.md',
+                'zh'
+            )
+        ).toThrow(/notes\/zh\.md:3: duplicate ending section "act2"/);
+    });
+
+    it('rejects duplicate, malformed and unknown lines in ending sections', () => {
+        expect(() =>
+            parseNotesMarkdown(
+                ['## ending:act2', '', 'title: A', '', 'title: B'].join('\n'),
+                'notes/zh.md',
+                'zh'
+            )
+        ).toThrow(/notes\/zh\.md:5: duplicate title field/);
+        expect(() =>
+            parseNotesMarkdown(
+                ['## ending:act2', '', 'summary: A', '', 'summary: B'].join(
+                    '\n'
+                ),
+                'notes/zh.md',
+                'zh'
+            )
+        ).toThrow(/notes\/zh\.md:5: duplicate summary field/);
+        expect(() =>
+            parseNotesMarkdown(
+                ['## ending:act2', '', 'something: else'].join('\n'),
+                'notes/zh.md',
+                'zh'
+            )
+        ).toThrow(/notes\/zh\.md:3: unrecognized notes line/);
+        expect(() =>
+            parseNotesMarkdown(
+                ['## ending:act2', '', 'title:'].join('\n'),
+                'notes/zh.md',
+                'zh'
+            )
+        ).toThrow(/notes\/zh\.md:3: unrecognized notes line/);
+    });
+});

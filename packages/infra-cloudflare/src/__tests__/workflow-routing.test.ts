@@ -554,10 +554,12 @@ describe('Media Sync routing', () => {
         expect(checkOnly).toBe(true);
     });
 
-    it('syncs when voice or cover media changed with the inputs', () => {
+    it('syncs when voice, cover or ending media changed with the inputs', () => {
         for (const media of [
             'packages/assets/voice/day_4012.dvc',
             'packages/assets/media/day_4012/covers.dvc',
+            'packages/assets/media/day_4012/endings.dvc',
+            'packages/assets/media/day_4012/endings/b1a_act4.png',
             'packages/infra-cloudflare/src/media-sync.ts',
         ]) {
             const repo = makeRepo();
@@ -573,6 +575,20 @@ describe('Media Sync routing', () => {
             expect(result.status, media).toBe(0);
             expect(checkOnly, media).toBe(false);
         }
+    });
+
+    it('syncs when only an endings pointer changed', () => {
+        const repo = makeRepo();
+        const base = commit(repo, { 'src/app.ts': 'base' });
+        const tip = commit(repo, {
+            'packages/assets/media/day_4012/endings.dvc': 'outs: endings',
+        });
+        publish(repo);
+
+        const { result, checkOnly } = syncMode(repo, base, tip);
+
+        expect(result.status).toBe(0);
+        expect(checkOnly).toBe(false);
     });
 
     it('syncs on a new main history instead of diffing against nothing', () => {
@@ -1166,6 +1182,8 @@ describe('Media Sync hydration', () => {
             'packages/assets/voice/train_adventure/index.json',
             'packages/assets/media/day_4012/covers.dvc',
             'packages/assets/media/day_4012/covers/cover.png',
+            'packages/assets/media/day_4012/endings.dvc',
+            'packages/assets/media/day_4012/endings/b1a_act4.png',
         ]);
     const env = (
         dvc: ReturnType<typeof fakeDvc>,
@@ -1179,7 +1197,7 @@ describe('Media Sync hydration', () => {
         ...extra,
     });
 
-    it('pulls every tracked voice and cover target', () => {
+    it('pulls every tracked voice, cover and ending target', () => {
         const repo = story();
         const dvc = fakeDvc();
         const result = run(script(), repo.root, env(dvc));
@@ -1187,6 +1205,7 @@ describe('Media Sync hydration', () => {
         expect(result.status).toBe(0);
         const expected = [
             'packages/assets/media/day_4012/covers.dvc',
+            'packages/assets/media/day_4012/endings.dvc',
             'packages/assets/voice/day_4012.dvc',
             'packages/assets/voice/train_adventure.dvc',
         ];
@@ -1266,6 +1285,24 @@ describe('Media Sync hydration', () => {
             'packages/assets/voice/train_adventure.dvc',
         ]);
         expect(dvc.calls().join('\n')).not.toContain('covers.dvc');
+        expect(dvc.calls().join('\n')).not.toContain('endings.dvc');
+    });
+
+    it('accepts a checkout with no endings pointers', () => {
+        const repo = pointerTree([
+            'packages/assets/voice/day_4012.dvc',
+            'packages/assets/voice/day_4012/index.json',
+            'packages/assets/media/day_4012/covers.dvc',
+            'packages/assets/media/day_4012/covers/cover.png',
+        ]);
+        const dvc = fakeDvc();
+        const result = run(script(), repo.root, env(dvc));
+
+        expect(result.status).toBe(0);
+        expect(targetList(dvc.calls(), 'pull')).toEqual([
+            'packages/assets/media/day_4012/covers.dvc',
+            'packages/assets/voice/day_4012.dvc',
+        ]);
     });
 
     it('fails before uploading when a tracked index is missing', () => {
@@ -1289,6 +1326,22 @@ describe('Media Sync hydration', () => {
         expect(result.status).not.toBe(0);
         expect(result.stderr).toContain(
             'has no packages/assets/media/day_4012/covers/cover.png'
+        );
+    });
+
+    it('fails when a pulled endings folder has no .png', () => {
+        const repo = story();
+        rmSync(
+            join(
+                repo.root,
+                'packages/assets/media/day_4012/endings/b1a_act4.png'
+            )
+        );
+        const result = run(script(), repo.root, env(fakeDvc()));
+
+        expect(result.status).not.toBe(0);
+        expect(result.stderr).toContain(
+            'has no packages/assets/media/day_4012/endings/*.png'
         );
     });
 
@@ -1427,6 +1480,14 @@ describe('publication guards', () => {
         const media = readFileSync(mediaSync, 'utf8');
         expect(media).toContain("- 'packages/assets/voice/**'");
         expect(media).toContain("- 'packages/assets/media/*/covers.dvc'");
+        expect(
+            media.match(/^ {6}- 'packages\/assets\/media\/\*\/endings\.dvc'$/gm)
+        ).toHaveLength(2);
+        expect(
+            media.match(
+                /^ {6}- 'packages\/assets\/media\/\*\/endings\/\*\*'$/gm
+            )
+        ).toHaveLength(2);
         expect(media).toContain("- 'packages/stories/raw/**'");
         expect(media).toContain("- 'packages/stories/src/stories/**'");
     });

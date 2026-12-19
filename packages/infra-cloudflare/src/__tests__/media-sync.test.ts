@@ -7,6 +7,7 @@ import sharp from 'sharp';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import {
     collectCoverObjects,
+    collectEndingObjects,
     collectVoiceObjects,
     dryRunChangeLines,
     syncMediaObjects,
@@ -77,6 +78,24 @@ const EMPTY_VOICE_INDEX = JSON.stringify({
     language: 'ja',
     scenes: {},
 });
+
+const ENDINGS_BY_STORY = new Map([
+    ['day_4012', new Set(['b1a_act4', 'b1b_act4'])],
+    ['train_adventure', new Set(['b1b_b2c_actEpilogue'])],
+]);
+
+async function writePng(path: string): Promise<void> {
+    await sharp({
+        create: {
+            width: 900,
+            height: 900,
+            channels: 3,
+            background: '#336699',
+        },
+    })
+        .png()
+        .toFile(path);
+}
 
 describe('syncMediaObjects', () => {
     it('creates missing objects and skips identical ones', async () => {
@@ -413,5 +432,89 @@ describe('collecting media from disk', () => {
             width: 480,
             height: 720,
         });
+    });
+
+    it('maps ending avatars to 256x256 webps', async () => {
+        await mkdir(join(root, 'day_4012', 'endings'), { recursive: true });
+        await writeFile(
+            join(root, 'day_4012', 'endings', '.gitignore'),
+            '/b1a_act4.png\n'
+        );
+        await writePng(join(root, 'day_4012', 'endings', 'b1a_act4.png'));
+
+        const objects = await collectEndingObjects(root, ENDINGS_BY_STORY);
+
+        expect(objects).toHaveLength(1);
+        expect(objects[0]).toMatchObject({
+            key: 'vn/endings/day_4012/b1a_act4.webp',
+            contentType: 'image/webp',
+            cacheControl: 'public, max-age=3600',
+            immutable: false,
+        });
+        const metadata = await sharp(objects[0].body).metadata();
+        expect(metadata).toMatchObject({
+            format: 'webp',
+            width: 256,
+            height: 256,
+        });
+    });
+
+    it('skips a story with no endings folder or pointer', async () => {
+        await mkdir(join(root, 'day_4012', 'covers'), { recursive: true });
+
+        await expect(
+            collectEndingObjects(root, ENDINGS_BY_STORY)
+        ).resolves.toEqual([]);
+    });
+
+    it('fails on an endings folder for a story outside the catalog', async () => {
+        await mkdir(join(root, 'unknown_story', 'endings'), {
+            recursive: true,
+        });
+        await writePng(join(root, 'unknown_story', 'endings', 'b1a_act4.png'));
+
+        await expect(
+            collectEndingObjects(root, ENDINGS_BY_STORY)
+        ).rejects.toThrow(
+            `${join(root, 'unknown_story', 'endings')} belongs to story "unknown_story", which is not in the catalog`
+        );
+    });
+
+    it.each(['b1b_b2b_b3a_act30.png', 'b1b_b2c_actEpilogeu.png'])(
+        'fails on an unlisted or misspelled ending avatar %s',
+        async file => {
+            await mkdir(join(root, 'train_adventure', 'endings'), {
+                recursive: true,
+            });
+            await writePng(join(root, 'train_adventure', 'endings', file));
+
+            await expect(
+                collectEndingObjects(root, ENDINGS_BY_STORY)
+            ).rejects.toThrow(
+                `${join(root, 'train_adventure', 'endings', file)} names "${file.slice(0, -'.png'.length)}", which is not in the ending list of "train_adventure"`
+            );
+        }
+    );
+
+    it('fails when a tracked endings folder was never pulled', async () => {
+        await mkdir(join(root, 'day_4012'));
+        await writeFile(join(root, 'day_4012', 'endings.dvc'), 'outs:\n');
+
+        await expect(
+            collectEndingObjects(root, ENDINGS_BY_STORY)
+        ).rejects.toThrow(`dvc pull ${join(root, 'day_4012', 'endings')}.dvc`);
+    });
+
+    it('fails on a pulled endings folder with no .png', async () => {
+        await mkdir(join(root, 'day_4012', 'endings'), { recursive: true });
+        await writeFile(join(root, 'day_4012', 'endings.dvc'), 'outs:\n');
+        await writeFile(
+            join(root, 'day_4012', 'endings', '.gitignore'),
+            '/b1a_act4.png\n'
+        );
+
+        await expect(
+            collectEndingObjects(root, ENDINGS_BY_STORY)
+        ).rejects.toThrow('has no .png files');
     });
 });

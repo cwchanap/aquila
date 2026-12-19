@@ -379,6 +379,7 @@ describe('EndingGallery', () => {
         expect(screen.getByTestId('ending-card-found')).toHaveTextContent(
             'Ground Floor'
         );
+        expect(screen.queryByTestId('save-card')).toBeNull();
         expect(progressCalls(fetchMock)).toHaveLength(0);
     });
 
@@ -423,5 +424,48 @@ describe('EndingGallery', () => {
         );
         expect(screen.getAllByTestId('ending-card-found')).toHaveLength(3);
         expect(screen.getByText('All endings found')).toBeInTheDocument();
+    });
+
+    it('shows a failed signed-in sync with Retry and recovers when retried', async () => {
+        const fetchMock = vi
+            .fn()
+            .mockRejectedValueOnce(new Error('offline'))
+            .mockResolvedValueOnce(
+                serverResponse({
+                    progress: { demon_lord_is_hiring: DEMON_COMPLETE },
+                })
+            );
+        vi.stubGlobal('fetch', fetchMock);
+        renderGallery({
+            authState: 'signed-in',
+            userId: 'user-1',
+            storyId: 'demon_lord_is_hiring',
+        });
+
+        const card = screen.getByTestId('save-card');
+        expect(card).toHaveTextContent('Syncing');
+        await taskTurn();
+        await tick();
+
+        expect(card).toHaveTextContent("Couldn't reach your account");
+        expect(within(card).getByRole('status')).toHaveTextContent(
+            'Not synced'
+        );
+        expect(screen.getByTestId('endings-summary')).toHaveTextContent(
+            '0 / 39'
+        );
+
+        await fireEvent.click(
+            within(card).getByRole('button', { name: 'Retry' })
+        );
+        await taskTurn();
+        await tick();
+
+        expect(progressCalls(fetchMock)).toHaveLength(2);
+        expect(within(card).getByRole('status')).toHaveTextContent('Synced');
+        expect(screen.getByTestId('endings-summary')).toHaveTextContent(
+            '3 / 39'
+        );
+        expect(screen.getAllByTestId('ending-card-found')).toHaveLength(3);
     });
 });

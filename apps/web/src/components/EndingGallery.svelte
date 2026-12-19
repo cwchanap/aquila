@@ -1,12 +1,23 @@
 <script lang="ts">
   import { onMount, untrack } from 'svelte';
   import { SvelteSet } from 'svelte/reactivity';
-  import { BookOpen, Check, CloudOff, Lock } from 'lucide-svelte';
+  import {
+    BookOpen,
+    Check,
+    Cloud,
+    CloudCheck,
+    CloudOff,
+    Lock,
+  } from 'lucide-svelte';
   import type { Locale } from '@aquila/stories';
   import { getTranslations } from '@aquila/stories/translations';
   import { STORY_CATALOG } from '@aquila/stories/catalog';
   import type { AuthState } from '@/lib/auth-utils';
   import { StoryProgressView } from '@/lib/story-progress-view.svelte';
+  import {
+    progressSyncPresentation,
+    type CloudSyncStatus,
+  } from '@/lib/sync-presentation';
   import {
     buildEndingGallery,
     pickSelectedStory,
@@ -47,6 +58,7 @@
   let endingsT = $derived(translations.endings);
   let progressT = $derived(translations.progress);
   let storiesT = $derived(translations.stories);
+  let common = $derived(translations.common);
   let cards = $derived(
     buildCards(STORY_CATALOG, view.progress, locale, storiesT)
   );
@@ -58,6 +70,10 @@
     gallery.stories.filter(story => story.card.entry.format !== 'saga')
   );
   let selected = $derived(pickSelectedStory(gallery, selectedStoryId));
+  let cloudState = $derived<CloudSyncStatus>(
+    view.syncState === 'idle' ? 'syncing' : view.syncState
+  );
+  let cloudCard = $derived(progressSyncPresentation(progressT)[cloudState]);
 
   onMount(() => view.mount());
 </script>
@@ -143,6 +159,51 @@
 {/snippet}
 
 <div class="mx-auto flex w-full flex-col gap-6" data-testid="endings">
+  {#if view.authState === 'signed-in'}
+    <section
+      data-testid="save-card"
+      class="flex items-center gap-4 rounded-2xl border border-white/25 bg-slate-950/30 p-4 backdrop-blur-xl sm:p-5"
+    >
+      <span
+        class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl sm:h-12 sm:w-12 {cloudCard.iconBoxClass}"
+      >
+        {#if cloudCard.icon === 'check'}
+          <CloudCheck class="h-5 w-5 sm:h-6 sm:w-6" aria-hidden="true" />
+        {:else if cloudCard.icon === 'syncing'}
+          <Cloud class="h-5 w-5 sm:h-6 sm:w-6" aria-hidden="true" />
+        {:else}
+          <CloudOff class="h-5 w-5 sm:h-6 sm:w-6" aria-hidden="true" />
+        {/if}
+      </span>
+      <div class="min-w-0 flex-1">
+        <h2 class="font-serif text-base font-semibold text-white sm:text-lg">
+          {progressT.cloudSaveTitle}
+        </h2>
+        <p class="text-sm text-white/75">{cloudCard.body}</p>
+      </div>
+      <div class="flex shrink-0 items-center gap-2">
+        {#if cloudState === 'failed'}
+          <button
+            type="button"
+            onclick={() => void view.retry()}
+            class="rounded-full border border-white/25 bg-white/10 px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-white/20"
+          >
+            {common.retry}
+          </button>
+        {/if}
+        <span
+          role="status"
+          class="flex shrink-0 items-center gap-2 rounded-full bg-white/10 px-3 py-1.5 text-xs text-white/85"
+        >
+          <span
+            class="h-1.5 w-1.5 rounded-full {cloudCard.dotClass}"
+            aria-hidden="true"
+          ></span>{cloudCard.chip}
+        </span>
+      </div>
+    </section>
+  {/if}
+
   {#if view.localReadFailed}
     <div
       data-testid="read-error"

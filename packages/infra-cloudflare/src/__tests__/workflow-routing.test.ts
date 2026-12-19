@@ -1,4 +1,5 @@
 import { spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import {
     existsSync,
     mkdirSync,
@@ -225,6 +226,11 @@ function fakeDvc(): { dir: string; log: string; calls: () => string[] } {
             '#!/bin/sh',
             'printf "%s\\n" "$*" >> "$DVC_LOG"',
             'if [ "$1" = "remote" ]; then mkdir -p .dvc; : > .dvc/config.local; fi',
+            'if [ "$1" = "get-url" ]; then',
+            '  if [ ! -f "$2" ]; then echo "missing object $2" >&2; exit 1; fi',
+            '  cp "$2" "$3"',
+            '  exit 0',
+            'fi',
             'if [ "$1" = "pull" ] && [ "${DVC_PULL_EXIT:-0}" != "0" ]; then exit "$DVC_PULL_EXIT"; fi',
             'if [ "$1" = "status" ]; then',
             '  if [ "${DVC_STATUS_EXIT:-0}" != "0" ]; then exit "$DVC_STATUS_EXIT"; fi',
@@ -1188,6 +1194,72 @@ describe('Visual Release hydration', () => {
     });
 });
 
+function voicePointer(dirHash: string): string {
+    return [
+        'outs:',
+        `- md5: ${dirHash}.dir`,
+        '  size: 12',
+        '  nfiles: 2',
+        '  hash: md5',
+        '  path: day_4012',
+        '',
+    ].join('\n');
+}
+
+function dvcConfig(remote: string): string {
+    return [
+        '[core]',
+        '    remote = gdrive_storage',
+        `['remote "gdrive_storage"']`,
+        `    url = ${remote}`,
+        '    gdrive_acknowledge_abuse = true',
+        '',
+    ].join('\n');
+}
+
+function writeDvcManifest(
+    remote: string,
+    entries: Array<{ md5: string; relpath: string }>
+): string {
+    const body = JSON.stringify(entries);
+    const dirHash = createHash('md5').update(body).digest('hex');
+    const object = join(
+        remote,
+        'files',
+        'md5',
+        dirHash.slice(0, 2),
+        `${dirHash.slice(2)}.dir`
+    );
+    mkdirSync(dirname(object), { recursive: true });
+    writeFileSync(object, body);
+    return dirHash;
+}
+
+function pullRequestVoiceFixture(
+    baseEntries: Array<{ md5: string; relpath: string }>,
+    headEntries: Array<{ md5: string; relpath: string }>
+): { repo: GitRepo; base: string; tip: string; remote: string } {
+    const remote = tempDir('voice-remote-');
+    const baseDirHash = writeDvcManifest(remote, baseEntries);
+    const headDirHash = writeDvcManifest(remote, headEntries);
+    const repo = makeRepo();
+    const base = commit(repo, {
+        '.dvc/config': dvcConfig(remote),
+        'packages/assets/voice/day_4012.dvc': voicePointer(baseDirHash),
+        'packages/assets/media/day_4012/covers.dvc': 'outs:\n',
+    });
+    const tip = commit(repo, {
+        // A PR must not redirect the trusted manifest lookup through DVC config.
+        '.dvc/config': dvcConfig(join(remote, 'pr-controlled')),
+        'packages/assets/voice/day_4012.dvc': voicePointer(headDirHash),
+        'packages/assets/voice/day_4012/index.json': '{}',
+        'packages/assets/voice/new_story.dvc': 'outs:\n',
+        'packages/assets/voice/new_story/index.json': '{}',
+        'packages/assets/media/day_4012/covers/cover.png': 'png',
+    });
+    return { repo, base, tip, remote };
+}
+
 describe('Media Sync hydration', () => {
     const script = () =>
         stepScript(mediaSync, 'Hydrate voice, cover and ending-avatar sources');
@@ -1393,6 +1465,66 @@ describe('Media Sync hydration', () => {
         expect(dvc.calls()).toEqual([]);
     });
 
+    it('rejects a pull request voice pointer that changes an existing take', () => {
+        const takeHash = '1'.repeat(32);
+        const indexHash = '3'.repeat(32);
+        const { repo, base, tip } = pullRequestVoiceFixture(
+            [
+                { md5: takeHash, relpath: 'aaa.mp3' },
+                { md5: indexHash, relpath: 'index.json' },
+            ],
+            [
+                { md5: '2'.repeat(32), relpath: 'aaa.mp3' },
+                { md5: indexHash, relpath: 'index.json' },
+            ]
+        );
+        const dvc = fakeDvc();
+
+        const result = run(
+            script(),
+            repo.root,
+            env(dvc, {
+                EVENT_NAME: 'pull_request',
+                PR_BASE_SHA: base,
+                HEAD_SHA: tip,
+            })
+        );
+
+        expect(result.status).not.toBe(0);
+        expect(result.stderr).toContain('immutable voice take changed');
+        expect(result.stderr).toContain(
+            'packages/assets/voice/day_4012/aaa.mp3'
+        );
+    });
+
+    it('allows a pull request voice pointer that changes only the index', () => {
+        const takeHash = '1'.repeat(32);
+        const { repo, base, tip } = pullRequestVoiceFixture(
+            [
+                { md5: takeHash, relpath: 'aaa.mp3' },
+                { md5: '3'.repeat(32), relpath: 'index.json' },
+            ],
+            [
+                { md5: takeHash, relpath: 'aaa.mp3' },
+                { md5: '4'.repeat(32), relpath: 'index.json' },
+            ]
+        );
+        const dvc = fakeDvc();
+
+        const result = run(
+            script(),
+            repo.root,
+            env(dvc, {
+                EVENT_NAME: 'pull_request',
+                PR_BASE_SHA: base,
+                HEAD_SHA: tip,
+            })
+        );
+
+        expect(result.status).toBe(0);
+        expect(result.stdout).toContain('Immutable voice-take check passed');
+    });
+
     it('fails when a tracked kind has no pointer left', () => {
         const noVoice = pointerTree([
             'packages/assets/media/day_4012/covers.dvc',
@@ -1493,6 +1625,11 @@ describe('publication guards', () => {
         );
         expect(stepScript(mediaSync, 'Choose the sync mode')).toContain(
             'http.extraheader'
+        );
+        // The voice immutability check reads the base revision's tiny .dvc
+        // pointer blobs, so the mode fetch cannot use a blob-less partial clone.
+        expect(stepScript(mediaSync, 'Choose the sync mode')).not.toContain(
+            '--filter=blob:none'
         );
     });
 

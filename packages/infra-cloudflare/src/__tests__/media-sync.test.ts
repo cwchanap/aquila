@@ -4,12 +4,13 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { HeadObjectCommand, PutObjectCommand } from '@aws-sdk/client-s3';
 import sharp from 'sharp';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
     collectCoverObjects,
     collectEndingObjects,
     collectVoiceObjects,
     dryRunChangeLines,
+    runMediaSync,
     syncMediaObjects,
     type MediaObject,
     type MediaSyncClient,
@@ -535,5 +536,61 @@ describe('collecting media from disk', () => {
         await expect(
             collectEndingObjects(root, ENDINGS_BY_STORY)
         ).rejects.toThrow('has no .png files');
+    });
+});
+
+describe('runMediaSync', () => {
+    let root: string;
+    let voiceRoot: string;
+    let mediaRoot: string;
+
+    beforeEach(async () => {
+        root = await mkdtemp(join(tmpdir(), 'media-sync-run-'));
+        voiceRoot = join(root, 'voice');
+        mediaRoot = join(root, 'media');
+        await mkdir(voiceRoot);
+        await mkdir(mediaRoot);
+        vi.stubEnv('R2_RELEASE_ACCESS_KEY_ID', '');
+        vi.stubEnv('R2_RELEASE_SECRET_ACCESS_KEY', '');
+    });
+
+    afterEach(async () => {
+        vi.unstubAllEnvs();
+        vi.restoreAllMocks();
+        await rm(root, { recursive: true, force: true });
+    });
+
+    const args = () => ['--voice-root', voiceRoot, '--media-root', mediaRoot];
+
+    it('validates ending avatars without R2 credentials', async () => {
+        const endingsDir = join(mediaRoot, 'day_4012', 'endings');
+        await mkdir(endingsDir, { recursive: true });
+        await writePng(join(endingsDir, 'b1a_act4.png'));
+        const log = vi.spyOn(console, 'log').mockImplementation(() => {});
+
+        await expect(
+            runMediaSync(['--validate-only', ...args()])
+        ).resolves.toBe(0);
+        expect(log).toHaveBeenCalledWith('Validated media sources: 1');
+    });
+
+    it('rejects an unlisted ending avatar in validate-only mode', async () => {
+        const endingsDir = join(mediaRoot, 'day_4012', 'endings');
+        await mkdir(endingsDir, { recursive: true });
+        await writePng(join(endingsDir, 'b1a_act4.png'));
+        await writePng(join(endingsDir, 'b1a_act5.png'));
+
+        await expect(
+            runMediaSync(['--validate-only', ...args()])
+        ).rejects.toThrow('is not in the ending list');
+    });
+
+    it('still requires R2 credentials for a real sync', async () => {
+        const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+
+        await expect(runMediaSync(args())).resolves.toBe(1);
+        expect(error).toHaveBeenCalledWith(
+            'R2_RELEASE_ACCESS_KEY_ID and R2_RELEASE_SECRET_ACCESS_KEY must be set'
+        );
     });
 });

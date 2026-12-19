@@ -536,13 +536,12 @@ describe('Visual Release pointer selection', () => {
 });
 
 describe('Media Sync routing', () => {
-    it('routes compiler and voice inputs to the check-only mode', () => {
+    it('routes story and voice inputs to the check-only mode', () => {
         const repo = makeRepo();
         const base = commit(repo, { 'src/app.ts': 'base' });
         const tip = commit(repo, {
             'packages/stories/raw/train_adventure/act1.md': '# act',
             'packages/stories/src/voice/index.ts': 'code',
-            'packages/stories/src/compiler/compile.ts': 'code',
             'packages/stories/src/stories/choice-utils.ts': 'code',
             'packages/stories/src/types.ts': 'code',
         });
@@ -552,6 +551,23 @@ describe('Media Sync routing', () => {
 
         expect(result.status).toBe(0);
         expect(checkOnly).toBe(true);
+    });
+
+    it('syncs when an ending-list input changes', () => {
+        for (const input of [
+            'packages/stories/raw/trainAdventure/notes/zh.md',
+            'packages/stories/src/compiler/compile.ts',
+        ]) {
+            const repo = makeRepo();
+            const base = commit(repo, { 'src/app.ts': 'base' });
+            const tip = commit(repo, { [input]: 'changed' });
+            publish(repo);
+
+            const { result, checkOnly } = syncMode(repo, base, tip);
+
+            expect(result.status, input).toBe(0);
+            expect(checkOnly, input).toBe(false);
+        }
     });
 
     it('syncs when voice, cover or ending media changed with the inputs', () => {

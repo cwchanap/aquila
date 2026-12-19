@@ -4,10 +4,11 @@ name: Media Sync
 # media is served from the CDN, never from the Vercel bundle, so a merged PR
 # that touches these paths is what makes new voice takes go live.
 #
-# Story sources and the voice compiler are not media, but they decide what the
+# Story acts and voice-index code are not media, but they decide what the
 # committed voice indexes say, so a push that changes only those inputs still
-# restores the voice targets and runs the real index check. It publishes
-# nothing.
+# restores the voice targets and runs the real index check. Ending notes and
+# compiler code also decide which avatar names are valid, so the mode diff
+# treats those inputs as media. Other input-only pushes publish nothing.
 on:
   push:
     branches: ['main']
@@ -93,8 +94,9 @@ jobs:
           persist-credentials: false
 
       # The path filter above only says this event touched something. This diff
-      # says whether it touched media or only the inputs the voice indexes
-      # derive from; only the latter skips covers, ending avatars and every R2 write.
+      # says whether it touched media or the ending-list inputs media validation
+      # derives from, or only the inputs the voice indexes derive from; only the
+      # latter skips covers, ending avatars and every R2 write.
       - name: Choose the sync mode
         id: mode
         if: github.event_name != 'workflow_dispatch'
@@ -125,13 +127,13 @@ jobs:
             fetch --no-tags --depth=1 --filter=blob:none origin "$BEFORE_SHA"
           # --no-renames lists both the old and the new path of a moved file.
           changed=$(git diff --no-renames --name-only "$BEFORE_SHA" "$HEAD_SHA")
-          media='^(packages/assets/voice/|packages/assets/media/[^/]+/covers(\.dvc|/)|packages/assets/media/[^/]+/endings(\.dvc|/)|packages/infra-cloudflare/src/media-sync\.ts$|\.github/workflows/media-sync\.yml$)'
+          media='^(packages/assets/voice/|packages/assets/media/[^/]+/covers(\.dvc|/)|packages/assets/media/[^/]+/endings(\.dvc|/)|packages/infra-cloudflare/src/media-sync\.ts$|\.github/workflows/media-sync\.yml$|packages/stories/raw/[^/]+/notes/|packages/stories/src/compiler/)'
           if grep -Eq "$media" <<< "$changed"; then
             echo "Media or pointer changed; syncing covers, ending avatars and voice"
             exit 0
           fi
           echo 'check_only=true' >> "$GITHUB_OUTPUT"
-          echo "Only voice inputs changed; checking indexes without uploading"
+          echo "Only story or voice inputs changed; checking indexes without uploading"
 
       - name: Setup Bun
         uses: oven-sh/setup-bun@v2

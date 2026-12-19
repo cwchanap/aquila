@@ -18,6 +18,7 @@ export interface ReaderIntent {
     requestedDialogueIndex: number | null;
     malformedDialogue: boolean;
     locale: Locale;
+    replay?: boolean;
 }
 
 export type IntentSelection =
@@ -70,6 +71,7 @@ export function selectReaderIntent(
                     (requestedDialogueIndex === null ||
                         !Number.isFinite(requestedDialogueIndex)),
                 locale,
+                ...(params.get('replay') === '1' ? { replay: true } : {}),
             },
         };
     }
@@ -153,6 +155,7 @@ export function validateLoadedIntent(
                 payload.dialogue[sceneId]?.length ?? 0
             ),
             locale: intent.locale,
+            ...(intent.replay ? { replay: true } : {}),
         },
     };
 }

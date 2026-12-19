@@ -67,10 +67,15 @@ function buildStory(
                 `vn/endings/${storyId}/${ending.id}.webp`,
                 assetBaseUrl
             ),
-            href: readerHref(locale, storyId, {
-                sceneId: ending.id,
-                dialogueIndex: 0,
-            }),
+            href: readerHref(
+                locale,
+                storyId,
+                {
+                    sceneId: ending.id,
+                    dialogueIndex: 0,
+                },
+                { replay: true }
+            ),
         };
     });
     return {

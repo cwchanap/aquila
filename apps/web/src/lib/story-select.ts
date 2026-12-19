@@ -97,7 +97,7 @@ export function readerHref(
     locale: string,
     storyId: string,
     position?: { sceneId: string; dialogueIndex: number },
-    options?: { restart?: boolean }
+    options?: { restart?: boolean; replay?: boolean }
 ): string {
     const params = new URLSearchParams({ story: storyId });
     if (position) {
@@ -106,6 +106,9 @@ export function readerHref(
     }
     if (options?.restart) {
         params.set('restart', '1');
+    }
+    if (options?.replay) {
+        params.set('replay', '1');
     }
     return `/${locale}/reader?${params.toString()}`;
 }

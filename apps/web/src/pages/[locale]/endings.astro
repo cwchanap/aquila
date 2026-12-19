@@ -1,0 +1,35 @@
+---
+import OceanPageShell from '../../components/OceanPageShell.astro';
+import EndingGallery from '../../components/EndingGallery.svelte';
+import type { Locale } from '@aquila/stories';
+import { isLocale, getTranslations } from '@aquila/stories/translations';
+import { authStateFromSession, getSessionUser, SESSION_LOOKUP_TIMEOUT_MS } from '../../lib/auth-utils.js';
+
+interface Props { locale?: string }
+const rawLocale = Astro.props.locale || Astro.params.locale || 'en';
+const locale: Locale = isLocale(rawLocale) ? rawLocale : 'en';
+const t = getTranslations(locale).endings;
+const storyId = Astro.url.searchParams.get('story') ?? '';
+const sessionResult = await getSessionUser(Astro.request, { timeoutMs: SESSION_LOOKUP_TIMEOUT_MS });
+const user = sessionResult.status === 'ok' ? sessionResult.user : null;
+---
+
+<OceanPageShell
+  locale={locale}
+  title={t.title}
+  heading={t.heading}
+  tagline={t.tagline}
+  user={user}
+  authFailed={sessionResult.status === 'error'}
+  backHref={`/${locale}/progress`}
+>
+  <div class="w-full max-w-6xl">
+    <EndingGallery
+      client:load
+      {locale}
+      {storyId}
+      authState={authStateFromSession(sessionResult)}
+      userId={user?.id ?? null}
+    />
+  </div>
+</OceanPageShell>

@@ -81,6 +81,20 @@ function isPhone(page: Page): boolean {
     return (page.viewportSize()?.width ?? 1280) < 1024;
 }
 
+function catalogEndingTitles(): string[] {
+    return [
+        ...new Set(
+            STORY_CATALOG.flatMap(entry =>
+                entry.endings.flatMap(ending => [
+                    ending.title.zh,
+                    ending.title.en,
+                    ending.title.ja,
+                ])
+            )
+        ),
+    ];
+}
+
 function lockedEndingTitles(): string[] {
     const titles: string[] = [];
     for (const entry of STORY_CATALOG) {
@@ -95,19 +109,21 @@ function lockedEndingTitles(): string[] {
 
 async function expectNoLockedTitlesInPage(page: Page) {
     const titles = lockedEndingTitles();
+    const allTitles = catalogEndingTitles();
     expect(titles.length).toBeGreaterThan(0);
+    expect(allTitles.length).toBeGreaterThan(0);
 
-    // Locked cards must not carry names even in hidden markup, which
-    // innerText() skips. textContent() inspects every card child.
+    // A locked card must never name any ending, even a found one, in any
+    // language and even in hidden markup that innerText() skips.
     const lockedCards = await page
         .getByTestId('ending-card-locked')
         .evaluateAll(cards => cards.map(card => card.textContent ?? ''));
     expect(lockedCards.length).toBeGreaterThan(0);
     for (const cardText of lockedCards) {
-        for (const title of titles) {
+        for (const title of allTitles) {
             expect(
                 cardText,
-                `locked ending name leaked into locked card: ${title}`
+                `ending name leaked into locked card: ${title}`
             ).not.toContain(title);
         }
     }

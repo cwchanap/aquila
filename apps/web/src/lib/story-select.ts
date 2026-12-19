@@ -110,7 +110,8 @@ export function readerHref(
     if (options?.replay) {
         params.set('replay', '1');
     }
-    return `/${locale}/reader?${params.toString()}`;
+    const page = options?.replay ? 'replay' : 'reader';
+    return `/${locale}/${page}?${params.toString()}`;
 }
 
 export function buildCard(

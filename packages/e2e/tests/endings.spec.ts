@@ -382,11 +382,11 @@ test.describe('Ending gallery signed out', () => {
         });
         await expect(readAgain).toHaveAttribute(
             'href',
-            '/en/reader?story=train_adventure&scene=b1a_b2a_b3a_b4a_act48&dialogue=1&replay=1'
+            '/en/replay?story=train_adventure&scene=b1a_b2a_b3a_b4a_act48&dialogue=1&replay=1'
         );
         await readAgain.click();
         await expect(page).toHaveURL(
-            /\/en\/reader\?story=train_adventure&scene=b1a_b2a_b3a_b4a_act48&dialogue=1&replay=1/
+            /\/en\/replay\?story=train_adventure&scene=b1a_b2a_b3a_b4a_act48&dialogue=1&replay=1/
         );
         const ready = page.getByTestId('reader-ready');
         await expect(ready).toBeVisible({ timeout: 30_000 });

@@ -166,6 +166,16 @@ describe('validateLoadedIntent', () => {
         });
     });
 
+    it('returns to the gallery for an initial replay intent with a missing scene', () => {
+        expect(
+            validateLoadedIntent(
+                intent({ requestedSceneId: 'missing', replay: true }),
+                payload,
+                'initial'
+            )
+        ).toEqual({ kind: 'return-to-gallery' });
+    });
+
     it('soft-rejects a popstate URL intent with a missing scene', () => {
         expect(
             validateLoadedIntent(

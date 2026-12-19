@@ -667,4 +667,23 @@ describe('MyProgress', () => {
             '神鏡七日 繼續'
         );
     });
+
+    it('links the endings tile to the full gallery', () => {
+        saveProgress(LOCAL_PROGRESS);
+        renderProgress();
+
+        const link = screen.getByRole('link', { name: /view all/i });
+        expect(link).toHaveAttribute('href', '/en/endings');
+        expect(link).toContainElement(screen.getByTestId('count-endings'));
+        expect(link).toHaveTextContent('View all ›');
+    });
+
+    it('uses the current locale for the endings gallery link', () => {
+        saveProgress(LOCAL_PROGRESS);
+        renderProgress({ locale: 'zh' });
+
+        const link = screen.getByRole('link', { name: /查看全部/ });
+        expect(link).toHaveAttribute('href', '/zh/endings');
+        expect(link).toContainElement(screen.getByTestId('count-endings'));
+    });
 });

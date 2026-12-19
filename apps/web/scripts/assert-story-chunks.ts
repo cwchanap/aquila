@@ -161,7 +161,8 @@ function readChunkModuleMetadata(manifestPath: string): ChunkModuleMetadata {
         parsed = JSON.parse(readFileSync(metadataPath, 'utf8'));
     } catch (error) {
         throw new Error(
-            `Malformed story chunk module metadata at ${metadataPath}: ${error instanceof Error ? error.message : String(error)}`
+            `Malformed story chunk module metadata at ${metadataPath}: ${error instanceof Error ? error.message : String(error)}`,
+            { cause: error }
         );
     }
 
@@ -455,7 +456,11 @@ if (eagerViolation) {
     );
 }
 
-for (const component of ['NotesPage.svelte', 'MyProgress.svelte']) {
+for (const component of [
+    'NotesPage.svelte',
+    'MyProgress.svelte',
+    'EndingGallery.svelte',
+]) {
     const matches = Object.entries(manifest).filter(([key, entry]) =>
         entryContains(key, entry, `components/${component}`)
     );

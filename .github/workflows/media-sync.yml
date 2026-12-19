@@ -6,9 +6,10 @@ name: Media Sync
 #
 # Story acts and voice-index code are not media, but they decide what the
 # committed voice indexes say, so a push that changes only those inputs still
-# restores the voice targets and runs the real index check. Ending notes and
-# compiler code also decide which avatar names are valid, so the mode diff
-# treats those inputs as media. Other input-only pushes publish nothing.
+# restores the voice targets and runs the real index check. Ending notes,
+# catalog bindings and compiler code also decide which avatar names are valid,
+# so the mode diff treats those inputs as media. Other input-only pushes
+# publish nothing.
 on:
   push:
     branches: ['main']
@@ -127,7 +128,7 @@ jobs:
             fetch --no-tags --depth=1 --filter=blob:none origin "$BEFORE_SHA"
           # --no-renames lists both the old and the new path of a moved file.
           changed=$(git diff --no-renames --name-only "$BEFORE_SHA" "$HEAD_SHA")
-          media='^(packages/assets/voice/|packages/assets/media/[^/]+/covers(\.dvc|/)|packages/assets/media/[^/]+/endings(\.dvc|/)|packages/infra-cloudflare/src/media-sync\.ts$|\.github/workflows/media-sync\.yml$|packages/stories/raw/[^/]+/notes/|packages/stories/src/compiler/)'
+          media='^(packages/assets/voice/|packages/assets/media/[^/]+/covers(\.dvc|/)|packages/assets/media/[^/]+/endings(\.dvc|/)|packages/infra-cloudflare/src/media-sync\.ts$|\.github/workflows/media-sync\.yml$|packages/stories/raw/[^/]+/notes/|packages/stories/src/compiler/|packages/stories/src/catalog\.ts$)'
           if grep -Eq "$media" <<< "$changed"; then
             echo "Media or pointer changed; syncing covers, ending avatars and voice"
             exit 0

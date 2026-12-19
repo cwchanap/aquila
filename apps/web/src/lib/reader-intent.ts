@@ -18,6 +18,7 @@ export interface ReaderIntent {
     requestedDialogueIndex: number | null;
     malformedDialogue: boolean;
     locale: Locale;
+    replay?: boolean;
 }
 
 export type IntentSelection =
@@ -27,6 +28,7 @@ export type IntentSelection =
 export type LoadedIntentResult =
     | { kind: 'apply'; state: ReaderSessionState }
     | { kind: 'soft-reject' }
+    | { kind: 'return-to-gallery' }
     | { kind: 'fallback-default' };
 
 export interface ReaderIntentDeps {
@@ -70,6 +72,7 @@ export function selectReaderIntent(
                     (requestedDialogueIndex === null ||
                         !Number.isFinite(requestedDialogueIndex)),
                 locale,
+                ...(params.get('replay') === '1' ? { replay: true } : {}),
             },
         };
     }
@@ -107,7 +110,8 @@ export function selectReaderIntent(
 
 /**
  * Resolves an already selected intent against the asynchronously loaded story
- * payload. Initial URL failures canonicalize to a safe state; popstate input
+ * payload. Non-replay initial URL failures canonicalize to a safe state; a
+ * missing initial replay scene returns to the gallery instead. Popstate input
  * is rejected without mutating the current reader state.
  */
 export function validateLoadedIntent(
@@ -125,6 +129,9 @@ export function validateLoadedIntent(
         }
         if (phase === 'popstate') {
             return { kind: 'soft-reject' };
+        }
+        if (intent.replay) {
+            return { kind: 'return-to-gallery' };
         }
         sceneId = fallbackSceneId;
         dialogueIndex = 0;
@@ -153,6 +160,7 @@ export function validateLoadedIntent(
                 payload.dialogue[sceneId]?.length ?? 0
             ),
             locale: intent.locale,
+            ...(intent.replay ? { replay: true } : {}),
         },
     };
 }

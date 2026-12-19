@@ -1,16 +1,24 @@
+import type { StoryNoteText } from './notes-types';
+
+/** An authored ending: its terminal scene id and localized display text. */
+export interface StoryEnding {
+    id: string;
+    title: StoryNoteText;
+    /** Optional one-line summary; omitted until written. */
+    summary?: StoryNoteText;
+}
+
 /**
  * Size facts the compiler measures for every story, used to label it on the
- * story select page ("8 min", "8 chapters · ~13 h", "2 endings").
+ * story select page ("8 min", "8 chapters · ~13 h").
  */
 export interface StoryStats {
     /** Number of scenes (act files) in the story. */
     scenes: number;
     /** Number of `chapter_*` directories at the story root. */
     chapters: number;
-    /** Number of terminal scenes a reader can finish on. */
-    endings: number;
     /** Scene ids that are terminal in the current flow. */
-    endingSceneIds: string[];
+    terminalSceneIds: string[];
     /** Reading characters (zh source, whitespace excluded) on the shortest
      *  path from the first scene to an ending. */
     minPathChars: number;

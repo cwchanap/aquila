@@ -54,7 +54,7 @@ describe('summarizeProgress', () => {
             finished: 2,
             endingsFound: 3,
             endingsTotal: STORY_CATALOG.reduce(
-                (n, e) => n + e.stats.endings,
+                (n, e) => n + e.endings.length,
                 0
             ),
         });
@@ -96,6 +96,38 @@ describe('summarizeProgress', () => {
 
         const summary = summarizeProgress(cards);
         expect(summary.finished).toBe(0);
+        expect(summary.endingsFound).toBe(0);
+    });
+
+    it('does not count a stop only at Platform act 30 as finished or an ending', () => {
+        const cards = cardsFor({
+            train_adventure: {
+                sceneId: 'b1b_b2b_b3a_act30',
+                dialogueIndex: 0,
+                updatedAt: 3_000,
+                finished: true,
+                endings: ['b1b_b2b_b3a_act30'],
+            },
+        });
+
+        const summary = summarizeProgress(cards);
+        expect(summary.finished).toBe(0);
+        expect(summary.endingsFound).toBe(0);
+    });
+
+    it('counts a finished flag at a listed ending when endings were trimmed', () => {
+        const cards = cardsFor({
+            train_adventure: {
+                sceneId: 'b1a_b2a_b3a_b4a_act48',
+                dialogueIndex: 0,
+                updatedAt: 3_000,
+                finished: true,
+                endings: [],
+            },
+        });
+
+        const summary = summarizeProgress(cards);
+        expect(summary.finished).toBe(1);
         expect(summary.endingsFound).toBe(0);
     });
 

@@ -46,7 +46,7 @@ describe('story catalog', () => {
                 entry.stats.maxPathChars / ZH_CHARS_PER_MINUTE,
                 entry.id
             ).toBeLessThan(10);
-            expect(entry.stats.endings, entry.id).toBeGreaterThanOrEqual(2);
+            expect(entry.endings.length, entry.id).toBeGreaterThanOrEqual(2);
         }
     });
 
@@ -66,6 +66,41 @@ describe('story catalog', () => {
                     for (const option of choice.options) {
                         expect(option.label).not.toMatch(/^TODO/);
                     }
+                }
+            }
+        }
+    });
+});
+
+describe('ending catalog', () => {
+    it('lists every authored ending once and marks each id terminal', () => {
+        expect(
+            Object.fromEntries(
+                STORY_CATALOG.map(entry => [entry.id, entry.endings.length])
+            )
+        ).toEqual({
+            elevator_game: 2,
+            demon_lord_is_hiring: 3,
+            three_am_laundromat: 2,
+            day_4012: 2,
+            one_pot_before_dawn: 2,
+            the_seventh_mirror: 1,
+            train_adventure: 26,
+            dont_save_me_before_midnight: 1,
+        });
+        expect(
+            STORY_CATALOG.reduce((n, entry) => n + entry.endings.length, 0)
+        ).toBe(39);
+        for (const entry of STORY_CATALOG) {
+            const ids = entry.endings.map(ending => ending.id);
+            expect(new Set(ids).size, entry.id).toBe(ids.length);
+            for (const ending of entry.endings) {
+                expect(entry.stats.terminalSceneIds).toContain(ending.id);
+                for (const locale of ['zh', 'en', 'ja'] as const) {
+                    expect(
+                        ending.title[locale],
+                        `${entry.id}:${ending.id}:${locale}`
+                    ).toBeTruthy();
                 }
             }
         }

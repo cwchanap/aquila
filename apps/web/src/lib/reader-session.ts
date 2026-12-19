@@ -6,6 +6,7 @@ export interface ReaderSessionState {
     sceneId: string;
     dialogueIndex: number;
     locale: Locale;
+    replay?: boolean;
 }
 
 export interface PersistedSession {
@@ -86,6 +87,7 @@ export function serializeSessionParams(
     p.set('story', state.storyId);
     p.set('scene', state.sceneId);
     p.set('dialogue', String(state.dialogueIndex + 1));
+    if (state.replay) p.set('replay', '1');
     return p;
 }
 

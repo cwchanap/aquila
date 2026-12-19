@@ -137,3 +137,107 @@ question: 名為「寂海」的車站，究竟是一個怎樣的地方？
 - dead_silence: 所有人屏息等待廣播，等來的卻只有死一般的寂靜。
 
 - no_lights_no_people: 月台外是一片深不見底的黑暗，沒有燈光，也沒有人影。
+
+## ending:b1a_b2a_b3a_b4a_act48
+
+title: 新生活的開始
+
+## ending:b1a_b2a_b3a_b4b_actFinal
+
+title: 永恆的終焉
+
+## ending:b1a_b2b_b3a_b4a_actFinal
+
+title: 終焉之處
+
+## ending:b1a_b2b_b3a_b4b_actEpilogue
+
+title: 三個月後
+
+## ending:b1a_b2b_b3b_b4a_actFinal
+
+title: 遺忘的夢
+
+## ending:b1a_b2b_b3b_b4b_b5a_b6a_actFinal
+
+title: 紅色藥丸
+
+## ending:b1a_b2b_b3b_b4b_b5a_b6b_actFinal
+
+title: 藍色藥丸
+
+## ending:b1a_b2b_b3b_b4b_b5a_b6c_actFinal
+
+title: 遊戲結束
+
+## ending:b1a_b2b_b3b_b4b_b5b_actFinal
+
+title: 遺忘之選
+
+## ending:b1b_b2a_b3a_actFinal
+
+title: 血泊中的句點
+
+## ending:b1b_b2a_b3b_b4a_b5a_b6a_actFinal
+
+title: 遺忘的迴響
+
+## ending:b1b_b2a_b3b_b4a_b5a_b6b_b7a_b8a_actEpilogue
+
+title: 八王子的餐桌與未竟之謎
+
+## ending:b1b_b2a_b3b_b4a_b5a_b6b_b7b_actFinal
+
+title: 終焉
+
+## ending:b1b_b2a_b3b_b4a_b5b_b6a_b7a_b8a_b9a_b10a_b11a_actFinal
+
+title: 時間的分岔
+
+## ending:b1b_b2a_b3b_b4a_b5b_b6a_b7a_b8a_b9a_b10a_b11b_actEpilogue
+
+title: 五年之後
+
+## ending:b1b_b2a_b3b_b4a_b5b_b6a_b7a_b8a_b9a_b10b_b11a_actFinal
+
+title: 最後的守望者
+
+## ending:b1b_b2a_b3b_b4a_b5b_b6a_b7a_b8a_b9b_actFinal
+
+title: 錯誤的抉擇
+
+## ending:b1b_b2a_b3b_b4a_b5b_b6a_b7b_actFinal
+
+title: 詛咒的終結
+
+## ending:b1b_b2a_b3b_b4a_b5b_b6b_b7b_actFinal
+
+title: 懦夫的結局
+
+## ending:b1b_b2a_b3b_b4b_b5a_actEpilogue
+
+title: 埋葬的真相
+
+## ending:b1b_b2a_b3b_b4b_b5b_b6a_actFinal
+
+title: 致命陷阱
+
+## ending:b1b_b2a_b3b_b4b_b5b_b6b_b7a_b8a_actEpilogue
+
+title: 歸於平凡
+
+## ending:b1b_b2a_b3b_b4b_b5b_b6b_b7a_b8b_actFinal
+
+title: 悲劇的結局
+
+## ending:b1b_b2a_b3b_b4b_b5b_b6b_b7b_actFinal
+
+title: 孤獨的終點
+
+## ending:b1b_b2b_b3b_actFinal
+
+title: 終結
+
+## ending:b1b_b2c_actEpilogue
+
+title: 新的人生

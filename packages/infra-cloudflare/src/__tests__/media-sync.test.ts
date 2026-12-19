@@ -4,11 +4,13 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { HeadObjectCommand, PutObjectCommand } from '@aws-sdk/client-s3';
 import sharp from 'sharp';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
     collectCoverObjects,
+    collectEndingObjects,
     collectVoiceObjects,
     dryRunChangeLines,
+    runMediaSync,
     syncMediaObjects,
     type MediaObject,
     type MediaSyncClient,
@@ -77,6 +79,24 @@ const EMPTY_VOICE_INDEX = JSON.stringify({
     language: 'ja',
     scenes: {},
 });
+
+const ENDINGS_BY_STORY = new Map([
+    ['day_4012', new Set(['b1a_act4', 'b1b_act4'])],
+    ['train_adventure', new Set(['b1b_b2c_actEpilogue'])],
+]);
+
+async function writePng(path: string): Promise<void> {
+    await sharp({
+        create: {
+            width: 900,
+            height: 900,
+            channels: 3,
+            background: '#336699',
+        },
+    })
+        .png()
+        .toFile(path);
+}
 
 describe('syncMediaObjects', () => {
     it('creates missing objects and skips identical ones', async () => {
@@ -413,5 +433,164 @@ describe('collecting media from disk', () => {
             width: 480,
             height: 720,
         });
+    });
+
+    it('maps ending avatars to 256x256 webps', async () => {
+        await mkdir(join(root, 'day_4012', 'endings'), { recursive: true });
+        await writeFile(
+            join(root, 'day_4012', 'endings', '.gitignore'),
+            '/b1a_act4.png\n'
+        );
+        await writePng(join(root, 'day_4012', 'endings', 'b1a_act4.png'));
+
+        const objects = await collectEndingObjects(root, ENDINGS_BY_STORY);
+
+        expect(objects).toHaveLength(1);
+        expect(objects[0]).toMatchObject({
+            key: 'vn/endings/day_4012/b1a_act4.webp',
+            contentType: 'image/webp',
+            cacheControl: 'public, max-age=3600',
+            immutable: false,
+        });
+        const metadata = await sharp(objects[0].body).metadata();
+        expect(metadata).toMatchObject({
+            format: 'webp',
+            width: 256,
+            height: 256,
+        });
+    });
+
+    it.each([
+        ['a non-png avatar', 'b1a_act4.jpg'],
+        ['an uppercase png extension', 'b1a_act4.PNG'],
+        ['a nested directory', 'nested'],
+    ])('rejects %s in an endings folder', async (_label, entryName) => {
+        const endingsDir = join(root, 'day_4012', 'endings');
+        await mkdir(endingsDir, { recursive: true });
+        await writePng(join(endingsDir, 'b1a_act4.png'));
+        if (entryName === 'nested') {
+            await mkdir(join(endingsDir, entryName));
+        } else {
+            await writeFile(join(endingsDir, entryName), 'unexpected');
+        }
+
+        await expect(
+            collectEndingObjects(root, ENDINGS_BY_STORY)
+        ).rejects.toThrow('contains unsupported entries');
+    });
+
+    it('skips a story with no endings folder or pointer', async () => {
+        await mkdir(join(root, 'day_4012', 'covers'), { recursive: true });
+
+        await expect(
+            collectEndingObjects(root, ENDINGS_BY_STORY)
+        ).resolves.toEqual([]);
+    });
+
+    it('fails on an endings folder for a story outside the catalog', async () => {
+        await mkdir(join(root, 'unknown_story', 'endings'), {
+            recursive: true,
+        });
+        await writePng(join(root, 'unknown_story', 'endings', 'b1a_act4.png'));
+
+        await expect(
+            collectEndingObjects(root, ENDINGS_BY_STORY)
+        ).rejects.toThrow(
+            `${join(root, 'unknown_story', 'endings')} belongs to story "unknown_story", which is not in the catalog`
+        );
+    });
+
+    it.each(['b1b_b2b_b3a_act30.png', 'b1b_b2c_actEpilogeu.png'])(
+        'fails on an unlisted or misspelled ending avatar %s',
+        async file => {
+            await mkdir(join(root, 'train_adventure', 'endings'), {
+                recursive: true,
+            });
+            await writePng(join(root, 'train_adventure', 'endings', file));
+
+            await expect(
+                collectEndingObjects(root, ENDINGS_BY_STORY)
+            ).rejects.toThrow(
+                `${join(root, 'train_adventure', 'endings', file)} names "${file.slice(0, -'.png'.length)}", which is not in the ending list of "train_adventure"`
+            );
+        }
+    );
+
+    it('fails when a tracked endings folder was never pulled', async () => {
+        await mkdir(join(root, 'day_4012'));
+        await writeFile(join(root, 'day_4012', 'endings.dvc'), 'outs:\n');
+
+        await expect(
+            collectEndingObjects(root, ENDINGS_BY_STORY)
+        ).rejects.toThrow(`dvc pull ${join(root, 'day_4012', 'endings')}.dvc`);
+    });
+
+    it('fails on a pulled endings folder with no .png', async () => {
+        await mkdir(join(root, 'day_4012', 'endings'), { recursive: true });
+        await writeFile(join(root, 'day_4012', 'endings.dvc'), 'outs:\n');
+        await writeFile(
+            join(root, 'day_4012', 'endings', '.gitignore'),
+            '/b1a_act4.png\n'
+        );
+
+        await expect(
+            collectEndingObjects(root, ENDINGS_BY_STORY)
+        ).rejects.toThrow('has no .png files');
+    });
+});
+
+describe('runMediaSync', () => {
+    let root: string;
+    let voiceRoot: string;
+    let mediaRoot: string;
+
+    beforeEach(async () => {
+        root = await mkdtemp(join(tmpdir(), 'media-sync-run-'));
+        voiceRoot = join(root, 'voice');
+        mediaRoot = join(root, 'media');
+        await mkdir(voiceRoot);
+        await mkdir(mediaRoot);
+        vi.stubEnv('R2_RELEASE_ACCESS_KEY_ID', '');
+        vi.stubEnv('R2_RELEASE_SECRET_ACCESS_KEY', '');
+    });
+
+    afterEach(async () => {
+        vi.unstubAllEnvs();
+        vi.restoreAllMocks();
+        await rm(root, { recursive: true, force: true });
+    });
+
+    const args = () => ['--voice-root', voiceRoot, '--media-root', mediaRoot];
+
+    it('validates ending avatars without R2 credentials', async () => {
+        const endingsDir = join(mediaRoot, 'day_4012', 'endings');
+        await mkdir(endingsDir, { recursive: true });
+        await writePng(join(endingsDir, 'b1a_act4.png'));
+        const log = vi.spyOn(console, 'log').mockImplementation(() => {});
+
+        await expect(
+            runMediaSync(['--validate-only', ...args()])
+        ).resolves.toBe(0);
+        expect(log).toHaveBeenCalledWith('Validated media sources: 1');
+    });
+
+    it('rejects an unlisted ending avatar in validate-only mode', async () => {
+        const endingsDir = join(mediaRoot, 'day_4012', 'endings');
+        await mkdir(endingsDir, { recursive: true });
+        await writePng(join(endingsDir, 'b1a_act4.png'));
+        await writePng(join(endingsDir, 'b1a_act5.png'));
+
+        await expect(
+            runMediaSync(['--validate-only', ...args()])
+        ).rejects.toThrow('is not in the ending list');
+    });
+
+    it('still requires R2 credentials for a real sync', async () => {
+        const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+
+        await expect(runMediaSync(args())).resolves.toBe(1);
+        expect(error).toHaveBeenCalledWith(
+            'R2_RELEASE_ACCESS_KEY_ID and R2_RELEASE_SECRET_ACCESS_KEY must be set'
+        );
     });
 });

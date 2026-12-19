@@ -159,6 +159,7 @@
     "storiesStarted": "Stories started",
     "finishedLabel": "Finished",
     "endingsFoundLabel": "Endings found",
+    "viewAll": "View all ›",
     "notStartedYet": "{n} not started yet",
     "browseStories": "Browse stories",
     "emptyTitle": "Nothing read yet",
@@ -185,6 +186,20 @@
     "unavailableBody": "Sign-in is unavailable right now, so cloud save can't be checked.",
     "readErrorTitle": "Couldn't read your progress",
     "readErrorBody": "This browser couldn't read its saved progress, so it can't be shown here. Try reloading the page."
+  },
+  "endings": {
+    "title": "Endings",
+    "heading": "Endings",
+    "tagline": "Every ending you've reached, and the ones still waiting",
+    "blurb": "Reach an ending to reveal its card. Locked endings stay hidden until you find them.",
+    "sagas": "Sagas",
+    "quickReads": "Quick reads",
+    "storyFound": { "one": "{found} of {total} ending found", "other": "{found} of {total} endings found" },
+    "slot": "Ending {n}",
+    "unknown": "???",
+    "openStory": "Open story",
+    "railLabel": "Choose a story",
+    "chipsLabel": "Choose a story"
   },
   "characterNames": {
     "narrator": "Narrator",

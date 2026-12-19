@@ -159,6 +159,7 @@
     "storiesStarted": "已開始",
     "finishedLabel": "已讀完",
     "endingsFoundLabel": "已解鎖結局",
+    "viewAll": "查看全部 ›",
     "notStartedYet": "還有 {n} 個故事未開始",
     "browseStories": "瀏覽故事",
     "emptyTitle": "還沒有閱讀紀錄",
@@ -185,6 +186,20 @@
     "unavailableBody": "目前無法登入，無法檢查雲端存檔。",
     "readErrorTitle": "無法讀取您的進度",
     "readErrorBody": "此瀏覽器無法讀取已儲存的進度，因此無法在此顯示。請嘗試重新整理頁面。"
+  },
+  "endings": {
+    "title": "結局",
+    "heading": "結局",
+    "tagline": "你已達成的結局，與仍在等待的結局",
+    "blurb": "達成結局即可揭曉卡片。尚未達成的結局會保持隱藏，直到你找到它們。",
+    "sagas": "長篇故事",
+    "quickReads": "輕讀短篇",
+    "storyFound": { "one": "已解鎖 {found}／{total} 個結局", "other": "已解鎖 {found}／{total} 個結局" },
+    "slot": "結局 {n}",
+    "unknown": "???",
+    "openStory": "開啟故事",
+    "railLabel": "選擇故事",
+    "chipsLabel": "選擇故事"
   },
   "characterNames": {
     "narrator": "旁白",

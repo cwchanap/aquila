@@ -69,6 +69,7 @@ function setLocation(search: string) {
             search,
             href: `http://localhost:3000/en/reader${search}`,
             reload: vi.fn(),
+            replace: vi.fn(),
         },
         writable: true,
     });
@@ -1545,6 +1546,165 @@ describe('ReaderManager', () => {
             }
         );
 
+        it('returns to the gallery without saving when the replay scene is missing', async () => {
+            const saved = JSON.stringify({
+                train_adventure: {
+                    sceneId: 'act2',
+                    dialogueIndex: 0,
+                    updatedAt: 1,
+                    finished: true,
+                    endings: ['act2'],
+                },
+            });
+            mockStorage.getItem.mockImplementation((key: string) =>
+                key === 'aquila:storyProgress:v1' ? saved : null
+            );
+            mockLoadStoryContent.mockResolvedValue(storyPayload());
+            setLocation(
+                '?story=train_adventure&scene=missing&dialogue=1&replay=1'
+            );
+
+            manager = new ReaderManager('en');
+            await manager.initialize();
+
+            expect(window.location.replace).toHaveBeenCalledWith(
+                '/en/endings?story=train_adventure'
+            );
+            expect(
+                mockStorage.setItem.mock.calls.filter(
+                    ([key]) =>
+                        key === 'aquila:storyProgress:v1' ||
+                        key === 'aquila:readerState:en'
+                )
+            ).toEqual([]);
+            expect(readerState.hasActivePayload).toBe(false);
+        });
+
+        it('keeps replay reads unsaved and resumes saving outside replay', async () => {
+            const saved = JSON.stringify({
+                train_adventure: {
+                    sceneId: 'act1',
+                    dialogueIndex: 1,
+                    updatedAt: 1,
+                    finished: false,
+                    endings: [],
+                },
+            });
+            mockStorage.getItem.mockImplementation((key: string) =>
+                key === 'aquila:storyProgress:v1' ? saved : null
+            );
+            mockGetStoryContent.mockReturnValue({
+                dialogue: {
+                    act1: [
+                        { dialogue: 'saved one' },
+                        { dialogue: 'saved two' },
+                    ],
+                    act2: [
+                        { dialogue: 'replay one' },
+                        { dialogue: 'replay two' },
+                    ],
+                },
+                choices: {},
+            });
+            const replaceState = vi.fn();
+            Object.defineProperty(window, 'history', {
+                value: { pushState: vi.fn(), replaceState },
+                writable: true,
+            });
+            setLocation(
+                '?story=train_adventure&scene=act2&dialogue=1&replay=1'
+            );
+
+            manager = new ReaderManager('en');
+            await manager.initialize();
+            manager.onIndexChange(1);
+
+            expect(readerState).toMatchObject({
+                storyId: 'train_adventure',
+                currentSceneId: 'act2',
+                dialogueIndex: 1,
+            });
+            expect(
+                mockStorage.setItem.mock.calls.filter(
+                    ([key]) =>
+                        key === 'aquila:storyProgress:v1' ||
+                        key === 'aquila:readerState:en'
+                )
+            ).toEqual([]);
+            expect(replaceState).toHaveBeenCalled();
+            const canonicalUrl = replaceState.mock.calls[0][2] as URL;
+            expect(canonicalUrl.searchParams.get('replay')).toBe('1');
+
+            mockStorage.setItem.mockClear();
+            setLocation('?story=train_adventure&scene=act1&dialogue=1');
+            window.dispatchEvent(new PopStateEvent('popstate'));
+            await vi.waitFor(() =>
+                expect(readerState.currentSceneId).toBe('act1')
+            );
+            const progressWrites = mockStorage.setItem.mock.calls.filter(
+                ([key]) => key === 'aquila:storyProgress:v1'
+            );
+            expect(
+                JSON.parse(progressWrites.at(-1)![1]).train_adventure
+            ).toMatchObject({ sceneId: 'act1', dialogueIndex: 0 });
+        });
+
+        it('leaves replay mode when navigation jumps to a different scene', async () => {
+            mockLoadStoryContent.mockResolvedValue(storyPayload());
+            const pushState = vi.fn();
+            Object.defineProperty(window, 'history', {
+                value: { pushState, replaceState: vi.fn() },
+                writable: true,
+            });
+            setLocation(
+                '?story=train_adventure&scene=act2&dialogue=1&replay=1'
+            );
+            manager = new ReaderManager('en');
+            await manager.initialize();
+            mockStorage.setItem.mockClear();
+
+            manager.goToScene('act1');
+
+            expect(pushState).toHaveBeenCalled();
+            const url = pushState.mock.calls.at(-1)![2] as URL;
+            expect(url.searchParams.get('replay')).toBeNull();
+            const progressWrites = mockStorage.setItem.mock.calls.filter(
+                ([key]) => key === 'aquila:storyProgress:v1'
+            );
+            expect(progressWrites).not.toEqual([]);
+            expect(
+                JSON.parse(progressWrites.at(-1)![1]).train_adventure
+            ).toMatchObject({ sceneId: 'act1', dialogueIndex: 0 });
+        });
+
+        it('keeps replay mode when restarting the same scene', async () => {
+            mockLoadStoryContent.mockResolvedValue(storyPayload());
+            const pushState = vi.fn();
+            Object.defineProperty(window, 'history', {
+                value: { pushState, replaceState: vi.fn() },
+                writable: true,
+            });
+            setLocation(
+                '?story=train_adventure&scene=act2&dialogue=1&replay=1'
+            );
+            manager = new ReaderManager('en');
+            await manager.initialize();
+            mockStorage.setItem.mockClear();
+
+            manager.goToScene('act2', 'start', { silent: true });
+
+            expect(pushState).toHaveBeenCalled();
+            const url = pushState.mock.calls.at(-1)![2] as URL;
+            expect(url.searchParams.get('replay')).toBe('1');
+            expect(
+                mockStorage.setItem.mock.calls.filter(
+                    ([key]) =>
+                        key === 'aquila:storyProgress:v1' ||
+                        key === 'aquila:readerState:en'
+                )
+            ).toEqual([]);
+        });
+
         it('persists the last line of an ending immediately', async () => {
             mockGetStoryContent.mockReturnValue({
                 dialogue: { act2: [{ dialogue: 'a' }, { dialogue: 'b' }] },
@@ -2979,6 +3139,50 @@ describe('ReaderManager', () => {
                 'aquila:readerState:en',
                 expect.stringContaining('"storyId":"train_adventure"')
             );
+        });
+
+        it('broken replay popstate with no active payload returns to the gallery', async () => {
+            const pending = deferred<AsyncStoryLoaderResult>();
+            const loadStoryContent = vi.fn(() => pending.promise);
+            mountReaderContainer();
+            setLocation('?story=train_adventure&scene=act1&dialogue=1');
+            manager = new ReaderManager('en', undefined, {
+                loadStoryContent,
+            });
+            const initializing = manager.initialize();
+            await vi.waitFor(() =>
+                expect(loadStoryContent).toHaveBeenCalledWith(
+                    'train_adventure',
+                    'en'
+                )
+            );
+            expect(readerState.hasActivePayload).toBe(false);
+
+            setLocation(
+                '?story=train_adventure&scene=deleted_scene&dialogue=1&replay=1'
+            );
+            mockStorage.setItem.mockClear();
+            window.dispatchEvent(new PopStateEvent('popstate'));
+            pending.resolve(storyPayload());
+            await initializing;
+
+            await vi.waitFor(() =>
+                expect(window.location.replace).toHaveBeenCalledWith(
+                    '/en/endings?story=train_adventure'
+                )
+            );
+            expect(readerState.hasActivePayload).toBe(false);
+            expect(loadStoryContent).not.toHaveBeenCalledWith(
+                'the_seventh_mirror',
+                'en'
+            );
+            expect(
+                mockStorage.setItem.mock.calls.filter(
+                    ([key]) =>
+                        key === 'aquila:storyProgress:v1' ||
+                        key === 'aquila:readerState:en'
+                )
+            ).toEqual([]);
         });
 
         it('popstate with dialogue=0 restores index 0 (not treated as malformed)', async () => {

@@ -26,9 +26,10 @@ describe('read-only workflow dispatch modes', () => {
     it('validates same-repo pull requests without publishing them', () => {
         expect(mediaSync).toContain('pull_request:');
         expect(mediaSync).toContain('validate_only=true');
-        expect(mediaSync).toContain('VALIDATE_ONLY');
+        expect(mediaSync).toContain('media:sync --validate-only');
+        expect(mediaSync).not.toContain('VALIDATE_ONLY');
         expect(mediaSync).toContain(
-            'if [[ "$DRY_RUN" == "true" || "$VALIDATE_ONLY" == "true" ]]; then args+=(--dry-run); fi'
+            "if: steps.mode.outputs.validate_only != 'true' && steps.mode.outputs.check_only != 'true'"
         );
         expect(mediaSync).toContain(
             'github.event.pull_request.head.repo.full_name == github.repository'

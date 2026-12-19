@@ -50,6 +50,10 @@ function writeMetadataFixtures(): void {
             file: 'assets/my-progress.js',
             isEntry: true,
         },
+        'src/components/EndingGallery.svelte': {
+            file: 'assets/ending-gallery.js',
+            isEntry: true,
+        },
     };
     for (const [index, key] of storyKeys.entries()) {
         manifest[key] = {

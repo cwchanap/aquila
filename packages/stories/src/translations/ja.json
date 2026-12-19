@@ -159,6 +159,7 @@
     "storiesStarted": "開始済み",
     "finishedLabel": "読了",
     "endingsFoundLabel": "エンディング解放",
+    "viewAll": "すべて見る ›",
     "notStartedYet": "未開始の物語があと {n} 件",
     "browseStories": "物語を探す",
     "emptyTitle": "まだ読んでいません",
@@ -185,6 +186,20 @@
     "unavailableBody": "現在ログインを利用できないため、クラウドセーブを確認できません。",
     "readErrorTitle": "進捗を読み取れませんでした",
     "readErrorBody": "このブラウザは保存済みの進捗を読み取れなかったため、ここに表示できません。ページを再読み込みしてください。"
+  },
+  "endings": {
+    "title": "エンディング",
+    "heading": "エンディング",
+    "tagline": "たどり着いたエンディングと、これから待つ結末",
+    "blurb": "エンディングにたどり着くとカードが表示されます。未到達の結末は見つけるまで隠されたままです。",
+    "sagas": "長編",
+    "quickReads": "短編",
+    "storyFound": { "one": "エンディング {found}／{total} 解放", "other": "エンディング {found}／{total} 解放" },
+    "slot": "エンディング {n}",
+    "unknown": "???",
+    "openStory": "物語を開く",
+    "railLabel": "物語を選ぶ",
+    "chipsLabel": "物語を選ぶ"
   },
   "characterNames": {
     "narrator": "ナレーション",

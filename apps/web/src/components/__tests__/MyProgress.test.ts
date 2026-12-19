@@ -294,7 +294,7 @@ describe('MyProgress', () => {
         expect(screen.getByTestId('count-finished')).toHaveTextContent('2');
         expect(screen.getByTestId('count-endings')).toHaveTextContent('4');
         expect(screen.getByTestId('count-endings')).toHaveTextContent(
-            String(STORY_CATALOG.reduce((n, e) => n + e.stats.endings, 0))
+            String(STORY_CATALOG.reduce((n, e) => n + e.endings.length, 0))
         );
 
         const rows = document.querySelectorAll('a[data-story-id]');
@@ -581,6 +581,32 @@ describe('MyProgress', () => {
         expect(row).not.toHaveTextContent('Last read');
     });
 
+    it('does not count a Platform act 30 stop as finished or as an ending found', () => {
+        saveProgress({
+            train_adventure: {
+                sceneId: 'b1b_b2b_b3a_act30',
+                dialogueIndex: 0,
+                updatedAt: NOW - HOUR,
+                finished: true,
+                endings: ['b1b_b2b_b3a_act30'],
+            },
+        });
+        renderProgress();
+
+        expect(screen.getByTestId('count-started')).toHaveTextContent('1');
+        expect(screen.getByTestId('count-finished')).toHaveTextContent('0');
+        expect(screen.getByTestId('count-endings')).toHaveTextContent('0');
+        expect(screen.getByTestId('count-endings')).toHaveTextContent('/ 39');
+        const row = rowLink('train_adventure');
+        expect(row).toHaveTextContent('In progress');
+        expect(row).not.toHaveTextContent('Finished');
+        expect(row).toHaveTextContent('Read again');
+        expect(row).toHaveAttribute(
+            'href',
+            '/en/reader?story=train_adventure&restart=1'
+        );
+    });
+
     it('links a finished story to a fresh read', () => {
         saveProgress({
             demon_lord_is_hiring: {
@@ -640,5 +666,24 @@ describe('MyProgress', () => {
         expect(rowLink('the_seventh_mirror')).toHaveAccessibleName(
             '神鏡七日 繼續'
         );
+    });
+
+    it('links the endings tile to the full gallery', () => {
+        saveProgress(LOCAL_PROGRESS);
+        renderProgress();
+
+        const link = screen.getByRole('link', { name: /view all/i });
+        expect(link).toHaveAttribute('href', '/en/endings');
+        expect(link).toContainElement(screen.getByTestId('count-endings'));
+        expect(link).toHaveTextContent('View all ›');
+    });
+
+    it('uses the current locale for the endings gallery link', () => {
+        saveProgress(LOCAL_PROGRESS);
+        renderProgress({ locale: 'zh' });
+
+        const link = screen.getByRole('link', { name: /查看全部/ });
+        expect(link).toHaveAttribute('href', '/zh/endings');
+        expect(link).toContainElement(screen.getByTestId('count-endings'));
     });
 });

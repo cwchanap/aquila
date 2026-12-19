@@ -28,6 +28,8 @@ export interface StoryCardModel {
     startOverHref: string | null;
     endingsFound: number;
     endingsTotal: number;
+    /** True at a terminal scene that is also on the authored ending list. */
+    finished: boolean;
     /** 0–1 when the chapter can be read from the scene id, else null. */
     fraction: number | null;
     progress: StoryProgress | null;
@@ -70,8 +72,19 @@ export function lengthLabel(entry: StoryCatalogEntry, t: StoriesText): string {
     const size =
         stats.chapters > 0
             ? fill(t.chapters, { n: stats.chapters })
-            : fill(t.endings, { n: stats.endings });
+            : fill(t.endings, { n: entry.endings.length });
     return `${size} · ${duration}`;
+}
+
+/** Listed ending ids the reader has reached, in authored list order. */
+export function foundEndingIds(
+    entry: StoryCatalogEntry,
+    progress?: Pick<StoryProgress, 'endings'> | null
+): string[] {
+    const reached = new Set(progress?.endings ?? []);
+    return entry.endings
+        .filter(ending => reached.has(ending.id))
+        .map(ending => ending.id);
 }
 
 /** Chapter number from a scene id such as `ch9_act3`, else null. */
@@ -84,7 +97,7 @@ export function readerHref(
     locale: string,
     storyId: string,
     position?: { sceneId: string; dialogueIndex: number },
-    options?: { restart?: boolean }
+    options?: { restart?: boolean; replay?: boolean }
 ): string {
     const params = new URLSearchParams({ story: storyId });
     if (position) {
@@ -93,6 +106,9 @@ export function readerHref(
     }
     if (options?.restart) {
         params.set('restart', '1');
+    }
+    if (options?.replay) {
+        params.set('replay', '1');
     }
     return `/${locale}/reader?${params.toString()}`;
 }
@@ -104,15 +120,17 @@ export function buildCard(
     t: StoriesText
 ): StoryCardModel {
     const strings = t as unknown as Record<string, string>;
-    const endingsTotal = entry.stats.endings;
-    const currentEndings = new Set(entry.stats.endingSceneIds);
-    const validEndings = new Set(
-        (progress?.endings ?? []).filter(id => currentEndings.has(id))
-    );
-    const endingsFound = Math.min(validEndings.size, endingsTotal);
+    const endingsTotal = entry.endings.length;
+    const endingsFound = foundEndingIds(entry, progress).length;
+    const terminalSceneIds = new Set(entry.stats.terminalSceneIds);
+    // Any terminal stop offers Read again; only a listed ending is finished.
+    const savedSceneId =
+        progress !== null && progress.finished ? progress.sceneId : null;
+    const atTerminal =
+        savedSceneId !== null && terminalSceneIds.has(savedSceneId);
     const finished =
-        !!progress?.finished && currentEndings.has(progress.sceneId);
-    const inProgress = !!progress && !finished;
+        atTerminal && entry.endings.some(ending => ending.id === savedSceneId);
+    const inProgress = !!progress && !atTerminal;
     const action: StoryAction = inProgress
         ? 'continue'
         : progress
@@ -185,6 +203,7 @@ export function buildCard(
         startOverHref: inProgress ? startHref : null,
         endingsFound,
         endingsTotal,
+        finished,
         fraction,
         progress,
         languageNote: hasStoryText(entry.id, locale)

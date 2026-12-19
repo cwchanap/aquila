@@ -213,10 +213,16 @@
         <p class="font-serif text-xl font-semibold text-white sm:text-3xl">{summary.finished}</p>
         <p class="mt-1 text-[0.65rem] text-white/75 sm:text-xs sm:uppercase sm:tracking-[0.16em]">{t.finishedLabel}</p>
       </div>
-      <div data-testid="count-endings" class="rounded-xl border border-white/15 bg-slate-950/25 p-2.5 text-center backdrop-blur-xl sm:rounded-2xl sm:p-4">
-        <p class="font-serif text-xl font-semibold text-white sm:text-3xl">{summary.endingsFound} <span class="text-sm text-white/60 sm:text-lg">/ {summary.endingsTotal}</span></p>
-        <p class="mt-1 text-[0.65rem] text-white/75 sm:text-xs sm:uppercase sm:tracking-[0.16em]">{t.endingsFoundLabel}</p>
-      </div>
+      <a
+        href={`/${locale}/endings`}
+        class="group flex rounded-xl border border-white/15 bg-slate-950/25 p-2.5 text-center backdrop-blur-xl transition-colors duration-300 hover:border-white/30 hover:bg-slate-950/40 sm:rounded-2xl sm:p-4"
+      >
+        <div data-testid="count-endings" class="flex w-full flex-col items-center">
+          <p class="font-serif text-xl font-semibold text-white sm:text-3xl">{summary.endingsFound} <span class="text-sm text-white/60 sm:text-lg">/ {summary.endingsTotal}</span></p>
+          <p class="mt-1 text-[0.65rem] text-white/75 sm:text-xs sm:uppercase sm:tracking-[0.16em]">{t.endingsFoundLabel}</p>
+          <p class="mt-1 text-[0.65rem] font-semibold text-cyan-100 underline-offset-4 group-hover:text-white sm:text-xs">{t.viewAll}</p>
+        </div>
+      </a>
     </div>
 
     <section aria-labelledby="your-stories-heading" class="flex flex-col gap-3">

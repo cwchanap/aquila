@@ -8,6 +8,7 @@ import {
     PutObjectCommand,
     S3Client,
 } from '@aws-sdk/client-s3';
+import { STORY_CATALOG } from '@aquila/stories/catalog';
 import {
     assertHydratedDirectory,
     listPointerNames,
@@ -18,8 +19,8 @@ import { loadR2DeliveryConfig } from './config';
 
 /**
  * One-way sync of committed media that is not a versioned visual release
- * (story covers and line voice) to the R2 delivery bucket. Visual releases
- * go through the `assets` publisher instead.
+ * (story covers, ending avatars and line voice) to the R2 delivery bucket.
+ * Visual releases go through the `assets` publisher instead.
  *
  * Voice line ids hash the voice and the prompt, not the audio, so a take that
  * is already published is never re-rolled in place: `.mp3` objects are
@@ -73,6 +74,16 @@ function isMissingFile(error: unknown): boolean {
         'code' in error &&
         (error.code === 'ENOENT' || error.code === 'ENOTDIR')
     );
+}
+
+async function pathExists(path: string): Promise<boolean> {
+    try {
+        await stat(path);
+        return true;
+    } catch (error) {
+        if (!isMissingFile(error)) throw error;
+        return false;
+    }
 }
 
 function missingIndexTakes(
@@ -191,6 +202,89 @@ export async function collectCoverObjects(
             cacheControl: COVER_CACHE,
             immutable: false,
         });
+    }
+    return objects;
+}
+
+/**
+ * `<mediaRoot>/<story>/endings/<id>.png` becomes
+ * `vn/endings/<story>/<id>.webp`, checked against the story's ending list.
+ */
+export async function collectEndingObjects(
+    mediaRoot: string,
+    endingsByStory: ReadonlyMap<string, ReadonlySet<string>>
+): Promise<MediaObject[]> {
+    const objects: MediaObject[] = [];
+    for (const story of await listDirectories(mediaRoot)) {
+        const endingsDir = join(mediaRoot, story, 'endings');
+        const endingIds = endingsByStory.get(story);
+        if (!endingIds) {
+            if (
+                (await pathExists(endingsDir)) ||
+                (await pathExists(`${endingsDir}.dvc`))
+            ) {
+                throw new Error(
+                    `ending avatar output ${endingsDir} belongs to story "${story}", which is not in the catalog`
+                );
+            }
+            continue;
+        }
+        assertHydratedDirectory(endingsDir);
+        let entries;
+        try {
+            entries = await readdir(endingsDir, { withFileTypes: true });
+        } catch (error) {
+            // A story with no endings folder or pointer is normal.
+            if (isMissingFile(error)) continue;
+            throw error;
+        }
+        const unsupported = entries
+            .filter(
+                entry =>
+                    !entry.isFile() ||
+                    (entry.name !== '.gitignore' &&
+                        !entry.name.endsWith('.png'))
+            )
+            .map(entry => entry.name)
+            .sort();
+        if (unsupported.length > 0) {
+            throw new Error(
+                `ending avatar folder ${endingsDir} contains unsupported entries: ${unsupported.join(', ')}; only lowercase .png files and .gitignore are allowed`
+            );
+        }
+        const pngs = entries
+            .filter(entry => entry.isFile() && entry.name.endsWith('.png'))
+            .map(entry => entry.name)
+            .sort();
+        if (pngs.length === 0) {
+            throw new Error(
+                `ending avatar folder ${endingsDir} has no .png files`
+            );
+        }
+        for (const file of pngs) {
+            const id = file.slice(0, -'.png'.length);
+            if (!endingIds.has(id)) {
+                throw new Error(
+                    `ending avatar ${join(endingsDir, file)} names "${id}", which is not in the ending list of "${story}"`
+                );
+            }
+            objects.push({
+                key: `vn/endings/${story}/${id}.webp`,
+                // Square avatar crop centred on the salient region.
+                body: await sharp(await readFile(join(endingsDir, file)))
+                    .resize({
+                        width: 256,
+                        height: 256,
+                        fit: 'cover',
+                        position: 'attention',
+                    })
+                    .webp({ quality: 85, effort: 6 })
+                    .toBuffer(),
+                contentType: 'image/webp',
+                cacheControl: COVER_CACHE,
+                immutable: false,
+            });
+        }
     }
     return objects;
 }
@@ -318,10 +412,29 @@ export async function runMediaSync(argv: string[]): Promise<number> {
         args: argv,
         options: {
             'dry-run': { type: 'boolean' },
+            'validate-only': { type: 'boolean' },
             'voice-root': { type: 'string' },
             'media-root': { type: 'string' },
         },
     });
+    const mediaRoot = values['media-root'] ?? repoPath('packages/assets/media');
+    const endingsByStory = new Map<string, Set<string>>(
+        STORY_CATALOG.map(entry => [
+            entry.id,
+            new Set(entry.endings.map(ending => ending.id)),
+        ])
+    );
+    const objects = [
+        ...(await collectVoiceObjects(
+            values['voice-root'] ?? repoPath('packages/assets/voice')
+        )),
+        ...(await collectCoverObjects(mediaRoot)),
+        ...(await collectEndingObjects(mediaRoot, endingsByStory)),
+    ];
+    if (values['validate-only'] === true) {
+        console.log(`Validated media sources: ${objects.length}`);
+        return 0;
+    }
     const accessKeyId = process.env.R2_RELEASE_ACCESS_KEY_ID;
     const secretAccessKey = process.env.R2_RELEASE_SECRET_ACCESS_KEY;
     if (!accessKeyId || !secretAccessKey) {
@@ -337,14 +450,6 @@ export async function runMediaSync(argv: string[]): Promise<number> {
         credentials: { accessKeyId, secretAccessKey },
     });
     try {
-        const objects = [
-            ...(await collectVoiceObjects(
-                values['voice-root'] ?? repoPath('packages/assets/voice')
-            )),
-            ...(await collectCoverObjects(
-                values['media-root'] ?? repoPath('packages/assets/media')
-            )),
-        ];
         const dryRun = values['dry-run'] === true;
         const report = await syncMediaObjects(
             client,

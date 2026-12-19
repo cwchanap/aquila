@@ -75,6 +75,7 @@ export class ReaderManager {
     private storyProgress: StoryProgressStore;
     private activeStory: AsyncStoryLoaderResult | null = null;
     private pendingIntent: ReaderIntent | null = null;
+    private replayMode = false;
     private loadGeneration = 0;
     private destroyed = false;
     private readerMountPromise: Promise<void> | null = null;
@@ -306,6 +307,7 @@ export class ReaderManager {
         phase: LoadedIntentPhase
     ): void {
         this.activeStory = payload;
+        this.replayMode = state.replay === true;
         readerState.activeFlow = payload.flow;
         readerState.activeChoices = payload.choices;
         readerState.storyId = state.storyId;
@@ -429,6 +431,14 @@ export class ReaderManager {
         );
     }
 
+    private redirectToGallery(intent: ReaderIntent): void {
+        this.pendingIntent = null;
+        // A broken replay link must not canonicalize into a writable story start.
+        window.location.replace(
+            `/${intent.locale}/endings?story=${encodeURIComponent(intent.storyId)}`
+        );
+    }
+
     private async loadIntent(
         selection: IntentSelection,
         phase: LoadedIntentPhase,
@@ -480,6 +490,10 @@ export class ReaderManager {
 
         if (!this.isCurrent(generation)) return;
         const result = validateLoadedIntent(intent, payload, phase);
+        if (result.kind === 'return-to-gallery') {
+            this.redirectToGallery(intent);
+            return;
+        }
         if (result.kind === 'fallback-default') {
             await this.loadIntent(this.defaultIntent(), phase, generation);
             return;
@@ -494,13 +508,18 @@ export class ReaderManager {
             }
             // No active payload to preserve: the popstate destination is
             // invalid but the reader has nothing to fall back to. Re-validate
-            // with initial semantics to canonicalize the stale scene / malformed
+            // with initial semantics. A missing replay target returns to the
+            // gallery; otherwise canonicalize the stale scene / malformed
             // dialogue into a safe loaded state for the requested story (start
             // scene, index 0). If even that cannot produce an applicable state,
             // fall back to the default intent so the reader reaches a working
             // surface instead of stalling on 'loading' with no payload and no
             // URL canonicalization.
             const safeResult = validateLoadedIntent(intent, payload, 'initial');
+            if (safeResult.kind === 'return-to-gallery') {
+                this.redirectToGallery(intent);
+                return;
+            }
             if (safeResult.kind === 'apply') {
                 this.applySession(safeResult.state, payload, phase);
                 this.syncUrl(true);
@@ -522,6 +541,7 @@ export class ReaderManager {
      *  throws on other browsers) so the pagehide path and normal navigation
      *  do not propagate an uncaught throw out of the event handler. */
     private persist(options: { cloud?: boolean } = {}): void {
+        if (this.replayMode) return;
         const data = {
             storyId: readerState.storyId,
             sceneId: readerState.currentSceneId,
@@ -713,6 +733,7 @@ export class ReaderManager {
             sceneId: readerState.currentSceneId,
             dialogueIndex: readerState.dialogueIndex,
             locale: readerState.locale,
+            replay: this.replayMode,
         });
         url.search = params.toString();
         if (useReplace) window.history.replaceState({}, '', url);
@@ -869,6 +890,9 @@ export class ReaderManager {
     ): void => {
         if (!this.activeStory || readerState.loadStatus !== 'ready') return;
         this.flushPendingReplace(); // preserve accurate line for Back
+        if (sceneId !== readerState.currentSceneId) {
+            this.replayMode = false;
+        }
         if (readerState.endingOpen) {
             readerState.endingOpen = false;
         }

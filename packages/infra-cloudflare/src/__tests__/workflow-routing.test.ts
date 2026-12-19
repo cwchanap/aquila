@@ -1,4 +1,5 @@
 import { spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import {
     existsSync,
     mkdirSync,
@@ -225,6 +226,11 @@ function fakeDvc(): { dir: string; log: string; calls: () => string[] } {
             '#!/bin/sh',
             'printf "%s\\n" "$*" >> "$DVC_LOG"',
             'if [ "$1" = "remote" ]; then mkdir -p .dvc; : > .dvc/config.local; fi',
+            'if [ "$1" = "get-url" ]; then',
+            '  if [ ! -f "$2" ]; then echo "missing object $2" >&2; exit 1; fi',
+            '  cp "$2" "$3"',
+            '  exit 0',
+            'fi',
             'if [ "$1" = "pull" ] && [ "${DVC_PULL_EXIT:-0}" != "0" ]; then exit "$DVC_PULL_EXIT"; fi',
             'if [ "$1" = "status" ]; then',
             '  if [ "${DVC_STATUS_EXIT:-0}" != "0" ]; then exit "$DVC_STATUS_EXIT"; fi',
@@ -536,13 +542,12 @@ describe('Visual Release pointer selection', () => {
 });
 
 describe('Media Sync routing', () => {
-    it('routes compiler and voice inputs to the check-only mode', () => {
+    it('routes story and voice inputs to the check-only mode', () => {
         const repo = makeRepo();
         const base = commit(repo, { 'src/app.ts': 'base' });
         const tip = commit(repo, {
             'packages/stories/raw/train_adventure/act1.md': '# act',
             'packages/stories/src/voice/index.ts': 'code',
-            'packages/stories/src/compiler/compile.ts': 'code',
             'packages/stories/src/stories/choice-utils.ts': 'code',
             'packages/stories/src/types.ts': 'code',
         });
@@ -554,10 +559,30 @@ describe('Media Sync routing', () => {
         expect(checkOnly).toBe(true);
     });
 
-    it('syncs when voice or cover media changed with the inputs', () => {
+    it('syncs when an ending-list input changes', () => {
+        for (const input of [
+            'packages/stories/raw/trainAdventure/notes/zh.md',
+            'packages/stories/src/compiler/compile.ts',
+            'packages/stories/src/catalog.ts',
+        ]) {
+            const repo = makeRepo();
+            const base = commit(repo, { 'src/app.ts': 'base' });
+            const tip = commit(repo, { [input]: 'changed' });
+            publish(repo);
+
+            const { result, checkOnly } = syncMode(repo, base, tip);
+
+            expect(result.status, input).toBe(0);
+            expect(checkOnly, input).toBe(false);
+        }
+    });
+
+    it('syncs when voice, cover or ending media changed with the inputs', () => {
         for (const media of [
             'packages/assets/voice/day_4012.dvc',
             'packages/assets/media/day_4012/covers.dvc',
+            'packages/assets/media/day_4012/endings.dvc',
+            'packages/assets/media/day_4012/endings/b1a_act4.png',
             'packages/infra-cloudflare/src/media-sync.ts',
         ]) {
             const repo = makeRepo();
@@ -573,6 +598,20 @@ describe('Media Sync routing', () => {
             expect(result.status, media).toBe(0);
             expect(checkOnly, media).toBe(false);
         }
+    });
+
+    it('syncs when only an endings pointer changed', () => {
+        const repo = makeRepo();
+        const base = commit(repo, { 'src/app.ts': 'base' });
+        const tip = commit(repo, {
+            'packages/assets/media/day_4012/endings.dvc': 'outs: endings',
+        });
+        publish(repo);
+
+        const { result, checkOnly } = syncMode(repo, base, tip);
+
+        expect(result.status).toBe(0);
+        expect(checkOnly).toBe(false);
     });
 
     it('syncs on a new main history instead of diffing against nothing', () => {
@@ -1155,9 +1194,75 @@ describe('Visual Release hydration', () => {
     });
 });
 
+function voicePointer(dirHash: string): string {
+    return [
+        'outs:',
+        `- md5: ${dirHash}.dir`,
+        '  size: 12',
+        '  nfiles: 2',
+        '  hash: md5',
+        '  path: day_4012',
+        '',
+    ].join('\n');
+}
+
+function dvcConfig(remote: string): string {
+    return [
+        '[core]',
+        '    remote = gdrive_storage',
+        `['remote "gdrive_storage"']`,
+        `    url = ${remote}`,
+        '    gdrive_acknowledge_abuse = true',
+        '',
+    ].join('\n');
+}
+
+function writeDvcManifest(
+    remote: string,
+    entries: Array<{ md5: string; relpath: string }>
+): string {
+    const body = JSON.stringify(entries);
+    const dirHash = createHash('md5').update(body).digest('hex');
+    const object = join(
+        remote,
+        'files',
+        'md5',
+        dirHash.slice(0, 2),
+        `${dirHash.slice(2)}.dir`
+    );
+    mkdirSync(dirname(object), { recursive: true });
+    writeFileSync(object, body);
+    return dirHash;
+}
+
+function pullRequestVoiceFixture(
+    baseEntries: Array<{ md5: string; relpath: string }>,
+    headEntries: Array<{ md5: string; relpath: string }>
+): { repo: GitRepo; base: string; tip: string; remote: string } {
+    const remote = tempDir('voice-remote-');
+    const baseDirHash = writeDvcManifest(remote, baseEntries);
+    const headDirHash = writeDvcManifest(remote, headEntries);
+    const repo = makeRepo();
+    const base = commit(repo, {
+        '.dvc/config': dvcConfig(remote),
+        'packages/assets/voice/day_4012.dvc': voicePointer(baseDirHash),
+        'packages/assets/media/day_4012/covers.dvc': 'outs:\n',
+    });
+    const tip = commit(repo, {
+        // A PR must not redirect the trusted manifest lookup through DVC config.
+        '.dvc/config': dvcConfig(join(remote, 'pr-controlled')),
+        'packages/assets/voice/day_4012.dvc': voicePointer(headDirHash),
+        'packages/assets/voice/day_4012/index.json': '{}',
+        'packages/assets/voice/new_story.dvc': 'outs:\n',
+        'packages/assets/voice/new_story/index.json': '{}',
+        'packages/assets/media/day_4012/covers/cover.png': 'png',
+    });
+    return { repo, base, tip, remote };
+}
+
 describe('Media Sync hydration', () => {
     const script = () =>
-        stepScript(mediaSync, 'Hydrate voice and cover sources');
+        stepScript(mediaSync, 'Hydrate voice, cover and ending-avatar sources');
     const story = () =>
         pointerTree([
             'packages/assets/voice/day_4012.dvc',
@@ -1166,6 +1271,8 @@ describe('Media Sync hydration', () => {
             'packages/assets/voice/train_adventure/index.json',
             'packages/assets/media/day_4012/covers.dvc',
             'packages/assets/media/day_4012/covers/cover.png',
+            'packages/assets/media/day_4012/endings.dvc',
+            'packages/assets/media/day_4012/endings/b1a_act4.png',
         ]);
     const env = (
         dvc: ReturnType<typeof fakeDvc>,
@@ -1179,7 +1286,7 @@ describe('Media Sync hydration', () => {
         ...extra,
     });
 
-    it('pulls every tracked voice and cover target', () => {
+    it('pulls every tracked voice, cover and ending target', () => {
         const repo = story();
         const dvc = fakeDvc();
         const result = run(script(), repo.root, env(dvc));
@@ -1187,6 +1294,7 @@ describe('Media Sync hydration', () => {
         expect(result.status).toBe(0);
         const expected = [
             'packages/assets/media/day_4012/covers.dvc',
+            'packages/assets/media/day_4012/endings.dvc',
             'packages/assets/voice/day_4012.dvc',
             'packages/assets/voice/train_adventure.dvc',
         ];
@@ -1266,6 +1374,24 @@ describe('Media Sync hydration', () => {
             'packages/assets/voice/train_adventure.dvc',
         ]);
         expect(dvc.calls().join('\n')).not.toContain('covers.dvc');
+        expect(dvc.calls().join('\n')).not.toContain('endings.dvc');
+    });
+
+    it('accepts a checkout with no endings pointers', () => {
+        const repo = pointerTree([
+            'packages/assets/voice/day_4012.dvc',
+            'packages/assets/voice/day_4012/index.json',
+            'packages/assets/media/day_4012/covers.dvc',
+            'packages/assets/media/day_4012/covers/cover.png',
+        ]);
+        const dvc = fakeDvc();
+        const result = run(script(), repo.root, env(dvc));
+
+        expect(result.status).toBe(0);
+        expect(targetList(dvc.calls(), 'pull')).toEqual([
+            'packages/assets/media/day_4012/covers.dvc',
+            'packages/assets/voice/day_4012.dvc',
+        ]);
     });
 
     it('fails before uploading when a tracked index is missing', () => {
@@ -1289,6 +1415,22 @@ describe('Media Sync hydration', () => {
         expect(result.status).not.toBe(0);
         expect(result.stderr).toContain(
             'has no packages/assets/media/day_4012/covers/cover.png'
+        );
+    });
+
+    it('fails when a pulled endings folder has no .png', () => {
+        const repo = story();
+        rmSync(
+            join(
+                repo.root,
+                'packages/assets/media/day_4012/endings/b1a_act4.png'
+            )
+        );
+        const result = run(script(), repo.root, env(fakeDvc()));
+
+        expect(result.status).not.toBe(0);
+        expect(result.stderr).toContain(
+            'has no packages/assets/media/day_4012/endings/*.png'
         );
     });
 
@@ -1323,6 +1465,66 @@ describe('Media Sync hydration', () => {
         expect(dvc.calls()).toEqual([]);
     });
 
+    it('rejects a pull request voice pointer that changes an existing take', () => {
+        const takeHash = '1'.repeat(32);
+        const indexHash = '3'.repeat(32);
+        const { repo, base, tip } = pullRequestVoiceFixture(
+            [
+                { md5: takeHash, relpath: 'aaa.mp3' },
+                { md5: indexHash, relpath: 'index.json' },
+            ],
+            [
+                { md5: '2'.repeat(32), relpath: 'aaa.mp3' },
+                { md5: indexHash, relpath: 'index.json' },
+            ]
+        );
+        const dvc = fakeDvc();
+
+        const result = run(
+            script(),
+            repo.root,
+            env(dvc, {
+                EVENT_NAME: 'pull_request',
+                PR_BASE_SHA: base,
+                HEAD_SHA: tip,
+            })
+        );
+
+        expect(result.status).not.toBe(0);
+        expect(result.stderr).toContain('immutable voice take changed');
+        expect(result.stderr).toContain(
+            'packages/assets/voice/day_4012/aaa.mp3'
+        );
+    });
+
+    it('allows a pull request voice pointer that changes only the index', () => {
+        const takeHash = '1'.repeat(32);
+        const { repo, base, tip } = pullRequestVoiceFixture(
+            [
+                { md5: takeHash, relpath: 'aaa.mp3' },
+                { md5: '3'.repeat(32), relpath: 'index.json' },
+            ],
+            [
+                { md5: takeHash, relpath: 'aaa.mp3' },
+                { md5: '4'.repeat(32), relpath: 'index.json' },
+            ]
+        );
+        const dvc = fakeDvc();
+
+        const result = run(
+            script(),
+            repo.root,
+            env(dvc, {
+                EVENT_NAME: 'pull_request',
+                PR_BASE_SHA: base,
+                HEAD_SHA: tip,
+            })
+        );
+
+        expect(result.status).toBe(0);
+        expect(result.stdout).toContain('Immutable voice-take check passed');
+    });
+
     it('fails when a tracked kind has no pointer left', () => {
         const noVoice = pointerTree([
             'packages/assets/media/day_4012/covers.dvc',
@@ -1344,15 +1546,54 @@ describe('Media Sync hydration', () => {
 
     it('checks indexes after hydration and before the upload', () => {
         const text = readFileSync(mediaSync, 'utf8');
-        const hydrate = text.indexOf('Hydrate voice and cover sources');
+        const hydrate = text.indexOf(
+            'Hydrate voice, cover and ending-avatar sources'
+        );
         const check = text.indexOf('Check voice indexes match the stories');
-        const upload = text.indexOf('Upload covers and voice to R2');
+        const validate = text.indexOf(
+            'Validate covers, ending avatars and voice'
+        );
+        const upload = text.indexOf(
+            'Upload covers, ending avatars and voice to R2'
+        );
 
         expect(hydrate).toBeGreaterThan(-1);
         expect(check).toBeGreaterThan(hydrate);
-        expect(upload).toBeGreaterThan(check);
-        expect(stepBlock(mediaSync, 'Upload covers and voice to R2')).toContain(
-            "if: steps.mode.outputs.check_only != 'true'"
+        expect(validate).toBeGreaterThan(check);
+        expect(upload).toBeGreaterThan(validate);
+        const validateBlock = stepBlock(
+            mediaSync,
+            'Validate covers, ending avatars and voice'
+        );
+        expect(validateBlock).toContain(
+            "if: steps.mode.outputs.validate_only == 'true' && steps.mode.outputs.check_only != 'true'"
+        );
+        expect(validateBlock).toContain(
+            'run: bun --filter @aquila/infra-cloudflare media:sync --validate-only'
+        );
+        expect(validateBlock).not.toContain('R2_RELEASE');
+        const uploadBlock = stepBlock(
+            mediaSync,
+            'Upload covers, ending avatars and voice to R2'
+        );
+        expect(uploadBlock).toContain(
+            "if: steps.mode.outputs.validate_only != 'true' && steps.mode.outputs.check_only != 'true'"
+        );
+        expect(uploadBlock).toContain('R2_RELEASE_ACCESS_KEY_ID');
+        expect(uploadBlock).toContain('R2_RELEASE_SECRET_ACCESS_KEY');
+    });
+
+    it('keeps the R2 release credentials out of pull-request validation', () => {
+        const text = readFileSync(mediaSync, 'utf8');
+        expect(text.match(/R2_RELEASE_ACCESS_KEY_ID:/g)).toHaveLength(1);
+        expect(text.match(/R2_RELEASE_SECRET_ACCESS_KEY:/g)).toHaveLength(1);
+        expect(
+            stepBlock(
+                mediaSync,
+                'Upload covers, ending avatars and voice to R2'
+            )
+        ).toContain(
+            "if: steps.mode.outputs.validate_only != 'true' && steps.mode.outputs.check_only != 'true'"
         );
     });
 });
@@ -1384,6 +1625,11 @@ describe('publication guards', () => {
         );
         expect(stepScript(mediaSync, 'Choose the sync mode')).toContain(
             'http.extraheader'
+        );
+        // The voice immutability check reads the base revision's tiny .dvc
+        // pointer blobs, so the mode fetch cannot use a blob-less partial clone.
+        expect(stepScript(mediaSync, 'Choose the sync mode')).not.toContain(
+            '--filter=blob:none'
         );
     });
 
@@ -1427,6 +1673,14 @@ describe('publication guards', () => {
         const media = readFileSync(mediaSync, 'utf8');
         expect(media).toContain("- 'packages/assets/voice/**'");
         expect(media).toContain("- 'packages/assets/media/*/covers.dvc'");
+        expect(
+            media.match(/^ {6}- 'packages\/assets\/media\/\*\/endings\.dvc'$/gm)
+        ).toHaveLength(2);
+        expect(
+            media.match(
+                /^ {6}- 'packages\/assets\/media\/\*\/endings\/\*\*'$/gm
+            )
+        ).toHaveLength(2);
         expect(media).toContain("- 'packages/stories/raw/**'");
         expect(media).toContain("- 'packages/stories/src/stories/**'");
     });

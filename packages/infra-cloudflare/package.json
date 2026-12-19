@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "assets": "bun --filter @aquila/stories compile --quiet && bun src/publisher/cli.ts",
-    "media:sync": "bun src/media-sync.ts",
+    "media:sync": "bun --filter @aquila/stories compile --quiet && bun src/media-sync.ts",
     "lint": "eslint src",
     "test": "vitest run",
     "test:watch": "vitest",

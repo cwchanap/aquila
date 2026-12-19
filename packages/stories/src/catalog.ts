@@ -1,15 +1,23 @@
 import type { RegisteredStoryId } from './story-metadata';
-import type { StoryStats } from './story-stats';
+import type { StoryEnding, StoryStats } from './story-stats';
 import { trainAdventureStats } from './generated/trainAdventure/stats';
+import { trainAdventureEndings } from './generated/trainAdventure/stats';
 import { dontSaveMeBeforeMidnightStats } from './generated/dontSaveMeBeforeMidnight/stats';
+import { dontSaveMeBeforeMidnightEndings } from './generated/dontSaveMeBeforeMidnight/stats';
 import { theSeventhMirrorStats } from './generated/theSeventhMirror/stats';
+import { theSeventhMirrorEndings } from './generated/theSeventhMirror/stats';
 import { elevatorGameStats } from './generated/elevatorGame/stats';
+import { elevatorGameEndings } from './generated/elevatorGame/stats';
 import { demonLordIsHiringStats } from './generated/demonLordIsHiring/stats';
+import { demonLordIsHiringEndings } from './generated/demonLordIsHiring/stats';
 import { threeAmLaundromatStats } from './generated/threeAmLaundromat/stats';
+import { threeAmLaundromatEndings } from './generated/threeAmLaundromat/stats';
 import { day4012Stats } from './generated/day4012/stats';
+import { day4012Endings } from './generated/day4012/stats';
 import { onePotBeforeDawnStats } from './generated/onePotBeforeDawn/stats';
+import { onePotBeforeDawnEndings } from './generated/onePotBeforeDawn/stats';
 
-export type { StoryStats } from './story-stats';
+export type { StoryStats, StoryEnding } from './story-stats';
 export { ZH_CHARS_PER_MINUTE, estimateReadingMinutes } from './story-stats';
 export { hasStoryText } from './story-metadata';
 
@@ -40,6 +48,8 @@ export interface StoryCatalogEntry {
      *  `stories.<key>Desc` the one-line teaser. */
     translationKey: string;
     stats: StoryStats;
+    /** Authored ending list in zh section order, with localized titles. */
+    endings: readonly StoryEnding[];
     /** Optional text-free cover: a path on the R2 asset host (`vn/covers/<id>.webp`). */
     coverImage?: string;
 }
@@ -54,6 +64,7 @@ export const STORY_CATALOG: readonly StoryCatalogEntry[] = [
         accent: 'red',
         translationKey: 'elevatorGame',
         stats: elevatorGameStats,
+        endings: elevatorGameEndings,
     },
     {
         id: 'demon_lord_is_hiring',
@@ -63,6 +74,7 @@ export const STORY_CATALOG: readonly StoryCatalogEntry[] = [
         accent: 'amber',
         translationKey: 'demonLordIsHiring',
         stats: demonLordIsHiringStats,
+        endings: demonLordIsHiringEndings,
     },
     {
         id: 'three_am_laundromat',
@@ -72,6 +84,7 @@ export const STORY_CATALOG: readonly StoryCatalogEntry[] = [
         accent: 'pink',
         translationKey: 'threeAmLaundromat',
         stats: threeAmLaundromatStats,
+        endings: threeAmLaundromatEndings,
     },
     {
         id: 'day_4012',
@@ -81,6 +94,7 @@ export const STORY_CATALOG: readonly StoryCatalogEntry[] = [
         accent: 'violet',
         translationKey: 'day4012',
         stats: day4012Stats,
+        endings: day4012Endings,
     },
     {
         id: 'one_pot_before_dawn',
@@ -90,6 +104,7 @@ export const STORY_CATALOG: readonly StoryCatalogEntry[] = [
         accent: 'emerald',
         translationKey: 'onePotBeforeDawn',
         stats: onePotBeforeDawnStats,
+        endings: onePotBeforeDawnEndings,
     },
     {
         id: 'the_seventh_mirror',
@@ -98,6 +113,7 @@ export const STORY_CATALOG: readonly StoryCatalogEntry[] = [
         accent: 'rose',
         translationKey: 'theSeventhMirror',
         stats: theSeventhMirrorStats,
+        endings: theSeventhMirrorEndings,
     },
     {
         id: 'train_adventure',
@@ -106,6 +122,7 @@ export const STORY_CATALOG: readonly StoryCatalogEntry[] = [
         accent: 'cyan',
         translationKey: 'trainAdventure',
         stats: trainAdventureStats,
+        endings: trainAdventureEndings,
     },
     {
         id: 'dont_save_me_before_midnight',
@@ -114,6 +131,7 @@ export const STORY_CATALOG: readonly StoryCatalogEntry[] = [
         accent: 'indigo',
         translationKey: 'dontSaveMeBeforeMidnight',
         stats: dontSaveMeBeforeMidnightStats,
+        endings: dontSaveMeBeforeMidnightEndings,
     },
 ];
 

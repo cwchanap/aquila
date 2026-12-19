@@ -122,11 +122,11 @@ jobs:
             echo "New main history; syncing covers, ending avatars and voice"
             exit 0
           fi
-          # Trees only: no media blob is needed to compare paths. Authenticate
-          # just this fetch; the checkout persists no credentials.
+          # Git holds only source and pointer blobs here; media payloads stay in
+          # DVC. Authenticate just this fetch; the checkout persists no credentials.
           auth=$(printf 'x-access-token:%s' "${GITHUB_TOKEN:-}" | base64 | tr -d '\n')
           git -c "http.extraheader=AUTHORIZATION: basic $auth" \
-            fetch --no-tags --depth=1 --filter=blob:none origin "$BEFORE_SHA"
+            fetch --no-tags --depth=1 origin "$BEFORE_SHA"
           # --no-renames lists both the old and the new path of a moved file.
           changed=$(git diff --no-renames --name-only "$BEFORE_SHA" "$HEAD_SHA")
           media='^(packages/assets/voice/|packages/assets/media/[^/]+/covers(\.dvc|/)|packages/assets/media/[^/]+/endings(\.dvc|/)|packages/infra-cloudflare/src/media-sync\.ts$|\.github/workflows/media-sync\.yml$|packages/stories/raw/[^/]+/notes/|packages/stories/src/compiler/|packages/stories/src/catalog\.ts$)'
@@ -164,6 +164,9 @@ jobs:
         env:
           GDRIVE_CREDENTIALS_DATA: ${{ secrets.GDRIVE_CREDENTIALS_DATA }}
           CHECK_ONLY: ${{ steps.mode.outputs.check_only }}
+          EVENT_NAME: ${{ github.event_name }}
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.sha }}
         run: |
           set -euo pipefail
           if [[ -z "${GDRIVE_CREDENTIALS_DATA:-}" ]]; then
@@ -206,6 +209,190 @@ jobs:
           # Local overrides only: the committed config never holds credentials.
           dvc remote modify --local gdrive_storage gdrive_use_service_account true
           dvc remote modify --local gdrive_storage gdrive_service_account_json_file_path "$creds"
+          # A replacement take keeps its line id, and therefore its immutable
+          # R2 key. Compare the tiny DVC directory manifests before the pull so
+          # a same-name take with different bytes cannot merge and conflict on main.
+          if [[ "${EVENT_NAME:-}" == "pull_request" && -n "${PR_BASE_SHA:-}" ]]; then
+            export PR_BASE_SHA HEAD_SHA GDRIVE_SERVICE_ACCOUNT_JSON_FILE_PATH="$creds"
+            python3 - <<'PY'
+          import configparser
+          import hashlib
+          import json
+          import os
+          import re
+          import subprocess
+          import sys
+          import tempfile
+          from pathlib import Path
+
+          base = os.environ.get('PR_BASE_SHA', '')
+          head = os.environ.get('HEAD_SHA') or 'HEAD'
+
+
+          def fail(message):
+              print(message, file=sys.stderr)
+              sys.exit(1)
+
+
+          def run_git(args, description):
+              result = subprocess.run(
+                  ['git', *args], text=True, capture_output=True
+              )
+              if result.returncode != 0:
+                  fail(f'Could not {description}: {result.stderr.strip()}')
+              return result.stdout
+
+
+          def git_show(revision, path):
+              return run_git(
+                  ['show', f'{revision}:{path}'], f'read {path} at {revision}'
+              )
+
+
+          def trusted_remote_url():
+              config = configparser.ConfigParser(interpolation=None)
+              try:
+                  config.read_string(git_show(base, '.dvc/config'))
+              except configparser.Error as error:
+                  fail(f'Could not parse the base revision DVC config: {error}')
+              section = '\'remote "gdrive_storage"\''
+              try:
+                  url = config[section]['url'].strip()
+              except KeyError:
+                  fail('The base revision DVC config has no remote.gdrive_storage.url')
+              if not url:
+                  fail('The base revision DVC config has an empty remote.gdrive_storage.url')
+              return url.rstrip('/')
+
+
+          def pointer_hash(pointer, path, revision):
+              entries = re.findall(r'(?m)^- md5:\s*(\S+)\s*$', pointer)
+              if len(entries) != 1:
+                  fail(f'{path} at {revision} is not a single-output DVC pointer')
+              value = entries[0]
+              if not re.fullmatch(r'[0-9a-f]{32}\.dir', value):
+                  fail(f'{path} at {revision} does not name a lowercase md5 DVC directory manifest')
+              return value
+
+
+          def object_url(value):
+              return f'{remote}/files/md5/{value[:2]}/{value[2:]}'
+
+
+          def read_manifest(value, tmpdir):
+              url = object_url(value)
+              destination = Path(tmpdir) / value
+              command = ['dvc', 'get-url', url, str(destination)]
+              if url.startswith('gdrive://'):
+                  credentials = os.environ.get('GDRIVE_SERVICE_ACCOUNT_JSON_FILE_PATH', '')
+                  if not credentials:
+                      fail('The Drive service-account file path is not set for the voice immutability check')
+                  command += [
+                      '--fs-config',
+                      'gdrive_use_service_account=true',
+                      'gdrive_acknowledge_abuse=true',
+                      f'gdrive_service_account_json_file_path={credentials}',
+                  ]
+              # Outside the PR checkout, so a PR-controlled DVC config cannot
+              # redirect this read-only lookup.
+              result = subprocess.run(
+                  command, cwd=tmpdir, text=True, capture_output=True
+              )
+              if result.returncode != 0:
+                  fail(f'Could not download DVC directory manifest {value}: {result.stderr.strip()}')
+              try:
+                  data = destination.read_bytes()
+              except OSError as error:
+                  fail(f'Could not read DVC directory manifest {value}: {error}')
+              if hashlib.md5(data).hexdigest() != value[:-4]:
+                  fail(f'DVC directory manifest {value} does not match its content hash')
+              try:
+                  rows = json.loads(data)
+              except json.JSONDecodeError as error:
+                  fail(f'Could not read DVC directory manifest {value}: {error}')
+              if not isinstance(rows, list):
+                  fail(f'DVC directory manifest {value} is not a list')
+              entries = {}
+              for row in rows:
+                  if not isinstance(row, dict):
+                      fail(f'DVC directory manifest {value} has a non-object entry')
+                  relpath = row.get('relpath')
+                  md5 = row.get('md5')
+                  if not isinstance(relpath, str) or not relpath or relpath in entries:
+                      fail(f'DVC directory manifest {value} has a duplicate or missing relpath')
+                  if not isinstance(md5, str) or len(md5) != 32 or any(
+                      char not in '0123456789abcdef' for char in md5
+                  ):
+                      fail(f'DVC directory manifest {value} has an invalid md5 for {relpath}')
+                  entries[relpath] = md5
+              return entries
+
+
+          diff = run_git(
+              ['diff', '--no-renames', '--name-status', base, head],
+              'diff the pull request voice pointers',
+          )
+          changed = []
+          for line in diff.splitlines():
+              fields = line.split('\t')
+              if len(fields) != 2:
+                  fail(f'Unexpected git diff line in the voice immutability check: {line}')
+              status, path = fields
+              parts = path.split('/')
+              if (
+                  len(parts) == 4
+                  and parts[:3] == ['packages', 'assets', 'voice']
+                  and parts[3].endswith('.dvc')
+                  and status not in {'A', 'D'}
+              ):
+                  changed.append(path)
+
+          if not changed:
+              print('No modified voice pointers in this pull request')
+              raise SystemExit
+
+          remote = trusted_remote_url()
+          violations = []
+          with tempfile.TemporaryDirectory() as tmpdir:
+              manifests = {}
+              for path in changed:
+                  base_hash = pointer_hash(git_show(base, path), path, base)
+                  head_hash = pointer_hash(git_show(head, path), path, head)
+                  if base_hash == head_hash:
+                      continue
+                  for value in (base_hash, head_hash):
+                      if value not in manifests:
+                          manifests[value] = read_manifest(value, tmpdir)
+                  base_entries = manifests[base_hash]
+                  head_entries = manifests[head_hash]
+                  output_dir = path[: -len('.dvc')]
+                  for relpath in sorted(set(base_entries) & set(head_entries)):
+                      if not relpath.endswith('.mp3'):
+                          continue
+                      if base_entries[relpath] == head_entries[relpath]:
+                          continue
+                      violations.append(
+                          (
+                              f'{output_dir}/{relpath}',
+                              base_entries[relpath],
+                              head_entries[relpath],
+                          )
+                      )
+
+          if violations:
+              for path, old, new in violations:
+                  print(
+                      f'immutable voice take changed: {path} (base md5 {old}, PR md5 {new})',
+                      file=sys.stderr,
+                  )
+              print(
+                  'Voice takes are immutable once released. Restore the original take or record the replacement under a new line id.',
+                  file=sys.stderr,
+              )
+              sys.exit(1)
+          print(f'Immutable voice-take check passed for {len(changed)} modified voice pointer(s)')
+          PY
+          fi
           dvc pull -j 4 -- "${targets[@]}"
           # Scoped on purpose: an unrelated, unpulled pointer must not fail it.
           status=$(dvc status --json -- "${targets[@]}")

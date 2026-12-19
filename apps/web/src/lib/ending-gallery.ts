@@ -40,6 +40,9 @@ export interface EndingGalleryStory {
 export interface EndingGalleryModel {
     summary: ProgressSummary;
     stories: EndingGalleryStory[];
+    /** Most recently read story id from the catalog-ordered input cards, so
+     *  selection ties match My Progress (`startedStoryCards(cards)[0]`). */
+    recentStoryId: string | null;
 }
 
 function buildStory(
@@ -98,6 +101,7 @@ export function buildEndingGallery(
     return {
         summary: summarizeProgress(cards),
         stories: ordered.map(card => buildStory(card, locale, t, assetBaseUrl)),
+        recentStoryId: startedStoryCards(cards)[0]?.entry.id ?? null,
     };
 }
 
@@ -119,14 +123,11 @@ export function pickSelectedStory(
         ? gallery.stories.find(story => story.card.entry.id === storyId)
         : undefined;
     if (requested) return requested;
-    const recent = startedStoryCards(
-        gallery.stories.map(story => story.card)
-    )[0];
-    if (recent) {
-        const story = gallery.stories.find(
-            candidate => candidate.card.entry.id === recent.entry.id
+    if (gallery.recentStoryId) {
+        const recent = gallery.stories.find(
+            story => story.card.entry.id === gallery.recentStoryId
         );
-        if (story) return story;
+        if (recent) return recent;
     }
     return firstStory(gallery);
 }

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { getTranslations, type Locale } from '@aquila/stories/translations';
 import { STORY_CATALOG } from '@aquila/stories/catalog';
 import { buildCards } from '../story-select';
-import { summarizeProgress } from '../progress-summary';
+import { startedStoryCards, summarizeProgress } from '../progress-summary';
 import type { StoryProgress, StoryProgressMap } from '../story-progress-store';
 import {
     buildEndingGallery,
@@ -379,6 +379,21 @@ describe('pickSelectedStory', () => {
         );
         expect(pickSelectedStory(gallery, '')).toBe(
             storyIn(gallery, 'train_adventure')
+        );
+    });
+
+    it('breaks updatedAt ties in catalog order, matching My Progress', () => {
+        const map: StoryProgressMap = {
+            train_adventure: progress({ updatedAt: 500 }),
+            elevator_game: progress({ updatedAt: 500 }),
+        };
+        const { cards, gallery } = galleryFor(map);
+        expect(startedStoryCards(cards)[0].entry.id).toBe('elevator_game');
+        expect(pickSelectedStory(gallery, undefined)).toBe(
+            storyIn(gallery, 'elevator_game')
+        );
+        expect(pickSelectedStory(gallery, 'ghost')).toBe(
+            storyIn(gallery, 'elevator_game')
         );
     });
 

@@ -144,10 +144,6 @@ branch_1b/branch_2a/branch_3b/branch_4b/b1b_b2a_b3b_b4b_act22_flurry
 
 **旁白**：連續的撞擊聲在空地上迴盪,火花在劍刃碰撞處迸發。
 
-```bg
-branch_1b/branch_2a/branch_3b/branch_4b/b1b_b2a_b3b_b4b_act22_heart_block
-```
-
 **李杰**：(喘著氣,內心)這傢伙...到底是什麼人!為什麼這麼強!
 
 **旁白**：黑衣男的劍法乾淨俐落,沒有任何多餘的動作,每一劍都是致命的攻擊。他的眼神始終冰冷,就像在處理一件微不足道的工作。
@@ -155,6 +151,10 @@ branch_1b/branch_2a/branch_3b/branch_4b/b1b_b2a_b3b_b4b_act22_heart_block
 **旁白**：李杰連連後退,額頭開始滲出冷汗。他從未接受過真正的劍術訓練,只能憑藉著白劍帶來的力量和本能來應對。
 
 ---
+
+```bg
+branch_1b/branch_2a/branch_3b/branch_4b/b1b_b2a_b3b_b4b_act22_heart_block
+```
 
 **旁白**：黑劍再次刺來,這次瞄準李杰的心臟。
 
@@ -292,10 +292,6 @@ branch_1b/branch_2a/branch_3b/branch_4b/b1b_b2a_b3b_b4b_act22_black_breaks
 
 ---
 
-```bg
-branch_1b/branch_2a/branch_3b/branch_4b/b1b_b2a_b3b_b4b_act22_stub_knocked
-```
-
 **李杰**：(喘著氣,舉起白劍)結束了...!
 
 **旁白**：黑衣男手中只剩下半截斷劍,他低頭看了看,然後抬起頭,眼神依然冰冷。
@@ -307,6 +303,10 @@ branch_1b/branch_2a/branch_3b/branch_4b/b1b_b2a_b3b_b4b_act22_stub_knocked
 **旁白**：李杰側身閃避,白劍橫掃。
 
 **旁白**：黑衣男舉起斷劍格擋,但殘破的劍身根本無法承受白劍的力量。
+
+```bg
+branch_1b/branch_2a/branch_3b/branch_4b/b1b_b2a_b3b_b4b_act22_stub_knocked
+```
 
 **旁白**：「鏘!」
 

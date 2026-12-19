@@ -63,11 +63,11 @@ const mockShowAlert = vi.mocked(showAlert);
 const mockShowPrompt = vi.mocked(showPrompt);
 
 // Point window.location at a controlled search string (real URLSearchParams parses it).
-function setLocation(search: string) {
+function setLocation(search: string, pathname = '/en/reader') {
     Object.defineProperty(window, 'location', {
         value: {
             search,
-            href: `http://localhost:3000/en/reader${search}`,
+            href: `http://localhost:3000${pathname}${search}`,
             reload: vi.fn(),
             replace: vi.fn(),
         },
@@ -1657,7 +1657,8 @@ describe('ReaderManager', () => {
                 writable: true,
             });
             setLocation(
-                '?story=train_adventure&scene=act2&dialogue=1&replay=1'
+                '?story=train_adventure&scene=act2&dialogue=1&replay=1',
+                '/en/replay'
             );
             manager = new ReaderManager('en');
             await manager.initialize();
@@ -1667,6 +1668,7 @@ describe('ReaderManager', () => {
 
             expect(pushState).toHaveBeenCalled();
             const url = pushState.mock.calls.at(-1)![2] as URL;
+            expect(url.pathname).toBe('/en/replay');
             expect(url.searchParams.get('replay')).toBeNull();
             const progressWrites = mockStorage.setItem.mock.calls.filter(
                 ([key]) => key === 'aquila:storyProgress:v1'

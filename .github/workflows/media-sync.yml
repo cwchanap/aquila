@@ -15,6 +15,8 @@ on:
       - 'packages/assets/voice/**'
       - 'packages/assets/media/*/covers.dvc'
       - 'packages/assets/media/*/covers/**'
+      - 'packages/assets/media/*/endings.dvc'
+      - 'packages/assets/media/*/endings/**'
       - 'packages/infra-cloudflare/src/media-sync.ts'
       - '.github/workflows/media-sync.yml'
       # Compiler inputs and the code that turns them into a voice index.
@@ -30,6 +32,8 @@ on:
       - 'packages/assets/voice/**'
       - 'packages/assets/media/*/covers.dvc'
       - 'packages/assets/media/*/covers/**'
+      - 'packages/assets/media/*/endings.dvc'
+      - 'packages/assets/media/*/endings/**'
       - 'packages/infra-cloudflare/src/media-sync.ts'
       - '.github/workflows/media-sync.yml'
       # Compiler inputs and the code that turns them into a voice index.
@@ -121,7 +125,7 @@ jobs:
             fetch --no-tags --depth=1 --filter=blob:none origin "$BEFORE_SHA"
           # --no-renames lists both the old and the new path of a moved file.
           changed=$(git diff --no-renames --name-only "$BEFORE_SHA" "$HEAD_SHA")
-          media='^(packages/assets/voice/|packages/assets/media/[^/]+/covers(\.dvc|/)|packages/infra-cloudflare/src/media-sync\.ts$|\.github/workflows/media-sync\.yml$)'
+          media='^(packages/assets/voice/|packages/assets/media/[^/]+/covers(\.dvc|/)|packages/assets/media/[^/]+/endings(\.dvc|/)|packages/infra-cloudflare/src/media-sync\.ts$|\.github/workflows/media-sync\.yml$)'
           if grep -Eq "$media" <<< "$changed"; then
             echo "Media or pointer changed; syncing covers and voice"
             exit 0
@@ -170,15 +174,18 @@ jobs:
             exit 1
           fi
           covers=()
+          endings=()
           if [[ "${CHECK_ONLY:-}" != "true" ]]; then
             for pointer in packages/assets/media/*/covers.dvc; do covers+=("$pointer"); done
             if (( ${#covers[@]} == 0 )); then
               echo 'No tracked cover pointers under packages/assets/media/*/covers.dvc' >&2
               exit 1
             fi
+            for pointer in packages/assets/media/*/endings.dvc; do endings+=("$pointer"); done
           fi
           targets=("${voice[@]}")
           if (( ${#covers[@]} > 0 )); then targets+=("${covers[@]}"); fi
+          if (( ${#endings[@]} > 0 )); then targets+=("${endings[@]}"); fi
           creds="$RUNNER_TEMP/gdrive-credentials.json"
           # Leave no credential file or local auth override for later steps,
           # whether hydration succeeds or fails.
@@ -213,6 +220,14 @@ jobs:
             story=$(basename "$(dirname "$pointer")")
             if [[ ! -f "packages/assets/media/$story/covers/cover.png" ]]; then
               echo "Cover pointer $pointer has no packages/assets/media/$story/covers/cover.png" >&2
+              exit 1
+            fi
+          done
+          for pointer in "${endings[@]}"; do
+            story=$(basename "$(dirname "$pointer")")
+            pngs=(packages/assets/media/"$story"/endings/*.png)
+            if (( ${#pngs[@]} == 0 )); then
+              echo "Endings pointer $pointer has no packages/assets/media/$story/endings/*.png" >&2
               exit 1
             fi
           done

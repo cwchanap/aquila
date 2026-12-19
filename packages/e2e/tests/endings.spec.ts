@@ -105,6 +105,13 @@ async function useSignedInSyncFailure(page: Page) {
     );
 }
 
+async function failEndingAvatars(page: Page) {
+    await page.route(
+        url => url.pathname.includes('/vn/endings/'),
+        route => route.fulfill({ status: 404 })
+    );
+}
+
 type Box = { x: number; y: number; width: number; height: number };
 
 function overlaps(first: Box, second: Box): boolean {
@@ -329,6 +336,7 @@ test.describe('Ending gallery signed out', () => {
     }) => {
         test.setTimeout(90_000);
         await seedSignedOutProgress(page);
+        await failEndingAvatars(page);
         await page.goto('/en/endings?story=train_adventure');
         await expect(page.getByTestId('endings-summary')).toContainText(
             '5 / 39'
@@ -597,6 +605,7 @@ test.describe('Ending gallery signed out', () => {
         page,
     }) => {
         await seedSignedOutProgress(page);
+        await failEndingAvatars(page);
         await page.goto('/en/endings?story=train_adventure');
         const expected = isPhone(page) ? 68 : 88;
         const fallback = page.getByTestId('ending-avatar-fallback').first();

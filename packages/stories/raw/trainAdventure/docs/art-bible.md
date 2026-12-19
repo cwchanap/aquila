@@ -1137,7 +1137,7 @@ Line numbers count every `**X**:` line in the act from 1. Li Jie is in view unle
 | b1b_b2a_b3b_b4b_act23_ailaru_tells (L13) | Yamamoto's name: he came two hours ago asking for help (to L15) | medium close, eye level, over Li Jie's left shoulder | Ailaru, Li Jie's shoulder, tiny elves behind |
 | b1b_b2a_b3b_b4b_act23_ailaru_grief (L16) | The black sword's slaughter and the fall of his people (to L20) | close-up, eye level, front-on | Ailaru |
 | b1b_b2a_b3b_b4b_act23_blood_remains (L21) | Only blood on the ground; 'his companion, who?' (to L23) | wide, high angle, from the forest side | Li Jie, Ailaru, tiny elves |
-| b1b_b2a_b3b_b4b_act23_li_jie_thinks (L24) | Who was Yamamoto's companion? The dead from 寂海 (to L28) | medium close, eye level, three-quarter from the front left | Li Jie, Ailaru blurred |
+| b1b_b2a_b3b_b4b_act23_li_jie_thinks (L24) | Who was Yamamoto's companion? The dead from 寂海 (to L28) | medium, from the hips up, eye level, three-quarter from the front left | Li Jie, Ailaru blurred |
 | b1b_b2a_b3b_b4b_act23_where_sword (L29) | 'Where did you get this sword?' (to L30) | medium close, low, from beside Li Jie's hands | the sword, Li Jie's hand, Ailaru |
 | reuse b1b_b2a_b3b_b4b_act18_coffins_differ (act 23 L31) | He describes the storeroom with the two coffins and the sword (to L33) | (the existing shot) |  |
 | b1b_b2a_b3b_b4b_act23_lore (L34) | 神劍 and 邪劍: forged by the old elf kingdom, sealed under the altar (to L38) | medium, eye level, three-quarter on Ailaru, facing the camera, one hand raised a little (no sword in the shot) | Ailaru, Li Jie's shoulder |

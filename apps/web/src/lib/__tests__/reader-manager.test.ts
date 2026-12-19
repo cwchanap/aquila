@@ -69,6 +69,7 @@ function setLocation(search: string) {
             search,
             href: `http://localhost:3000/en/reader${search}`,
             reload: vi.fn(),
+            replace: vi.fn(),
         },
         writable: true,
     });
@@ -1544,6 +1545,40 @@ describe('ReaderManager', () => {
                 expect(readerState.currentSceneId).toBe('act1');
             }
         );
+
+        it('returns to the gallery without saving when the replay scene is missing', async () => {
+            const saved = JSON.stringify({
+                train_adventure: {
+                    sceneId: 'act2',
+                    dialogueIndex: 0,
+                    updatedAt: 1,
+                    finished: true,
+                    endings: ['act2'],
+                },
+            });
+            mockStorage.getItem.mockImplementation((key: string) =>
+                key === 'aquila:storyProgress:v1' ? saved : null
+            );
+            mockLoadStoryContent.mockResolvedValue(storyPayload());
+            setLocation(
+                '?story=train_adventure&scene=missing&dialogue=1&replay=1'
+            );
+
+            manager = new ReaderManager('en');
+            await manager.initialize();
+
+            expect(window.location.replace).toHaveBeenCalledWith(
+                '/en/endings?story=train_adventure'
+            );
+            expect(
+                mockStorage.setItem.mock.calls.filter(
+                    ([key]) =>
+                        key === 'aquila:storyProgress:v1' ||
+                        key === 'aquila:readerState:en'
+                )
+            ).toEqual([]);
+            expect(readerState.hasActivePayload).toBe(false);
+        });
 
         it('keeps replay reads unsaved and resumes saving outside replay', async () => {
             const saved = JSON.stringify({
@@ -3104,6 +3139,50 @@ describe('ReaderManager', () => {
                 'aquila:readerState:en',
                 expect.stringContaining('"storyId":"train_adventure"')
             );
+        });
+
+        it('broken replay popstate with no active payload returns to the gallery', async () => {
+            const pending = deferred<AsyncStoryLoaderResult>();
+            const loadStoryContent = vi.fn(() => pending.promise);
+            mountReaderContainer();
+            setLocation('?story=train_adventure&scene=act1&dialogue=1');
+            manager = new ReaderManager('en', undefined, {
+                loadStoryContent,
+            });
+            const initializing = manager.initialize();
+            await vi.waitFor(() =>
+                expect(loadStoryContent).toHaveBeenCalledWith(
+                    'train_adventure',
+                    'en'
+                )
+            );
+            expect(readerState.hasActivePayload).toBe(false);
+
+            setLocation(
+                '?story=train_adventure&scene=deleted_scene&dialogue=1&replay=1'
+            );
+            mockStorage.setItem.mockClear();
+            window.dispatchEvent(new PopStateEvent('popstate'));
+            pending.resolve(storyPayload());
+            await initializing;
+
+            await vi.waitFor(() =>
+                expect(window.location.replace).toHaveBeenCalledWith(
+                    '/en/endings?story=train_adventure'
+                )
+            );
+            expect(readerState.hasActivePayload).toBe(false);
+            expect(loadStoryContent).not.toHaveBeenCalledWith(
+                'the_seventh_mirror',
+                'en'
+            );
+            expect(
+                mockStorage.setItem.mock.calls.filter(
+                    ([key]) =>
+                        key === 'aquila:storyProgress:v1' ||
+                        key === 'aquila:readerState:en'
+                )
+            ).toEqual([]);
         });
 
         it('popstate with dialogue=0 restores index 0 (not treated as malformed)', async () => {

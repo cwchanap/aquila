@@ -431,6 +431,14 @@ export class ReaderManager {
         );
     }
 
+    private redirectToGallery(intent: ReaderIntent): void {
+        this.pendingIntent = null;
+        // A broken replay link must not canonicalize into a writable story start.
+        window.location.replace(
+            `/${intent.locale}/endings?story=${encodeURIComponent(intent.storyId)}`
+        );
+    }
+
     private async loadIntent(
         selection: IntentSelection,
         phase: LoadedIntentPhase,
@@ -482,6 +490,10 @@ export class ReaderManager {
 
         if (!this.isCurrent(generation)) return;
         const result = validateLoadedIntent(intent, payload, phase);
+        if (result.kind === 'return-to-gallery') {
+            this.redirectToGallery(intent);
+            return;
+        }
         if (result.kind === 'fallback-default') {
             await this.loadIntent(this.defaultIntent(), phase, generation);
             return;
@@ -496,13 +508,18 @@ export class ReaderManager {
             }
             // No active payload to preserve: the popstate destination is
             // invalid but the reader has nothing to fall back to. Re-validate
-            // with initial semantics to canonicalize the stale scene / malformed
+            // with initial semantics. A missing replay target returns to the
+            // gallery; otherwise canonicalize the stale scene / malformed
             // dialogue into a safe loaded state for the requested story (start
             // scene, index 0). If even that cannot produce an applicable state,
             // fall back to the default intent so the reader reaches a working
             // surface instead of stalling on 'loading' with no payload and no
             // URL canonicalization.
             const safeResult = validateLoadedIntent(intent, payload, 'initial');
+            if (safeResult.kind === 'return-to-gallery') {
+                this.redirectToGallery(intent);
+                return;
+            }
             if (safeResult.kind === 'apply') {
                 this.applySession(safeResult.state, payload, phase);
                 this.syncUrl(true);

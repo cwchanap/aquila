@@ -238,6 +238,20 @@ export async function collectEndingObjects(
             if (isMissingFile(error)) continue;
             throw error;
         }
+        const unsupported = entries
+            .filter(
+                entry =>
+                    !entry.isFile() ||
+                    (entry.name !== '.gitignore' &&
+                        !entry.name.endsWith('.png'))
+            )
+            .map(entry => entry.name)
+            .sort();
+        if (unsupported.length > 0) {
+            throw new Error(
+                `ending avatar folder ${endingsDir} contains unsupported entries: ${unsupported.join(', ')}; only lowercase .png files and .gitignore are allowed`
+            );
+        }
         const pngs = entries
             .filter(entry => entry.isFile() && entry.name.endsWith('.png'))
             .map(entry => entry.name)

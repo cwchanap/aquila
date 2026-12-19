@@ -873,6 +873,9 @@ export class ReaderManager {
     ): void => {
         if (!this.activeStory || readerState.loadStatus !== 'ready') return;
         this.flushPendingReplace(); // preserve accurate line for Back
+        if (sceneId !== readerState.currentSceneId) {
+            this.replayMode = false;
+        }
         if (readerState.endingOpen) {
             readerState.endingOpen = false;
         }

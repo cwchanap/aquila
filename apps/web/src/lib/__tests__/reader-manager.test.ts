@@ -1614,6 +1614,62 @@ describe('ReaderManager', () => {
             ).toMatchObject({ sceneId: 'act1', dialogueIndex: 0 });
         });
 
+        it('leaves replay mode when navigation jumps to a different scene', async () => {
+            mockLoadStoryContent.mockResolvedValue(storyPayload());
+            const pushState = vi.fn();
+            Object.defineProperty(window, 'history', {
+                value: { pushState, replaceState: vi.fn() },
+                writable: true,
+            });
+            setLocation(
+                '?story=train_adventure&scene=act2&dialogue=1&replay=1'
+            );
+            manager = new ReaderManager('en');
+            await manager.initialize();
+            mockStorage.setItem.mockClear();
+
+            manager.goToScene('act1');
+
+            expect(pushState).toHaveBeenCalled();
+            const url = pushState.mock.calls.at(-1)![2] as URL;
+            expect(url.searchParams.get('replay')).toBeNull();
+            const progressWrites = mockStorage.setItem.mock.calls.filter(
+                ([key]) => key === 'aquila:storyProgress:v1'
+            );
+            expect(progressWrites).not.toEqual([]);
+            expect(
+                JSON.parse(progressWrites.at(-1)![1]).train_adventure
+            ).toMatchObject({ sceneId: 'act1', dialogueIndex: 0 });
+        });
+
+        it('keeps replay mode when restarting the same scene', async () => {
+            mockLoadStoryContent.mockResolvedValue(storyPayload());
+            const pushState = vi.fn();
+            Object.defineProperty(window, 'history', {
+                value: { pushState, replaceState: vi.fn() },
+                writable: true,
+            });
+            setLocation(
+                '?story=train_adventure&scene=act2&dialogue=1&replay=1'
+            );
+            manager = new ReaderManager('en');
+            await manager.initialize();
+            mockStorage.setItem.mockClear();
+
+            manager.goToScene('act2', 'start', { silent: true });
+
+            expect(pushState).toHaveBeenCalled();
+            const url = pushState.mock.calls.at(-1)![2] as URL;
+            expect(url.searchParams.get('replay')).toBe('1');
+            expect(
+                mockStorage.setItem.mock.calls.filter(
+                    ([key]) =>
+                        key === 'aquila:storyProgress:v1' ||
+                        key === 'aquila:readerState:en'
+                )
+            ).toEqual([]);
+        });
+
         it('persists the last line of an ending immediately', async () => {
             mockGetStoryContent.mockReturnValue({
                 dialogue: { act2: [{ dialogue: 'a' }, { dialogue: 'b' }] },

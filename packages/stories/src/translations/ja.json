@@ -194,7 +194,7 @@
     "blurb": "エンディングにたどり着くとカードが表示されます。未到達の結末は見つけるまで隠されたままです。",
     "sagas": "長編",
     "quickReads": "短編",
-    "storyFound": "エンディング {found}／{total} 解放",
+    "storyFound": { "one": "エンディング {found}／{total} 解放", "other": "エンディング {found}／{total} 解放" },
     "slot": "エンディング {n}",
     "unknown": "???",
     "openStory": "物語を開く",

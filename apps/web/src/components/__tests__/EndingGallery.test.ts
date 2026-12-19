@@ -165,6 +165,14 @@ describe('EndingGallery', () => {
         ).toBeInTheDocument();
     });
 
+    it('uses the singular ending count for a one-ending story', () => {
+        renderGallery({ storyId: 'the_seventh_mirror' });
+
+        expect(
+            screen.getByText('0 of 1 ending found · Saga')
+        ).toBeInTheDocument();
+    });
+
     it('keeps locked cards free of names, kinds, summaries and art', () => {
         saveProgress({
             train_adventure: {

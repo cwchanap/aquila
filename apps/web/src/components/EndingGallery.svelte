@@ -74,6 +74,15 @@
     view.syncState === 'idle' ? 'syncing' : view.syncState
   );
   let cloudCard = $derived(progressSyncPresentation(progressT)[cloudState]);
+  let pluralRules = $derived(new Intl.PluralRules(locale));
+
+  function storyFoundText(found: number, total: number): string {
+    const template =
+      pluralRules.select(total) === 'one'
+        ? endingsT.storyFound.one
+        : endingsT.storyFound.other;
+    return fill(template, { found, total });
+  }
 
   // Keep the selected phone chip visible after initial selection, progress
   // hydration, chip clicks and a desktop-to-phone breakpoint resize; only the
@@ -351,10 +360,10 @@
                   {selected.card.title}
                 </h2>
                 <p class="mt-1 text-sm text-white/85">
-                  {fill(endingsT.storyFound, {
-                    found: selected.card.endingsFound,
-                    total: selected.card.endingsTotal,
-                  })} · {selected.card.entry.format === 'saga'
+                  {storyFoundText(
+                    selected.card.endingsFound,
+                    selected.card.endingsTotal
+                  )} · {selected.card.entry.format === 'saga'
                     ? progressT.formatSaga
                     : progressT.formatShort}
                 </p>

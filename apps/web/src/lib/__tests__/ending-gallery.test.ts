@@ -70,7 +70,7 @@ describe('buildEndingGallery slots', () => {
                 summary: undefined,
                 avatarUrl:
                     'https://assets.example/vn/endings/elevator_game/b1b_act4.webp',
-                href: '/en/reader?story=elevator_game&scene=b1b_act4&dialogue=1&replay=1',
+                href: '/en/replay?story=elevator_game&scene=b1b_act4&dialogue=1&replay=1',
             },
         ]);
         expect(Object.keys(story.slots[0]).sort()).toEqual(['locked', 'n']);
@@ -263,7 +263,7 @@ describe('buildEndingGallery avatar URLs and links', () => {
         expect(slot.locked).toBe(false);
         if (!slot.locked) {
             expect(slot.href).toBe(
-                '/zh/reader?story=train_adventure&scene=b1a_b2a_b3a_b4a_act48&dialogue=1&replay=1'
+                '/zh/replay?story=train_adventure&scene=b1a_b2a_b3a_b4a_act48&dialogue=1&replay=1'
             );
         }
     });

@@ -1,0 +1,7 @@
+---
+import ReaderPage from './reader.astro';
+
+const locale = (Astro.props.locale as string | undefined) || Astro.params.locale;
+---
+
+<ReaderPage locale={locale} />

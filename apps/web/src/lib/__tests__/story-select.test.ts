@@ -165,7 +165,7 @@ describe('chapterOf / readerHref', () => {
                 { sceneId: 'act2', dialogueIndex: 0 },
                 { replay: true }
             )
-        ).toBe('/en/reader?story=elevator_game&scene=act2&dialogue=1&replay=1');
+        ).toBe('/en/replay?story=elevator_game&scene=act2&dialogue=1&replay=1');
     });
 });
 

@@ -75,6 +75,7 @@ export class ReaderManager {
     private storyProgress: StoryProgressStore;
     private activeStory: AsyncStoryLoaderResult | null = null;
     private pendingIntent: ReaderIntent | null = null;
+    private replayMode = false;
     private loadGeneration = 0;
     private destroyed = false;
     private readerMountPromise: Promise<void> | null = null;
@@ -306,6 +307,7 @@ export class ReaderManager {
         phase: LoadedIntentPhase
     ): void {
         this.activeStory = payload;
+        this.replayMode = state.replay === true;
         readerState.activeFlow = payload.flow;
         readerState.activeChoices = payload.choices;
         readerState.storyId = state.storyId;
@@ -522,6 +524,7 @@ export class ReaderManager {
      *  throws on other browsers) so the pagehide path and normal navigation
      *  do not propagate an uncaught throw out of the event handler. */
     private persist(options: { cloud?: boolean } = {}): void {
+        if (this.replayMode) return;
         const data = {
             storyId: readerState.storyId,
             sceneId: readerState.currentSceneId,
@@ -713,6 +716,7 @@ export class ReaderManager {
             sceneId: readerState.currentSceneId,
             dialogueIndex: readerState.dialogueIndex,
             locale: readerState.locale,
+            replay: this.replayMode,
         });
         url.search = params.toString();
         if (useReplace) window.history.replaceState({}, '', url);

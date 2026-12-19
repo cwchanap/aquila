@@ -318,7 +318,7 @@ describe('EndingGallery', () => {
             })
         ).toHaveAttribute(
             'href',
-            '/en/reader?story=elevator_game&scene=b1a_act4&dialogue=1'
+            '/en/reader?story=elevator_game&scene=b1a_act4&dialogue=1&replay=1'
         );
     });
 
@@ -503,7 +503,7 @@ describe('EndingGallery', () => {
             within(card).getByRole('link', { name: '再讀一次 — 新的人生' })
         ).toHaveAttribute(
             'href',
-            '/zh/reader?story=train_adventure&scene=b1b_b2c_actEpilogue&dialogue=1'
+            '/zh/reader?story=train_adventure&scene=b1b_b2c_actEpilogue&dialogue=1&replay=1'
         );
     });
 

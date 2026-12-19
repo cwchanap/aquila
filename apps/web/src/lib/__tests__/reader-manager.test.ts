@@ -1545,6 +1545,75 @@ describe('ReaderManager', () => {
             }
         );
 
+        it('keeps replay reads unsaved and resumes saving outside replay', async () => {
+            const saved = JSON.stringify({
+                train_adventure: {
+                    sceneId: 'act1',
+                    dialogueIndex: 1,
+                    updatedAt: 1,
+                    finished: false,
+                    endings: [],
+                },
+            });
+            mockStorage.getItem.mockImplementation((key: string) =>
+                key === 'aquila:storyProgress:v1' ? saved : null
+            );
+            mockGetStoryContent.mockReturnValue({
+                dialogue: {
+                    act1: [
+                        { dialogue: 'saved one' },
+                        { dialogue: 'saved two' },
+                    ],
+                    act2: [
+                        { dialogue: 'replay one' },
+                        { dialogue: 'replay two' },
+                    ],
+                },
+                choices: {},
+            });
+            const replaceState = vi.fn();
+            Object.defineProperty(window, 'history', {
+                value: { pushState: vi.fn(), replaceState },
+                writable: true,
+            });
+            setLocation(
+                '?story=train_adventure&scene=act2&dialogue=1&replay=1'
+            );
+
+            manager = new ReaderManager('en');
+            await manager.initialize();
+            manager.onIndexChange(1);
+
+            expect(readerState).toMatchObject({
+                storyId: 'train_adventure',
+                currentSceneId: 'act2',
+                dialogueIndex: 1,
+            });
+            expect(
+                mockStorage.setItem.mock.calls.filter(
+                    ([key]) =>
+                        key === 'aquila:storyProgress:v1' ||
+                        key === 'aquila:readerState:en'
+                )
+            ).toEqual([]);
+            expect(replaceState).toHaveBeenCalled();
+            const canonicalUrl = replaceState.mock.calls[0][2] as URL;
+            expect(canonicalUrl.searchParams.get('replay')).toBe('1');
+
+            mockStorage.setItem.mockClear();
+            setLocation('?story=train_adventure&scene=act1&dialogue=1');
+            window.dispatchEvent(new PopStateEvent('popstate'));
+            await vi.waitFor(() =>
+                expect(readerState.currentSceneId).toBe('act1')
+            );
+            const progressWrites = mockStorage.setItem.mock.calls.filter(
+                ([key]) => key === 'aquila:storyProgress:v1'
+            );
+            expect(
+                JSON.parse(progressWrites.at(-1)![1]).train_adventure
+            ).toMatchObject({ sceneId: 'act1', dialogueIndex: 0 });
+        });
+
         it('persists the last line of an ending immediately', async () => {
             mockGetStoryContent.mockReturnValue({
                 dialogue: { act2: [{ dialogue: 'a' }, { dialogue: 'b' }] },

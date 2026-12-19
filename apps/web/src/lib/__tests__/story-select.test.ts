@@ -158,6 +158,14 @@ describe('chapterOf / readerHref', () => {
                 dialogueIndex: 0,
             })
         ).toBe('/zh/reader?story=elevator_game&scene=act2&dialogue=1');
+        expect(
+            readerHref(
+                'en',
+                'elevator_game',
+                { sceneId: 'act2', dialogueIndex: 0 },
+                { replay: true }
+            )
+        ).toBe('/en/reader?story=elevator_game&scene=act2&dialogue=1&replay=1');
     });
 });
 

@@ -1,12 +1,17 @@
 import { describe, expect, it } from 'vitest';
 import { getTranslations } from '@aquila/stories/translations';
-import type { StoryCatalogEntry, StoryEnding } from '@aquila/stories/catalog';
+import {
+    STORY_CATALOG,
+    type StoryCatalogEntry,
+    type StoryEnding,
+} from '@aquila/stories/catalog';
 import type { StoryProgress } from '../story-progress-store';
 import {
     buildCard,
     buildCards,
     chapterOf,
     fill,
+    foundEndingIds,
     lengthLabel,
     pickContinueCard,
     readerHref,
@@ -19,6 +24,15 @@ const ending = (id: string): StoryEnding => ({
     id,
     title: { zh: id, en: id, ja: id },
 });
+
+function platform(): StoryCatalogEntry {
+    const entry = STORY_CATALOG.find(e => e.id === 'train_adventure');
+    if (!entry) throw new Error('missing train_adventure catalog entry');
+    return entry;
+}
+
+const PLATFORM_ACT30 = 'b1b_b2b_b3a_act30';
+const PLATFORM_LISTED_ENDING = 'b1a_b2a_b3a_b4a_act48';
 
 const saga: StoryCatalogEntry = {
     id: 'the_seventh_mirror',
@@ -87,6 +101,29 @@ describe('fill', () => {
         expect(fill('{n} of {total} {x}', { n: 1, total: 2 })).toBe(
             '1 of 2 {x}'
         );
+    });
+});
+
+describe('foundEndingIds', () => {
+    it('returns listed ids in list order, ignoring unlisted and duplicate saves', () => {
+        expect(
+            foundEndingIds(
+                branchingSaga,
+                progress({
+                    endings: [
+                        'ending_27',
+                        'b8a_actEpilogue',
+                        'b1a_act9',
+                        'ending_27',
+                        'b8a_act71',
+                    ],
+                })
+            )
+        ).toEqual(['b1a_act9', 'b8a_actEpilogue', 'ending_27']);
+    });
+
+    it('returns an empty list without saved progress', () => {
+        expect(foundEndingIds(saga, null)).toEqual([]);
     });
 });
 
@@ -177,6 +214,61 @@ describe('buildCard', () => {
         );
         expect(card.status).toBe('Finished · 1 of 30 endings');
         expect(card.action).toBe('readAgain');
+    });
+
+    it('counts one listed Platform ending even when act 30 is also saved', () => {
+        const card = buildCard(
+            platform(),
+            progress({
+                sceneId: PLATFORM_LISTED_ENDING,
+                finished: true,
+                endings: [PLATFORM_ACT30, PLATFORM_LISTED_ENDING],
+            }),
+            'en',
+            en
+        );
+        expect(card.endingsFound).toBe(1);
+        expect(card.endingsTotal).toBe(26);
+        expect(card.status).toBe('Finished · 1 of 26 endings');
+        expect(card.finished).toBe(true);
+    });
+
+    it('treats a stop at Platform act 30 as Read again without finishing the story', () => {
+        const card = buildCard(
+            platform(),
+            progress({
+                sceneId: PLATFORM_ACT30,
+                finished: true,
+                endings: [PLATFORM_ACT30],
+            }),
+            'en',
+            en
+        );
+        expect(card.action).toBe('readAgain');
+        expect(card.actionLabel).toBe('Read again');
+        expect(card.status).toBe('In progress');
+        expect(card.finished).toBe(false);
+        expect(card.endingsFound).toBe(0);
+        expect(card.endingsTotal).toBe(26);
+        expect(card.fraction).toBeNull();
+        expect(card.href).toBe('/en/reader?story=train_adventure&restart=1');
+    });
+
+    it('stays finished at a listed ending when saved endings were trimmed', () => {
+        const card = buildCard(
+            platform(),
+            progress({
+                sceneId: PLATFORM_LISTED_ENDING,
+                finished: true,
+                endings: [],
+            }),
+            'en',
+            en
+        );
+        expect(card.finished).toBe(true);
+        expect(card.action).toBe('readAgain');
+        expect(card.status).toBe('Finished · 0 of 26 endings');
+        expect(card.fraction).toBe(1);
     });
 
     it('continues from a saved scene that is no longer an ending', () => {

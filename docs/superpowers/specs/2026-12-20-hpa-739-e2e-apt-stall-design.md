@@ -23,7 +23,7 @@ Three facts follow:
 
 - The index fetch stayed fast. Only the `.deb` downloads crawled. Downloads go one file at a time because the runner image sets `Acquire::http::Pipeline-Depth 0` ([`configure-apt.sh`](https://github.com/actions/runner-images/blob/main/images/ubuntu/scripts/build/configure-apt.sh)).
 - In a normal run, the bytes that stall take about 3s to download. The rest of the step (≈26s) is the index fetch, `dpkg` and the browser download.
-- The package set depends on the runner image version (191 MB with 41 upgrades, then 140 MB with 4 upgrades a week later).
+- The download grows as the Ubuntu archive moves ahead of the runner image. The stalled run used an image built 15 days earlier and needed 41 upgrades (191 MB). The normal run's image was 6 days old and it needed 4 (140 MB). An image stays in use for about two weeks.
 
 ## 2. Goal and scope
 
@@ -31,7 +31,7 @@ Three facts follow:
 
 **In scope** (`.github/workflows/e2e-tests.yml` only)
 
-- Cache apt's downloaded `.deb` files with `actions/cache`, keyed on the runner image.
+- Cache apt's downloaded `.deb` files with `actions/cache`, keyed on the runner OS and the ISO week.
 - Give `Install Playwright browsers` a 10-minute step timeout.
 - The evidence runs in the plan: one cold run, three warm runs and one simulated stall.
 
@@ -52,11 +52,11 @@ These two steps go right before `Install Playwright browsers`, and that step get
 ```yaml
 - name: Prepare apt package cache
   id: apt-key
-  # The runner image decides which .debs apt needs, so it is the cache key.
+  # A new key each ISO week refreshes the cache as the Ubuntu archive moves on.
   # actions/cache runs as the runner user, so it must be able to write apt's archive dir.
   run: |
     echo "prefix=e2e-apt-${ImageOS:?}-" >> "$GITHUB_OUTPUT"
-    echo "key=e2e-apt-${ImageOS:?}-${ImageVersion:?}" >> "$GITHUB_OUTPUT"
+    echo "key=e2e-apt-${ImageOS:?}-$(date -u +%G-W%V)" >> "$GITHUB_OUTPUT"
     sudo chown "$(id -un)" /var/cache/apt/archives
 
 - name: Cache apt packages
@@ -89,12 +89,13 @@ Everything else stays the same: the triggers, concurrency, draft guard, job id `
 
 ### 3.3 Cache key and lifecycle
 
-- **Key:** `e2e-apt-<ImageOS>-<ImageVersion>`, with restore prefix `e2e-apt-<ImageOS>-`. The runner image decides which packages are already installed, so it decides which `.deb` files apt needs (191 MB vs 140 MB above). `ImageOS` and `ImageVersion` are environment variables on GitHub-hosted runners and aren't available as expression contexts. So a one-line step writes them as outputs, and `${VAR:?}` fails the step loudly if either is missing.
-- **New runner image:** the exact key misses and the prefix restores the previous image's files. apt downloads only the packages that changed. The post step then saves one new entry for the new image.
-- **Not keyed on `bun.lock`:** if a Playwright bump adds a dependency, apt downloads that one package, and it joins the cache at the next image version.
+- **Key:** `e2e-apt-<ImageOS>-<ISO week>` (for example `e2e-apt-ubuntu26-2026-W52`), with restore prefix `e2e-apt-<ImageOS>-`. apt picks package versions from the fresh index, not from the image, so what goes stale is the archive: the 15-day-old image above needed 51 MB more than the 6-day-old one. An exact hit never re-saves, so a key that lasted as long as an image would freeze its cache for about two weeks. A weekly key limits that drift to 7 days. `ImageOS` is an environment variable on GitHub-hosted runners and isn't available as an expression context. So a one-line step writes the key as an output, and `${ImageOS:?}` fails the step loudly if the variable is missing.
+- **Each new week:** the exact key misses, the prefix restores last week's files, apt downloads only what changed since then, and the post step saves one new entry.
+- **New runner image:** no new key. A newer image already includes more upgrades, so it needs at most the packages the cache already holds. The one exception is a package the new image dropped, which is downloaded until the next week's save.
+- **Not keyed on `bun.lock`:** if a Playwright bump adds a dependency, apt downloads that one package, and it joins the cache within a week.
 - **Scope:** pull-request runs can read caches from the base branch, so once `main` has saved an entry, every PR (Dependabot's included) restores it. A PR run that misses saves an entry in its own scope.
 - **Saving:** `actions/cache` saves in its post step only if the job succeeds (`post-if: success()`). A timed-out, failed or cancelled run saves nothing.
-- **Size:** about 140–190 MB per entry. The repo uses 63 MB of its 10 GB cache quota today. `apt-get autoclean` deletes files whose versions are no longer in the index, so files restored from older images don't build up.
+- **Size:** about 140–190 MB per entry. The repo uses 63 MB of its 10 GB cache quota today. `apt-get autoclean` deletes files whose versions are no longer in the index, so superseded files carried over from earlier weeks don't build up.
 
 ### 3.4 Restoring into a root-owned directory
 
@@ -107,14 +108,14 @@ Everything else stays the same: the triggers, concurrency, draft guard, job id `
 `timeout-minutes: 10` on `Install Playwright browsers`:
 
 - A normal step takes about 30s, and the 34 non-stalled runs of the 35 counted each finished in under 2 minutes.
-- At the observed 40 KB/s, 10 minutes still downloads about 24 MB, which covers the packages that change between cache saves on a warm cache.
+- At the observed 40 KB/s, 10 minutes still downloads about 24 MB. On a warm cache, that has to cover only the packages published since the last weekly save. Two weeks of drift was 51 MB, which is why the key is weekly.
 - A cold download of 140–190 MB at that speed would take 60–80 minutes, so a cold stall now fails after 10 minutes instead of 60. The job fails and is rerun; nothing retries automatically.
 - Worst-case setup: a 10-minute cache segment timeout plus the 10-minute install timeout, 20 minutes in all, still well under the 60-minute job timeout.
 
 ### 3.6 Expected cost
 
-- **Warm (exact hit):** restoring 140–190 MB from the GitHub cache (a few seconds) replaces a 3s mirror download. `autoclean` and the key step take under a second each. Expected net: within ±5s.
-- **New key:** the post step uploads the entry once per image version per scope (roughly 10–20s).
+- **Warm (exact hit):** restoring 140–190 MB from the GitHub cache (a few seconds) replaces a 3s mirror download. `autoclean`, the key step and the post step's exact-hit check take a second or two in all. Expected net: within ±5s.
+- **New key:** the post step uploads the entry once per ISO week per scope (roughly 10–20s).
 - **Benefit:** before this change, about 1 run in 35 lost close to 60 minutes and needed a rerun, roughly 100s per run on average.
 
 ## 4. Decision rule
@@ -122,9 +123,9 @@ Everything else stays the same: the triggers, concurrency, draft guard, job id `
 Keep the cache only if **all** of the following hold:
 
 1. **Mirror bytes removed:** every warm run (exact hit on the cold run's key) logs `Cache restored from key: <key>` and `Need to get 0 B/<N> MB of archives`. Its `N upgraded, M newly installed` line equals the cold run's.
-2. **Stall bounded:** in the simulated stall (cold cache, apt throttled to 40 KB/s with `Acquire::http::Dl-Limit "40"`), `Install Playwright browsers` times out at 10 minutes, the job fails within 15 minutes of starting, and no `e2e-apt-` cache entry is saved.
-3. **No normal-case regression:** median over the three warm runs of (`Prepare apt package cache` + `Cache apt packages` + `Install Playwright browsers`) ≤ baseline median `Install Playwright browsers` + **10s**. The baseline is the last 10 successful `push` runs on `main`. Why 10s: it is about 1.4% of the 740s median job, well inside the 103s run-to-run spread HPA-1347 measured, and a tenth of the roughly 100s per run that stalls cost on average.
-4. **Coverage unchanged:** in every non-simulated run, every step passes, the report uploads, and the per-project passed/skipped/failed/flaky totals equal those of `main`'s latest successful run at the merge base.
+2. **Stall bounded:** in the simulated stall (cold cache, apt throttled to 40 KB/s with `Dl-Limit "40"` for both `http` and `https`), `Install Playwright browsers` times out at 10 minutes, the job fails within 15 minutes of starting, and no `e2e-apt-` cache entry is saved.
+3. **No normal-case regression:** median over the three warm runs of (`Prepare apt package cache` + `Cache apt packages` + `Install Playwright browsers` + `Post Cache apt packages`) ≤ baseline median `Install Playwright browsers` + **10s**. The baseline is the last 10 successful `push` runs on `main`, and all 10 values are reported next to the median so that one slow-mirror outlier can't hide (the 10 runs before this PR: 26–42s, plus one at 146s). Why 10s: it is about 1.4% of the 740s median job, well inside the 103s run-to-run spread HPA-1347 measured, and a tenth of the roughly 100s per run that stalls cost on average.
+4. **Coverage unchanged:** in every non-simulated run, every step passes, the report uploads, and the passed/skipped/flaky/failed totals in the job log's Playwright summary equal those of `main`'s latest successful run at the merge base. Log totals are enough: no test or app code changes, and apt's package line already shows that the same packages were installed.
 
 **If rule 1 or 3 fails:** remove the two cache steps and the `autoclean` line, keep `timeout-minutes: 10` (the bound alone, at no normal-case cost), and record the numbers. **If rule 2 fails:** the timeout is on the wrong step or isn't firing. Fix it and repeat the simulation once.
 
@@ -139,4 +140,5 @@ Keep the cache only if **all** of the following hold:
 | Cache browser binaries | Not the slow part (about 6s). |
 | Third-party apt cache action (e.g. `cache-apt-pkgs-action`) | Rejected: a new dependency, and it restores installed files without running the packages' install scripts. |
 | Custom image with dependencies baked in | Out of scope: it needs a registry and upkeep. |
-| Weekly or daily cache key | Deferred. Adopt it only if the packages downloaded on exact hits (updates published since the last save) grow large. |
+| Key on the runner image version | Rejected: an image stays in use for about two weeks while the archive moves on. The 15-day-old image above needed 51 MB more than a 6-day-old one, more than 10 minutes covers at 40 KB/s. |
+| Daily key | Not needed: a weekly key already limits drift to 7 days with one save a week per scope. |

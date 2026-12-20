@@ -67,10 +67,34 @@ jobs:
         working-directory: packages/e2e
         run: bun run test:release-gate-config
 
+      - name: Prepare apt package cache
+        id: apt-key
+        # A new key each ISO week refreshes the cache as the Ubuntu archive moves on.
+        # actions/cache runs as the runner user, so it must be able to write apt's archive dir.
+        run: |
+          echo "prefix=e2e-apt-${ImageOS:?}-" >> "$GITHUB_OUTPUT"
+          echo "key=e2e-apt-${ImageOS:?}-$(date -u +%G-W%V)" >> "$GITHUB_OUTPUT"
+          sudo chown "$(id -un)" /var/cache/apt/archives
+
+      - name: Cache apt packages
+        # apt still picks versions from the fresh index and reuses a restored .deb only when its name
+        # (package_version_arch) and size match; it downloads anything else. The cache is saved only
+        # when the job succeeds, so a stalled or partial download is never cached.
+        uses: actions/cache@v6
+        with:
+          path: /var/cache/apt/archives/*.deb
+          key: ${{ steps.apt-key.outputs.key }}
+          restore-keys: ${{ steps.apt-key.outputs.prefix }}
+
       # Headless-only CI (no spec uses channel/headed/executablePath; Firefox has no project) — install only the Chromium headless shell and WebKit.
       - name: Install Playwright browsers
         working-directory: packages/e2e
-        run: bunx playwright install --with-deps --only-shell chromium webkit
+        # Normally ~30s. Bounds a slow-mirror stall on a cold cache (HPA-739).
+        timeout-minutes: 10
+        run: |
+          bunx playwright install --with-deps --only-shell chromium webkit
+          # Drop superseded .debs so the cache does not grow from one runner image to the next.
+          sudo apt-get autoclean
 
       - name: Run database migrations
         working-directory: apps/web

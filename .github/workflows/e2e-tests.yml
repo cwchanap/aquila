@@ -93,8 +93,21 @@ jobs:
         timeout-minutes: 10
         run: |
           bunx playwright install --with-deps --only-shell chromium webkit
-          # Drop superseded .debs so the cache does not grow from one runner image to the next.
-          sudo apt-get autoclean
+          # apt-get autoclean ignores ubuntu26's amd64v3 filenames, so drop .debs
+          # whose exact package version is not installed; stale files would otherwise
+          # keep moving into each weekly cache entry.
+          shopt -s nullglob
+          removed=0
+          for deb in /var/cache/apt/archives/*.deb; do
+            package=$(dpkg-deb -f "$deb" Package 2>/dev/null || true)
+            version=$(dpkg-deb -f "$deb" Version 2>/dev/null || true)
+            if [[ -z "$package" || -z "$version" ]] || ! dpkg-query -W -f='${Version}\n' "$package" 2>/dev/null | grep -Fxq "$version"; then
+              echo "Removing stale apt archive ${deb##*/}"
+              sudo rm -f -- "$deb"
+              removed=$((removed + 1))
+            fi
+          done
+          echo "Removed $removed stale apt archive file(s)"
 
       - name: Run database migrations
         working-directory: apps/web

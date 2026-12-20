@@ -25,10 +25,10 @@ The ticket cites two earlier stalls (20m41s and 12m52s). For recent normal runs,
 
 **In scope**
 
-- A small change, before the benchmark, so that `resolveSsl()` honors `sslmode=disable` outside production (§3.4). It lands on the baseline revision, so both sides run the same app code.
-- One candidate change to the `e2e` job: run it in `mcr.microsoft.com/playwright:v1.65.2-noble`.
+- One candidate change to the `e2e` job: run it in `mcr.microsoft.com/playwright:v1.65.2-noble`. No app or test code changes; the baseline and the candidate run identical code.
 - A matched 3 + 3 benchmark (native vs. candidate) on this PR's branch.
-- The decision, adopt or reject, with all attempts recorded.
+- The decision (adopt, reject or inconclusive), with all attempts recorded.
+- One extra pair of throwaway evidence runs: screenshots, a continuous reader journey and an app connectivity check (plan step 4).
 - A short README note on how the image tag stays aligned with `bun.lock`.
 
 **Non-goals**
@@ -37,6 +37,7 @@ The ticket cites two earlier stalls (20m41s and 12m52s). For recent normal runs,
 - Self-hosted or paid runners, a custom Dockerfile or registry, image prewarming, new caches, sharding, test or coverage changes, and dependency upgrades.
 - Hardening against an MCR pull stall. The image swaps one network dependency (the Ubuntu mirror) for another (MCR). This PR measures the pull; it does not guard it.
 - No compatibility layer: if the candidate is adopted, the native install path is removed, not kept behind a switch.
+- Production handling of a conflicting `sslmode=disable` URL (§3.4).
 
 ## 3. Candidate design
 
@@ -96,12 +97,27 @@ Inside a job container, `localhost` is the container itself. The service is reac
 
 `apps/web/src/lib/drizzle/connection.ts` `resolveSsl()` treats any host other than `localhost`, `127.0.0.1` or `::1` as remote and returns an SSL config. The `postgres:16` service has no SSL, so `postgres:5432` alone would fail with "The server does not support SSL connections".
 
-**Fix:** `resolveSsl()` returns `false` when `NODE_ENV` is not `production` and the URL contains `sslmode=disable`. The check runs before the remote-host rule. Production still always gets SSL, which keeps the safeguard described in the comment at `connection.ts:42-47`. The job's `DATABASE_URL` gets `?sslmode=disable`.
+**Fix:** the job's `DATABASE_URL` gets `?sslmode=disable`. No app code changes.
 
-- **Callers of `resolveSsl()`:** `db.ts` (the app, including the dev server that Playwright starts) and `run-migration.ts` now get `false` directly. They no longer depend on `pg` 8.23.1 quietly letting the URL's `sslmode` override an explicit `ssl` option (`Object.assign({}, config, parse(connectionString))`), a known quirk ([brianc/node-postgres#2558](https://github.com/brianc/node-postgres/issues/2558)) that a future `pg` release could change.
-- **URL-only consumers:** CI's `drizzle:migrate` (drizzle-kit, `dbCredentials.url`) and `progress-db.test.ts` (`new Pool({ connectionString })`) pass no `ssl` option. For them, `sslmode=disable` simply means no SSL.
-- **Tests:** two cases in `apps/web/src/lib/drizzle/__tests__/connection.test.ts`: a remote host with `sslmode=disable` outside production returns `false`, and the same URL with `NODE_ENV=production` returns `{ rejectUnauthorized: true }`.
-- **Timing:** the change lands on baseline revision A, before any benchmark run. On the native runner the URL is still `localhost` without `sslmode`, so the code path is unused there but present on both sides, and the app code being compared is identical.
+`pg` 8.23.1 builds its connection settings as `Object.assign({}, config, parse(connectionString))`, so an `sslmode` in the URL replaces the explicit `ssl` object. The [node-postgres SSL docs](https://node-postgres.com/features/ssl#usage-with-connectionstring) document this precedence. A probe of the installed driver (it builds a `Client` without connecting) confirms it:
+
+| `NODE_ENV` | URL | `resolveSsl()` returns | Effective `connectionParameters.ssl` |
+| --- | --- | --- | --- |
+| test | `postgres:5432/…?sslmode=disable` | `{ rejectUnauthorized: true }` | `false` |
+| production | `postgres:5432/…?sslmode=disable` | `{ rejectUnauthorized: true }` | `false` |
+| test | `postgres:5432/…` (no `sslmode`) | `{ rejectUnauthorized: true }` | `{ rejectUnauthorized: true }` |
+
+The effective setting is what the app gets. `db.ts:32-37` and `run-migration.ts:41-47` pass the original URL along with `resolveSsl()`, so both resolve to no SSL. The URL-only consumers, CI's `drizzle:migrate` (drizzle-kit, `dbCredentials.url`) and `progress-db.test.ts` (`new Pool({ connectionString })`), do the same.
+
+**Considered and dropped:** a change to `resolveSsl()` that honors `sslmode=disable` outside production. It would not change the effective setting, because the URL already wins. Its "production still gets SSL" test would pass without proving that guarantee (row 2 above). And a substring regex would also match an unrelated parameter such as `?application_name=sslmode=disable`, turning verified SSL off for that URL. Making production reject a conflicting `sslmode=disable` URL would be a separate change at the connection boundary, outside this ticket.
+
+**Verification:** neither the signed-in browser specs nor `progress-db.test.ts` prove that the app's own pool reaches the service. The browser specs simulate the signed-in state (they rewrite the SSR auth state, fulfill cloud requests, seed signed-out data, or skip on 503), and the test builds a URL-only pool. So the image evidence run (plan step 4) adds one disposable check:
+
+- It builds a `Pool` exactly as `db.ts` does (the URL plus `ssl: resolveSsl(connectionString)`).
+- It logs the checked-out client's `connectionParameters.ssl`, which must be `false`.
+- It runs `SELECT 1`.
+
+That is the connectivity evidence. The browser specs remain UI coverage.
 
 ### 3.5 Keeping the image tag and the lockfile aligned
 
@@ -121,7 +137,7 @@ Dependabot groups Bun minor and patch updates weekly, so a PR that bumps Playwri
 Adopt the image only if **all** of the following hold. Otherwise keep the native setup.
 
 1. **Mechanism removed:** the candidate job logs show no `apt-get` and no `archive.ubuntu.com` traffic, and have no browser-install step. Dependencies still come from `bun install --frozen-lockfile`.
-2. **Unchanged suite, no new instability:** all 3 candidate attempts complete. For each project they have the same passed and skipped totals as the baseline, and they show no more failures, flaky tests or retries. Every attempt is recorded, including failed ones.
+2. **Identical tests, no new instability:** each environment has three *complete* attempts, in which Playwright finished and the report uploaded. Their per-test records from the HTML reports match across environments: project, file, full title, final outcome and skip annotation. Equal counts are not enough, because skips can swap places. The candidate shows no more failed or flaky tests and no more retries than the baseline.
 3. **Acceptable cost:** the median candidate job execution time (start to finish, queue excluded, image pull included) is at most **baseline median + 90s**. Why 90s: one stall in 35 runs, each costing about a 60-minute job plus a rerun, wastes about 1.5–1.7 runner-minutes per run on average. A normal-case slowdown below that is a net expected win.
 
 The results also report the cost in two parts, so a slower test run cannot hide inside the total. Both are medians, computed from timings already collected:
@@ -131,7 +147,14 @@ The results also report the cost in two parts, so a slower test run cannot hide 
 
 If (b) is clearly positive, beyond the spread between baseline runs, the PR calls it out as a permanent per-run cost of the container (for example IPC or CPU overhead), separate from the one-time image pull, even when rule 3 passes.
 
-If any rule fails, the PR keeps the native workflow, records the evidence, and says plainly that the setup-stall problem is **still unresolved**.
+**Sample rules.** These keep the comparison honest:
+
+- **Freeze the samples.** The three baseline runs are dispatched together. Candidate attempts 2 and 3 are dispatched as soon as attempt 1 reaches the test step, not after its outcome is known.
+- **The first run on a fixed SHA counts, whatever its outcome.** The only exclusion is a *setup iteration*: a diagnosed configuration error in the workflow, followed by an actual new revision. A failed test, a flaky test or an image-pull timeout on an unchanged revision stays in the sample.
+- **Incomplete attempts:** an attempt that never reached Playwright or produced no report is recorded with its reason. It counts toward aggregate runner time, never as a fast success, and is left out of the medians and the identity comparison. Each environment gets at most one replacement run to reach three complete attempts. If it still has fewer, the evidence is **inconclusive** and the image is not adopted.
+- **Reported alongside the medians:** the aggregate runner time per environment (all attempts, with setup iterations listed separately) and a per-step breakdown.
+
+If any rule fails or the evidence is inconclusive, the PR keeps the native workflow, records the evidence, and says plainly that the setup-stall problem is **still unresolved**.
 
 Six runs cannot establish a new P90 or P99, and the PR will not claim to. It shows that the apt download no longer exists and what the normal-case cost is.
 
@@ -144,4 +167,4 @@ Six runs cannot establish a new P90 or P99, and the PR will not claim to. It sho
 | Retry or time out the apt install | Rejected: it does not remove the dependency, and it adds logic for a tail case. |
 | Custom image with Bun and Node baked in | Out of scope for this ticket (needs a registry and maintenance). |
 | Derive the image tag from `bun.lock` in an upstream job | Deferred. The mismatch failure already names the fix. Build it if Dependabot friction recurs. |
-| Rely on `pg` letting URL `sslmode` override `resolveSsl()` | Rejected: it depends on a driver quirk. A small `resolveSsl()` change makes the intent explicit and is unit-tested. |
+| Change `resolveSsl()` to honor `sslmode=disable` | Dropped: the URL's `sslmode` already sets the effective setting (documented `pg` precedence), so the change would not affect it; its regex would also match unrelated parameters. |

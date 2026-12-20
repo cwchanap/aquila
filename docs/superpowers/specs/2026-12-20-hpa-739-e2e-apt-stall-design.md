@@ -76,8 +76,25 @@ These two steps go right before `Install Playwright browsers`, and that step get
   timeout-minutes: 10
   run: |
     bunx playwright install --with-deps --only-shell chromium webkit
-    # Drop superseded .debs so the cache does not grow from one runner image to the next.
-    sudo apt-get autoclean
+    # apt-get autoclean left a superseded ubuntu26 amd64v3 probe archive in
+    # place, so drop .debs whose exact package version is not currently
+    # installed; stale files would otherwise move into each weekly cache entry.
+    if dpkg-query -W -f='${db:Status-Status}\n' dpkg 2>/dev/null | grep -Fxq installed; then
+      shopt -s nullglob
+      removed=0
+      for deb in /var/cache/apt/archives/*.deb; do
+        package=$(dpkg-deb -f "$deb" Package 2>/dev/null || true)
+        version=$(dpkg-deb -f "$deb" Version 2>/dev/null || true)
+        if [[ -z "$package" || -z "$version" ]] || ! dpkg-query -W -f='${db:Status-Status} ${Version}\n' "$package" 2>/dev/null | grep -Fxq "installed $version"; then
+          echo "Removing stale apt archive ${deb##*/}"
+          sudo rm -f -- "$deb"
+          removed=$((removed + 1))
+        fi
+      done
+      echo "Removed $removed stale apt archive file(s)"
+    else
+      echo "dpkg-query could not verify installed packages; skipping apt archive pruning"
+    fi
 ```
 
 Everything else stays the same: the triggers, concurrency, draft guard, job id `e2e` (the required check), the 60-minute job timeout, the Bun and Node setup, `--frozen-lockfile`, migrations, the real-Postgres suite, `playwright.config.ts` and the report upload. `actions/cache@v6` (v6.1.0 is the latest release) follows the repo's habit of major tags for first-party actions (`checkout@v7`, `setup-node@v7`).
@@ -86,7 +103,7 @@ Everything else stays the same: the triggers, concurrency, draft guard, job id `
 
 - `apt-get` keeps downloaded archives in `/var/cache/apt/archives`, and the runner image doesn't change that (`configure-apt.sh` sets no `Keep-Downloaded-Packages`).
 - On the next run, apt still resolves the package set and every version against the freshly updated index. For each package it needs, apt looks in the archive directory for the file named `package_version_arch.deb`. If that file exists and its size matches the index entry, apt uses it without downloading. Otherwise, for example when a newer version has been published, it downloads the file as usual. So a restored cache changes where the bytes come from, never which packages or versions get installed. The plan checks this by comparing sorted package/version pairs between runs.
-- **The cache is trusted input.** apt doesn't re-hash a file that is already in the archive directory: it checks only the size (`pkgAcqArchive::QueueNext` in `apt-pkg/acquire-item.cc`, apt 3.2.1 on Ubuntu 26.04). A damaged file of the same size would therefore get through. Only this repo's own workflow runs can write these entries: fork PRs can't write to `main`'s scope, and a PR's entries are visible only to that PR. So the cache is trusted the way the runner image is, and this change adds no separate verifier.
+- **The cache is trusted input.** apt doesn't re-hash a file that is already in the archive directory: it checks only the size (`pkgAcqArchive::QueueNext` in `apt-pkg/acquire-item.cc`, apt 3.2.x on Ubuntu 26.04). A damaged file of the same size would therefore get through. Only this repo's own workflow runs can write these entries: fork PRs can't write to `main`'s scope, and a PR's entries are visible only to that PR. So the cache is trusted the way the runner image is, and this change adds no separate verifier.
 - `apt-get update` still talks to the mirror. It fetches about 5–6 MB of indexes, and it stayed fast even in the stalled run.
 
 ### 3.3 Cache key and lifecycle
@@ -97,7 +114,7 @@ Everything else stays the same: the triggers, concurrency, draft guard, job id `
 - **Not keyed on `bun.lock`:** if a Playwright bump adds a dependency, apt downloads that one package, and it joins the cache within a week.
 - **Scope:** pull-request runs can read caches saved on the base branch, so a PR (Dependabot's included) can restore an eligible `main` entry — but a particular `main` entry is not guaranteed: PR-local entries, cache eviction, and key changes (a new ISO week or `ImageOS`) can all decide which entry a run actually gets. A PR run that misses saves an entry in its own scope.
 - **Saving:** `actions/cache` saves in its post step only if the job succeeds (`post-if: success()`). A timed-out, failed or cancelled run saves nothing.
-- **Size:** about 140–190 MB per entry. The repo uses 63 MB of its 10 GB cache quota today. `apt-get autoclean` deletes files whose versions are no longer in the index, so superseded files carried over from earlier weeks don't build up.
+- **Size:** about 140–190 MB per entry. The repo uses 63 MB of its 10 GB cache quota today. Ubuntu 26.04's arch-specific files use the `amd64v3` architecture-variant suffix, which `apt-get autoclean` does not recognize as a configured architecture, so plain `autoclean` leaves those files in place. The workflow instead deletes any cached `.deb` whose `dpkg-deb` package/version is not the exact version of a currently installed package; a removed package with residual dpkg configuration does not count as installed. That is stricter than `autoclean`, but it matches this cache's purpose: only the workflow's installed dependency set is useful in the next entry.
 
 ### 3.4 Restoring into a root-owned directory
 
@@ -116,7 +133,7 @@ Everything else stays the same: the triggers, concurrency, draft guard, job id `
 
 ### 3.6 Expected cost
 
-- **Warm (exact hit):** restoring 140–190 MB from the GitHub cache (a few seconds) replaces a 3s mirror download. `autoclean`, the key step and the post step's exact-hit check take a second or two in all. Expected net: within ±5s.
+- **Warm (exact hit):** restoring 140–190 MB from the GitHub cache (a few seconds) replaces a 3s mirror download. Installed-version pruning, the key step and the post step's exact-hit check take a few seconds in all. Expected net: within ±5s.
 - **New key:** the post step uploads the entry once per ISO week per scope (roughly 10–20s).
 - **Benefit:** before this change, about 1 run in 35 lost close to 60 minutes and needed a rerun, roughly 100s per run on average.
 
@@ -135,13 +152,13 @@ Keep the cache only if **all** of the following hold:
 3. **No normal-case regression:** median over the three comparable warm runs of (`Prepare apt package cache` + `Cache apt packages` + `Install Playwright browsers` + `Post Cache apt packages`) ≤ baseline median `Install Playwright browsers` + **10s**. The baseline is the last 10 successful `push` runs on `main`, and all 10 values are reported next to the median so that one slow-mirror outlier can't hide (the 10 runs before this PR: 26–42s, plus one at 146s). Why 10s: it is about 1.4% of the 740s median job, well inside the 103s run-to-run spread HPA-1347 measured, and a tenth of the roughly 100s per run that stalls cost on average.
 4. **Coverage unchanged:** in every non-simulated run, every step passes, the report uploads, and the passed/skipped/flaky/failed totals in the job log's Playwright summary equal those of `main`'s latest successful run at the merge base. Log totals are enough: no test or app code changes, and rule 1's package/version pairs already show what was installed.
 
-**If rule 1 or 3 fails:** remove the two cache steps and the `autoclean` line, keep `timeout-minutes: 10` (the bound alone, at no normal-case cost), and record the numbers. **If rule 1 or 3 is inconclusive:** keep the PR in draft and report; don't fall back on incomplete evidence. **If rule 2 fails:** the timeout is on the wrong step or isn't firing. Fix it and repeat the simulation once. **If rule 2 stays unverified, or rule 4 fails, on either path:** keep the PR in draft.
+**If rule 1 or 3 fails:** remove the two cache steps and the archive-pruning loop, keep `timeout-minutes: 10` (the bound alone, at no normal-case cost), and record the numbers. **If rule 1 or 3 is inconclusive:** keep the PR in draft and report; don't fall back on incomplete evidence. **If rule 2 fails:** the timeout is on the wrong step or isn't firing. Fix it and repeat the simulation once. **If rule 2 stays unverified, or rule 4 fails, on either path:** keep the PR in draft.
 
 ## 5. Trade-offs
 
 | Option | Verdict |
 | --- | --- |
-| Cache `.deb` files + step timeout | **Chosen.** On a warm exact hit no unchanged `.deb` is downloaded from the mirror — though apt indexes still download and archive drift still fetches; cold runs are bounded at 10 minutes. About 10 lines of YAML, no new dependency. |
+| Cache `.deb` files + step timeout | **Chosen.** On a warm exact hit no unchanged `.deb` is downloaded from the mirror — though apt indexes still download and archive drift still fetches; cold runs are bounded at 10 minutes. A small workflow-only shell loop, no new dependency. |
 | Step timeout only | **Fallback** if rule 1 or 3 fails. It bounds the stall at zero cost, but every stall still fails the job. |
 | Retry, or switch mirror on timeout | Rejected: tail-case logic HPA-1347 already turned down, and apt's `mirror+file:` fallback only switches on errors, not on slow transfers. |
 | Playwright image | Rejected by HPA-1347 (+113s median job). |

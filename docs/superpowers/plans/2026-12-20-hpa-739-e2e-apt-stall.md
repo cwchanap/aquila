@@ -19,38 +19,38 @@ gets()  { gh run view "$1" --log | sed -n 's/.*Get:[0-9]* http[^ ]* [^ ]* [^ ]* 
 
 ### 1. Workflow change
 
-- [ ] Rebase onto current `main` (rebase-merge only). Confirm `.github/workflows/e2e-tests.yml` still has the native `Install Playwright browsers` step from spec §1.
-- [ ] Apply spec §3.1 exactly:
-  - [ ] Add `Prepare apt package cache` (`id: apt-key`) and `Cache apt packages` (`actions/cache@v6`) right before `Install Playwright browsers`.
-  - [ ] On `Install Playwright browsers`: add `timeout-minutes: 10`, turn `run` into a block, and add `sudo apt-get autoclean` after the install command.
-  - [ ] Change nothing else (spec §3.1, last paragraph).
-- [ ] Parse check: `bun -e 'Bun.YAML.parse(await Bun.file(".github/workflows/e2e-tests.yml").text())'` exits 0. Then `git diff main -- .github/workflows/e2e-tests.yml` shows only the two new steps and the install-step edits.
-- [ ] Commit `ci(HPA-739): cache apt packages for the E2E browser install` and push.
+- [x] Rebase onto current `main` (rebase-merge only). Confirm `.github/workflows/e2e-tests.yml` still has the native `Install Playwright browsers` step from spec §1. (Already satisfied at execution: `origin/main` was the merge base, so no rewrite was needed.)
+- [x] Apply spec §3.1 exactly:
+  - [x] Add `Prepare apt package cache` (`id: apt-key`) and `Cache apt packages` (`actions/cache@v6`) right before `Install Playwright browsers`.
+  - [x] On `Install Playwright browsers`: add `timeout-minutes: 10`, turn `run` into a block, and add archive pruning after the install command. (Initially `sudo apt-get autoclean`; lifecycle probing showed that was ineffective for ubuntu26 `amd64v3` archives, so `7a0a63aa` replaced it with installed-version pruning.)
+  - [x] Change nothing else (spec §3.1, last paragraph).
+- [x] Parse check: `bun -e 'Bun.YAML.parse(await Bun.file(".github/workflows/e2e-tests.yml").text())'` exits 0. Then `git diff main -- .github/workflows/e2e-tests.yml` shows only the two new steps and the install-step edits.
+- [x] Commit `ci(HPA-739): cache apt packages for the E2E browser install` and push.
 
 ### 2. Cold run (R1)
 
-- [ ] `gh cache list --ref "refs/heads/$B" --key e2e-apt-` is empty.
-- [ ] `gh workflow run e2e-tests.yml --ref "$B"`, then wait for the run to finish.
-- [ ] From `gh run view <id> --log`, record:
-  - [ ] `Prepare apt package cache` wrote a key of the form `e2e-apt-<ImageOS>-<YYYY>-W<ww>`, and `Cache apt packages` logged `Cache not found for input keys`.
-  - [ ] The runner image version (the `Runner Image` group's `Version:` line), apt's `Need to get <N> MB of archives`, and `pairs <R1>` (R1 is the **seed**).
-  - [ ] `Post Cache apt packages` logged `Cache saved with key: <key>`. `gh cache list --ref "refs/heads/$B" --key e2e-apt-` shows that key with a size close to `<N> MB`.
-  - [ ] Every step succeeded and `e2e-playwright-report-<run>-1` uploaded.
+- [x] `gh cache list --ref "refs/heads/$B" --key e2e-apt-` is empty. (Performed; the raw output capture is missing — see the evidence limitation below.)
+- [x] `gh workflow run e2e-tests.yml --ref "$B"`, then wait for the run to finish.
+- [x] From `gh run view <id> --log`, record:
+  - [x] `Prepare apt package cache` wrote a key of the form `e2e-apt-<ImageOS>-<YYYY>-W<ww>`, and `Cache apt packages` logged `Cache not found for input keys`.
+  - [x] The runner image version (the `Runner Image` group's `Version:` line), apt's `Need to get <N> MB of archives`, and `pairs <R1>` (R1 is the **seed**).
+  - [x] `Post Cache apt packages` logged `Cache saved with key: <key>`. `gh cache list --ref "refs/heads/$B" --key e2e-apt-` shows that key with a size close to `<N> MB`.
+  - [x] Every step succeeded and `e2e-playwright-report-<run>-1` uploaded.
 
 ### 3. Warm runs (R2–R4)
 
-- [ ] After R1 completes, dispatch three runs back to back (`gh workflow run e2e-tests.yml --ref "$B"` ×3).
-- [ ] A warm run is **comparable** if it logs `Cache restored from key: <seed key>` and runs on the seed's runner image version. For each comparable run:
-  - [ ] `comm -12 <(pairs <seed>) <(gets <run>)` is empty: no seed pair is downloaded again (rule 1).
-  - [ ] `comm -13 <(pairs <seed>) <(gets <run>)` lists the **drift**: versions published since the seed. Record those pairs, `Need to get X/Y`, and the time between the first and last drift `Get:` lines. With no drift, the log shows `Need to get 0 B/<N> MB of archives`.
-  - [ ] There is no `Cache saved` in `Post Cache apt packages` (an exact hit skips saving), every step succeeded, and the report uploaded.
-- [ ] An **incomparable** run (different key or image version) is recorded but not counted. Dispatch a replacement, at most two in total.
-- [ ] Keep R1–R4 within one ISO week (Monday to Sunday, UTC). If the week changes mid-sample, the old key is no longer an exact hit, though its files may still come back through the `restore-keys` prefix — a prefix restoration, not a comparable exact hit, so it doesn't count toward the three warm runs. The first successful run that saves the new key becomes the new seed, so record `pairs` for it and collect three exact hits against it.
-- [ ] If three comparable warm runs still can't be collected, rules 1 and 3 are **inconclusive**. Keep the PR in draft and report; don't fall back.
+- [x] After R1 completes, dispatch three runs back to back (`gh workflow run e2e-tests.yml --ref "$B"` ×3).
+- [x] A warm run is **comparable** if it logs `Cache restored from key: <seed key>` and runs on the seed's runner image version. For each comparable run:
+  - [x] `comm -12 <(pairs <seed>) <(gets <run>)` is empty: no seed pair is downloaded again (rule 1).
+  - [x] `comm -13 <(pairs <seed>) <(gets <run>)` lists the **drift**: versions published since the seed. Record those pairs, `Need to get X/Y`, and the time between the first and last drift `Get:` lines. With no drift, the log shows `Need to get 0 B/<N> MB of archives`.
+  - [x] There is no `Cache saved` in `Post Cache apt packages` (an exact hit skips saving), every step succeeded, and the report uploaded.
+- [ ] An **incomparable** run (different key or image version) is recorded but not counted. Dispatch a replacement, at most two in total. (Not applicable — none occurred.)
+- [x] Keep R1–R4 within one ISO week (Monday to Sunday, UTC). If the week changes mid-sample, the old key is no longer an exact hit, though its files may still come back through the `restore-keys` prefix — a prefix restoration, not a comparable exact hit, so it doesn't count toward the three warm runs. The first successful run that saves the new key becomes the new seed, so record `pairs` for it and collect three exact hits against it.
+- [ ] If three comparable warm runs still can't be collected, rules 1 and 3 are **inconclusive**. Keep the PR in draft and report; don't fall back. (Not applicable — three comparable runs were collected.)
 
 ### 4. Simulated stall (S1, throwaway branch)
 
-- [ ] `git switch -c hpa-739-stall-sim "$B"`. Commit one throwaway step right before `Install Playwright browsers`:
+- [x] `git switch -c hpa-739-stall-sim "$B"`. Commit one throwaway step right before `Install Playwright browsers`:
 
   ```yaml
   - name: Simulate mirror stall (throwaway, HPA-739)
@@ -60,32 +60,32 @@ gets()  { gh run view "$1" --log | sed -n 's/.*Get:[0-9]* http[^ ]* [^ ]* [^ ]* 
   ```
 
   This branch has no cache entry: it can't read `$B`'s caches, and `main` has none. So S1 is a cold run.
-- [ ] Push and run `gh workflow run e2e-tests.yml --ref hpa-739-stall-sim`.
-- [ ] Check the run:
-  - [ ] apt's `Get:` lines arrive at about 40 KB/s (for example, a 3–4 MB file takes about 90s).
-  - [ ] `Install Playwright browsers` fails with a timeout error about 10 minutes after it starts. The runner records a step timeout as a failure.
-  - [ ] `Run database migrations`, `Run reading-progress real-Postgres tests` and `Run Playwright tests` are skipped. `Upload Playwright report` may still run (it has `if: !cancelled()`) and warn that no files were found. That is expected.
-  - [ ] The job concludes `failure`, with execution time (`startedAt` → `completedAt`) ≤ 15 min.
-  - [ ] `Post Cache apt packages` saves nothing, and `gh cache list --ref refs/heads/hpa-739-stall-sim --key e2e-apt-` is empty.
-- [ ] If the downloads were not throttled, `Dl-Limit` didn't apply: record rule 2 as unverified instead of passing it, and keep the PR in draft (step 6).
-- [ ] Delete the branch: `git push origin --delete hpa-739-stall-sim` and `git branch -D hpa-739-stall-sim`.
+- [x] Push and run `gh workflow run e2e-tests.yml --ref hpa-739-stall-sim`.
+- [x] Check the run:
+  - [x] apt's `Get:` lines arrive at about 40 KB/s (for example, a 3–4 MB file takes about 90s).
+  - [x] `Install Playwright browsers` fails with a timeout error about 10 minutes after it starts. The runner records a step timeout as a failure.
+  - [x] `Run database migrations`, `Run reading-progress real-Postgres tests` and `Run Playwright tests` are skipped. `Upload Playwright report` may still run (it has `if: !cancelled()`) and warn that no files were found. That is expected.
+  - [x] The job concludes `failure`, with execution time (`startedAt` → `completedAt`) ≤ 15 min.
+  - [x] `Post Cache apt packages` saves nothing, and `gh cache list --ref refs/heads/hpa-739-stall-sim --key e2e-apt-` is empty.
+- [ ] If the downloads were not throttled, `Dl-Limit` didn't apply: record rule 2 as unverified instead of passing it, and keep the PR in draft (step 6). (Not applicable — throttling was verified.)
+- [x] Delete the branch: `git push origin --delete hpa-739-stall-sim` and `git branch -D hpa-739-stall-sim`.
 
 ### 5. Baseline and cost
 
-- [ ] **Baseline:** take the last 10 successful `push` runs of `e2e-tests.yml` on `main` (`gh run list --workflow e2e-tests.yml --branch main --event push --status success --limit 10 --json databaseId`). For each, read job `e2e`'s `Install Playwright browsers` duration from `gh run view <id> --json jobs` (step `startedAt` → `completedAt`). Record all 10 values with their run IDs, and the median.
-- [ ] **Candidate:** for the three comparable warm runs, sum the durations of `Prepare apt package cache`, `Cache apt packages`, `Install Playwright browsers` and `Post Cache apt packages` (the post step runs on every warm run, even though it skips saving), then take the median. Show each run's drift time next to it, so the sum can be read with and without drift.
-- [ ] Also report R1's setup and its `Post Cache apt packages` duration. That is the one-time save per ISO week, reported but not part of rule 3.
-- [ ] **Coverage:** for each of R1–R4, read the Playwright summary lines at the end of `Run Playwright tests` in the job log (`N passed`, `N skipped`, and `N flaky` / `N failed` if any). Compare them with the same lines in `main`'s latest successful run at the merge base. Then confirm the `e2e-playwright-report-<run>-1` artifact exists (`gh run view <id> --json` or `gh api .../artifacts`). There's no need to download the reports.
+- [x] **Baseline:** take the last 10 successful `push` runs of `e2e-tests.yml` on `main` (`gh run list --workflow e2e-tests.yml --branch main --event push --status success --limit 10 --json databaseId`). For each, read job `e2e`'s `Install Playwright browsers` duration from `gh run view <id> --json jobs` (step `startedAt` → `completedAt`). Record all 10 values with their run IDs, and the median.
+- [x] **Candidate:** for the three comparable warm runs, sum the durations of `Prepare apt package cache`, `Cache apt packages`, `Install Playwright browsers` and `Post Cache apt packages` (the post step runs on every warm run, even though it skips saving), then take the median. Show each run's drift time next to it, so the sum can be read with and without drift.
+- [x] Also report R1's setup and its `Post Cache apt packages` duration. That is the one-time save per ISO week, reported but not part of rule 3.
+- [x] **Coverage:** for each of R1–R4, read the Playwright summary lines at the end of `Run Playwright tests` in the job log (`N passed`, `N skipped`, and `N flaky` / `N failed` if any). Compare them with the same lines in `main`'s latest successful run at the merge base. Then confirm the `e2e-playwright-report-<run>-1` artifact exists (`gh run view <id> --json` or `gh api .../artifacts`). There's no need to download the reports.
 
 ### 6. Decide, document, finish
 
-- [ ] Apply spec §4:
+- [x] Apply spec §4:
   - [ ] **All rules pass:** keep the change (**cache path**).
-  - [ ] **Rule 1 or 3 fails:** remove the two cache steps and the `autoclean` line, keep `timeout-minutes: 10`, and commit `ci(HPA-739): bound the E2E browser install (cache not adopted)` (**timeout-only path**).
+  - [ ] **Rule 1 or 3 fails:** remove the two cache steps and the archive-pruning loop, keep `timeout-minutes: 10`, and commit `ci(HPA-739): bound the E2E browser install (cache not adopted)` (**timeout-only path**).
   - [ ] **Rule 1 or 3 inconclusive:** keep the PR in draft and report. Neither path is chosen.
   - [ ] **Rule 2 fails:** fix the timeout placement and repeat step 4 once.
-  - [ ] **Rule 2 unverified, or rule 4 fails:** keep the PR in draft and report, whichever path was chosen.
-- [ ] Fill in **Results** below and commit it.
+  - [x] **Rule 2 unverified, or rule 4 fails:** keep the PR in draft and report, whichever path was chosen.
+- [x] Fill in **Results** below and commit it.
 - [ ] **Both paths:** mark the PR ready only after all applicable readiness gates pass, or an authorized human formally waives or changes a failed gate. Its `pull_request` E2E run uses the final PR SHA and the chosen workflow, and it must pass: the GitHub MCP `pull_request_read` check runs must show `e2e` successful. On the cache path that run is cold in its own scope. On the timeout-only path the install step must still show the 10-minute timeout.
 - [ ] **After merge, cache path only:** the first `push` run on `main` saves `e2e-apt-…` (`gh cache list --ref refs/heads/main --key e2e-apt-`). The next PR or `main` run logs `Cache restored from key:` and re-downloads none of the seed's pairs. Post both run links on HPA-739. The timeout-only path has no cache logs to check.
 
@@ -93,12 +93,12 @@ gets()  { gh run view "$1" --log | sed -n 's/.*Get:[0-9]* http[^ ]* [^ ]* [^ ]* 
 
 An agent runs every check with the GitHub MCP (`pull_request_read` for check runs and status) and the `gh` CLI for Actions runs, logs, caches and artifacts. The GitHub MCP connector has no Actions-log tool.
 
-- [ ] **Cached packages reused (rule 1):** three comparable warm runs restore the seed's exact key on the seed's image version, and `comm -12 <(pairs <seed>) <(gets <run>)` is empty for each. Drift is listed separately with its bytes and time.
-- [ ] **Stall bounded (rule 2):** S1, throttled to 40 KB/s with a cold cache, fails `Install Playwright browsers` on its 10-minute timeout. Migrations and tests are skipped, the job ends within 15 minutes, and no cache entry is saved.
-- [ ] **No regression (rule 3):** the comparable warm runs' median setup, including `Post Cache apt packages`, is ≤ the baseline median install + 10s. All 10 baseline values are listed.
+- [x] **Cached packages reused (rule 1):** three comparable warm runs restore the seed's exact key on the seed's image version, and `comm -12 <(pairs <seed>) <(gets <run>)` is empty for each. Drift is listed separately with its bytes and time.
+- [x] **Stall bounded (rule 2):** S1, throttled to 40 KB/s with a cold cache, fails `Install Playwright browsers` on its 10-minute timeout. Migrations and tests are skipped, the job ends within 15 minutes, and no cache entry is saved.
+- [x] **No regression (rule 3):** the comparable warm runs' median setup, including `Post Cache apt packages`, is ≤ the baseline median install + 10s. All 10 baseline values are listed.
 - [ ] **Backend E2E unchanged (rule 4):** in R1–R4, any replacement runs, and the PR's final `pull_request` run, the release-gate unit tests, `drizzle:migrate` against the `postgres` service, the `AQUILA_PROGRESS_DB_TEST=1` real-Postgres suite and the full three-project Playwright suite all pass, and the report artifact uploads. The job log's Playwright totals equal `main`'s.
-- [ ] **UI:** no app or UI files change, so `git diff main --stat` lists only `.github/workflows/e2e-tests.yml` and these two docs. Visual parity is N/A. The suite's existing screenshot-based reader specs run unchanged in every run above.
-- [ ] **Single platform:** Linux GitHub-hosted runner only. The change is CI-only.
+- [x] **UI:** no app or UI files change, so `git diff main --stat` lists only `.github/workflows/e2e-tests.yml` and these two docs. Visual parity is N/A. The suite's existing screenshot-based reader specs run unchanged in every run above.
+- [x] **Single platform:** Linux GitHub-hosted runner only. The change is CI-only.
 
 ## Results
 
@@ -112,14 +112,26 @@ An agent runs every check with the GitHub MCP (`pull_request_read` for check run
 
 - Baseline `Install Playwright browsers`, the last 10 successful `e2e-tests.yml` `push` runs on `main` (run ID: seconds), then the median: 50596283788: 42s · 50568810043: 26s · 50499113843: 29s · 49072798148: 33s · 49031472616: 34s · 48939314596: 39s · 48921937926: 28s · 48724115787: 32s · 48700858068: 41s · 48687033962: 146s — median 33.5s.
 - Rule 1 **PASS**: R2–R4 each restored `e2e-apt-ubuntu26-2026-W51` on image 20261214.36.1 (exact hit, `Cache hit occurred … not saving cache`); each logged `Need to get 0 B/140 MB of archives.`, had 0 helper-extracted `.deb` gets, `comm -12 pairs(seed) gets(run)` = 0 re-downloaded seed pairs, and `comm -13` drift empty — installed pairs identical to the seed's 191. Rule 2 **PASS**: S1 (run 50675368542 on throwaway branch `hpa-739-stall-sim`, deleted after the run) was a verified cold run (`Cache not found for input keys`), apt `.deb` `Get:` throughput measured ~40.9 kB/s under `Acquire::http::Dl-Limit "40"` / `Acquire::https::Dl-Limit "40"`, `Install Playwright browsers` failed `timed out after 10 minutes` at 612.0s, `Run database migrations` / `Run reading-progress real-Postgres tests` / `Run Playwright tests` skipped, `Upload Playwright report` ran under `!cancelled()` and warned it found no files, job `failure` at 665.0s ≤ 15 min, `Post Cache apt packages` skipped and `gh cache list` + the Caches API confirmed no `e2e-apt-` entry was saved. Rule 3 **PASS**: warm setup sums (Prepare + Cache + Install + Post) R2 40.0s / R3 27.0s / R4 27.0s, median 27.0s ≤ baseline median install 33.5s + 10s = 43.5s, each with no drift; R1 one-time weekly save cost: setup 28.0s + `Post Cache apt packages` 3.0s. Rule 4 **FAIL**: R4's Playwright summary `383 passed / 45 skipped / 2 flaky / 0 failed` does **not** equal merge-base main run 50596283788's `385 passed / 45 skipped / 0 flaky / 0 failed` — the two flaky tests (30s-timeout retries that passed) move 2 tests out of `passed` into `flaky`, so the summary categories differ even though 0 failed and the job succeeded; R1–R3 match main exactly and all four `e2e-playwright-report-<run>-1` artifacts exist, but rule 4 requires equal totals in every non-simulated run. No final PR `pull_request` run exists: the rule-4 failure keeps the PR in draft, and draft PRs skip `pull_request` runs.
-- Decision: **cache path retained; PR stays draft — not adopted for readiness.** Rules 1–3 pass: rules 1 and 3 did not fail (a failure would select the timeout-only path) and did not stay inconclusive (which would hold the PR in draft without choosing either path), and rule 2's fix-and-repeat path is not triggered, so the committed change stays as-is: the two cache steps, `autoclean`, and `timeout-minutes: 10`. Rule 4 fails under spec §4's literal requirement that Playwright summary totals equal merge-base `main`'s in every non-simulated run (R4 `383 passed / 45 skipped / 2 flaky / 0 failed` vs main `385 passed / 45 skipped / 0 flaky / 0 failed`), so per spec §4 the PR remains **draft** and is not marked ready; because a draft PR skips `pull_request` runs, no final PR E2E run was triggered — that acceptance item stays open for a human ruling. R4's recorded totals cannot be made to match by further sampling, since rule 4 binds every non-simulated run already collected; additional runs would be evidence only, and overcoming the failure needs an authorized waiver of rule 4 or a spec/rule change.
+- Decision: **cache path retained; PR stays draft — not adopted for readiness.** Rules 1–3 pass: rules 1 and 3 did not fail (a failure would select the timeout-only path) and did not stay inconclusive (which would hold the PR in draft without choosing either path), and rule 2's fix-and-repeat path is not triggered, so the committed change stays as-is: the two cache steps, installed-version archive pruning, and `timeout-minutes: 10`. Rule 4 fails under spec §4's literal requirement that Playwright summary totals equal merge-base `main`'s in every non-simulated run (R4 `383 passed / 45 skipped / 2 flaky / 0 failed` vs main `385 passed / 45 skipped / 0 flaky / 0 failed`), so per spec §4 the PR remains **draft** and is not marked ready; because a draft PR skips `pull_request` runs, no final PR E2E run was triggered — that acceptance item stays open for a human ruling. R4's recorded totals cannot be made to match by further sampling, since rule 4 binds every non-simulated run already collected; additional runs would be evidence only, and overcoming the failure needs an authorized waiver of rule 4 or a spec/rule change.
+
+### Lifecycle probe addendum (minors follow-up)
+
+The R1–R4/S1 evidence above was collected with the original `sudo apt-get autoclean` line. Because every evidence run stayed in one ISO week and had zero drift, a targeted throwaway branch (`hpa-739-cache-lifecycle-probe`) replaced the E2E workflow with a minimal cache-only job to probe lifecycle behavior. These probe runs validate `actions/cache`/apt mechanics, not the full E2E workflow. After raw logs, the branch patch, commit list, cache metadata, and cleanup verification were preserved in the local evidence directory, the throwaway remote branch and its four small probe caches were deleted.
+
+- Prefix restore works: seed run [50683364232](https://github.com/cwchanap/aquila/actions/runs/50683364232) saved `probe3-apt-ubuntu26-seed-v1`; verification run [50683428098](https://github.com/cwchanap/aquila/actions/runs/50683428098) missed `probe3-apt-ubuntu26-next-v1` but logged `Cache hit for restore-key: probe3-apt-ubuntu26-seed-v1` and restored it.
+- Plain `apt-get autoclean` does not prune `amd64v3` archives on ubuntu26: run [50682801316](https://github.com/cwchanap/aquila/actions/runs/50682801316) restored current `hello_2.10-5build1_amd64v3.deb` plus superseded `hello_0.0~reallyold_amd64v3.deb`, ran `apt-get autoclean`, and both files remained. `apt-config dump` in run [50683060420](https://github.com/cwchanap/aquila/actions/runs/50683060420) showed `APT::Architectures:: "amd64"` but no `amd64v3`.
+- Forcing `APT::Architectures::=amd64v3` is not a safe workaround: runs [50683060420](https://github.com/cwchanap/aquila/actions/runs/50683060420) and [50683169877](https://github.com/cwchanap/aquila/actions/runs/50683169877) deleted both the superseded file and the still-current `hello_2.10-5build1` file, even when `apt-cache madison` saw `2.10-5build1` as `resolute/main amd64v3 Packages`.
+- Commit `7a0a63aa` therefore replaced `autoclean` with installed-version pruning. In verification run [50683428098](https://github.com/cwchanap/aquila/actions/runs/50683428098), `apt-get install -y hello` logged `Need to get 0 B/26.1 kB`, the loop removed only `hello_0.0~reallyold_amd64v3.deb`, retained `hello_2.10-5build1_amd64v3.deb`, and finished its two-file probe in under 1s (`Removed 1 ... in 0s`).
+- Commit `3f9dc675` tightened that predicate after review: `dpkg-query -W` can still report a removed package with residual configuration, so the loop now requires dpkg status `installed` for the exact version and skips pruning if the installed-package database cannot be verified. An isolated Ubuntu 24.04 Docker self-check kept installed `hello`/`logrotate` archives (`Removed 0`), then pruned `logrotate` after it entered `config-files` state while still keeping installed `hello`, and pruned `hello` once it was absent.
+- Production-scale validation: full E2E validation run [50683664119](https://github.com/cwchanap/aquila/actions/runs/50683664119) on commit `7a0a63aa` succeeded against the real 191-file cache. It restored exact key `e2e-apt-ubuntu26-2026-W51`, logged `Need to get 0 B/140 MB`, removed zero stale archives, finished the install/cache setup in 27s (0s prepare + 2s restore + 25s install + 0s post), uploaded the report, and ended `385 passed / 45 skipped / 0 flaky / 0 failed` in 717s. Final-workflow validation run [50685268394](https://github.com/cwchanap/aquila/actions/runs/50685268394) on commit `3f9dc675` also succeeded: exact-key restore, `Need to get 0 B/140 MB`, `Removed 0 stale apt archive file(s)`, cache setup 32s (0s prepare + 3s restore + 28s install + 1s post), report uploaded, Playwright `385 passed / 45 skipped / 0 flaky / 0 failed`, job 850s, no cache re-save.
 
 ### Execution status and open items
 
-The checkboxes above record the plan as written; this note records where execution actually stands.
+The checkboxes above now double as an execution record: checked means completed, while unchecked means a conditional branch was not taken, the item failed, or the item remains gated. This note disambiguates the important states.
 
-- **Evidence collection is complete** for R1–R4 and S1; the Results table, baseline and rule verdicts are final for this branch.
+- **Evidence collection is complete** for the original R1–R4/S1 decision sample; the Results table, baseline and rule verdicts are final for that sample. Later lifecycle-probe and full-workflow validation runs are implementation-validation evidence only and do not reopen rule 4.
+- **R1 pre-dispatch cache-list evidence is limited:** the emptiness check was performed and returned empty, but its raw output was not captured contemporaneously. The in-run exact-key/prefix miss is the raw evidence that R1 itself started cold.
 - **Rule 4 failed** — a recorded failure, not an open item. The final PR `pull_request` E2E run remains open only if an authorized human waives or changes rule 4; until then the PR stays draft and no such run exists or is required.
 - **Post-merge checks remain contingent on adoption:** the `main` cache-save verification and the next-run restore check apply only if the cache path is adopted; the timeout-only path has no cache logs to check.
-- **Unobserved steady-state paths:** weekly rollover (a prefix restore plus drift download on the new key) and real `autoclean` deletion of superseded `.deb` files were never exercised — every run stayed inside ISO week 2026-W51 and each warm run was an exact hit with zero drift. Both remain post-merge watch items, not tested behavior.
+- **Steady-state paths are only partially probed:** a targeted minimal workflow verified prefix restore across a changed key and verified installed-version pruning of a genuine superseded `.deb`, while also showing that plain `apt-get autoclean` leaves ubuntu26 `amd64v3` archives in place. Real production weekly rollover with archive drift remains unobserved and is still a post-merge watch item.
 - **Evidence durability:** the Results above are the decision record. The underlying GitHub logs and artifacts have limited retention, and the raw SDD evidence under `.superpowers/sdd/2026-12-20-hpa-739-e2e-apt-stall/` is local and gitignored; that is an evidence-retention limitation, not a defect in the branch.

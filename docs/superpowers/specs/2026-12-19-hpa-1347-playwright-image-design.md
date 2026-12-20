@@ -25,6 +25,7 @@ The ticket cites two earlier stalls (20m41s and 12m52s). For recent normal runs,
 
 **In scope**
 
+- A small change, before the benchmark, so that `resolveSsl()` honors `sslmode=disable` outside production (§3.4). It lands on the baseline revision, so both sides run the same app code.
 - One candidate change to the `e2e` job: run it in `mcr.microsoft.com/playwright:v1.65.2-noble`.
 - A matched 3 + 3 benchmark (native vs. candidate) on this PR's branch.
 - The decision, adopt or reject, with all attempts recorded.
@@ -62,9 +63,11 @@ jobs:
       postgres: # unchanged except `ports:` removed (unused from a job container)
     steps:
       - checkout                         # unchanged
+      - setup-node                       # unchanged, now runs before Bun
       - name: Setup Bun                  # replaces oven-sh/setup-bun (see 3.3)
-        run: npm install -g bun@${{ env.BUN_VERSION }} && bun --version
-      - setup-node                       # unchanged
+        run: |
+          npm install -g --no-audit --no-fund bun@${{ env.BUN_VERSION }}
+          which bun && bun --version && node --version
       - install deps (--frozen-lockfile) # unchanged, still compiles stories
       - release-gate unit tests          # unchanged
       # "Install Playwright browsers" step removed
@@ -76,14 +79,15 @@ Everything else stays the same: the triggers, concurrency group, draft guard, jo
 ### 3.2 Image and browsers
 
 - `bun.lock` pins `playwright@1.65.2`. MCR has `v1.65.2-noble` (Ubuntu 24.04, the same release as `ubuntu-latest`). The image contains Chromium, the Chromium headless shell, WebKit, Firefox and ffmpeg under `/ms-playwright`, plus all their system packages, and sets `PLAYWRIGHT_BROWSERS_PATH=/ms-playwright`.
-- The workflow-level `PLAYWRIGHT_BROWSERS_PATH: '0'` would override the image's value (step env wins over the container's env), so Playwright would look in `node_modules` and fail. It is removed. This workflow is its only user.
+- The workflow-level `PLAYWRIGHT_BROWSERS_PATH: '0'` would override the image's value (step env wins over the container's env), so Playwright would look in `node_modules` and fail. It is removed from `e2e-tests.yml` only. `visual-novel-release-gate.yml` sets it in its own workflow-scoped `env` and keeps it.
 - **Root, not `--user 1001`.** The Playwright CI docs use `--user 1001` because of Firefox's HOME check. This suite has no Firefox project. The Docker docs say root is fine for trusted end-to-end tests (root only disables the Chromium sandbox, and Playwright already launches without it by default). Running as root also lets `npm install -g` write to `/usr`.
 - `--ipc=host` follows the Docker docs' advice for Chromium (it avoids shared-memory crashes). If GitHub rejects the option, use `--shm-size=1g` instead.
 
 ### 3.3 Tools
 
-- **Bun:** `oven-sh/setup-bun` extracts a zip with `@actions/tool-cache`, which calls `io.which('unzip', true)`. The image has no `unzip` (its Dockerfile installs only curl, wget, gpg, ca-certificates, Node.js, git, openssh-client and zstd). Installing `unzip` with apt would bring back the mirror dependency. `npm install -g bun@1.3.1` uses the image's npm and the npm registry, and keeps the same Bun version.
+- **Bun:** `oven-sh/setup-bun` extracts a zip with `@actions/tool-cache`, which calls `io.which('unzip', true)`. The image has no `unzip` (its Dockerfile installs only curl, wget, gpg, ca-certificates, Node.js, git, openssh-client and zstd). Installing `unzip` with apt would bring back the mirror dependency. `npm install -g --no-audit --no-fund bun@1.3.1` uses the npm registry and keeps the same Bun version.
 - **Node:** the image ships Node 26. `actions/setup-node` with the same `>=22.23.4 <23` range still runs and puts 22.x first on `PATH`, so the Node version is unchanged.
+- **Order:** `Setup Bun` runs after `Setup Node.js`. npm 22.x then installs Bun into Node 22's global prefix, which is already on `PATH`. The step's `which bun`, `bun --version` and `node --version` print the tools that every later step will use, after `PATH` has changed. That rules out a `PATH` mix-up without adding a step.
 - **git** is in the image, so `actions/checkout` keeps doing a real clone.
 
 ### 3.4 PostgreSQL from a job container
@@ -92,13 +96,12 @@ Inside a job container, `localhost` is the container itself. The service is reac
 
 `apps/web/src/lib/drizzle/connection.ts` `resolveSsl()` treats any host other than `localhost`, `127.0.0.1` or `::1` as remote and returns an SSL config. The `postgres:16` service has no SSL, so `postgres:5432` alone would fail with "The server does not support SSL connections".
 
-`?sslmode=disable` fixes this without changing app code:
+**Fix:** `resolveSsl()` returns `false` when `NODE_ENV` is not `production` and the URL contains `sslmode=disable`. The check runs before the remote-host rule. Production still always gets SSL, which keeps the safeguard described in the comment at `connection.ts:42-47`. The job's `DATABASE_URL` gets `?sslmode=disable`.
 
-- `pg` 8.23.1 `ConnectionParameters` does `Object.assign({}, config, parse(config.connectionString))`, so values parsed from the URL override the explicit `ssl` option.
-- `pg-connection-string` 2.14.1 maps `sslmode=disable` to `ssl: false`.
-- The other two consumers read the same URL: drizzle-kit migrations (`dbCredentials.url`) and `progress-db.test.ts` (`new Pool({ connectionString })`). The Playwright `webServer` passes `DATABASE_URL` through.
-
-This depends on `pg` letting URL parameters win over the explicit option. The smoke run proves it: migrations, the real-Postgres suite and every signed-in spec would fail loudly otherwise. If it fails, the fallback is a change to app code (`resolveSsl` honoring `sslmode=disable`). That would break the fixed-content rule of the benchmark, so the candidate would be rejected or re-planned, not patched quietly.
+- **Callers of `resolveSsl()`:** `db.ts` (the app, including the dev server that Playwright starts) and `run-migration.ts` now get `false` directly. They no longer depend on `pg` 8.23.1 quietly letting the URL's `sslmode` override an explicit `ssl` option (`Object.assign({}, config, parse(connectionString))`), a known quirk ([brianc/node-postgres#2558](https://github.com/brianc/node-postgres/issues/2558)) that a future `pg` release could change.
+- **URL-only consumers:** CI's `drizzle:migrate` (drizzle-kit, `dbCredentials.url`) and `progress-db.test.ts` (`new Pool({ connectionString })`) pass no `ssl` option. For them, `sslmode=disable` simply means no SSL.
+- **Tests:** two cases in `apps/web/src/lib/drizzle/__tests__/connection.test.ts`: a remote host with `sslmode=disable` outside production returns `false`, and the same URL with `NODE_ENV=production` returns `{ rejectUnauthorized: true }`.
+- **Timing:** the change lands on baseline revision A, before any benchmark run. On the native runner the URL is still `localhost` without `sslmode`, so the code path is unused there but present on both sides, and the app code being compared is identical.
 
 ### 3.5 Keeping the image tag and the lockfile aligned
 
@@ -121,6 +124,13 @@ Adopt the image only if **all** of the following hold. Otherwise keep the native
 2. **Unchanged suite, no new instability:** all 3 candidate attempts complete. For each project they have the same passed and skipped totals as the baseline, and they show no more failures, flaky tests or retries. Every attempt is recorded, including failed ones.
 3. **Acceptable cost:** the median candidate job execution time (start to finish, queue excluded, image pull included) is at most **baseline median + 90s**. Why 90s: one stall in 35 runs, each costing about a 60-minute job plus a rerun, wastes about 1.5–1.7 runner-minutes per run on average. A normal-case slowdown below that is a net expected win.
 
+The results also report the cost in two parts, so a slower test run cannot hide inside the total. Both are medians, computed from timings already collected:
+
+- **(a) Setup delta:** candidate `Initialize containers` + `Setup Node.js` + `Setup Bun`, compared with baseline `Initialize containers` + `Setup Bun` + `Setup Node.js` + `Install Playwright browsers`.
+- **(b) `Run Playwright tests` delta.**
+
+If (b) is clearly positive, beyond the spread between baseline runs, the PR calls it out as a permanent per-run cost of the container (for example IPC or CPU overhead), separate from the one-time image pull, even when rule 3 passes.
+
 If any rule fails, the PR keeps the native workflow, records the evidence, and says plainly that the setup-stall problem is **still unresolved**.
 
 Six runs cannot establish a new P90 or P99, and the PR will not claim to. It shows that the apt download no longer exists and what the normal-case cost is.
@@ -134,3 +144,4 @@ Six runs cannot establish a new P90 or P99, and the PR will not claim to. It sho
 | Retry or time out the apt install | Rejected: it does not remove the dependency, and it adds logic for a tail case. |
 | Custom image with Bun and Node baked in | Out of scope for this ticket (needs a registry and maintenance). |
 | Derive the image tag from `bun.lock` in an upstream job | Deferred. The mismatch failure already names the fix. Build it if Dependabot friction recurs. |
+| Rely on `pg` letting URL `sslmode` override `resolveSsl()` | Rejected: it depends on a driver quirk. A small `resolveSsl()` change makes the intent explicit and is unit-tested. |

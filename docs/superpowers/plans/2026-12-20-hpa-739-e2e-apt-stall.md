@@ -107,9 +107,9 @@ _To fill in at step 6._
 | Run | Kind | Run link | Image version | Key | Cache | `Need to get` | Seed pairs re-downloaded | Drift pairs / time | Prepare + restore + install | Post step | Job exec | Passed / skipped / flaky / failed |
 | --- | --- | --- | --- | --- | --- | --- | ---: | --- | ---: | ---: | ---: | --- |
 | R1 | cold (seed) | https://github.com/cwchanap/aquila/actions/runs/50669457390 | 20261214.36.1 | e2e-apt-ubuntu26-2026-W51 | miss → saved | 140 MB | — | — | 28.0s | 3.0s | 836.0s | 385 / 45 / 0 / 0 |
-| R2 | warm | | | | hit | | | | | | | |
-| R3 | warm | | | | hit | | | | | | | |
-| R4 | warm | | | | hit | | | | | | | |
+| R2 | warm | https://github.com/cwchanap/aquila/actions/runs/50672514827 | 20261214.36.1 | e2e-apt-ubuntu26-2026-W51 | hit | 0 B/140 MB | 0 | none | 40.0s | 0.0s | 849.0s | 385 / 45 / 0 / 0 |
+| R3 | warm | https://github.com/cwchanap/aquila/actions/runs/50672517255 | 20261214.36.1 | e2e-apt-ubuntu26-2026-W51 | hit | 0 B/140 MB | 0 | none | 27.0s | 0.0s | 1023.0s | 385 / 45 / 0 / 0 |
+| R4 | warm | https://github.com/cwchanap/aquila/actions/runs/50672519590 | 20261214.36.1 | e2e-apt-ubuntu26-2026-W51 | hit | 0 B/140 MB | 0 | none | 27.0s | 0.0s | 1036.0s | 383 / 45 / 2 / 0 |
 | S1 | simulated stall | | | | miss, not saved | | — | — | timed out at | — | | — |
 
 - Baseline `Install Playwright browsers`, last 10 `main` pushes (run ID: seconds), then the median:

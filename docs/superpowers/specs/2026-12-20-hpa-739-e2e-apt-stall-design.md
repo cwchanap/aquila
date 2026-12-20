@@ -60,8 +60,9 @@ These two steps go right before `Install Playwright browsers`, and that step get
     sudo chown "$(id -un)" /var/cache/apt/archives
 
 - name: Cache apt packages
-  # apt uses a restored .deb only if it matches the fresh index; it downloads anything else.
-  # The cache is saved only when the job succeeds, so a stalled or partial download is never cached.
+  # apt still picks versions from the fresh index and reuses a restored .deb only when its name
+  # (package_version_arch) and size match; it downloads anything else. The cache is saved only
+  # when the job succeeds, so a stalled or partial download is never cached.
   uses: actions/cache@v6
   with:
     path: /var/cache/apt/archives/*.deb
@@ -84,7 +85,8 @@ Everything else stays the same: the triggers, concurrency, draft guard, job id `
 ### 3.2 Why a restored cache is safe
 
 - `apt-get` keeps downloaded archives in `/var/cache/apt/archives`, and the runner image doesn't change that (`configure-apt.sh` sets no `Keep-Downloaded-Packages`).
-- On the next run, apt still resolves the package set against the freshly updated index. Before using a file from the archive directory, apt checks that its size and hash match the index entry. A file that doesn't match (for example, a newer version was published) is downloaded as usual. So a restored cache only changes where the bytes come from. It never changes which packages get installed. The plan checks this by comparing apt's `N upgraded, M newly installed` line between cold and warm runs.
+- On the next run, apt still resolves the package set and every version against the freshly updated index. For each package it needs, apt looks in the archive directory for the file named `package_version_arch.deb`. If that file exists and its size matches the index entry, apt uses it without downloading. Otherwise, for example when a newer version has been published, it downloads the file as usual. So a restored cache changes where the bytes come from, never which packages or versions get installed. The plan checks this by comparing sorted package/version pairs between runs.
+- **The cache is trusted input.** apt doesn't re-hash a file that is already in the archive directory: it checks only the size (`pkgAcqArchive::QueueNext` in `apt-pkg/acquire-item.cc`, apt 3.2.1 on Ubuntu 26.04). A damaged file of the same size would therefore get through. Only this repo's own workflow runs can write these entries: fork PRs can't write to `main`'s scope, and a PR's entries are visible only to that PR. So the cache is trusted the way the runner image is, and this change adds no separate verifier.
 - `apt-get update` still talks to the mirror. It fetches about 5–6 MB of indexes, and it stayed fast even in the stalled run.
 
 ### 3.3 Cache key and lifecycle
@@ -110,7 +112,7 @@ Everything else stays the same: the triggers, concurrency, draft guard, job id `
 - A normal step takes about 30s, and the 34 non-stalled runs of the 35 counted each finished in under 2 minutes.
 - At the observed 40 KB/s, 10 minutes still downloads about 24 MB. On a warm cache, that has to cover only the packages published since the last weekly save. Two weeks of drift was 51 MB, which is why the key is weekly.
 - A cold download of 140–190 MB at that speed would take 60–80 minutes, so a cold stall now fails after 10 minutes instead of 60. The job fails and is rerun; nothing retries automatically.
-- Worst-case setup: a 10-minute cache segment timeout plus the 10-minute install timeout, 20 minutes in all, still well under the 60-minute job timeout.
+- The 10-minute limit covers the install step only. The cache restore has no overall limit of its own: `actions/cache` aborts each stuck segment after 10 minutes and continues as a miss, and the existing 60-minute job timeout still covers the whole job. HPA-739 adds no other timeout.
 
 ### 3.6 Expected cost
 
@@ -122,12 +124,18 @@ Everything else stays the same: the triggers, concurrency, draft guard, job id `
 
 Keep the cache only if **all** of the following hold:
 
-1. **Mirror bytes removed:** every warm run (exact hit on the cold run's key) logs `Cache restored from key: <key>` and `Need to get 0 B/<N> MB of archives`. Its `N upgraded, M newly installed` line equals the cold run's.
-2. **Stall bounded:** in the simulated stall (cold cache, apt throttled to 40 KB/s with `Dl-Limit "40"` for both `http` and `https`), `Install Playwright browsers` times out at 10 minutes, the job fails within 15 minutes of starting, and no `e2e-apt-` cache entry is saved.
-3. **No normal-case regression:** median over the three warm runs of (`Prepare apt package cache` + `Cache apt packages` + `Install Playwright browsers` + `Post Cache apt packages`) ≤ baseline median `Install Playwright browsers` + **10s**. The baseline is the last 10 successful `push` runs on `main`, and all 10 values are reported next to the median so that one slow-mirror outlier can't hide (the 10 runs before this PR: 26–42s, plus one at 146s). Why 10s: it is about 1.4% of the 740s median job, well inside the 103s run-to-run spread HPA-1347 measured, and a tenth of the roughly 100s per run that stalls cost on average.
-4. **Coverage unchanged:** in every non-simulated run, every step passes, the report uploads, and the passed/skipped/flaky/failed totals in the job log's Playwright summary equal those of `main`'s latest successful run at the merge base. Log totals are enough: no test or app code changes, and apt's package line already shows that the same packages were installed.
+1. **Cached packages are reused:** in each comparable warm run, no package/version pair that the seed run installed is downloaded again.
+   - **Seed:** the run that saved the cache key.
+   - **Comparable warm run:** one that restores the seed's exact key and runs on the same runner image version.
+   - **Package/version pairs:** the sorted pairs from apt's `Unpacking <pkg> (<version>)` lines.
+   - **Downloaded pairs:** the pairs named in apt's `.deb` `Get:` lines.
+   - **Archive drift:** pairs the seed didn't have, because a newer version was published between runs. Drift is recorded separately with its bytes (`Need to get X/Y`) and its time. It doesn't fail this rule. A run with no drift shows `Need to get 0 B/<N> MB`.
+   - **Incomparable run:** a different key or image version. It is recorded and replaced. If three comparable warm runs can't be collected, the result is inconclusive.
+2. **Stall bounded:** in the simulated stall (cold cache, apt throttled to 40 KB/s with `Dl-Limit "40"` for both `http` and `https`), `Install Playwright browsers` fails on its 10-minute timeout. Migrations and tests are skipped, the job fails within 15 minutes of starting, and no `e2e-apt-` cache entry is saved. The report upload still runs under `!cancelled()` and may warn that it found no files.
+3. **No normal-case regression:** median over the three comparable warm runs of (`Prepare apt package cache` + `Cache apt packages` + `Install Playwright browsers` + `Post Cache apt packages`) ≤ baseline median `Install Playwright browsers` + **10s**. The baseline is the last 10 successful `push` runs on `main`, and all 10 values are reported next to the median so that one slow-mirror outlier can't hide (the 10 runs before this PR: 26–42s, plus one at 146s). Why 10s: it is about 1.4% of the 740s median job, well inside the 103s run-to-run spread HPA-1347 measured, and a tenth of the roughly 100s per run that stalls cost on average.
+4. **Coverage unchanged:** in every non-simulated run, every step passes, the report uploads, and the passed/skipped/flaky/failed totals in the job log's Playwright summary equal those of `main`'s latest successful run at the merge base. Log totals are enough: no test or app code changes, and rule 1's package/version pairs already show what was installed.
 
-**If rule 1 or 3 fails:** remove the two cache steps and the `autoclean` line, keep `timeout-minutes: 10` (the bound alone, at no normal-case cost), and record the numbers. **If rule 2 fails:** the timeout is on the wrong step or isn't firing. Fix it and repeat the simulation once.
+**If rule 1 or 3 fails:** remove the two cache steps and the `autoclean` line, keep `timeout-minutes: 10` (the bound alone, at no normal-case cost), and record the numbers. **If rule 1 or 3 is inconclusive:** keep the PR in draft and report; don't fall back on incomplete evidence. **If rule 2 fails:** the timeout is on the wrong step or isn't firing. Fix it and repeat the simulation once. **If rule 2 stays unverified, or rule 4 fails, on either path:** keep the PR in draft.
 
 ## 5. Trade-offs
 

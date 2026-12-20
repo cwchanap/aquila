@@ -110,7 +110,7 @@ _To fill in at step 6._
 | R2 | warm | https://github.com/cwchanap/aquila/actions/runs/50672514827 | 20261214.36.1 | e2e-apt-ubuntu26-2026-W51 | hit | 0 B/140 MB | 0 | none | 40.0s | 0.0s | 849.0s | 385 / 45 / 0 / 0 |
 | R3 | warm | https://github.com/cwchanap/aquila/actions/runs/50672517255 | 20261214.36.1 | e2e-apt-ubuntu26-2026-W51 | hit | 0 B/140 MB | 0 | none | 27.0s | 0.0s | 1023.0s | 385 / 45 / 0 / 0 |
 | R4 | warm | https://github.com/cwchanap/aquila/actions/runs/50672519590 | 20261214.36.1 | e2e-apt-ubuntu26-2026-W51 | hit | 0 B/140 MB | 0 | none | 27.0s | 0.0s | 1036.0s | 383 / 45 / 2 / 0 |
-| S1 | simulated stall | | | | miss, not saved | | — | — | timed out at | — | | — |
+| S1 | simulated stall | https://github.com/cwchanap/aquila/actions/runs/50675368542 | 20261214.36.1 | e2e-apt-ubuntu26-2026-W51 | miss, not saved | 140 MB | — | — | timed out at 612.0s | skipped | 665.0s | — |
 
 - Baseline `Install Playwright browsers`, last 10 `main` pushes (run ID: seconds), then the median:
 - Rule 1: · Rule 2: · Rule 3: · Rule 4:

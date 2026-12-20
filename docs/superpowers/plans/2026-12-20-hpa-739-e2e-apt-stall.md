@@ -6,7 +6,14 @@
 
 Keep the PR in **draft** until step 6. A draft PR skips the `pull_request` E2E run, so the only E2E runs are the dispatches below. Each dispatch gets its own run-ID concurrency group, so none cancels another.
 
-Commands use `B=jack65786656/hpa-739-prevent-e2e-ci-apt-setup-stalls`.
+Commands use `B=jack65786656/hpa-739-prevent-e2e-ci-apt-setup-stalls` and these two helpers, which read a run's log. On a normal `main` run, both return the same 191 pairs:
+
+```bash
+# Package/version pairs apt installed (from dpkg's "Unpacking <pkg>[:arch] (<version>)" lines).
+pairs() { gh run view "$1" --log | sed -n 's/.*Unpacking \([^ :]*\)[^ ]* (\([^)]*\)).*/\1 \2/p' | sort -u; }
+# Package/version pairs apt downloaded (from its .deb "Get:" lines).
+gets()  { gh run view "$1" --log | sed -n 's/.*Get:[0-9]* http[^ ]* [^ ]* [^ ]* \([^ ]*\) [^ ]* \([^ ]*\) \[.*/\1 \2/p' | sort -u; }
+```
 
 ## Single-PR implementation checklist
 
@@ -26,19 +33,20 @@ Commands use `B=jack65786656/hpa-739-prevent-e2e-ci-apt-setup-stalls`.
 - [ ] `gh workflow run e2e-tests.yml --ref "$B"`, then wait for the run to finish.
 - [ ] From `gh run view <id> --log`, record:
   - [ ] `Prepare apt package cache` wrote a key of the form `e2e-apt-<ImageOS>-<YYYY>-W<ww>`, and `Cache apt packages` logged `Cache not found for input keys`.
-  - [ ] apt's `N upgraded, M newly installed` line and `Need to get <N> MB of archives`.
+  - [ ] The runner image version (the `Runner Image` group's `Version:` line), apt's `Need to get <N> MB of archives`, and `pairs <R1>` (R1 is the **seed**).
   - [ ] `Post Cache apt packages` logged `Cache saved with key: <key>`. `gh cache list --ref "refs/heads/$B" --key e2e-apt-` shows that key with a size close to `<N> MB`.
   - [ ] Every step succeeded and `e2e-playwright-report-<run>-1` uploaded.
 
 ### 3. Warm runs (R2–R4)
 
 - [ ] After R1 completes, dispatch three runs back to back (`gh workflow run e2e-tests.yml --ref "$B"` ×3).
-- [ ] In each run's log:
-  - [ ] `Cache restored from key: <R1 key>`.
-  - [ ] `Need to get 0 B/<N> MB of archives`, and the same `N upgraded, M newly installed` as R1.
-  - [ ] No `Cache saved` in `Post Cache apt packages` (an exact hit skips saving).
-  - [ ] Every step succeeded and the report uploaded.
-- [ ] Run R1–R4 within one ISO week (Monday to Sunday, UTC). If a warm run's key still differs from R1's because the week changed mid-sample, record it. It still counts toward cost (rule 3). Dispatch one replacement so three runs can be checked against rule 1.
+- [ ] A warm run is **comparable** if it logs `Cache restored from key: <seed key>` and runs on the seed's runner image version. For each comparable run:
+  - [ ] `comm -12 <(pairs <seed>) <(gets <run>)` is empty: no seed pair is downloaded again (rule 1).
+  - [ ] `comm -13 <(pairs <seed>) <(gets <run>)` lists the **drift**: versions published since the seed. Record those pairs, `Need to get X/Y`, and the time between the first and last drift `Get:` lines. With no drift, the log shows `Need to get 0 B/<N> MB of archives`.
+  - [ ] There is no `Cache saved` in `Post Cache apt packages` (an exact hit skips saving), every step succeeded, and the report uploaded.
+- [ ] An **incomparable** run (different key or image version) is recorded but not counted. Dispatch a replacement, at most two in total.
+- [ ] Keep R1–R4 within one ISO week (Monday to Sunday, UTC). If the week changes mid-sample, the old key can't be restored again. The first successful run on the new key becomes the new seed, so record `pairs` for it and collect three exact hits against it.
+- [ ] If three comparable warm runs still can't be collected, rules 1 and 3 are **inconclusive**. Keep the PR in draft and report; don't fall back.
 
 ### 4. Simulated stall (S1, throwaway branch)
 
@@ -55,37 +63,40 @@ Commands use `B=jack65786656/hpa-739-prevent-e2e-ci-apt-setup-stalls`.
 - [ ] Push and run `gh workflow run e2e-tests.yml --ref hpa-739-stall-sim`.
 - [ ] Check the run:
   - [ ] apt's `Get:` lines arrive at about 40 KB/s (for example, a 3–4 MB file takes about 90s).
-  - [ ] `Install Playwright browsers` ends with a timeout error about 10 minutes after it starts, and the later steps are skipped.
+  - [ ] `Install Playwright browsers` fails with a timeout error about 10 minutes after it starts. The runner records a step timeout as a failure.
+  - [ ] `Run database migrations`, `Run reading-progress real-Postgres tests` and `Run Playwright tests` are skipped. `Upload Playwright report` may still run (it has `if: !cancelled()`) and warn that no files were found. That is expected.
   - [ ] The job concludes `failure`, with execution time (`startedAt` → `completedAt`) ≤ 15 min.
-  - [ ] `gh cache list --ref refs/heads/hpa-739-stall-sim --key e2e-apt-` is empty.
-- [ ] If the downloads were not throttled, `Dl-Limit` didn't apply: record rule 2 as unverified instead of passing it.
+  - [ ] `Post Cache apt packages` saves nothing, and `gh cache list --ref refs/heads/hpa-739-stall-sim --key e2e-apt-` is empty.
+- [ ] If the downloads were not throttled, `Dl-Limit` didn't apply: record rule 2 as unverified instead of passing it, and keep the PR in draft (step 6).
 - [ ] Delete the branch: `git push origin --delete hpa-739-stall-sim` and `git branch -D hpa-739-stall-sim`.
 
 ### 5. Baseline and cost
 
 - [ ] **Baseline:** take the last 10 successful `push` runs of `e2e-tests.yml` on `main` (`gh run list --workflow e2e-tests.yml --branch main --event push --status success --limit 10 --json databaseId`). For each, read job `e2e`'s `Install Playwright browsers` duration from `gh run view <id> --json jobs` (step `startedAt` → `completedAt`). Record all 10 values with their run IDs, and the median.
-- [ ] **Candidate:** for R2–R4, sum the durations of `Prepare apt package cache`, `Cache apt packages`, `Install Playwright browsers` and `Post Cache apt packages` (the post step runs on every warm run, even though it skips saving), then take the median.
+- [ ] **Candidate:** for the three comparable warm runs, sum the durations of `Prepare apt package cache`, `Cache apt packages`, `Install Playwright browsers` and `Post Cache apt packages` (the post step runs on every warm run, even though it skips saving), then take the median. Show each run's drift time next to it, so the sum can be read with and without drift.
 - [ ] Also report R1's setup and its `Post Cache apt packages` duration. That is the one-time save per ISO week, reported but not part of rule 3.
 - [ ] **Coverage:** for each of R1–R4, read the Playwright summary lines at the end of `Run Playwright tests` in the job log (`N passed`, `N skipped`, and `N flaky` / `N failed` if any). Compare them with the same lines in `main`'s latest successful run at the merge base. Then confirm the `e2e-playwright-report-<run>-1` artifact exists (`gh run view <id> --json` or `gh api .../artifacts`). There's no need to download the reports.
 
 ### 6. Decide, document, finish
 
 - [ ] Apply spec §4:
-  - [ ] **All rules pass:** keep the change.
-  - [ ] **Rule 1 or 3 fails:** remove the two cache steps and the `autoclean` line, keep `timeout-minutes: 10`, and commit `ci(HPA-739): bound the E2E browser install (cache not adopted)`.
+  - [ ] **All rules pass:** keep the change (**cache path**).
+  - [ ] **Rule 1 or 3 fails:** remove the two cache steps and the `autoclean` line, keep `timeout-minutes: 10`, and commit `ci(HPA-739): bound the E2E browser install (cache not adopted)` (**timeout-only path**).
+  - [ ] **Rule 1 or 3 inconclusive:** keep the PR in draft and report. Neither path is chosen.
   - [ ] **Rule 2 fails:** fix the timeout placement and repeat step 4 once.
+  - [ ] **Rule 2 unverified, or rule 4 fails:** keep the PR in draft and report, whichever path was chosen.
 - [ ] Fill in **Results** below and commit it.
-- [ ] Mark the PR ready. Its `pull_request` E2E run is cold in its own scope and must pass. The GitHub MCP `pull_request_read` check runs must show `e2e` successful.
-- [ ] **After merge:** the first `push` run on `main` saves `e2e-apt-…` (`gh cache list --ref refs/heads/main --key e2e-apt-`). The next PR or `main` run logs `Cache restored from key:` and `Need to get 0 B/`. Post both run links on HPA-739.
+- [ ] **Both paths:** mark the PR ready. Its `pull_request` E2E run uses the final PR SHA and the chosen workflow, and it must pass: the GitHub MCP `pull_request_read` check runs must show `e2e` successful. On the cache path that run is cold in its own scope. On the timeout-only path the install step must still show the 10-minute timeout.
+- [ ] **After merge, cache path only:** the first `push` run on `main` saves `e2e-apt-…` (`gh cache list --ref refs/heads/main --key e2e-apt-`). The next PR or `main` run logs `Cache restored from key:` and re-downloads none of the seed's pairs. Post both run links on HPA-739. The timeout-only path has no cache logs to check.
 
 ## E2E acceptance criteria (agent-run, no human steps)
 
 An agent runs every check with the GitHub MCP (`pull_request_read` for check runs and status) and the `gh` CLI for Actions runs, logs, caches and artifacts. The GitHub MCP connector has no Actions-log tool.
 
-- [ ] **Mirror bytes removed (rule 1):** R2–R4 each restore R1's exact key, show `Need to get 0 B/<N> MB of archives`, and install the same package set as R1.
-- [ ] **Stall bounded (rule 2):** S1, throttled to 40 KB/s with a cold cache, times out at `Install Playwright browsers` after 10 minutes, the job ends within 15 minutes, and no cache entry is saved.
-- [ ] **No regression (rule 3):** the R2–R4 median setup, including `Post Cache apt packages`, is ≤ the baseline median install + 10s. All 10 baseline values are listed.
-- [ ] **Backend E2E unchanged (rule 4):** in R1–R4 and the PR's `pull_request` run, the release-gate unit tests, `drizzle:migrate` against the `postgres` service, the `AQUILA_PROGRESS_DB_TEST=1` real-Postgres suite and the full three-project Playwright suite all pass, and the report artifact uploads. The job log's Playwright totals equal `main`'s.
+- [ ] **Cached packages reused (rule 1):** three comparable warm runs restore the seed's exact key on the seed's image version, and `comm -12 <(pairs <seed>) <(gets <run>)` is empty for each. Drift is listed separately with its bytes and time.
+- [ ] **Stall bounded (rule 2):** S1, throttled to 40 KB/s with a cold cache, fails `Install Playwright browsers` on its 10-minute timeout. Migrations and tests are skipped, the job ends within 15 minutes, and no cache entry is saved.
+- [ ] **No regression (rule 3):** the comparable warm runs' median setup, including `Post Cache apt packages`, is ≤ the baseline median install + 10s. All 10 baseline values are listed.
+- [ ] **Backend E2E unchanged (rule 4):** in R1–R4, any replacement runs, and the PR's final `pull_request` run, the release-gate unit tests, `drizzle:migrate` against the `postgres` service, the `AQUILA_PROGRESS_DB_TEST=1` real-Postgres suite and the full three-project Playwright suite all pass, and the report artifact uploads. The job log's Playwright totals equal `main`'s.
 - [ ] **UI:** no app or UI files change, so `git diff main --stat` lists only `.github/workflows/e2e-tests.yml` and these two docs. Visual parity is N/A. The suite's existing screenshot-based reader specs run unchanged in every run above.
 - [ ] **Single platform:** Linux GitHub-hosted runner only. The change is CI-only.
 
@@ -93,13 +104,13 @@ An agent runs every check with the GitHub MCP (`pull_request_read` for check run
 
 _To fill in at step 6._
 
-| Run | Kind | Run link | Key | Cache | `Need to get` | Upgraded / new | Prepare + restore + install | Post step | Job exec | Passed / skipped / flaky / failed |
-| --- | --- | --- | --- | --- | --- | --- | ---: | ---: | ---: | --- |
-| R1 | cold | | | miss → saved | | | | | | |
-| R2 | warm | | | hit | | | | | | |
-| R3 | warm | | | hit | | | | | | |
-| R4 | warm | | | hit | | | | | | |
-| S1 | simulated stall | | | miss, not saved | | | timed out at | — | | — |
+| Run | Kind | Run link | Image version | Key | Cache | `Need to get` | Seed pairs re-downloaded | Drift pairs / time | Prepare + restore + install | Post step | Job exec | Passed / skipped / flaky / failed |
+| --- | --- | --- | --- | --- | --- | --- | ---: | --- | ---: | ---: | ---: | --- |
+| R1 | cold (seed) | | | | miss → saved | | — | — | | | | |
+| R2 | warm | | | | hit | | | | | | | |
+| R3 | warm | | | | hit | | | | | | | |
+| R4 | warm | | | | hit | | | | | | | |
+| S1 | simulated stall | | | | miss, not saved | | — | — | timed out at | — | | — |
 
 - Baseline `Install Playwright browsers`, last 10 `main` pushes (run ID: seconds), then the median:
 - Rule 1: · Rule 2: · Rule 3: · Rule 4:

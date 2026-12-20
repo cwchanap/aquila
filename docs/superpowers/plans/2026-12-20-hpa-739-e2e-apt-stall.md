@@ -106,7 +106,7 @@ _To fill in at step 6._
 
 | Run | Kind | Run link | Image version | Key | Cache | `Need to get` | Seed pairs re-downloaded | Drift pairs / time | Prepare + restore + install | Post step | Job exec | Passed / skipped / flaky / failed |
 | --- | --- | --- | --- | --- | --- | --- | ---: | --- | ---: | ---: | ---: | --- |
-| R1 | cold (seed) | | | | miss → saved | | — | — | | | | |
+| R1 | cold (seed) | https://github.com/cwchanap/aquila/actions/runs/50669457390 | 20261214.36.1 | e2e-apt-ubuntu26-2026-W51 | miss → saved | 140 MB | — | — | 28.0s | 3.0s | 836.0s | 385 / 45 / 0 / 0 |
 | R2 | warm | | | | hit | | | | | | | |
 | R3 | warm | | | | hit | | | | | | | |
 | R4 | warm | | | | hit | | | | | | | |

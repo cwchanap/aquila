@@ -95,3 +95,77 @@ All checks run through GitHub MCP, `gh` and image inspection on web/Linux. No hu
 - [ ] **Visual check:** the step 4 screenshot pairs from the native and image runs (desktop plus two phone projects; reader, choice, map, progress and Continue) have been inspected. Every font or rendering difference is explained, and none is accepted silently.
 - [ ] **Decision:** the PR states **adopted**, **not adopted** or **inconclusive**. It compares the median job execution times with numbers, along with the setup and Playwright-step deltas and the aggregate runner time per environment. It says the apt download step is gone (adopted) or still present (otherwise). It claims no new P90/P99 figures and no zero future delays. If not adopted, it says the stall is still unresolved.
 - [ ] **Final check:** the ready-for-review `pull_request` E2E run on the final SHA passes, and job `e2e` reports as the same required check.
+
+## Results
+
+**Decision: not adopted.** The candidate satisfies rules 1 and 2 but fails rule 3: median job execution is 853s against a limit of 830s (baseline 740s + 90s), 23s over. The final configuration is the native setup: `.github/workflows/e2e-tests.yml` is restored to `main`'s version, `packages/e2e/README.md` is unchanged, and the Playwright image is not used. The apt download step is still present on the native runner, and **the setup-stall problem is still unresolved**.
+
+**Revisions:** baseline **A** = `3e02ef123cc7223616f557f1b42d86ad03d5de1b` (docs only; workflow, app and tests identical to `main`); candidate **B** = `753c1c8a7730255b222e33be177ff754e860a307` (workflow change on A; job `e2e` container `mcr.microsoft.com/playwright:v1.65.2-noble`, `--ipc=host`).
+
+### Sample integrity
+
+- **6/6 attempts complete:** `Run Playwright tests` finished and `Upload Playwright report` succeeded (`e2e-playwright-report-<run>-1` contains `index.html` + `data/`). 0 incomplete attempts, 0 replacements, 0 setup iterations. All six are attempt 1, `completed`/`success`, and each report's `commitHash` and `buildHref` match its run and SHA.
+- Baseline A: the three runs were dispatched back to back at 04:50:26–29Z on A (runs created 04:50:27–30Z).
+- Candidate B: attempt 1 reached `Run Playwright tests` at 04:54:16Z; attempts 2 and 3 were dispatched at 04:54:35Z and 04:54:37Z (runs created 04:54:37Z and 04:54:38Z) on B, without waiting for attempt 1's outcome. The first run on the fixed SHA counts.
+- Job execution is job `startedAt` → `completedAt` (queue excluded), from second-granular GitHub API timestamps.
+
+### Timed runs
+
+| Env | Attempt | Run | Report | SHA | Result | Complete? | Job exec | Init containers | Setup Node + Bun | Browser install | Playwright step | Passed / skipped / flaky / failed | Retries |
+| --- | --- | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: | ---: | --- | ---: |
+| baseline | 1 | [50582792832](https://github.com/cwchanap/aquila/actions/runs/50582792832) | [artifact](https://github.com/cwchanap/aquila/actions/runs/50582792832/artifacts/17348442811) | 3e02ef1 | success | yes | 698s | 23s | 4s | 29s | 615s | 385 / 45 / 0 / 0 | 0 |
+| baseline | 2 | [50582795056](https://github.com/cwchanap/aquila/actions/runs/50582795056) | [artifact](https://github.com/cwchanap/aquila/actions/runs/50582795056/artifacts/17348299684) | 3e02ef1 | success | yes | 801s | 27s | 1s | 28s | 718s | 385 / 45 / 0 / 0 | 0 |
+| baseline | 3 | [50582797169](https://github.com/cwchanap/aquila/actions/runs/50582797169) | [artifact](https://github.com/cwchanap/aquila/actions/runs/50582797169/artifacts/17348058839) | 3e02ef1 | success | yes | 740s | 24s | 7s | 40s | 641s | 385 / 45 / 0 / 0 | 0 |
+| candidate | 1 | [50582988012](https://github.com/cwchanap/aquila/actions/runs/50582988012) | [artifact](https://github.com/cwchanap/aquila/actions/runs/50582988012/artifacts/17348743121) | 753c1c8 | success | yes | 853s | 49s | 5s | — | 766s | 385 / 45 / 0 / 0 | 0 |
+| candidate | 2 | [50583139695](https://github.com/cwchanap/aquila/actions/runs/50583139695) | [artifact](https://github.com/cwchanap/aquila/actions/runs/50583139695/artifacts/17349276424) | 753c1c8 | success | yes | 974s | 42s | 5s | — | 894s | 385 / 45 / 0 / 0 | 0 |
+| candidate | 3 | [50583141813](https://github.com/cwchanap/aquila/actions/runs/50583141813) | [artifact](https://github.com/cwchanap/aquila/actions/runs/50583141813/artifacts/17349260694) | 753c1c8 | success | yes | 729s | 52s | 9s | — | 641s | 385 / 45 / 0 / 0 | 0 |
+
+Setup iterations (separate from the sample; none occurred):
+
+| Env | Run | Failing step | Diagnosis | New revision |
+| --- | --- | --- | --- | --- |
+| — | — | — | — | — |
+
+### Cost (medians over the 3 complete attempts per environment)
+
+| Measure | Baseline (native) | Candidate (image) | Delta |
+| --- | ---: | ---: | --- |
+| Median job execution | 740s | 853s | **+113s** — limit 740s + 90s = 830s, **fails by 23s** |
+| Setup median | 56s | 54s | **−2s** |
+| — `Initialize containers` median | 24s | 49s | +25s |
+| — `Setup Node.js` + `Setup Bun` median | 4s | 5s | +1s |
+| — `Install Playwright browsers` median | 29s | removed | −29s |
+| `Run Playwright tests` median | 641s (615–718, spread 103s) | 766s (641–894, spread 253s) | **+125s** |
+| Aggregate runner time (all attempts) | 2239s (37m19s) | 2556s (42m36s) | **+317s** (5m17s) |
+
+- The `Run Playwright tests` median delta of **+125s** exceeds the baseline spread of 103s, and the candidate median (766s) is 48s above the baseline maximum (718s). Per spec §4 this is clearly positive: it is called out as a **permanent per-run container cost** (IPC/CPU or similar overhead), separate from the one-time image pull included in `Initialize containers`.
+- No P90/P99 figures are claimed — six runs cannot establish them — and nothing here guarantees zero future setup delays.
+
+### Decision-rule checks (spec §4)
+
+1. **Mechanism removed — PASS.** Every candidate log has 0 lines matching `archive.ubuntu.com|apt-get` (baseline: 209 each); candidate jobs and logs have no browser-install step. Candidate `Install dependencies` still runs `bun install --frozen-lockfile` (Bun 1.3.1) and compiles stories (`compiled 8 stories (870 scenes)`, exit 0) in all three attempts. Baseline `Install Playwright browsers` durations: 29s / 28s / 40s.
+2. **Identical tests, no new instability — PASS.** Three complete attempts per environment. All **430** per-test records match across all six attempts on project, file, full title, final outcome and skip annotation (multisets exactly equal; missing 0, extra 0, no swapped skips). Every report: **385 passed / 45 skipped / 0 failed / 0 flaky / 0 retries** (chromium 206/10, mobile-chrome 90/17, mobile-safari 89/18). Candidate failed/flaky/retries are equal to baseline (all 0). The retried/failed trace-and-screenshot condition is vacuous: **0 tests were retried or failed** in any attempt, so there are no such cases and no exceptions.
+3. **Acceptable cost — FAIL.** Candidate median job execution 853s > baseline median 740s + 90s = 830s, by 23s (delta +113s). Because not all three rules hold, the adoption condition is not met.
+
+**Backend E2E in candidate attempts:** in all three complete candidate attempts the release-gate unit tests, the drizzle migrations against the `postgres` service, and the `AQUILA_PROGRESS_DB_TEST=1` real-repository suite ran and passed (step conclusions success, not skipped). Signed-in browser specs count as UI coverage only; the connectivity check below is the database evidence.
+
+### Evidence runs (not part of the timed sample)
+
+Throwaway branches `hpa-1347-shots-native` and `hpa-1347-shots-image` were deleted after downloading; no screenshot binaries were committed.
+
+- **Native:** run [50585712072](https://github.com/cwchanap/aquila/actions/runs/50585712072) on temp commit `7c9d570274306b9e64ab8cb6abd4b892f3555af1`, success; report artifact [17350081172](https://github.com/cwchanap/aquila/actions/runs/50585712072/artifacts/17350081172) (`e2e-playwright-report-50585712072-1`).
+- **Image:** run [50585717069](https://github.com/cwchanap/aquila/actions/runs/50585717069) on temp commit `c45b36444f48f5888bd76559924d17ab5882b3d7`, success; report artifact [17349907005](https://github.com/cwchanap/aquila/actions/runs/50585717069/artifacts/17349907005) (`e2e-playwright-report-50585717069-1`).
+- **Connectivity (image run):** `App connectivity check` exited 0. Using the app's own `Pool` options (URL plus `resolveSsl()`, as in `db.ts:32-37`) with `DATABASE_URL=postgresql://postgres:postgres@postgres:5432/aquila_e2e?sslmode=disable`, it logged `connectionParameters.ssl = false` and `SELECT 1 = [{"ok":1}]`.
+- **Narrowed suite (4 spec files × 3 projects):** 237 test records in both environments — 197 passed / 40 skipped / 0 failed / 0 flaky / 0 retries; identity multiset (project, file, full title, outcome) exactly equal.
+- **Continuous reader journey** (`reader-crossroads.spec.ts`: reading → choice → story map → progress row → Continue to `taken.nextScene` at its saved line, one session): passed on `chromium`, `mobile-chrome` and `mobile-safari` in both environments, 0 retries.
+
+### Visual check
+
+- Visual acceptance: **Approved** for the infrastructure change, with two pre-existing test-timing caveats.
+- **260 screenshot pairs** (desktop `chromium` plus `mobile-chrome` and `mobile-safari`; reader, choice, map, progress row and Continue) from the two report artifacts: 57 pixel-identical (40 skipped-test captures + 17 passing-test captures) and 203 differing, all with equal dimensions (0 dimension mismatches, 0 unpaired).
+- Differences are explained: font-fallback glyph shapes and metrics (e.g. the `☰` menu glyph heavier/wider; `⋯` and triangle symbols; default 404 page system fonts; Japanese bilingual/furigana 7 and 10 pixels with max RGB delta 1), rasterization/compositing, animations/typewriter frames/smooth scrolling, the development toolbar, and a relative-time label ("4 seconds ago" vs "3 seconds ago"). No rendering or font difference was found that affects layout assertions; all layout and readiness assertions passed in both environments.
+- Font inventory: native 88 unique font files vs image 48; 48 shared, 0 image-only, 40 native-only (DejaVu family 22 files + Lato family 18 files; the origin of those 40 files is unconfirmed from the captured logs). The native runner reported **Ubuntu 26.04.1**, not 24.04 noble as spec §3.2 assumed; the image is `noble` (24.04).
+- Two pre-existing test-timing caveats, not container-specific layout regressions; the screenshots are not identical settled states:
+  - Largest-AE pair `6a52483a8c` (1,445,723 changed pixels): the existing conditional-click race in `reader-visual.spec.ts:289–309` leaves native mobile Chrome on page 7/29 and image mobile Chrome on 8/29, with a different speaker/active portrait.
+  - Safari mode-switch capture `630726d17e`: captured before portraits finished loading (background and portraits load independently; the test does not wait for portrait readiness), not a missing asset — other Safari captures and explicit readiness assertions show both portraits render in the image.
+- The shared phone progress-row overflow (ending dots behind the Continue button / beyond the row edge) exists in both environments and was not introduced by the image.

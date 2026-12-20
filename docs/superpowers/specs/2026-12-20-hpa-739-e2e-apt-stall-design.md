@@ -95,7 +95,7 @@ Everything else stays the same: the triggers, concurrency, draft guard, job id `
 - **Each new week:** the exact key misses, the prefix restores last week's files, apt downloads only what changed since then, and the post step saves one new entry.
 - **New runner image:** no new key. A newer image already includes more upgrades, so it needs at most the packages the cache already holds. The one exception is a package the new image dropped, which is downloaded until the next week's save.
 - **Not keyed on `bun.lock`:** if a Playwright bump adds a dependency, apt downloads that one package, and it joins the cache within a week.
-- **Scope:** pull-request runs can read caches from the base branch, so once `main` has saved an entry, every PR (Dependabot's included) restores it. A PR run that misses saves an entry in its own scope.
+- **Scope:** pull-request runs can read caches saved on the base branch, so a PR (Dependabot's included) can restore an eligible `main` entry — but a particular `main` entry is not guaranteed: PR-local entries, cache eviction, and key changes (a new ISO week or `ImageOS`) can all decide which entry a run actually gets. A PR run that misses saves an entry in its own scope.
 - **Saving:** `actions/cache` saves in its post step only if the job succeeds (`post-if: success()`). A timed-out, failed or cancelled run saves nothing.
 - **Size:** about 140–190 MB per entry. The repo uses 63 MB of its 10 GB cache quota today. `apt-get autoclean` deletes files whose versions are no longer in the index, so superseded files carried over from earlier weeks don't build up.
 
@@ -141,7 +141,7 @@ Keep the cache only if **all** of the following hold:
 
 | Option | Verdict |
 | --- | --- |
-| Cache `.deb` files + step timeout | **Chosen.** Warm runs fetch nothing from the mirror; cold runs are bounded at 10 minutes. About 10 lines of YAML, no new dependency. |
+| Cache `.deb` files + step timeout | **Chosen.** On a warm exact hit no unchanged `.deb` is downloaded from the mirror — though apt indexes still download and archive drift still fetches; cold runs are bounded at 10 minutes. About 10 lines of YAML, no new dependency. |
 | Step timeout only | **Fallback** if rule 1 or 3 fails. It bounds the stall at zero cost, but every stall still fails the job. |
 | Retry, or switch mirror on timeout | Rejected: tail-case logic HPA-1347 already turned down, and apt's `mirror+file:` fallback only switches on errors, not on slow transfers. |
 | Playwright image | Rejected by HPA-1347 (+113s median job). |

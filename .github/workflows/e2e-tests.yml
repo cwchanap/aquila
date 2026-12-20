@@ -93,21 +93,25 @@ jobs:
         timeout-minutes: 10
         run: |
           bunx playwright install --with-deps --only-shell chromium webkit
-          # apt-get autoclean ignores ubuntu26's amd64v3 filenames, so drop .debs
-          # whose exact package version is not installed; stale files would otherwise
-          # keep moving into each weekly cache entry.
-          shopt -s nullglob
-          removed=0
-          for deb in /var/cache/apt/archives/*.deb; do
-            package=$(dpkg-deb -f "$deb" Package 2>/dev/null || true)
-            version=$(dpkg-deb -f "$deb" Version 2>/dev/null || true)
-            if [[ -z "$package" || -z "$version" ]] || ! dpkg-query -W -f='${Version}\n' "$package" 2>/dev/null | grep -Fxq "$version"; then
-              echo "Removing stale apt archive ${deb##*/}"
-              sudo rm -f -- "$deb"
-              removed=$((removed + 1))
-            fi
-          done
-          echo "Removed $removed stale apt archive file(s)"
+          # apt-get autoclean left a superseded ubuntu26 amd64v3 probe archive in
+          # place, so drop .debs whose exact package version is not currently
+          # installed; stale files would otherwise move into each weekly cache entry.
+          if dpkg-query -W -f='${db:Status-Status}\n' dpkg 2>/dev/null | grep -Fxq installed; then
+            shopt -s nullglob
+            removed=0
+            for deb in /var/cache/apt/archives/*.deb; do
+              package=$(dpkg-deb -f "$deb" Package 2>/dev/null || true)
+              version=$(dpkg-deb -f "$deb" Version 2>/dev/null || true)
+              if [[ -z "$package" || -z "$version" ]] || ! dpkg-query -W -f='${db:Status-Status} ${Version}\n' "$package" 2>/dev/null | grep -Fxq "installed $version"; then
+                echo "Removing stale apt archive ${deb##*/}"
+                sudo rm -f -- "$deb"
+                removed=$((removed + 1))
+              fi
+            done
+            echo "Removed $removed stale apt archive file(s)"
+          else
+            echo "dpkg-query could not verify installed packages; skipping apt archive pruning"
+          fi
 
       - name: Run database migrations
         working-directory: apps/web

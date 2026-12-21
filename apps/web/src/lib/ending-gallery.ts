@@ -1,4 +1,9 @@
 import type { Locale, Translations } from '@aquila/stories';
+import type {
+    StoryAccent,
+    StoryCatalogEntry,
+    StoryEnding,
+} from '@aquila/stories/catalog';
 import { actLabel, extractActName } from './act-navigation';
 import { assetHostUrl } from './asset-host';
 import {
@@ -6,6 +11,7 @@ import {
     summarizeProgress,
     type ProgressSummary,
 } from './progress-summary';
+import type { StoryProgress } from './story-progress-store';
 import {
     foundEndingIds,
     readerHref,
@@ -45,6 +51,46 @@ export interface EndingGalleryModel {
     recentStoryId: string | null;
 }
 
+export interface EndingScreenModel {
+    ending: FoundEndingSlot; // kind, name, summary, avatarUrl (href unused here)
+    accent: StoryAccent; // entry.accent, for the avatar tile and kind color
+    found: number;
+    total: number;
+}
+
+/** The unlocked slot for one listed ending, shared by the gallery grid and
+ *  the reader's ending dialog so the two cannot disagree. */
+export function foundEndingSlot(
+    storyId: string,
+    ending: StoryEnding,
+    n: number,
+    locale: Locale,
+    t: Translations,
+    assetBaseUrl: string | undefined
+): FoundEndingSlot {
+    return {
+        n,
+        locked: false,
+        id: ending.id,
+        kind: actLabel(extractActName(ending.id), t),
+        name: ending.title[locale],
+        summary: ending.summary?.[locale],
+        avatarUrl: assetHostUrl(
+            `vn/endings/${storyId}/${ending.id}.webp`,
+            assetBaseUrl
+        ),
+        href: readerHref(
+            locale,
+            storyId,
+            {
+                sceneId: ending.id,
+                dialogueIndex: 0,
+            },
+            { replay: true }
+        ),
+    };
+}
+
 function buildStory(
     card: StoryCardModel,
     locale: Locale,
@@ -56,27 +102,7 @@ function buildStory(
     const slots = card.entry.endings.map((ending, index): EndingSlot => {
         const n = index + 1;
         if (!found.has(ending.id)) return { n, locked: true };
-        return {
-            n,
-            locked: false,
-            id: ending.id,
-            kind: actLabel(extractActName(ending.id), t),
-            name: ending.title[locale],
-            summary: ending.summary?.[locale],
-            avatarUrl: assetHostUrl(
-                `vn/endings/${storyId}/${ending.id}.webp`,
-                assetBaseUrl
-            ),
-            href: readerHref(
-                locale,
-                storyId,
-                {
-                    sceneId: ending.id,
-                    dialogueIndex: 0,
-                },
-                { replay: true }
-            ),
-        };
+        return foundEndingSlot(storyId, ending, n, locale, t, assetBaseUrl);
     });
     return {
         card,
@@ -107,6 +133,41 @@ export function buildEndingGallery(
         summary: summarizeProgress(cards),
         stories: ordered.map(card => buildStory(card, locale, t, assetBaseUrl)),
         recentStoryId: startedStoryCards(cards)[0]?.entry.id ?? null,
+    };
+}
+
+/**
+ * Ending-screen model for the reader's ending dialog: the reached scene's
+ * slot plus how many of the story's listed endings are found. The current
+ * scene always counts, so an unreadable store never shows "0 of N". Null
+ * when the scene is not on the entry's ending list — the shell then renders
+ * the plain ending dialog.
+ */
+export function buildEndingScreen(
+    entry: StoryCatalogEntry | undefined,
+    sceneId: string,
+    progress: Pick<StoryProgress, 'endings'> | null,
+    locale: Locale,
+    t: Translations,
+    { assetBaseUrl }: { assetBaseUrl?: string } = {}
+): EndingScreenModel | null {
+    if (!entry) return null;
+    const index = entry.endings.findIndex(ending => ending.id === sceneId);
+    if (index === -1) return null;
+    return {
+        ending: foundEndingSlot(
+            entry.id,
+            entry.endings[index],
+            index + 1,
+            locale,
+            t,
+            assetBaseUrl
+        ),
+        accent: entry.accent,
+        found: foundEndingIds(entry, {
+            endings: [...(progress?.endings ?? []), sceneId],
+        }).length,
+        total: entry.endings.length,
     };
 }
 

@@ -152,6 +152,7 @@ with:
       fi
     done
     echo "Removed $unverified unverified apt archive file(s)"
+    echo "unverified=${unverified}" >> "$GITHUB_OUTPUT"
 
     bunx playwright install --with-deps --only-shell chromium webkit
     # apt-get autoclean left a superseded ubuntu26 amd64v3 probe archive in
@@ -185,7 +186,7 @@ with:
     fi
 
 - name: Save apt package cache
-  if: ${{ success() && steps.apt-install.outputs.fingerprint != '' && !startsWith(steps.apt-cache.outputs.cache-matched-key, format('{0}-{1}', steps.apt-key.outputs.week-prefix, steps.apt-install.outputs.fingerprint)) }}
+  if: ${{ success() && steps.apt-install.outputs.fingerprint != '' && (steps.apt-install.outputs.unverified != '0' || !startsWith(steps.apt-cache.outputs.cache-matched-key, format('{0}-{1}', steps.apt-key.outputs.week-prefix, steps.apt-install.outputs.fingerprint))) }}
   uses: actions/cache/save@v6
   with:
     path: /var/cache/apt/archives/*.deb
@@ -211,7 +212,7 @@ Everything else stays the same: the triggers, concurrency, draft guard, job id `
 - **New runner image:** no image key. A newer image already includes more upgrades, so it needs at most the packages the cache already holds. If the image or Playwright needs a package the cache lacks, apt downloads it once and the content-keyed save adds it in the same run.
 - **Not keyed on `bun.lock`:** if a Playwright bump adds a dependency, apt downloads that one package, and it joins the cache in the same run.
 - **Scope:** pull-request runs can read caches saved on the base branch, so a PR (Dependabot's included) can restore an eligible `main` entry — but a particular `main` entry is not guaranteed: PR-local entries, cache eviction, and key changes (a new ISO week, fingerprint or `ImageOS`) can all decide which entry a run actually gets. A PR run that misses saves an entry in its own scope when its cache token is writable.
-- **Saving:** the explicit save step runs immediately after a successful install, before migrations and tests. That is the right completion boundary for this artifact: a finished install proves apt did not stall or stop with a partial package set, while later test results do not change the package bytes. A timed-out or failed install skips the save. An unchanged cache skips the save only when the restored matched key starts with the current weekly prefix plus the computed fingerprint; a same-fingerprint fallback from an older week still saves so the weekly rollover happens. If a future runner image needs no downloaded `.deb` files, the fingerprint is empty and the save step is skipped instead of trying to archive an empty glob.
+- **Saving:** the explicit save step runs immediately after a successful install, before migrations and tests. That is the right completion boundary for this artifact: a finished install proves apt did not stall or stop with a partial package set, while later test results do not change the package bytes. A timed-out or failed install skips the save. An unchanged cache skips the save only when validation removed no archives and the restored matched key starts with the current weekly prefix plus the computed fingerprint; a same-fingerprint fallback from an older week still saves so the weekly rollover happens. If validation removes an archive and apt downloads the same bytes again, `unverified != '0'` forces a fresh save even though the fingerprint matches; the run/attempt suffix makes the repaired entry a new newest entry instead of leaving the corrupted one sticky. If a future runner image needs no downloaded `.deb` files, the fingerprint is empty and the save step is skipped instead of trying to archive an empty glob.
 - **Size:** about 140–190 MB per entry. Drift can create more than one entry in a week, but obsolete entries are no longer restored and age out under GitHub's unused-cache eviction. Ubuntu 26.04's arch-specific files use the `amd64v3` architecture-variant suffix, which `apt-get autoclean` does not recognize as a configured architecture, so plain `autoclean` leaves those files in place. The workflow instead deletes any cached `.deb` whose `dpkg-deb` package/version is not the exact version of a currently installed package; a removed package with residual dpkg configuration does not count as installed. That is stricter than `autoclean`, but it matches this cache's purpose: only the workflow's installed dependency set is useful in the next entry.
 
 ### 3.4 Restoring into a root-owned directory

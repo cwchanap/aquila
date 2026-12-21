@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { getTranslations, type Locale } from '@aquila/stories/translations';
 import { STORY_CATALOG, type StoryCatalogEntry } from '@aquila/stories/catalog';
 import { buildCards } from '../story-select';
@@ -416,6 +416,14 @@ describe('pickSelectedStory', () => {
 });
 
 describe('buildEndingScreen', () => {
+    beforeEach(() => {
+        vi.stubEnv('PUBLIC_ASSET_BASE_URL', ASSET_BASE);
+    });
+
+    afterEach(() => {
+        vi.unstubAllEnvs();
+    });
+
     it('builds the slot for a listed ending, the current scene counting as found', () => {
         const screen = buildEndingScreen(
             catalogEntry('elevator_game'),
@@ -444,6 +452,21 @@ describe('buildEndingScreen', () => {
         });
     });
 
+    it('reads the configured asset host when the options are omitted', () => {
+        const screen = buildEndingScreen(
+            catalogEntry('elevator_game'),
+            'b1a_act4',
+            null,
+            'en',
+            getTranslations('en')
+        );
+
+        expect(screen).not.toBeNull();
+        expect(screen?.ending.avatarUrl).toBe(
+            'https://assets.example/vn/endings/elevator_game/b1a_act4.webp'
+        );
+    });
+
     it('omits avatarUrl when the asset base is empty', () => {
         const screen = buildEndingScreen(
             catalogEntry('elevator_game'),
@@ -453,6 +476,7 @@ describe('buildEndingScreen', () => {
             getTranslations('en'),
             { assetBaseUrl: '' }
         );
+        expect(screen).not.toBeNull();
         expect(screen?.ending.avatarUrl).toBeUndefined();
     });
 

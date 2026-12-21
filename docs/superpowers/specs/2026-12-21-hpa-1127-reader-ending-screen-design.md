@@ -24,7 +24,7 @@ Checked against `main` (`957d6ba1`) on 2026-12-21.
 
 - For a listed ending: avatar (or fallback tile), kind, name, summary when present, NEW mark on first reach, "Ending n of N found", "End of story!", and a new **View all endings** button above the three existing buttons.
 - `EndingAvatar.svelte`, extracted from the gallery and used by the gallery and the reader.
-- Three new `reader.*` strings in en, zh and ja.
+- Two new `reader.*` strings in en, zh and ja; the NEW pill reuses `notes.new`.
 - Unit tests and E2E coverage for the new UI.
 
 **Non-goals:**
@@ -49,11 +49,12 @@ So the recorder decides:
 - In `ReaderManager.recordStoryProgress()`, only for an ending position, read whether it was already saved before calling `record(position)`:
   `const wasSaved = position.atEnding && (this.storyProgress.get(position.storyId)?.endings.includes(position.sceneId) ?? false);`
   When `position.atEnding && !wasSaved` and `record()` returns true, set `readerState.newEnding = { storyId, sceneId }`. Ordinary lines do no extra read.
-- Ordinary records never clear it. Going back a line and pressing Complete again in the same visit still shows NEW; a reload or any later visit finds the ending already saved and shows none.
-- It is cleared where the reader's owner or mode changes:
+- It lasts for one reach. Going back a line and pressing Complete again, or closing and reopening the dialog, still shows NEW, because those are the same reach. A reread is a new reach: **Read this ending again** calls `onNavigate(currentSceneId, 'start')`, which goes through `goToScene` in the same manager without a reload, so the old story/scene pair would still match. A reload or any later visit finds the ending already saved and shows none.
+- It is cleared where a new reach or a new owner starts, always before the next record so a first reach that follows still sets it:
   - **Construction.** `ReaderManager`'s constructor resets twelve `readerState` fields by hand (it already skips `endingOpen`), although `reset()` documents itself as the constructor's contract. Replace those lines with `readerState.reset(); readerState.locale = locale;`. That is the same reset plus `endingOpen` and `newEnding`, and `silentPositionSeq` stays monotonic as `reset()` intends.
-  - **Account switch.** In `applySessionUser`, when `prevAccount !== nextAccount`, set `readerState.newEnding = null`. The next account has its own saved endings.
-  - **Replay.** In `applySession`, when `this.replayMode` is true, set `readerState.newEnding = null`, so a reread reached through history never inherits the pill.
+  - **Scene jump.** In `goToScene`, beside the existing `endingOpen = false`, set `readerState.newEnding = null`. This covers every accepted jump, including a same-scene restart, and runs before `goToScene`'s own `persist()`. A terminal scene has no next scene and no choice, so leaving or restarting an ending only happens through here.
+  - **Applied session.** At the start of `applySession` (initial load, history, locale change, replay), set `readerState.newEnding = null`. Its destination is recorded afterwards, so an unsaved ending reached that way still gets NEW, and a replay or history reread never inherits it.
+  - **Account switch.** In `applySessionUser`, when `prevAccount !== nextAccount`, set `readerState.newEnding = null` **and** `readerState.endingOpen = false`. Returning to a tab after another tab switched accounts replaces the progress store while the dialog can be open; its count snapshot belongs to the previous account, so the dialog closes and the next Complete reads the new account's store. A same-account revalidation changes nothing.
 
 Consequences, all acceptable:
 
@@ -117,7 +118,7 @@ When `endingScreen` is set, top to bottom as in mockup 4:
 3. The kind (`Final`, `Epilogue`, `Act n`) in the story accent's text color, small caps tracking, as the gallery card.
 4. `<h1 id="reader-ending-title">`: the ending name (serif). It stays the initial focus target, so the dialog's accessible name becomes the ending name.
 5. The summary, only when present.
-6. A row: an amber **NEW** pill when `endingIsNew`, then "Ending n of N found".
+6. A row: an amber pill with `t.notes.new` when `endingIsNew`, then "Ending n of N found".
 7. "End of story!" (as today).
 8. Buttons: **View all endings**, a white primary link with a star icon to `` `/${locale}/endings?story=${encodeURIComponent(storyId)}` `` (the gallery opens on that story; encoded as `reader-manager.ts`'s gallery redirect does) with a `focus-visible:ring-2 focus-visible:ring-white/75` ring, then the existing Story map (when available), Read this ending again and Back to stories, unchanged.
 
@@ -127,20 +128,21 @@ When `endingScreen` is `null`, the existing markup renders unchanged ("Ending Ac
 
 ### 5. Translations
 
-New keys under `reader` in `packages/stories/src/translations/{en,zh,ja}.json`:
+Two new keys under `reader` in `packages/stories/src/translations/{en,zh,ja}.json`:
 
 | Key | en | zh | ja |
 | --- | --- | --- | --- |
 | `reader.viewAllEndings` | View all endings | 查看所有結局 | すべてのエンディングを見る |
 | `reader.endingFoundCount` | Ending {found} of {total} found | 已解鎖 {found}／{total} 個結局 | エンディング {found}／{total} 解放 |
-| `reader.newEnding` | New | 新 | NEW |
 
-The zh and ja counts use the same wording and full-width `／` as `stories.endingsFound` and `endings.storyFound`, so the dialog and the gallery it opens read alike. English keeps its own key because the ticket asks for "Ending n of N found". The pill renders uppercase with CSS. Existing keys are reused for everything else (`reader.endOfStory`, `reader.backToStories`, `reader.closeEnding`, `reader.storyMap.*`).
+The zh and ja counts use the same wording and full-width `／` as `stories.endingsFound` and `endings.storyFound`, so the dialog and the gallery it opens read alike. English keeps its own key because the ticket asks for "Ending n of N found".
+
+The NEW pill reuses `notes.new` (New / 新 / 新着), the label the reader already shows on new characters, facts, mysteries and clues, so "new" reads the same everywhere in the reader and every locale has a native label. The pill renders uppercase with CSS. Existing keys are reused for everything else (`reader.endOfStory`, `reader.backToStories`, `reader.closeEnding`, `reader.storyMap.*`).
 
 ## Trade-offs
 
 - **A flag on `readerState` set by the recorder, rather than snapshot comparison in the shell.** The recorder is the only code that sees the progress before and after the write, so it is the only reliable place to answer "first reach".
-- **NEW lasts for the visit, not one render.** Simpler than tracking dialog openings, and it matches what the player experienced: they found it in this visit.
+- **NEW lasts for one reach, not one render.** Backtracking a line or reopening the dialog keeps it; a scene jump, an applied session or an account switch ends it. Simpler than tracking dialog openings, and a reread never claims a second first find.
 - **A component with exactly two users.** Its props are only what those two need. The alternative, copying the markup into the reader, would let the two fallbacks drift.
 
 ## Acceptance

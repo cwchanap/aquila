@@ -87,7 +87,7 @@ gets()  { gh run view "$1" --log | sed -n 's/.*Get:[0-9]* http[^ ]* [^ ]* [^ ]* 
   - [x] **Rule 2 unverified, or rule 4 fails:** keep the PR in draft and report, whichever path was chosen.
 - [x] Fill in **Results** below and commit it.
 - [ ] **Both paths:** mark the PR ready only after all applicable readiness gates pass, or an authorized human formally waives or changes a failed gate. Its `pull_request` E2E run uses the final PR SHA and the chosen workflow, and it must pass: the GitHub MCP `pull_request_read` check runs must show `e2e` successful. On the cache path that run is cold in its own scope. On the timeout-only path the install step must still show the 10-minute timeout.
-- [ ] **After merge, cache path only:** the first `push` run on `main` saves `e2e-apt-…` (`gh cache list --ref refs/heads/main --key e2e-apt-`). The next PR or `main` run logs `Cache restored from key:` and re-downloads none of the seed's pairs. Post both run links on HPA-739. The timeout-only path has no cache logs to check.
+- [ ] **After merge, cache path only:** the first `push` run on `main` saves `e2e-apt-…` (`gh cache list --ref refs/heads/main --key e2e-apt-`). A later `main` run logs `Cache restored from key:` for the seed entry and re-downloads none of the seed's pairs. Post both run links on HPA-739. The timeout-only path has no cache logs to check.
 
 ## E2E acceptance criteria (agent-run, no human steps)
 
@@ -124,6 +124,25 @@ The R1–R4/S1 evidence above was collected with the original `sudo apt-get auto
 - Commit `7a0a63aa` therefore replaced `autoclean` with installed-version pruning. In verification run [50683428098](https://github.com/cwchanap/aquila/actions/runs/50683428098), `apt-get install -y hello` logged `Need to get 0 B/26.1 kB`, the loop removed only `hello_0.0~reallyold_amd64v3.deb`, retained `hello_2.10-5build1_amd64v3.deb`, and finished its two-file probe in under 1s (`Removed 1 ... in 0s`).
 - Commit `3f9dc675` tightened that predicate after review: `dpkg-query -W` can still report a removed package with residual configuration, so the loop now requires dpkg status `installed` for the exact version and skips pruning if the installed-package database cannot be verified. An isolated Ubuntu 24.04 Docker self-check kept installed `hello`/`logrotate` archives (`Removed 0`), then pruned `logrotate` after it entered `config-files` state while still keeping installed `hello`, and pruned `hello` once it was absent.
 - Production-scale validation: full E2E validation run [50683664119](https://github.com/cwchanap/aquila/actions/runs/50683664119) on commit `7a0a63aa` succeeded against the real 191-file cache. It restored exact key `e2e-apt-ubuntu26-2026-W51`, logged `Need to get 0 B/140 MB`, removed zero stale archives, finished the install/cache setup in 27s (0s prepare + 2s restore + 25s install + 0s post), uploaded the report, and ended `385 passed / 45 skipped / 0 flaky / 0 failed` in 717s. Final-workflow validation run [50685268394](https://github.com/cwchanap/aquila/actions/runs/50685268394) on commit `3f9dc675` also succeeded: exact-key restore, `Need to get 0 B/140 MB`, `Removed 0 stale apt archive file(s)`, cache setup 32s (0s prepare + 3s restore + 28s install + 1s post), report uploaded, Playwright `385 passed / 45 skipped / 0 flaky / 0 failed`, job 850s, no cache re-save.
+
+### Post-review hardening addendum (final cache variant)
+
+The R1–R4/S1 results and the lifecycle probes above were collected before review hardening changed the cache mechanics. They remain evidence for the mirror-stall cost, apt archive reuse, the 10-minute bound and installed-version pruning, but they do not by themselves validate the final restore/validate/save workflow.
+
+The final workflow differs from the measured variant in three ways:
+
+1. The job declares `permissions: contents: read`, and checkout uses `persist-credentials: false`, so the job token is not left in `.git/config`.
+2. `actions/cache@v6` is split into `actions/cache/restore@v6` and `actions/cache/save@v6`. Restore uses a sentinel primary key and ordered weekly/OS prefixes. The save key appends a fingerprint of the verified, pruned `.deb` contents, so a package update is saved in the run that first observes it and later same-week runs do not download the same drift again.
+3. The install step runs `apt-get update` before Playwright and deletes any restored `.deb` whose SHA-256 does not match the exact package/version in the fresh signed apt index. This closes apt's same-name/same-size archive reuse hole before `bunx playwright install --with-deps` can consume the file.
+
+Local validation of the final shell logic:
+
+- `bun -e 'Bun.YAML.parse(await Bun.file(".github/workflows/e2e-tests.yml").text())'` passed.
+- `actionlint -shellcheck= .github/workflows/e2e-tests.yml` passed.
+- The extracted install shell passed `bash -n` and shellcheck.
+- An isolated Ubuntu 26.04 amd64 Docker self-check with `APT::Architecture-Variants "amd64v3"` enabled seeded valid `hello` and corrupted `logrotate` archives, disabled only Docker's apt-clean hook for the test, and ran the workflow shell with `bunx` mocked as the apt install. The corrupted `amd64v3` archive was removed before installation, apt re-downloaded it, both final archives matched the signed-index SHA-256, and the emitted cache key had the expected `<weekly prefix>-<64 hex fingerprint>` form. Ubuntu 24.04 performed the same check for non-variant archives.
+
+Evidence boundary: these checks validate the final workflow syntax and the archive-verification shell. They are not a substitute for a GitHub Actions smoke run of the final SHA. That run should show `Restore apt package cache`, the count of removed unverified archives, apt's `Need to get` line, and either a skipped `Save apt package cache` because the restored matched key equals the computed key or a saved `<weekly prefix>-<64 hex fingerprint>` key. Production drift and weekly rollover for the content-keyed lifecycle remain post-merge watch items.
 
 ### Execution status and open items
 

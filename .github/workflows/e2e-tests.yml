@@ -166,6 +166,7 @@ jobs:
             fi
           done
           echo "Removed $unverified unverified apt archive file(s)"
+          echo "unverified=${unverified}" >> "$GITHUB_OUTPUT"
 
           bunx playwright install --with-deps --only-shell chromium webkit
           # apt-get autoclean left a superseded ubuntu26 amd64v3 probe archive in
@@ -199,7 +200,7 @@ jobs:
           fi
 
       - name: Save apt package cache
-        if: ${{ success() && steps.apt-install.outputs.fingerprint != '' && !startsWith(steps.apt-cache.outputs.cache-matched-key, format('{0}-{1}', steps.apt-key.outputs.week-prefix, steps.apt-install.outputs.fingerprint)) }}
+        if: ${{ success() && steps.apt-install.outputs.fingerprint != '' && (steps.apt-install.outputs.unverified != '0' || !startsWith(steps.apt-cache.outputs.cache-matched-key, format('{0}-{1}', steps.apt-key.outputs.week-prefix, steps.apt-install.outputs.fingerprint))) }}
         uses: actions/cache/save@v6
         with:
           path: /var/cache/apt/archives/*.deb

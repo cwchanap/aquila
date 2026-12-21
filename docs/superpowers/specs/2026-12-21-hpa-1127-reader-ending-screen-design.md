@@ -46,8 +46,14 @@ So the recorder decides:
 
 - `ReaderState` gains a transient, never-serialized field, like `silentPositionSeq`:
   `newEnding: { storyId: string; sceneId: string } | null = $state(null)`, cleared in `reset()`.
-- In `ReaderManager.recordStoryProgress()`, read `this.storyProgress.get(position.storyId)` before calling `record(position)`. When `position.atEnding`, the previous record does not list `position.sceneId` in `endings`, and `record()` returns true, set `readerState.newEnding = { storyId, sceneId }`.
-- Nothing clears it on later records. Going back a line and pressing Complete again in the same visit still shows NEW; a reload or any later visit finds the ending already saved and shows none.
+- In `ReaderManager.recordStoryProgress()`, only for an ending position, read whether it was already saved before calling `record(position)`:
+  `const wasSaved = position.atEnding && (this.storyProgress.get(position.storyId)?.endings.includes(position.sceneId) ?? false);`
+  When `position.atEnding && !wasSaved` and `record()` returns true, set `readerState.newEnding = { storyId, sceneId }`. Ordinary lines do no extra read.
+- Ordinary records never clear it. Going back a line and pressing Complete again in the same visit still shows NEW; a reload or any later visit finds the ending already saved and shows none.
+- It is cleared where the reader's owner or mode changes:
+  - **Construction.** `ReaderManager`'s constructor resets twelve `readerState` fields by hand (it already skips `endingOpen`), although `reset()` documents itself as the constructor's contract. Replace those lines with `readerState.reset(); readerState.locale = locale;`. That is the same reset plus `endingOpen` and `newEnding`, and `silentPositionSeq` stays monotonic as `reset()` intends.
+  - **Account switch.** In `applySessionUser`, when `prevAccount !== nextAccount`, set `readerState.newEnding = null`. The next account has its own saved endings.
+  - **Replay.** In `applySession`, when `this.replayMode` is true, set `readerState.newEnding = null`, so a reread reached through history never inherits the pill.
 
 Consequences, all acceptable:
 
@@ -90,13 +96,14 @@ Pure functions beside the gallery model, so the two screens cannot disagree:
 
 Moved out of `EndingGallery.svelte`, with no behavior change:
 
-- Props: `avatarUrl: string | undefined`, `storyId: string`, `accent: StoryAccent`, `class` (size and radius classes) and `iconClass` (fallback icon size).
-- Renders the `<img>` (`alt=""`, 256 × 256, lazy, `data-testid="ending-avatar-img"`) unless the URL is absent or has failed; otherwise the fallback tile, `storyIconFor(storyId)` on `STORY_ACCENTS[accent].cover` (`data-testid="ending-avatar-fallback"`).
-- Failure is tracked per instance as `failedUrl = $state<string | null>(null)`, and the image shows only while `failedUrl !== avatarUrl`. A changed URL retries, and one story's broken image cannot hide another's, which is why the gallery keyed its `SvelteSet` by URL. The gallery's `failedAvatars` set goes away.
+- Props: `avatarUrl: string | undefined`, `storyId: string`, `accent: StoryAccent`, `class` (size and radius classes), `iconClass` (fallback icon size) and an optional `failedUrls = new SvelteSet<string>()`.
+- Renders the `<img>` (`alt=""`, 256 × 256, lazy, `data-testid="ending-avatar-img"`) while `avatarUrl && !failedUrls.has(avatarUrl)`, with `onerror={() => failedUrls.add(avatarUrl)}`; otherwise the fallback tile, `storyIconFor(storyId)` on `STORY_ACCENTS[accent].cover` (`data-testid="ending-avatar-fallback"`).
+- The gallery keeps its `failedAvatars` set and passes it as `failedUrls`. Its slots are keyed by story and slot number, so switching stories unmounts the avatars; a shared set keeps a broken URL on the fallback after switching back instead of fetching the 404 again (`EndingGallery.test.ts` asserts this). Keying by URL still keeps one story's broken image from hiding another's.
+- The reader omits the prop and gets its own set per dialog.
 
 ### 4. The dialog in `ReaderShell.svelte`
 
-Same container, backdrop, close button, focus trap, Escape handling and `aria-labelledby="reader-ending-title"` as today.
+Same backdrop, close button, focus trap, Escape handling and `aria-labelledby="reader-ending-title"` as today. One layout fix: the overlay wrapper is `flex items-center … overflow-y-auto`, and a centered flex child that is taller than its scroll container overflows above `scrollTop = 0`, where the close button and story title can't be scrolled to. The listed-ending card is taller (avatar, kind, count row, a fourth button and, later, a summary), so phones in landscape hit this. Change the wrapper's `items-center` to `items-start` and add `my-auto` to the dialog: it stays centered when it fits and scrolls from its top when it doesn't. This applies to both branches.
 
 - `endingProgress = $state<StoryProgress | null>(null)`, refreshed in an `$effect.pre` when `endingOpen` becomes true, from `getCurrentStoryProgressSnapshot()` (which flushes a pending persist first, so it includes this reach).
 - `endingScreen = $derived(endingOpen ? buildEndingScreen(getCatalogEntry(storyId), currentSceneId, endingProgress, locale, t) : null)`.
@@ -112,7 +119,7 @@ When `endingScreen` is set, top to bottom as in mockup 4:
 5. The summary, only when present.
 6. A row: an amber **NEW** pill when `endingIsNew`, then "Ending n of N found".
 7. "End of story!" (as today).
-8. Buttons: **View all endings**, a white primary link with a star icon to `/[locale]/endings?story=<storyId>` (the gallery opens on that story), then the existing Story map (when available), Read this ending again and Back to stories, unchanged.
+8. Buttons: **View all endings**, a white primary link with a star icon to `` `/${locale}/endings?story=${encodeURIComponent(storyId)}` `` (the gallery opens on that story; encoded as `reader-manager.ts`'s gallery redirect does) with a `focus-visible:ring-2 focus-visible:ring-white/75` ring, then the existing Story map (when available), Read this ending again and Back to stories, unchanged.
 
 When `endingScreen` is `null`, the existing markup renders unchanged ("Ending Act 30", "End of story!", three buttons).
 
@@ -125,10 +132,10 @@ New keys under `reader` in `packages/stories/src/translations/{en,zh,ja}.json`:
 | Key | en | zh | ja |
 | --- | --- | --- | --- |
 | `reader.viewAllEndings` | View all endings | 查看所有結局 | すべてのエンディングを見る |
-| `reader.endingFoundCount` | Ending {found} of {total} found | 已發現 {found} / {total} 個結局 | エンディング {found} / {total} 発見 |
+| `reader.endingFoundCount` | Ending {found} of {total} found | 已解鎖 {found}／{total} 個結局 | エンディング {found}／{total} 解放 |
 | `reader.newEnding` | New | 新 | NEW |
 
-The pill renders uppercase with CSS. Existing keys are reused for everything else (`reader.endOfStory`, `reader.backToStories`, `reader.closeEnding`, `reader.storyMap.*`).
+The zh and ja counts use the same wording and full-width `／` as `stories.endingsFound` and `endings.storyFound`, so the dialog and the gallery it opens read alike. English keeps its own key because the ticket asks for "Ending n of N found". The pill renders uppercase with CSS. Existing keys are reused for everything else (`reader.endOfStory`, `reader.backToStories`, `reader.closeEnding`, `reader.storyMap.*`).
 
 ## Trade-offs
 

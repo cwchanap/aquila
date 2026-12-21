@@ -554,12 +554,12 @@ test.describe('Story map', () => {
             const ending = page.getByRole('dialog', { name: 'Ground Floor' });
             await expect(ending).toBeVisible();
             await expect(ending).toContainText('The Elevator Game');
-            await expect(ending.getByTestId('reader-ending-new')).toHaveText(
-                'New'
-            );
-            await expect(ending.getByTestId('reader-ending-count')).toHaveText(
-                'Ending 1 of 2 found'
-            );
+            const newBadge = ending.getByTestId('reader-ending-new');
+            await expect(newBadge).toBeVisible();
+            await expect(newBadge).toHaveText('New');
+            const foundCount = ending.getByTestId('reader-ending-count');
+            await expect(foundCount).toBeVisible();
+            await expect(foundCount).toHaveText('Ending 1 of 2 found');
             await expect(page.getByTestId('reader-ready')).toHaveAttribute(
                 'inert',
                 ''
@@ -595,9 +595,8 @@ test.describe('Story map', () => {
             await expect(ending.getByTestId('reader-ending-new')).toHaveCount(
                 0
             );
-            await expect(ending.getByTestId('reader-ending-count')).toHaveText(
-                'Ending 1 of 2 found'
-            );
+            await expect(foundCount).toBeVisible();
+            await expect(foundCount).toHaveText('Ending 1 of 2 found');
 
             await page.goto(readerUrl('b1a_act4', endingDialogue.length), {
                 waitUntil: 'domcontentloaded',

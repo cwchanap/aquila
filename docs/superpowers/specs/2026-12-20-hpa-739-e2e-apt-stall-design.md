@@ -92,11 +92,58 @@ with:
     # apt reuses a same-name, same-size archive without rehashing it. Drop
     # any restored archive whose bytes do not match the fresh signed index.
     shopt -s nullglob
+
+    valid_deb_metadata() {
+      [[ "$1" =~ ^[a-z0-9][a-z0-9+.-]+$ && "$2" =~ ^[0-9A-Za-z.+:~-]+$ ]]
+    }
+
+    deb_index_sha256() {
+      local deb=$1 package=$2 version=$3 version_file
+      version_file=${version//:/%3a}
+      apt-cache show -- "$package" 2>/dev/null | awk \
+        -v file="${deb##*/}" \
+        -v package="$package" \
+        -v version="$version" \
+        -v version_file="$version_file" '
+          BEGIN { RS=""; FS="\n" }
+          {
+            stanza_package=""
+            stanza_version=""
+            arch=""
+            variant=""
+            sha=""
+            for (i = 1; i <= NF; i++) {
+              if ($i ~ /^Package: /) {
+                stanza_package = substr($i, 10)
+              } else if ($i ~ /^Version: /) {
+                stanza_version = substr($i, 10)
+              } else if ($i ~ /^Architecture: /) {
+                arch = substr($i, 15)
+              } else if ($i ~ /^Architecture-Variant: /) {
+                variant = substr($i, 23)
+              } else if ($i ~ /^SHA256: /) {
+                sha = substr($i, 9)
+              }
+            }
+            if (variant != "") {
+              arch = variant
+            }
+            if (stanza_package == package && stanza_version == version && file == package "_" version_file "_" arch ".deb" && sha != "") {
+              print sha
+              exit
+            }
+          }
+        ' || true
+    }
+
     unverified=0
     for deb in /var/cache/apt/archives/*.deb; do
       package=$(dpkg-deb -f "$deb" Package 2>/dev/null || true)
       version=$(dpkg-deb -f "$deb" Version 2>/dev/null || true)
-      expected=$(apt-cache show "$package=$version" 2>/dev/null | awk '/^SHA256:/ { print $2; exit }' || true)
+      expected=
+      if valid_deb_metadata "$package" "$version"; then
+        expected=$(deb_index_sha256 "$deb" "$package" "$version")
+      fi
       actual=$(sha256sum "$deb" 2>/dev/null | awk '{ print $1 }' || true)
       if [[ -z "$package" || -z "$version" || -z "$expected" || -z "$actual" || "$actual" != "$expected" ]]; then
         echo "Removing unverified apt archive ${deb##*/}"
@@ -110,12 +157,12 @@ with:
     # apt-get autoclean left a superseded ubuntu26 amd64v3 probe archive in
     # place, so drop .debs whose exact package version is not currently
     # installed; stale files would otherwise move into each later cache entry.
-    if dpkg-query -W -f='${db:Status-Status}\n' dpkg 2>/dev/null | grep -Fxq installed; then
+    if dpkg-query -W -f='${db:Status-Status}\n' -- dpkg 2>/dev/null | grep -Fxq installed; then
       removed=0
       for deb in /var/cache/apt/archives/*.deb; do
         package=$(dpkg-deb -f "$deb" Package 2>/dev/null || true)
         version=$(dpkg-deb -f "$deb" Version 2>/dev/null || true)
-        if [[ -z "$package" || -z "$version" ]] || ! dpkg-query -W -f='${db:Status-Status} ${Version}\n' "$package" 2>/dev/null | grep -Fxq "installed $version"; then
+        if ! valid_deb_metadata "$package" "$version" || ! dpkg-query -W -f='${db:Status-Status} ${Version}\n' -- "$package" 2>/dev/null | grep -Fxq "installed $version"; then
           echo "Removing stale apt archive ${deb##*/}"
           sudo rm -f -- "$deb"
           removed=$((removed + 1))
@@ -130,13 +177,15 @@ with:
     if ((${#archives[@]})); then
       fingerprint=$(sha256sum "${archives[@]}" | LC_ALL=C sort | sha256sum | awk '{ print $1 }')
     else
-      fingerprint=$(sha256sum </dev/null | awk '{ print $1 }')
+      fingerprint=
     fi
     echo "fingerprint=${fingerprint}" >> "$GITHUB_OUTPUT"
-    echo "key=${APT_CACHE_WEEK_PREFIX}-${fingerprint}-${GITHUB_RUN_ID}" >> "$GITHUB_OUTPUT"
+    if [[ -n "$fingerprint" ]]; then
+      echo "key=${APT_CACHE_WEEK_PREFIX}-${fingerprint}-${GITHUB_RUN_ID}" >> "$GITHUB_OUTPUT"
+    fi
 
 - name: Save apt package cache
-  if: ${{ success() && !(startsWith(steps.apt-cache.outputs.cache-matched-key, steps.apt-key.outputs.week-prefix) && contains(steps.apt-cache.outputs.cache-matched-key, steps.apt-install.outputs.fingerprint)) }}
+  if: ${{ success() && steps.apt-install.outputs.fingerprint != '' && !startsWith(steps.apt-cache.outputs.cache-matched-key, format('{0}-{1}', steps.apt-key.outputs.week-prefix, steps.apt-install.outputs.fingerprint)) }}
   uses: actions/cache/save@v6
   with:
     path: /var/cache/apt/archives/*.deb
@@ -149,7 +198,7 @@ Everything else stays the same: the triggers, concurrency, draft guard, job id `
 
 - `apt-get` keeps downloaded archives in `/var/cache/apt/archives`, and the runner image doesn't change that (`configure-apt.sh` sets no `Keep-Downloaded-Packages`).
 - On the next run, the workflow runs `apt-get update` before Playwright's installer. apt still resolves the package set and every version against that fresh signed index. For each package it needs, apt looks in the archive directory for the file named `package_version_arch.deb`. If that file exists and its size matches the index entry, apt uses it without downloading. Otherwise, for example when a newer version has been published, it downloads the file as usual. So a restored cache changes where the bytes come from, never which packages or versions get installed. The plan checks this by comparing sorted package/version pairs between runs.
-- apt doesn't re-hash a file that is already in the archive directory: it checks only the size (`pkgAcqArchive::QueueNext` in `apt-pkg/acquire-item.cc`, apt 3.2.x on Ubuntu 26.04). The workflow therefore verifies each restored `.deb` before Playwright invokes apt: `dpkg-deb` supplies the exact package/version, `apt-cache show <package=version>` supplies the `SHA256` from the fresh signed index, and the file is deleted unless its `sha256sum` matches. Files with unreadable metadata, missing index entries or missing hashes are deleted too. Freshly downloaded replacement files are hash-verified by apt as usual.
+- apt doesn't re-hash a file that is already in the archive directory: it checks only the size (`pkgAcqArchive::QueueNext` in `apt-pkg/acquire-item.cc`, apt 3.2.x on Ubuntu 26.04). The workflow therefore verifies each restored `.deb` before Playwright invokes apt. `dpkg-deb` supplies the package/version, which must match Debian's package and version syntax before use as CLI input. The workflow then scans that package's signed-index stanzas for the exact package/version whose effective architecture (`Architecture-Variant` when present) produces apt's canonical cache filename `<package>_<version-with-%3a>_<arch>.deb`; only that stanza's `SHA256` is accepted, and the file is deleted unless its `sha256sum` matches. Files with unreadable or invalid metadata, noncanonical names, missing index entries or missing hashes are deleted too. Freshly downloaded replacement files are hash-verified by apt as usual.
 - This validation closes the persisted-cache hole: a same-size replacement written into an earlier cache cannot be installed merely because its filename and size match. It is not a boundary against code in the current job itself, which already runs on the runner; it makes the cache data untrusted input and verifies that input at the use site.
 - Playwright's `--with-deps` runs `apt-get update` a second time. The duplicate update costs a little time in the measured path and stayed fast even in the stalled run; correctness of the verification index matters more than avoiding it.
 
@@ -162,7 +211,7 @@ Everything else stays the same: the triggers, concurrency, draft guard, job id `
 - **New runner image:** no image key. A newer image already includes more upgrades, so it needs at most the packages the cache already holds. If the image or Playwright needs a package the cache lacks, apt downloads it once and the content-keyed save adds it in the same run.
 - **Not keyed on `bun.lock`:** if a Playwright bump adds a dependency, apt downloads that one package, and it joins the cache in the same run.
 - **Scope:** pull-request runs can read caches saved on the base branch, so a PR (Dependabot's included) can restore an eligible `main` entry — but a particular `main` entry is not guaranteed: PR-local entries, cache eviction, and key changes (a new ISO week, fingerprint or `ImageOS`) can all decide which entry a run actually gets. A PR run that misses saves an entry in its own scope when its cache token is writable.
-- **Saving:** the explicit save step runs immediately after a successful install, before migrations and tests. That is the right completion boundary for this artifact: a finished install proves apt did not stall or stop with a partial package set, while later test results do not change the package bytes. A timed-out or failed install skips the save. An unchanged cache skips the save only when the restored matched key is in the current week and contains the computed fingerprint; a same-fingerprint fallback from an older week still saves so the weekly rollover happens.
+- **Saving:** the explicit save step runs immediately after a successful install, before migrations and tests. That is the right completion boundary for this artifact: a finished install proves apt did not stall or stop with a partial package set, while later test results do not change the package bytes. A timed-out or failed install skips the save. An unchanged cache skips the save only when the restored matched key starts with the current weekly prefix plus the computed fingerprint; a same-fingerprint fallback from an older week still saves so the weekly rollover happens. If a future runner image needs no downloaded `.deb` files, the fingerprint is empty and the save step is skipped instead of trying to archive an empty glob.
 - **Size:** about 140–190 MB per entry. Drift can create more than one entry in a week, but obsolete entries are no longer restored and age out under GitHub's unused-cache eviction. Ubuntu 26.04's arch-specific files use the `amd64v3` architecture-variant suffix, which `apt-get autoclean` does not recognize as a configured architecture, so plain `autoclean` leaves those files in place. The workflow instead deletes any cached `.deb` whose `dpkg-deb` package/version is not the exact version of a currently installed package; a removed package with residual dpkg configuration does not count as installed. That is stricter than `autoclean`, but it matches this cache's purpose: only the workflow's installed dependency set is useful in the next entry.
 
 ### 3.4 Restoring into a root-owned directory

@@ -106,11 +106,58 @@ jobs:
           # apt reuses a same-name, same-size archive without rehashing it. Drop
           # any restored archive whose bytes do not match the fresh signed index.
           shopt -s nullglob
+
+          valid_deb_metadata() {
+            [[ "$1" =~ ^[a-z0-9][a-z0-9+.-]+$ && "$2" =~ ^[0-9A-Za-z.+:~-]+$ ]]
+          }
+
+          deb_index_sha256() {
+            local deb=$1 package=$2 version=$3 version_file
+            version_file=${version//:/%3a}
+            apt-cache show -- "$package" 2>/dev/null | awk \
+              -v file="${deb##*/}" \
+              -v package="$package" \
+              -v version="$version" \
+              -v version_file="$version_file" '
+                BEGIN { RS=""; FS="\n" }
+                {
+                  stanza_package=""
+                  stanza_version=""
+                  arch=""
+                  variant=""
+                  sha=""
+                  for (i = 1; i <= NF; i++) {
+                    if ($i ~ /^Package: /) {
+                      stanza_package = substr($i, 10)
+                    } else if ($i ~ /^Version: /) {
+                      stanza_version = substr($i, 10)
+                    } else if ($i ~ /^Architecture: /) {
+                      arch = substr($i, 15)
+                    } else if ($i ~ /^Architecture-Variant: /) {
+                      variant = substr($i, 23)
+                    } else if ($i ~ /^SHA256: /) {
+                      sha = substr($i, 9)
+                    }
+                  }
+                  if (variant != "") {
+                    arch = variant
+                  }
+                  if (stanza_package == package && stanza_version == version && file == package "_" version_file "_" arch ".deb" && sha != "") {
+                    print sha
+                    exit
+                  }
+                }
+              ' || true
+          }
+
           unverified=0
           for deb in /var/cache/apt/archives/*.deb; do
             package=$(dpkg-deb -f "$deb" Package 2>/dev/null || true)
             version=$(dpkg-deb -f "$deb" Version 2>/dev/null || true)
-            expected=$(apt-cache show "$package=$version" 2>/dev/null | awk '/^SHA256:/ { print $2; exit }' || true)
+            expected=
+            if valid_deb_metadata "$package" "$version"; then
+              expected=$(deb_index_sha256 "$deb" "$package" "$version")
+            fi
             actual=$(sha256sum "$deb" 2>/dev/null | awk '{ print $1 }' || true)
             if [[ -z "$package" || -z "$version" || -z "$expected" || -z "$actual" || "$actual" != "$expected" ]]; then
               echo "Removing unverified apt archive ${deb##*/}"
@@ -124,12 +171,12 @@ jobs:
           # apt-get autoclean left a superseded ubuntu26 amd64v3 probe archive in
           # place, so drop .debs whose exact package version is not currently
           # installed; stale files would otherwise move into each later cache entry.
-          if dpkg-query -W -f='${db:Status-Status}\n' dpkg 2>/dev/null | grep -Fxq installed; then
+          if dpkg-query -W -f='${db:Status-Status}\n' -- dpkg 2>/dev/null | grep -Fxq installed; then
             removed=0
             for deb in /var/cache/apt/archives/*.deb; do
               package=$(dpkg-deb -f "$deb" Package 2>/dev/null || true)
               version=$(dpkg-deb -f "$deb" Version 2>/dev/null || true)
-              if [[ -z "$package" || -z "$version" ]] || ! dpkg-query -W -f='${db:Status-Status} ${Version}\n' "$package" 2>/dev/null | grep -Fxq "installed $version"; then
+              if ! valid_deb_metadata "$package" "$version" || ! dpkg-query -W -f='${db:Status-Status} ${Version}\n' -- "$package" 2>/dev/null | grep -Fxq "installed $version"; then
                 echo "Removing stale apt archive ${deb##*/}"
                 sudo rm -f -- "$deb"
                 removed=$((removed + 1))
@@ -144,13 +191,15 @@ jobs:
           if ((${#archives[@]})); then
             fingerprint=$(sha256sum "${archives[@]}" | LC_ALL=C sort | sha256sum | awk '{ print $1 }')
           else
-            fingerprint=$(sha256sum </dev/null | awk '{ print $1 }')
+            fingerprint=
           fi
           echo "fingerprint=${fingerprint}" >> "$GITHUB_OUTPUT"
-          echo "key=${APT_CACHE_WEEK_PREFIX}-${fingerprint}-${GITHUB_RUN_ID}" >> "$GITHUB_OUTPUT"
+          if [[ -n "$fingerprint" ]]; then
+            echo "key=${APT_CACHE_WEEK_PREFIX}-${fingerprint}-${GITHUB_RUN_ID}" >> "$GITHUB_OUTPUT"
+          fi
 
       - name: Save apt package cache
-        if: ${{ success() && !(startsWith(steps.apt-cache.outputs.cache-matched-key, steps.apt-key.outputs.week-prefix) && contains(steps.apt-cache.outputs.cache-matched-key, steps.apt-install.outputs.fingerprint)) }}
+        if: ${{ success() && steps.apt-install.outputs.fingerprint != '' && !startsWith(steps.apt-cache.outputs.cache-matched-key, format('{0}-{1}', steps.apt-key.outputs.week-prefix, steps.apt-install.outputs.fingerprint)) }}
         uses: actions/cache/save@v6
         with:
           path: /var/cache/apt/archives/*.deb

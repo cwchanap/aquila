@@ -132,10 +132,11 @@ with:
     else
       fingerprint=$(sha256sum </dev/null | awk '{ print $1 }')
     fi
-    echo "key=${APT_CACHE_WEEK_PREFIX}-${fingerprint}" >> "$GITHUB_OUTPUT"
+    echo "fingerprint=${fingerprint}" >> "$GITHUB_OUTPUT"
+    echo "key=${APT_CACHE_WEEK_PREFIX}-${fingerprint}-${GITHUB_RUN_ID}" >> "$GITHUB_OUTPUT"
 
 - name: Save apt package cache
-  if: ${{ success() && steps.apt-cache.outputs.cache-matched-key != steps.apt-install.outputs.key }}
+  if: ${{ success() && !contains(steps.apt-cache.outputs.cache-matched-key, steps.apt-install.outputs.fingerprint) }}
   uses: actions/cache/save@v6
   with:
     path: /var/cache/apt/archives/*.deb
@@ -154,14 +155,14 @@ Everything else stays the same: the triggers, concurrency, draft guard, job id `
 
 ### 3.3 Cache key and lifecycle
 
-- **Prefixes and save key:** the weekly prefix is `e2e-apt-<ImageOS>-<ISO week>` (for example `e2e-apt-ubuntu26-2026-W52`). The restore step uses the sentinel primary key `<weekly prefix>-restore`, which never exists, so restoration falls through to the ordered restore keys. A successful install saves `<weekly prefix>-<fingerprint>`, where `fingerprint` is the SHA-256 of the sorted `sha256sum` lines for the pruned `.deb` files. `ImageOS` is an environment variable on GitHub-hosted runners and isn't available as an expression context, so a one-line step writes the prefixes as outputs, and `${ImageOS:?}` fails the step loudly if the variable is missing.
+- **Prefixes and save key:** the weekly prefix is `e2e-apt-<ImageOS>-<ISO week>` (for example `e2e-apt-ubuntu26-2026-W52`). The restore step uses the sentinel primary key `<weekly prefix>-restore`, which never exists, so restoration falls through to the ordered restore keys. A successful install saves `<weekly prefix>-<fingerprint>-<run id>`, where `fingerprint` is the SHA-256 of the sorted `sha256sum` lines for the pruned `.deb` files. The run id is only a tie-breaker: it makes a rollback to an earlier fingerprint a new newest entry instead of colliding with the older immutable entry and leaving the newer wrong content sticky. `ImageOS` is an environment variable on GitHub-hosted runners and isn't available as an expression context, so a one-line step writes the prefixes as outputs, and `${ImageOS:?}` fails the step loudly if the variable is missing.
 - **Restore order:** try the current weekly prefix with a trailing hyphen first, then the OS prefix `e2e-apt-<ImageOS>-`. The trailing hyphen matters: a legacy un-hashed entry named exactly `e2e-apt-ubuntu26-2026-W51` must not exact-match the weekly restore key and shadow newer content-keyed entries all week. It can still be found through the OS fallback when no current-week entry exists, so the first run of this variant does not have to start cold. For each prefix, `actions/cache` restores the most recently created matching entry.
 - **Archive drift within a week:** when Ubuntu publishes a package, apt downloads it, pruning drops any superseded file, the fingerprint changes, and the job saves a new entry immediately. Later runs in the same week restore that newer entry instead of downloading the same drift again. This is why the key cannot be only the ISO week: `actions/cache` entries are immutable, and a fixed weekly key would freeze the first successful save until Monday.
 - **Each new week:** there is no current-week match, so the OS prefix restores last week's files. The new save key differs because its weekly prefix differs, even when the fingerprint is unchanged, so each week still gets a fresh entry.
 - **New runner image:** no image key. A newer image already includes more upgrades, so it needs at most the packages the cache already holds. If the image or Playwright needs a package the cache lacks, apt downloads it once and the content-keyed save adds it in the same run.
 - **Not keyed on `bun.lock`:** if a Playwright bump adds a dependency, apt downloads that one package, and it joins the cache in the same run.
 - **Scope:** pull-request runs can read caches saved on the base branch, so a PR (Dependabot's included) can restore an eligible `main` entry — but a particular `main` entry is not guaranteed: PR-local entries, cache eviction, and key changes (a new ISO week, fingerprint or `ImageOS`) can all decide which entry a run actually gets. A PR run that misses saves an entry in its own scope when its cache token is writable.
-- **Saving:** the explicit save step runs immediately after a successful install, before migrations and tests. That is the right completion boundary for this artifact: a finished install proves apt did not stall or stop with a partial package set, while later test results do not change the package bytes. A timed-out or failed install skips the save. An unchanged cache skips the save because the restored matched key already equals the content-keyed save key.
+- **Saving:** the explicit save step runs immediately after a successful install, before migrations and tests. That is the right completion boundary for this artifact: a finished install proves apt did not stall or stop with a partial package set, while later test results do not change the package bytes. A timed-out or failed install skips the save. An unchanged cache skips the save because the restored matched key already contains the computed fingerprint.
 - **Size:** about 140–190 MB per entry. Drift can create more than one entry in a week, but obsolete entries are no longer restored and age out under GitHub's unused-cache eviction. Ubuntu 26.04's arch-specific files use the `amd64v3` architecture-variant suffix, which `apt-get autoclean` does not recognize as a configured architecture, so plain `autoclean` leaves those files in place. The workflow instead deletes any cached `.deb` whose `dpkg-deb` package/version is not the exact version of a currently installed package; a removed package with residual dpkg configuration does not count as installed. That is stricter than `autoclean`, but it matches this cache's purpose: only the workflow's installed dependency set is useful in the next entry.
 
 ### 3.4 Restoring into a root-owned directory

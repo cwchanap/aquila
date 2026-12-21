@@ -146,10 +146,11 @@ jobs:
           else
             fingerprint=$(sha256sum </dev/null | awk '{ print $1 }')
           fi
-          echo "key=${APT_CACHE_WEEK_PREFIX}-${fingerprint}" >> "$GITHUB_OUTPUT"
+          echo "fingerprint=${fingerprint}" >> "$GITHUB_OUTPUT"
+          echo "key=${APT_CACHE_WEEK_PREFIX}-${fingerprint}-${GITHUB_RUN_ID}" >> "$GITHUB_OUTPUT"
 
       - name: Save apt package cache
-        if: ${{ success() && steps.apt-cache.outputs.cache-matched-key != steps.apt-install.outputs.key }}
+        if: ${{ success() && !contains(steps.apt-cache.outputs.cache-matched-key, steps.apt-install.outputs.fingerprint) }}
         uses: actions/cache/save@v6
         with:
           path: /var/cache/apt/archives/*.deb

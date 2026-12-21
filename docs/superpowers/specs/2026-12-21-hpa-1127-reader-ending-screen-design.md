@@ -1,0 +1,141 @@
+# HPA-1127 — Reader ending screen: avatar, name and progress
+Design specification · 2026-12-21 · web reader
+
+**Ticket:** [HPA-1127 Show avatar, name and progress on the reader ending screen](https://linear.app/cwchanap/issue/HPA-1127/show-avatar-name-and-progress-on-the-reader-ending-screen)
+**Mockups (attached to the ticket):** 4 "entry points" (right panel: reader ending screen) and 5 "card states" (the "Found, avatar not there yet" fallback tile).
+**Builds on:** HPA-1130 (Done): the ending list in the catalog (`StoryCatalogEntry.endings`), `foundEndingIds`, the gallery page `/[locale]/endings` and its avatar markup. See [its design](2026-12-18-hpa-1130-ending-gallery-design.md).
+
+## Goal
+
+The reader's ending dialog says only "Ending Final" and "End of story!". When the reached scene is on the story's ending list, show the same identity the gallery shows (avatar, kind, name, summary), how many of the story's endings the player has found, a NEW mark on the first reach, and a **View all endings** button that opens the gallery.
+
+## Notes on the ticket
+
+Checked against `main` (`957d6ba1`) on 2026-12-21.
+
+1. **Four unfinished Platform routes, not five.** HPA-1130 found that branch 8a got a real ending, so the unlisted terminal scenes are acts 30, 69, 72 and 84. The rule does not change: a terminal scene that is not on the list keeps today's screen.
+2. **The gallery has no avatar component yet.** The avatar is inline markup in `EndingGallery.svelte` (the `<img>`/fallback block and a `failedAvatars` `SvelteSet`). "Reuse the gallery's avatar component" therefore means extracting it into `EndingAvatar.svelte`, used by both screens.
+3. **No summaries exist yet.** HPA-1126 (summary text) is still Todo, so every ending ships without one. The summary line is hidden when empty, as in the gallery.
+4. **What "n" counts in "Ending 5 of 25 found".** n is the number of this story's listed endings found so far, this one included; N is the length of the list. The ticket title asks for *progress*, and the Done-when says "n of N found". (In mockup 4 the number happens to equal the slot of The Forgotten Dream; if a slot number was meant, it is a one-line change in `buildEndingScreen`.)
+
+## Scope
+
+**In scope (one PR):**
+
+- For a listed ending: avatar (or fallback tile), kind, name, summary when present, NEW mark on first reach, "Ending n of N found", "End of story!", and a new **View all endings** button above the three existing buttons.
+- `EndingAvatar.svelte`, extracted from the gallery and used by the gallery and the reader.
+- Three new `reader.*` strings in en, zh and ja.
+- Unit tests and E2E coverage for the new UI.
+
+**Non-goals:**
+
+- Any change for unlisted terminal scenes (acts 30, 69, 72, 84): their dialog stays exactly as today, with no new button.
+- New data, API, storage or schema. NEW is not persisted anywhere.
+- Unlock dates, rarity, share buttons (from the ticket).
+- The story map's "Endings" stat. HPA-1130 left it counting the terminal nodes it draws and named this ticket for aligning it, but the ticket does not ask for it and keeps the unfinished routes' ending screen, so the map and the reader still agree on what an end is. Leave it.
+- The My Progress "Endings found" tile (mockup 4, left panel): shipped in HPA-1130.
+- Hardening: storage failures and cross-device races only affect whether NEW shows; see section 1.
+
+## Design
+
+### 1. NEW is decided where progress is recorded
+
+The reader records an ending as soon as the last line is displayed: `onIndexChange` → `persist()` → `recordStoryProgress()` → `StoryProgressStore.record()`, which appends the scene to `endings`. **Complete** opens the dialog afterwards (`handleNext` sets `readerState.endingOpen`). So when the dialog renders, saved progress already contains the ending, and the shell cannot tell a first reach from a snapshot. The shell's existing progress snapshot is no help either: it is taken at scene entry, refreshed when the story map opens, and a one-line terminal scene records its ending at entry.
+
+So the recorder decides:
+
+- `ReaderState` gains a transient, never-serialized field, like `silentPositionSeq`:
+  `newEnding: { storyId: string; sceneId: string } | null = $state(null)`, cleared in `reset()`.
+- In `ReaderManager.recordStoryProgress()`, read `this.storyProgress.get(position.storyId)` before calling `record(position)`. When `position.atEnding`, the previous record does not list `position.sceneId` in `endings`, and `record()` returns true, set `readerState.newEnding = { storyId, sceneId }`.
+- Nothing clears it on later records. Going back a line and pressing Complete again in the same visit still shows NEW; a reload or any later visit finds the ending already saved and shows none.
+
+Consequences, all acceptable:
+
+- Replay mode never records (`persist()` returns early), so a gallery reread never shows NEW. The gallery only links found endings anyway.
+- If the write fails (storage unavailable), there is no NEW.
+- An ending found on another device and already synced is not NEW here. That matches the ticket's definition: "not in the saved progress before this reach".
+
+### 2. Model: `buildEndingScreen` in `lib/ending-gallery.ts`
+
+Pure functions beside the gallery model, so the two screens cannot disagree:
+
+- Extract the found-slot object from `buildStory` into
+  `foundEndingSlot(storyId, ending, n, locale, t, assetBaseUrl): FoundEndingSlot`. `buildStory` calls it; its output is unchanged.
+- Add:
+
+  ```ts
+  export interface EndingScreenModel {
+      ending: FoundEndingSlot; // kind, name, summary, avatarUrl (href unused here)
+      accent: StoryAccent; // entry.accent, for the avatar tile and kind color
+      found: number;
+      total: number;
+  }
+
+  export function buildEndingScreen(
+      entry: StoryCatalogEntry | undefined,
+      sceneId: string,
+      progress: Pick<StoryProgress, 'endings'> | null,
+      locale: Locale,
+      t: Translations,
+      { assetBaseUrl }: { assetBaseUrl?: string } = {}
+  ): EndingScreenModel | null;
+  ```
+
+  - Returns `null` when there is no catalog entry or `sceneId` is not on `entry.endings`. The shell then renders today's dialog.
+  - `found = foundEndingIds(entry, { endings: [...(progress?.endings ?? []), sceneId] }).length`. The current scene always counts, so an unreadable store never shows "Ending 0 of 2 found".
+  - `total = entry.endings.length`; `n` (the slot) is the index in the list + 1.
+  - `isNew` is not part of the model: the shell reads it from `readerState`.
+
+### 3. `components/EndingAvatar.svelte`
+
+Moved out of `EndingGallery.svelte`, with no behavior change:
+
+- Props: `avatarUrl: string | undefined`, `storyId: string`, `accent: StoryAccent`, `class` (size and radius classes) and `iconClass` (fallback icon size).
+- Renders the `<img>` (`alt=""`, 256 × 256, lazy, `data-testid="ending-avatar-img"`) unless the URL is absent or has failed; otherwise the fallback tile, `storyIconFor(storyId)` on `STORY_ACCENTS[accent].cover` (`data-testid="ending-avatar-fallback"`).
+- Failure is tracked per instance as `failedUrl = $state<string | null>(null)`, and the image shows only while `failedUrl !== avatarUrl`. A changed URL retries, and one story's broken image cannot hide another's, which is why the gallery keyed its `SvelteSet` by URL. The gallery's `failedAvatars` set goes away.
+
+### 4. The dialog in `ReaderShell.svelte`
+
+Same container, backdrop, close button, focus trap, Escape handling and `aria-labelledby="reader-ending-title"` as today.
+
+- `endingProgress = $state<StoryProgress | null>(null)`, refreshed in an `$effect.pre` when `endingOpen` becomes true, from `getCurrentStoryProgressSnapshot()` (which flushes a pending persist first, so it includes this reach).
+- `endingScreen = $derived(endingOpen ? buildEndingScreen(getCatalogEntry(storyId), currentSceneId, endingProgress, locale, t) : null)`.
+- `endingIsNew = $derived(readerState.newEnding?.storyId === storyId && readerState.newEnding?.sceneId === currentSceneId)`.
+- The count text is `fill(t.reader.endingFoundCount, { found, total })`, with `fill` from `@/lib/story-select` (the gallery uses it too).
+
+When `endingScreen` is set, top to bottom as in mockup 4:
+
+1. The story title (as today).
+2. `EndingAvatar` at 7 rem (112 px) from `sm` up, 5.5 rem on phones, `rounded-3xl`.
+3. The kind (`Final`, `Epilogue`, `Act n`) in the story accent's text color, small caps tracking, as the gallery card.
+4. `<h1 id="reader-ending-title">`: the ending name (serif). It stays the initial focus target, so the dialog's accessible name becomes the ending name.
+5. The summary, only when present.
+6. A row: an amber **NEW** pill when `endingIsNew`, then "Ending n of N found".
+7. "End of story!" (as today).
+8. Buttons: **View all endings**, a white primary link with a star icon to `/[locale]/endings?story=<storyId>` (the gallery opens on that story), then the existing Story map (when available), Read this ending again and Back to stories, unchanged.
+
+When `endingScreen` is `null`, the existing markup renders unchanged ("Ending Act 30", "End of story!", three buttons).
+
+`ReaderShell` imports `buildEndingScreen` from `@/lib/ending-gallery`. That module reaches only the catalog, the translations and small helpers, never story text, so the reader's chunks stay as they are.
+
+### 5. Translations
+
+New keys under `reader` in `packages/stories/src/translations/{en,zh,ja}.json`:
+
+| Key | en | zh | ja |
+| --- | --- | --- | --- |
+| `reader.viewAllEndings` | View all endings | 查看所有結局 | すべてのエンディングを見る |
+| `reader.endingFoundCount` | Ending {found} of {total} found | 已發現 {found} / {total} 個結局 | エンディング {found} / {total} 発見 |
+| `reader.newEnding` | New | 新 | NEW |
+
+The pill renders uppercase with CSS. Existing keys are reused for everything else (`reader.endOfStory`, `reader.backToStories`, `reader.closeEnding`, `reader.storyMap.*`).
+
+## Trade-offs
+
+- **A flag on `readerState` set by the recorder, rather than snapshot comparison in the shell.** The recorder is the only code that sees the progress before and after the write, so it is the only reliable place to answer "first reach".
+- **NEW lasts for the visit, not one render.** Simpler than tracking dialog openings, and it matches what the player experienced: they found it in this visit.
+- **A component with exactly two users.** Its props are only what those two need. The alternative, copying the markup into the reader, would let the two fallbacks drift.
+
+## Acceptance
+
+The implementation plan holds the full list. In short: unit tests for the model, the recorder flag, the avatar component and the dialog; E2E tests in en, zh and ja for first reach (NEW), a later reach (no NEW), View all endings and an unlisted route; and Playwright MCP screenshots compared with mockup 4 on desktop and phone.

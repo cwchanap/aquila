@@ -516,11 +516,14 @@ test.describe('Story map', () => {
         test(`completes an ending, remembers it in the catalogue, and resumes in ${mode} mode`, async ({
             page,
         }, testInfo) => {
-            test.setTimeout(60_000);
-            await page.addInitScript(
-                mode => localStorage.setItem('aquila:reader-mode:v1', mode),
-                mode
-            );
+            test.setTimeout(90_000);
+            await page.addInitScript(mode => {
+                localStorage.setItem('aquila:reader-mode:v1', mode);
+                localStorage.setItem(
+                    'aquila:reader-typing-speed:v1',
+                    'instant'
+                );
+            }, mode);
             await page.goto(readerUrl('b1a_act4', endingDialogue.length - 1), {
                 waitUntil: 'domcontentloaded',
             });

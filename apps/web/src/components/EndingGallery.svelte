@@ -28,6 +28,7 @@
     storyIconFor,
   } from '@/lib/story-presentation';
   import { buildCards, fill } from '@/lib/story-select';
+  import EndingAvatar from './EndingAvatar.svelte';
 
   let {
     locale,
@@ -397,7 +398,6 @@
           <ul class="grid grid-cols-1 gap-4 lg:grid-cols-2">
             {#each selected.slots as slot (`${selected.card.entry.id}-${slot.n}`)}
               {@const accent = STORY_ACCENTS[selected.card.entry.accent]}
-              {@const Icon = storyIconFor(selected.card.entry.id)}
               {@const avatarUrl = slot.locked ? undefined : slot.avatarUrl}
               {#if slot.locked}
                 {@render lockedCard(slot.n)}
@@ -406,26 +406,14 @@
                   data-testid="ending-card-found"
                   class="flex items-center gap-3 rounded-2xl border border-white/20 bg-slate-950/65 p-3 backdrop-blur-xl transition-colors duration-300 sm:gap-4 sm:p-4 {accent.ring}"
                 >
-                  {#if avatarUrl && !failedAvatars.has(avatarUrl)}
-                    <img
-                      src={avatarUrl}
-                      alt=""
-                      width="256"
-                      height="256"
-                      loading="lazy"
-                      decoding="async"
-                      data-testid="ending-avatar-img"
-                      class="h-[4.25rem] w-[4.25rem] shrink-0 rounded-xl border border-white/20 object-cover sm:h-[5.5rem] sm:w-[5.5rem]"
-                      onerror={() => failedAvatars.add(avatarUrl)}
-                    />
-                  {:else}
-                    <span
-                      data-testid="ending-avatar-fallback"
-                      class="flex h-[4.25rem] w-[4.25rem] shrink-0 items-center justify-center rounded-xl bg-linear-to-br text-white sm:h-[5.5rem] sm:w-[5.5rem] {accent.cover}"
-                    >
-                      <Icon class="h-7 w-7 sm:h-9 sm:w-9" aria-hidden="true" />
-                    </span>
-                  {/if}
+                  <EndingAvatar
+                    avatarUrl={avatarUrl}
+                    storyId={selected.card.entry.id}
+                    accent={selected.card.entry.accent}
+                    class="h-[4.25rem] w-[4.25rem] rounded-xl sm:h-[5.5rem] sm:w-[5.5rem]"
+                    iconClass="h-7 w-7 sm:h-9 sm:w-9"
+                    failedUrls={failedAvatars}
+                  />
                   <div class="flex min-w-0 flex-1 flex-col gap-1">
                     <span class="text-[0.65rem] font-medium uppercase tracking-[0.16em] {accent.text}">
                       {slot.kind}

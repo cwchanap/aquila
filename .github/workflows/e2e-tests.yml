@@ -90,7 +90,7 @@ jobs:
           path: /var/cache/apt/archives/*.deb
           key: ${{ steps.apt-key.outputs.week-prefix }}-restore
           restore-keys: |
-            ${{ steps.apt-key.outputs.week-prefix }}
+            ${{ steps.apt-key.outputs.week-prefix }}-
             ${{ steps.apt-key.outputs.os-prefix }}
 
       # Headless-only CI (no spec uses channel/headed/executablePath; Firefox has no project) — install only the Chromium headless shell and WebKit.

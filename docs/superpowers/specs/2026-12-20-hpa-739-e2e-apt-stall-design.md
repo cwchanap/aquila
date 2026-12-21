@@ -76,7 +76,7 @@ with:
     path: /var/cache/apt/archives/*.deb
     key: ${{ steps.apt-key.outputs.week-prefix }}-restore
     restore-keys: |
-      ${{ steps.apt-key.outputs.week-prefix }}
+      ${{ steps.apt-key.outputs.week-prefix }}-
       ${{ steps.apt-key.outputs.os-prefix }}
 
 # Headless-only CI ... (existing comment unchanged)
@@ -155,7 +155,7 @@ Everything else stays the same: the triggers, concurrency, draft guard, job id `
 ### 3.3 Cache key and lifecycle
 
 - **Prefixes and save key:** the weekly prefix is `e2e-apt-<ImageOS>-<ISO week>` (for example `e2e-apt-ubuntu26-2026-W52`). The restore step uses the sentinel primary key `<weekly prefix>-restore`, which never exists, so restoration falls through to the ordered restore keys. A successful install saves `<weekly prefix>-<fingerprint>`, where `fingerprint` is the SHA-256 of the sorted `sha256sum` lines for the pruned `.deb` files. `ImageOS` is an environment variable on GitHub-hosted runners and isn't available as an expression context, so a one-line step writes the prefixes as outputs, and `${ImageOS:?}` fails the step loudly if the variable is missing.
-- **Restore order:** try the current weekly prefix first, then the OS prefix `e2e-apt-<ImageOS>-`. For each prefix, `actions/cache` restores the most recently created matching entry. Legacy un-hashed entries such as `e2e-apt-ubuntu26-2026-W51` still match the weekly prefix, so the first run of this variant does not have to start cold.
+- **Restore order:** try the current weekly prefix with a trailing hyphen first, then the OS prefix `e2e-apt-<ImageOS>-`. The trailing hyphen matters: a legacy un-hashed entry named exactly `e2e-apt-ubuntu26-2026-W51` must not exact-match the weekly restore key and shadow newer content-keyed entries all week. It can still be found through the OS fallback when no current-week entry exists, so the first run of this variant does not have to start cold. For each prefix, `actions/cache` restores the most recently created matching entry.
 - **Archive drift within a week:** when Ubuntu publishes a package, apt downloads it, pruning drops any superseded file, the fingerprint changes, and the job saves a new entry immediately. Later runs in the same week restore that newer entry instead of downloading the same drift again. This is why the key cannot be only the ISO week: `actions/cache` entries are immutable, and a fixed weekly key would freeze the first successful save until Monday.
 - **Each new week:** there is no current-week match, so the OS prefix restores last week's files. The new save key differs because its weekly prefix differs, even when the fingerprint is unchanged, so each week still gets a fresh entry.
 - **New runner image:** no image key. A newer image already includes more upgrades, so it needs at most the packages the cache already holds. If the image or Playwright needs a package the cache lacks, apt downloads it once and the content-keyed save adds it in the same run.

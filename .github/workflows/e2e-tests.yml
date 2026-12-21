@@ -83,7 +83,7 @@ jobs:
 
       - name: Restore apt package cache
         id: apt-cache
-        # The primary key is a sentinel: saved keys end in the archives' content hash.
+        # The primary key is a sentinel; saved keys use <week>-<content-hash>-<run>-<attempt>.
         # Restore the newest entry from this week, falling back to older entries for the OS.
         uses: actions/cache/restore@v6
         with:
@@ -195,7 +195,7 @@ jobs:
           fi
           echo "fingerprint=${fingerprint}" >> "$GITHUB_OUTPUT"
           if [[ -n "$fingerprint" ]]; then
-            echo "key=${APT_CACHE_WEEK_PREFIX}-${fingerprint}-${GITHUB_RUN_ID}" >> "$GITHUB_OUTPUT"
+            echo "key=${APT_CACHE_WEEK_PREFIX}-${fingerprint}-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" >> "$GITHUB_OUTPUT"
           fi
 
       - name: Save apt package cache

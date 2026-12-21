@@ -849,28 +849,30 @@ test.describe('Reader ending screen', () => {
         });
     }
 
-    test('counts an earlier ending toward the found total', async ({
-        page,
-    }) => {
-        const expected = EXPECTED_ENDING_TEXT.en;
-        await seedProgress(page, {
-            [ELEVATOR_STORY_ID]: {
-                sceneId: OTHER_ELEVATOR_ENDING,
-                dialogueIndex: 0,
-                updatedAt: Date.now(),
-                finished: true,
-                endings: [OTHER_ELEVATOR_ENDING],
-            },
+    for (const locale of ['en', 'zh', 'ja'] as const) {
+        test(`counts an earlier ending toward the found total in ${locale}`, async ({
+            page,
+        }) => {
+            const expected = EXPECTED_ENDING_TEXT[locale];
+            await seedProgress(page, {
+                [ELEVATOR_STORY_ID]: {
+                    sceneId: OTHER_ELEVATOR_ENDING,
+                    dialogueIndex: 0,
+                    updatedAt: Date.now(),
+                    finished: true,
+                    endings: [OTHER_ELEVATOR_ENDING],
+                },
+            });
+            await failEndingAvatars(page);
+            const dialog = await openGroundFloorEnding(page, locale);
+            const badge = dialog.getByTestId('reader-ending-new');
+            await expect(badge).toBeVisible();
+            await expect(badge).toHaveText(expected.newBadge);
+            const count = dialog.getByTestId('reader-ending-count');
+            await expect(count).toBeVisible();
+            await expect(count).toHaveText(expected.found2Of2);
         });
-        await failEndingAvatars(page);
-        const dialog = await openGroundFloorEnding(page, 'en');
-        const badge = dialog.getByTestId('reader-ending-new');
-        await expect(badge).toBeVisible();
-        await expect(badge).toHaveText(expected.newBadge);
-        const count = dialog.getByTestId('reader-ending-count');
-        await expect(count).toBeVisible();
-        await expect(count).toHaveText(expected.found2Of2);
-    });
+    }
 
     for (const locale of ['en', 'zh', 'ja'] as const) {
         test(`links the ending screen to the ${locale} endings gallery`, async ({
@@ -925,12 +927,15 @@ test.describe('Reader ending screen', () => {
         await expect(
             dialog.getByRole('link', { name: t.reader.viewAllEndings })
         ).toHaveCount(0);
-        // No ending card at all: neither the fallback tile nor a real avatar
-        // image may render for an unlisted ending.
-        await expect(dialog.getByTestId('ending-avatar-fallback')).toHaveCount(
-            0
-        );
-        await expect(dialog.getByTestId('ending-avatar-img')).toHaveCount(0);
+        // No ending card at all: one combined selector so an avatar image
+        // erroring into its fallback between two separate checks cannot
+        // satisfy the negative assertion.
+        await expect(
+            dialog.locator(
+                '[data-testid="ending-avatar-fallback"], ' +
+                    '[data-testid="ending-avatar-img"]'
+            )
+        ).toHaveCount(0);
         await expect(dialog.getByTestId('reader-ending-new')).toHaveCount(0);
         await expect(dialog.getByTestId('reader-ending-count')).toHaveCount(0);
     });

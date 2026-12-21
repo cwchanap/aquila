@@ -96,8 +96,8 @@ with:
     for deb in /var/cache/apt/archives/*.deb; do
       package=$(dpkg-deb -f "$deb" Package 2>/dev/null || true)
       version=$(dpkg-deb -f "$deb" Version 2>/dev/null || true)
-      expected=$(apt-cache show "$package=$version" 2>/dev/null | awk '/^SHA256:/ { print $2; exit }')
-      actual=$(sha256sum "$deb" 2>/dev/null | awk '{ print $1 }')
+      expected=$(apt-cache show "$package=$version" 2>/dev/null | awk '/^SHA256:/ { print $2; exit }' || true)
+      actual=$(sha256sum "$deb" 2>/dev/null | awk '{ print $1 }' || true)
       if [[ -z "$package" || -z "$version" || -z "$expected" || -z "$actual" || "$actual" != "$expected" ]]; then
         echo "Removing unverified apt archive ${deb##*/}"
         sudo rm -f -- "$deb"

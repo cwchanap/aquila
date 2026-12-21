@@ -31,6 +31,12 @@ class ReaderState {
     activeFlow: StoryFlowConfig | null = $state(null);
     activeChoices: ChoiceMap | null = $state(null);
     endingOpen: boolean = $state(false);
+    // Transient "this ending was just unlocked" marker for the ending
+    // dialog's NEW pill: ReaderManager.recordStoryProgress sets it when an
+    // ending position is recorded for the first time. Never serialized or
+    // synced; cleared by reset() and by every new reach or owner (scene
+    // jump, applied session, account switch, constructor).
+    newEnding: { storyId: string; sceneId: string } | null = $state(null);
     // Transient consume marker for note notifications, never serialized:
     // bumped on every APPLIED navigation that is not ordinary reading
     // (applySession restore/history, silent goToScene jumps), so the
@@ -57,6 +63,7 @@ class ReaderState {
         this.activeFlow = null;
         this.activeChoices = null;
         this.endingOpen = false;
+        this.newEnding = null;
         // silentPositionSeq is deliberately NOT reset: it is monotonic over
         // reader-state lifetime, so a reset + reapply can never reuse a
         // sequence a shell has already consumed.

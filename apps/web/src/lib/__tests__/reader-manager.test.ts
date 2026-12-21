@@ -1928,6 +1928,258 @@ describe('ReaderManager', () => {
 
             expect(readerState.endingOpen).toBe(false);
         });
+
+        describe('newEnding flag', () => {
+            it('sets newEnding when advancing onto an unsaved ending', async () => {
+                mockGetStoryContent.mockReturnValue({
+                    dialogue: {
+                        act2: [{ dialogue: 'a' }, { dialogue: 'b' }],
+                    },
+                    choices: {},
+                });
+                setLocation('?story=train_adventure&scene=act2');
+                manager = new ReaderManager('en');
+                await manager.initialize();
+                expect(readerState.newEnding).toBeNull();
+
+                manager.onIndexChange(1);
+
+                expect(readerState.newEnding).toEqual({
+                    storyId: 'train_adventure',
+                    sceneId: 'act2',
+                });
+            });
+
+            it('leaves newEnding null when the saved record already lists the ending', async () => {
+                const saved = new Map<string, string>([
+                    [
+                        'aquila:storyProgress:v1',
+                        JSON.stringify({
+                            train_adventure: {
+                                sceneId: 'act2',
+                                dialogueIndex: 0,
+                                updatedAt: 1,
+                                finished: true,
+                                endings: ['act2'],
+                            },
+                        }),
+                    ],
+                ]);
+                mockStorage.getItem.mockImplementation(
+                    (key: string) => saved.get(key) ?? null
+                );
+                mockStorage.setItem.mockImplementation(
+                    (key: string, value: string) => void saved.set(key, value)
+                );
+                mockGetStoryContent.mockReturnValue({
+                    dialogue: {
+                        act2: [{ dialogue: 'a' }, { dialogue: 'b' }],
+                    },
+                    choices: {},
+                });
+                setLocation('?story=train_adventure&scene=act2&dialogue=2');
+                manager = new ReaderManager('en');
+                await manager.initialize();
+
+                // The restore landed on the ending line: record() ran but
+                // the ending was already saved, so no NEW mark.
+                expect(readerState.newEnding).toBeNull();
+
+                // Back to the scene start records the non-ending line, so
+                // advancing onto the ending again runs record() — still
+                // no NEW for an ending the store already lists.
+                manager.goToScene('act2', 'start');
+                manager.onIndexChange(1);
+
+                expect(readerState.newEnding).toBeNull();
+                expect(
+                    manager.getCurrentStoryProgressSnapshot()?.endings
+                ).toEqual(['act2']);
+            });
+
+            it('keeps newEnding for one reach and clears it on a scene restart', async () => {
+                const saved = new Map<string, string>();
+                mockStorage.getItem.mockImplementation(
+                    (key: string) => saved.get(key) ?? null
+                );
+                mockStorage.setItem.mockImplementation(
+                    (key: string, value: string) => void saved.set(key, value)
+                );
+                mockTwoLineEnding();
+                manager = new ReaderManager('en');
+                await manager.initialize();
+
+                manager.onIndexChange(1);
+                expect(readerState.newEnding).toEqual({
+                    storyId: 'the_seventh_mirror',
+                    sceneId: 'act2',
+                });
+
+                // Back a line and return: still the same reach.
+                manager.onIndexChange(0);
+                manager.onIndexChange(1);
+                expect(readerState.newEnding).toEqual({
+                    storyId: 'the_seventh_mirror',
+                    sceneId: 'act2',
+                });
+
+                // "Read this ending again" restarts the scene through
+                // goToScene: the flag clears and the saved ending is not
+                // recorded a second time.
+                manager.goToScene('act2', 'start', { silent: true });
+                expect(readerState.newEnding).toBeNull();
+
+                manager.onIndexChange(1);
+                expect(readerState.newEnding).toBeNull();
+                expect(
+                    manager.getCurrentStoryProgressSnapshot()?.endings
+                ).toEqual(['act2']);
+            });
+
+            it('sets newEnding when goToScene lands on a one-line terminal scene', async () => {
+                mockGetStoryContent.mockReturnValue({
+                    dialogue: {
+                        act1: [{ dialogue: 'a' }],
+                        act2: [{ dialogue: 'last' }],
+                    },
+                    choices: {},
+                });
+                manager = new ReaderManager('en');
+                await manager.initialize();
+                expect(readerState.newEnding).toBeNull();
+
+                manager.goToScene('act2');
+
+                expect(readerState.newEnding).toEqual({
+                    storyId: 'the_seventh_mirror',
+                    sceneId: 'act2',
+                });
+            });
+
+            it('never sets newEnding in replay and clears it on a replay apply', async () => {
+                mockGetStoryContent.mockReturnValue({
+                    dialogue: {
+                        act1: [{ dialogue: 'a' }],
+                        act2: [{ dialogue: 'x' }, { dialogue: 'y' }],
+                    },
+                    choices: {},
+                });
+                manager = new ReaderManager('en');
+                await manager.initialize();
+                manager.goToScene('act2');
+                manager.onIndexChange(1);
+                expect(readerState.newEnding).toEqual({
+                    storyId: 'the_seventh_mirror',
+                    sceneId: 'act2',
+                });
+
+                // A replay session apply clears the flag; replay records
+                // nothing, so reaching the ending line again cannot set it.
+                mockStorage.setItem.mockClear();
+                const seqBefore = readerState.silentPositionSeq;
+                setLocation(
+                    '?story=the_seventh_mirror&scene=act2&dialogue=2&replay=1'
+                );
+                window.dispatchEvent(new PopStateEvent('popstate'));
+                await vi.waitFor(() =>
+                    expect(readerState.silentPositionSeq).toBe(seqBefore + 1)
+                );
+                expect(readerState.newEnding).toBeNull();
+
+                manager.onIndexChange(0);
+                manager.onIndexChange(1);
+                expect(readerState.newEnding).toBeNull();
+                expect(
+                    mockStorage.setItem.mock.calls.filter(
+                        ([key]) =>
+                            key === 'aquila:storyProgress:v1' ||
+                            key === 'aquila:readerState:en'
+                    )
+                ).toEqual([]);
+            });
+
+            it('clears newEnding when a history session is applied', async () => {
+                const saved = new Map<string, string>();
+                mockStorage.getItem.mockImplementation(
+                    (key: string) => saved.get(key) ?? null
+                );
+                mockStorage.setItem.mockImplementation(
+                    (key: string, value: string) => void saved.set(key, value)
+                );
+                mockGetStoryContent.mockReturnValue({
+                    dialogue: {
+                        act1: [{ dialogue: 'a' }],
+                        act2: [{ dialogue: 'x' }, { dialogue: 'y' }],
+                    },
+                    choices: {},
+                });
+                manager = new ReaderManager('en');
+                await manager.initialize();
+                manager.goToScene('act2');
+                manager.onIndexChange(1);
+                expect(readerState.newEnding).toEqual({
+                    storyId: 'the_seventh_mirror',
+                    sceneId: 'act2',
+                });
+
+                setLocation('?story=the_seventh_mirror&scene=act1');
+                window.dispatchEvent(new PopStateEvent('popstate'));
+                await vi.waitFor(() =>
+                    expect(readerState.currentSceneId).toBe('act1')
+                );
+                expect(readerState.newEnding).toBeNull();
+
+                // The ending is already saved, so a later reach stays
+                // unmarked.
+                manager.goToScene('act2');
+                manager.onIndexChange(1);
+                expect(readerState.newEnding).toBeNull();
+            });
+
+            it('leaves newEnding null when the progress write fails', async () => {
+                mockGetStoryContent.mockReturnValue({
+                    dialogue: {
+                        act2: [{ dialogue: 'a' }, { dialogue: 'b' }],
+                    },
+                    choices: {},
+                });
+                setLocation('?story=train_adventure&scene=act2');
+                manager = new ReaderManager('en');
+                await manager.initialize();
+                mockStorage.setItem.mockImplementation((key: string) => {
+                    if (key === 'aquila:storyProgress:v1') {
+                        throw new Error('QuotaExceededError');
+                    }
+                });
+
+                manager.onIndexChange(1);
+
+                expect(readerState.newEnding).toBeNull();
+            });
+
+            it('clears newEnding and endingOpen on reset() and on a fresh manager', async () => {
+                mockTwoLineEnding();
+                manager = new ReaderManager('en');
+                await manager.initialize();
+                manager.onIndexChange(1);
+                manager.handleNext();
+                expect(readerState.newEnding).not.toBeNull();
+                expect(readerState.endingOpen).toBe(true);
+
+                readerState.reset();
+                expect(readerState.newEnding).toBeNull();
+                expect(readerState.endingOpen).toBe(false);
+
+                readerState.newEnding = { storyId: 's', sceneId: 'c' };
+                readerState.endingOpen = true;
+                readerState.locale = 'zh';
+                manager.destroy();
+                manager = new ReaderManager('en');
+                expect(readerState.newEnding).toBeNull();
+                expect(readerState.endingOpen).toBe(false);
+                expect(readerState.locale).toBe('en');
+            });
+        });
     });
 
     describe('story map wiring', () => {

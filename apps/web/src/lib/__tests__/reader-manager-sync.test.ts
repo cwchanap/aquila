@@ -1083,6 +1083,102 @@ describe('ReaderManager account progress sync', () => {
         });
     });
 
+    it('closes the ending dialog and clears newEnding when the account switches', async () => {
+        setLocation('?story=train_adventure&scene=act2');
+        saveProgress(
+            {
+                train_adventure: progressRecord({
+                    sceneId: 'act2',
+                    dialogueIndex: 0,
+                    finished: true,
+                    endings: ['act2', 'finale_b'],
+                }),
+            },
+            'user-a'
+        );
+        saveProgress(
+            {
+                train_adventure: progressRecord({
+                    sceneId: 'act1',
+                    dialogueIndex: 0,
+                    finished: false,
+                    endings: ['finale_a'],
+                }),
+            },
+            'user-b'
+        );
+        global.fetch = vi.fn(async () => serverResponse({}));
+        mountReaderContainer();
+        manager = createManager('signed-in', 'user-a');
+        await manager.initialize();
+        await flush();
+
+        // The ending dialog is open on a just-unlocked ending when
+        // another tab switches this session to account B.
+        readerState.endingOpen = true;
+        readerState.newEnding = {
+            storyId: 'train_adventure',
+            sceneId: 'act2',
+        };
+
+        vi.mocked(authClient.getSession).mockResolvedValue({
+            data: { user: { id: 'user-b' } },
+            error: null,
+        } as never);
+        document.dispatchEvent(new Event('visibilitychange'));
+        await flush();
+
+        expect(readerState.endingOpen).toBe(false);
+        expect(readerState.newEnding).toBeNull();
+        // The snapshot now reads B's map: its one saved ending, not A's two.
+        expect(manager.getCurrentStoryProgressSnapshot()?.endings).toEqual([
+            'finale_a',
+        ]);
+    });
+
+    it('keeps the ending dialog and newEnding when revalidation stays on the same account', async () => {
+        setLocation('?story=train_adventure&scene=act2');
+        saveProgress(
+            {
+                train_adventure: progressRecord({
+                    sceneId: 'act2',
+                    dialogueIndex: 0,
+                    finished: true,
+                    endings: ['act2', 'finale_b'],
+                }),
+            },
+            'user-a'
+        );
+        global.fetch = vi.fn(async () => serverResponse({}));
+        mountReaderContainer();
+        manager = createManager('signed-in', 'user-a');
+        await manager.initialize();
+        await flush();
+
+        readerState.endingOpen = true;
+        readerState.newEnding = {
+            storyId: 'train_adventure',
+            sceneId: 'act2',
+        };
+
+        vi.mocked(authClient.getSession).mockResolvedValue({
+            data: { user: { id: 'user-a' } },
+            error: null,
+        } as never);
+        document.dispatchEvent(new Event('visibilitychange'));
+        await flush();
+
+        expect(readerState.endingOpen).toBe(true);
+        expect(readerState.newEnding).toEqual({
+            storyId: 'train_adventure',
+            sceneId: 'act2',
+        });
+        expect(manager.getCurrentStoryProgressSnapshot()?.endings).toEqual([
+            'act2',
+            'finale_b',
+        ]);
+    });
+
     it('records a deliberately reselected position under the switched-to account', async () => {
         setLocation('?story=train_adventure&scene=act1');
         saveProgress(

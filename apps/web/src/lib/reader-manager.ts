@@ -170,18 +170,8 @@ export class ReaderManager {
         this.authState = dependencies.authState ?? 'signed-out';
         this.userId = dependencies.userId ?? null;
 
-        readerState.dialogue = [];
-        readerState.choice = null;
-        readerState.currentSceneId = '';
-        readerState.storyId = '';
-        readerState.canGoNext = false;
+        readerState.reset();
         readerState.locale = locale;
-        readerState.dialogueIndex = 0;
-        readerState.loadStatus = 'idle';
-        readerState.loadError = null;
-        readerState.hasActivePayload = false;
-        readerState.activeFlow = null;
-        readerState.activeChoices = null;
 
         this.purgeLegacyState();
         this.localBookmarks = new LocalBookmarksStore(locale);
@@ -306,6 +296,7 @@ export class ReaderManager {
         payload: AsyncStoryLoaderResult,
         phase: LoadedIntentPhase
     ): void {
+        readerState.newEnding = null;
         this.activeStory = payload;
         this.replayMode = state.replay === true;
         readerState.activeFlow = payload.flow;
@@ -716,7 +707,21 @@ export class ReaderManager {
         ) {
             return;
         }
+        // Only an ending position pays for the extra store read: wasSaved
+        // must be sampled before record() appends the scene to endings.
+        const wasSaved =
+            position.atEnding &&
+            (this.storyProgress
+                .get(position.storyId)
+                ?.endings.includes(position.sceneId) ??
+                false);
         if (this.storyProgress.record(position)) {
+            if (position.atEnding && !wasSaved) {
+                readerState.newEnding = {
+                    storyId: position.storyId,
+                    sceneId: position.sceneId,
+                };
+            }
             this.lastRecordedPosition = position;
             this.sessionAccount = this.activeAccountId();
             this.recordSeq++;
@@ -896,6 +901,7 @@ export class ReaderManager {
         if (readerState.endingOpen) {
             readerState.endingOpen = false;
         }
+        readerState.newEnding = null;
         readerState.currentSceneId = sceneId;
         const { dialogue, choice } = this.getSceneData(
             readerState.storyId,
@@ -1206,6 +1212,11 @@ export class ReaderManager {
         this.userId = user?.id ?? null;
         const nextAccount = this.activeAccountId();
         if (prevAccount !== nextAccount) {
+            // Transient ending-dialog state belongs to the previous
+            // owner's progress map: the dialog closes and NEW clears so
+            // the next Complete reads the new account's store.
+            readerState.newEnding = null;
+            readerState.endingOpen = false;
             // The new owner's map may hold progress no upload has covered
             // yet — claimed anonymous data, or records made before a
             // sign-out — so it counts as pending; and a reply still in

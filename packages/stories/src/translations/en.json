@@ -324,6 +324,8 @@
     "openMenu": "Open menu",
     "closeMenu": "Close menu",
     "closeEnding": "Close ending",
+    "viewAllEndings": "View all endings",
+    "endingFoundCount": "Ending {found} of {total} found",
     "tapToContinue": "Tap to continue",
     "lineProgress": "Line {current} of {total}",
     "previousLine": "Previous line",

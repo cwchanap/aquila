@@ -92,6 +92,8 @@ const { mockGetTranslations, mockSupportsVisualMode } = vi.hoisted(() => ({
             openMenu: 'Open menu',
             closeMenu: 'Close menu',
             closeEnding: 'Close ending',
+            viewAllEndings: 'View all endings',
+            endingFoundCount: 'Ending {found} of {total} found',
             openHistory: 'Open history',
             closeHistory: 'Close history',
             dialogueBodyLabel: 'Dialogue content',

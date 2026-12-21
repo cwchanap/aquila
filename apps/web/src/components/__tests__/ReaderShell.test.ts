@@ -331,6 +331,34 @@ const deepBranchFlow = {
     ],
 } as unknown as StoryFlowConfig;
 
+// elevator_game's authored endings are b1a_act4/b1b_act4; the choice keeps
+// the story map available so the dialog shows all three existing buttons.
+const listedEndingFlow = {
+    start: 'act1',
+    nodes: [
+        { kind: 'scene', id: 'act1', sceneId: 'act1', next: 'act2' },
+        { kind: 'scene', id: 'act2', sceneId: 'act2', next: 'choice:c1' },
+        {
+            kind: 'choice',
+            id: 'choice:c1',
+            choiceId: 'c1',
+            nextByOption: { b1a: 'b1a_act4', b1b: 'b1b_act4' },
+        },
+        { kind: 'scene', id: 'b1a_act4', sceneId: 'b1a_act4', next: null },
+        { kind: 'scene', id: 'b1b_act4', sceneId: 'b1b_act4', next: null },
+    ],
+} as unknown as StoryFlowConfig;
+
+const listedEndingChoices = {
+    c1: {
+        prompt: 'Which floor?',
+        options: [
+            { id: 'b1a', nextScene: 'b1a_act4', label: 'Stay inside' },
+            { id: 'b1b', nextScene: 'b1b_act4', label: 'Go home' },
+        ],
+    },
+};
+
 function mapProgress(
     visited: string[],
     endings: string[] = [],
@@ -2608,6 +2636,17 @@ describe('ReaderShell', () => {
             expect(
                 within(panel).getByRole('link', { name: 'Back to stories' })
             ).toHaveAttribute('href', '/en/stories');
+            // Unlisted terminal scenes keep the plain dialog: no gallery
+            // link and no avatar.
+            expect(
+                within(panel).queryByRole('link', { name: 'View all endings' })
+            ).not.toBeInTheDocument();
+            expect(
+                within(panel).queryByTestId('ending-avatar-fallback')
+            ).not.toBeInTheDocument();
+            expect(
+                within(panel).queryByTestId('ending-avatar-img')
+            ).not.toBeInTheDocument();
             expect(screen.getByTestId('reader-ready')).toHaveAttribute('inert');
             await fireEvent.click(
                 within(panel).getByRole('button', {
@@ -2620,6 +2659,168 @@ describe('ReaderShell', () => {
             expect(navigate).toHaveBeenCalledWith('b1a_act3', 'start');
         }
     );
+
+    describe('listed ending dialog', () => {
+        beforeEach(() => {
+            // A local apps/web/.env may point PUBLIC_ASSET_BASE_URL at the
+            // CDN; keep the avatar on its fallback tile unless a test stubs
+            // a host itself.
+            vi.stubEnv('PUBLIC_ASSET_BASE_URL', '');
+        });
+
+        async function openListedEnding(
+            mode: string,
+            newEnding: { storyId: string; sceneId: string } | null
+        ) {
+            stubMatchMedia(mode === 'mobile');
+            if (mode === 'visual')
+                localStorage.setItem(READER_MODE_KEY, 'visual');
+            readerState.storyId = 'elevator_game';
+            readerState.activeFlow = listedEndingFlow;
+            readerState.activeChoices = listedEndingChoices;
+            readerState.currentSceneId = 'b1a_act4';
+            readerState.dialogue = [{ dialogue: 'The end.' }];
+            readerState.canGoNext = false;
+            readerState.endingOpen = false;
+            readerState.newEnding = newEnding;
+            const navigate = vi.fn();
+            const view = render(ReaderShell, {
+                props: {
+                    onNavigate: navigate,
+                    createVisualRuntime: () => createRuntimeHarness().runtime,
+                    getCurrentStoryProgressSnapshot: () =>
+                        mapProgress(['act1', 'act2', 'b1a_act4'], ['b1a_act4']),
+                },
+            });
+            await tick();
+            await vi.advanceTimersByTimeAsync(1000);
+            if (mode === 'mobile')
+                await fireEvent.click(
+                    screen.getByRole('button', { name: 'Tap to continue' })
+                );
+            else
+                await fireEvent.click(
+                    screen.getByRole('button', { name: 'Complete' })
+                );
+            return {
+                panel: screen.getByRole('dialog', { name: 'Ground Floor' }),
+                navigate,
+                view,
+            };
+        }
+
+        it.each(['desktop', 'mobile', 'visual'])(
+            'shows the ending name, avatar, count, NEW pill and gallery link in %s mode',
+            async mode => {
+                const { panel, navigate } = await openListedEnding(mode, {
+                    storyId: 'elevator_game',
+                    sceneId: 'b1a_act4',
+                });
+
+                expect(
+                    within(panel).getByRole('heading', {
+                        level: 1,
+                        name: 'Ground Floor',
+                    })
+                ).toBeInTheDocument();
+                expect(
+                    within(panel).getByText('The Elevator Game')
+                ).toBeVisible();
+                expect(within(panel).getByText('Act 4')).toBeVisible();
+                expect(
+                    within(panel).getByTestId('ending-avatar-fallback')
+                ).toBeInTheDocument();
+                expect(
+                    within(panel).getByTestId('reader-ending-new')
+                ).toHaveTextContent('New');
+                expect(
+                    within(panel).getByTestId('reader-ending-count')
+                ).toHaveTextContent('Ending 1 of 2 found');
+                expect(within(panel).getByText('End of story!')).toBeVisible();
+                expect(
+                    within(panel).getByRole('link', {
+                        name: 'View all endings',
+                    })
+                ).toHaveAttribute('href', '/en/endings?story=elevator_game');
+                expect(
+                    within(panel).getByRole('button', { name: 'Story map' })
+                ).toBeInTheDocument();
+                expect(
+                    within(panel).getByRole('link', {
+                        name: 'Back to stories',
+                    })
+                ).toHaveAttribute('href', '/en/stories');
+
+                await fireEvent.click(
+                    within(panel).getByRole('button', {
+                        name: 'Read this ending again',
+                    })
+                );
+                expect(navigate).toHaveBeenCalledWith('b1a_act4', 'start');
+                expect(
+                    screen.queryByRole('dialog', { name: 'Ground Floor' })
+                ).not.toBeInTheDocument();
+            }
+        );
+
+        it.each(['desktop', 'mobile', 'visual'])(
+            'shows the avatar image on a configured asset host and falls back on error in %s mode',
+            async mode => {
+                vi.stubEnv('PUBLIC_ASSET_BASE_URL', 'https://assets.example/');
+                const { panel } = await openListedEnding(mode, {
+                    storyId: 'elevator_game',
+                    sceneId: 'b1a_act4',
+                });
+
+                const img = within(panel).getByTestId('ending-avatar-img');
+                expect(img).toHaveAttribute(
+                    'src',
+                    'https://assets.example/vn/endings/elevator_game/b1a_act4.webp'
+                );
+                await fireEvent.error(img);
+                expect(
+                    within(panel).getByTestId('ending-avatar-fallback')
+                ).toBeInTheDocument();
+                expect(
+                    within(panel).queryByTestId('ending-avatar-img')
+                ).not.toBeInTheDocument();
+            }
+        );
+
+        it.each(['desktop', 'mobile', 'visual'])(
+            'omits the NEW pill without a first-reach marker in %s mode',
+            async mode => {
+                const { panel } = await openListedEnding(mode, null);
+
+                expect(
+                    within(panel).queryByTestId('reader-ending-new')
+                ).not.toBeInTheDocument();
+                expect(
+                    within(panel).getByTestId('reader-ending-count')
+                ).toHaveTextContent('Ending 1 of 2 found');
+            }
+        );
+
+        it.each(['desktop', 'mobile', 'visual'])(
+            'omits the NEW pill when the marker is for another scene or story in %s mode',
+            async mode => {
+                for (const newEnding of [
+                    { storyId: 'elevator_game', sceneId: 'b1b_act4' },
+                    { storyId: 'train_adventure', sceneId: 'b1a_act4' },
+                ]) {
+                    const { panel, view } = await openListedEnding(
+                        mode,
+                        newEnding
+                    );
+                    expect(
+                        within(panel).queryByTestId('reader-ending-new')
+                    ).not.toBeInTheDocument();
+                    view.unmount();
+                    await tick();
+                }
+            }
+        );
+    });
 
     it('opens story map from ending panel', async () => {
         stubMatchMedia(false);

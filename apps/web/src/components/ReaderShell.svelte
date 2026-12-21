@@ -19,6 +19,9 @@
   import { logger } from '@/lib/logger';
   import type { StoryProgress } from '@/lib/story-progress-store';
   import { actLabel, extractActName } from '@/lib/act-navigation';
+  import { buildEndingScreen } from '@/lib/ending-gallery';
+  import { fill } from '@/lib/story-select';
+  import { STORY_ACCENTS } from '@/lib/story-presentation';
   import { buildHistoryLines, updateReaderHistory, type ReaderHistory } from '@/lib/reader-history';
   import { focusTrap } from '@/lib/focus-trap';
   import {
@@ -96,6 +99,7 @@
   } from '@/lib/story-map';
   import NovelReader from '@/components/NovelReader.svelte';
   import CrossroadsDialog from '@/components/CrossroadsDialog.svelte';
+  import EndingAvatar from '@/components/EndingAvatar.svelte';
   import MobileNovelReader from '@/components/MobileNovelReader.svelte';
   import ReaderSettingsMenu from '@/components/ReaderSettingsMenu.svelte';
   import StoryMapSheet from '@/components/StoryMapSheet.svelte';
@@ -103,7 +107,7 @@
   import NotesContent from '@/components/NotesContent.svelte';
   import NoteToast from '@/components/NoteToast.svelte';
   import Button from '@/components/ui/Button.svelte';
-  import { X, Users } from 'lucide-svelte';
+  import { Star, Users, X } from 'lucide-svelte';
   import { isEndingPosition } from '@/lib/reader-interaction';
   import { noteToastHeadline } from '@/lib/note-toast-text';
 
@@ -793,6 +797,28 @@
     const label = act ? actLabel(act, t) : currentSceneId;
     return t.reader.storyMap.endingLabel.replace('{label}', label);
   });
+  // Snapshot taken as the dialog opens so the found-count reflects the
+  // progress that was just recorded for this reach.
+  let endingProgress = $state<StoryProgress | null>(null);
+  $effect.pre(() => {
+    if (endingOpen)
+      endingProgress = untrack(() => getCurrentStoryProgressSnapshot());
+  });
+  let endingScreen = $derived(
+    endingOpen
+      ? buildEndingScreen(
+          getCatalogEntry(storyId),
+          currentSceneId,
+          endingProgress,
+          locale,
+          t
+        )
+      : null
+  );
+  let endingIsNew = $derived(
+    readerState.newEnding?.storyId === storyId &&
+      readerState.newEnding?.sceneId === currentSceneId
+  );
   let restoreMobileMenuFocus = $state(false);
   let settingsAvailable = $derived(
     readerMode === 'visual' || !isMobile || isBlocking
@@ -1965,7 +1991,7 @@
 {/if}
 
 {#if endingOpen}
-  <div class="fixed inset-0 z-[90] flex items-center justify-center overflow-y-auto bg-slate-950/90 p-6 backdrop-blur-md">
+  <div class="fixed inset-0 z-[90] flex items-start justify-center overflow-y-auto bg-slate-950/90 p-6 backdrop-blur-md">
     <button
       type="button"
       data-testid="reader-ending-backdrop"
@@ -1990,7 +2016,7 @@
           closeEnding();
         }
       }}
-      class="relative w-full max-w-lg rounded-3xl border border-white/20 bg-white/10 p-8 text-center text-white shadow-2xl backdrop-blur-xl"
+      class="relative my-auto w-full max-w-lg rounded-3xl border border-white/20 bg-white/10 p-8 text-center text-white shadow-2xl backdrop-blur-xl"
     >
       <button
         type="button"
@@ -2001,14 +2027,56 @@
         <X size={20} aria-hidden="true" />
       </button>
       <p class="mb-3 text-sm text-white/70">{storyTitle}</p>
+      {#if endingScreen}
+        <EndingAvatar
+          avatarUrl={endingScreen.ending.avatarUrl}
+          storyId={storyId}
+          accent={endingScreen.accent}
+          class="mx-auto mt-2 h-[5.5rem] w-[5.5rem] rounded-3xl sm:h-28 sm:w-28"
+          iconClass="h-9 w-9 sm:h-12 sm:w-12"
+        />
+        <p
+          class="mb-1 mt-4 text-xs font-medium uppercase tracking-[0.16em] {STORY_ACCENTS[
+            endingScreen.accent
+          ].text}"
+        >{endingScreen.ending.kind}</p>
+      {/if}
       <h1
         id="reader-ending-title"
         bind:this={endingTitleElement}
         tabindex="-1"
         class="font-serif text-3xl font-semibold outline-none focus:outline-none"
-      >{endingTitle}</h1>
+      >{endingScreen ? endingScreen.ending.name : endingTitle}</h1>
+      {#if endingScreen && endingScreen.ending.summary}
+        <p class="mt-2 text-sm text-white/80">{endingScreen.ending.summary}</p>
+      {/if}
+      {#if endingScreen}
+        <div class="mt-4 flex items-center justify-center gap-2">
+          {#if endingIsNew}
+            <span
+              data-testid="reader-ending-new"
+              class="rounded-full bg-amber-300 px-2 py-0.5 text-[0.65rem] font-bold uppercase tracking-[0.16em] text-slate-950"
+            >{t.notes.new}</span>
+          {/if}
+          <span data-testid="reader-ending-count" class="text-sm text-white/80"
+            >{fill(t.reader.endingFoundCount, {
+              found: endingScreen.found,
+              total: endingScreen.total,
+            })}</span
+          >
+        </div>
+      {/if}
       <p class="mt-4 text-white/80">{t.reader.endOfStory}</p>
       <div class="mt-8 flex flex-col gap-3">
+        {#if endingScreen}
+          <a
+            href={`/${locale}/endings?story=${encodeURIComponent(storyId)}`}
+            class="flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl bg-white px-4 py-3 text-sm font-semibold text-blue-900 transition-colors hover:bg-sky-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/75"
+          >
+            <Star class="h-4 w-4" aria-hidden="true" />
+            <span>{t.reader.viewAllEndings}</span>
+          </a>
+        {/if}
         {#if storyMapAvailable}
           <Button
             variant="menu"

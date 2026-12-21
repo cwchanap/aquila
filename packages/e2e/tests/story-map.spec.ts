@@ -529,31 +529,37 @@ test.describe('Story map', () => {
             await page.addStyleTag({
                 content: 'astro-dev-toolbar { display: none !important; }',
             });
-            const advance =
-                mode === 'text' && !isDesktop(testInfo.project.name)
-                    ? page.getByRole('button', {
-                          name: 'Tap to continue',
-                          exact: true,
-                      })
-                    : page.getByRole('button', {
-                          name: 'Continue',
-                          exact: true,
-                      });
+            const mobileText =
+                mode === 'text' && !isDesktop(testInfo.project.name);
+            const advance = mobileText
+                ? page.getByRole('button', {
+                      name: 'Tap to continue',
+                      exact: true,
+                  })
+                : page.getByRole('button', {
+                      name: 'Continue',
+                      exact: true,
+                  });
             await advance.click();
             await expect(
                 page.getByText('Complete', { exact: true })
             ).toBeVisible();
-            const complete =
-                mode === 'text' && !isDesktop(testInfo.project.name)
-                    ? advance
-                    : page.getByRole('button', {
-                          name: 'Complete',
-                          exact: true,
-                      });
+            const complete = mobileText
+                ? advance
+                : page.getByRole('button', {
+                      name: 'Complete',
+                      exact: true,
+                  });
             await complete.click();
-            const ending = page.getByRole('dialog', { name: 'Ending Act 4' });
+            const ending = page.getByRole('dialog', { name: 'Ground Floor' });
             await expect(ending).toBeVisible();
             await expect(ending).toContainText('The Elevator Game');
+            await expect(ending.getByTestId('reader-ending-new')).toHaveText(
+                'New'
+            );
+            await expect(ending.getByTestId('reader-ending-count')).toHaveText(
+                'Ending 1 of 2 found'
+            );
             await expect(page.getByTestId('reader-ready')).toHaveAttribute(
                 'inert',
                 ''
@@ -563,6 +569,36 @@ test.describe('Story map', () => {
                 .click();
             await expect(page).toHaveURL(/scene=b1a_act4&dialogue=1(?![0-9])/);
             await expect(ending).not.toBeVisible();
+
+            // "Read this ending again" jumps to the scene start without a
+            // reload: step back to the last line and complete again. The
+            // reach is no longer new, so NEW stays hidden and the count is
+            // unchanged. Each step either skips the typewriter, advances a
+            // line, or — on the last line — completes the ending.
+            const step = mobileText
+                ? page.getByRole('button', {
+                      name: 'Tap to continue',
+                      exact: true,
+                  })
+                : page.getByRole('button', {
+                      name: /^(Continue|Reveal text|Complete)$/,
+                  });
+            for (
+                let attempt = 0;
+                attempt < endingDialogue.length * 4;
+                attempt += 1
+            ) {
+                if (await ending.isVisible()) break;
+                await step.click();
+            }
+            await expect(ending).toBeVisible();
+            await expect(ending.getByTestId('reader-ending-new')).toHaveCount(
+                0
+            );
+            await expect(ending.getByTestId('reader-ending-count')).toHaveText(
+                'Ending 1 of 2 found'
+            );
+
             await page.goto(readerUrl('b1a_act4', endingDialogue.length), {
                 waitUntil: 'domcontentloaded',
             });
@@ -573,6 +609,10 @@ test.describe('Story map', () => {
                 page.getByText('Complete', { exact: true })
             ).toBeVisible();
             await complete.click();
+            await expect(ending).toBeVisible();
+            await expect(ending.getByTestId('reader-ending-new')).toHaveCount(
+                0
+            );
             await ending
                 .getByRole('button', { name: 'Story map', exact: true })
                 .click();

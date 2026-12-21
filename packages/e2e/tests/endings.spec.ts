@@ -1,7 +1,19 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { STORY_CATALOG } from '@aquila/stories/catalog';
+import {
+    STORY_CATALOG,
+    type StoryCatalogEntry,
+    type StoryEnding,
+} from '@aquila/stories/catalog';
+import { getTranslations, type Locale } from '@aquila/stories/translations';
 import { scene as act48Scene } from '../../stories/src/generated/trainAdventure/scenes/b1a_b2a_b3a_b4a_act48';
-import { composite, contrastRatio, readCssColor } from './utils';
+import { scene as act30Scene } from '../../stories/src/generated/trainAdventure/scenes/b1b_b2b_b3a_act30';
+import { scene as b1aAct4Scene } from '../../stories/src/generated/elevatorGame/scenes/en/b1a_act4';
+import {
+    composite,
+    contrastRatio,
+    expectNoHorizontalOverflow,
+    readCssColor,
+} from './utils';
 
 const PROGRESS_KEY = 'aquila:storyProgress:v1';
 const TRAIN_STORY_ID = 'train_adventure';
@@ -11,6 +23,34 @@ const TRAIN_EPILOGUE = 'b1b_b2c_actEpilogue';
 const TRAIN_ACT_30 = 'b1b_b2b_b3a_act30';
 const DEMON_ENDINGS = ['b1a_act3', 'b1b_act3', 'b1c_act3'] as const;
 const HOUR = 60 * 60 * 1000;
+const ELEVATOR_STORY_ID = 'elevator_game';
+const GROUND_FLOOR_SCENE = 'b1a_act4';
+const OTHER_ELEVATOR_ENDING = 'b1b_act4';
+
+function catalogEntry(storyId: string): StoryCatalogEntry {
+    const entry = STORY_CATALOG.find(candidate => candidate.id === storyId);
+    if (!entry) {
+        throw new Error(`endings.spec.ts: missing catalog entry ${storyId}`);
+    }
+    return entry;
+}
+
+function catalogEnding(
+    entry: StoryCatalogEntry,
+    endingId: string
+): StoryEnding {
+    const ending = entry.endings.find(candidate => candidate.id === endingId);
+    if (!ending) {
+        throw new Error(
+            `endings.spec.ts: ${entry.id} must list ending ${endingId}`
+        );
+    }
+    return ending;
+}
+
+const elevatorEntry = catalogEntry(ELEVATOR_STORY_ID);
+const groundFloorEnding = catalogEnding(elevatorEntry, GROUND_FLOOR_SCENE);
+const otherElevatorEnding = catalogEnding(elevatorEntry, OTHER_ELEVATOR_ENDING);
 
 const FOUND_BY_STORY: Record<string, readonly string[]> = {
     [TRAIN_STORY_ID]: [TRAIN_ACT_48, TRAIN_EPILOGUE],
@@ -189,6 +229,55 @@ function foundCardByName(page: Page, name: string) {
 
 function isPhone(page: Page): boolean {
     return (page.viewportSize()?.width ?? 1280) < 1024;
+}
+
+/** The kind line the ending dialog shows for a scene: the act label the
+ *  catalog derives from the scene id (b1a_act4 → "Act 4"). */
+function endingKindText(sceneId: string, locale: Locale): string {
+    const act = sceneId.match(/act(\d+)/)?.[1] ?? '';
+    return getTranslations(locale).reader.actLabel.replace('{n}', act);
+}
+
+function endingFoundText(locale: Locale, found: number, total: number): string {
+    return getTranslations(locale)
+        .reader.endingFoundCount.replace('{found}', String(found))
+        .replace('{total}', String(total));
+}
+
+/** Opens the reader ending dialog for the listed elevator_game ending:
+ *  deep-links to the second-to-last line, advances once, then completes.
+ *  Callers register failEndingAvatars(page) before this so avatar requests
+ *  never leave the test. */
+async function openGroundFloorEnding(
+    page: Page,
+    locale: Locale
+): Promise<Locator> {
+    const reader = getTranslations(locale).reader;
+    const advance = isPhone(page)
+        ? page.getByRole('button', {
+              name: reader.tapToContinue,
+              exact: true,
+          })
+        : page.getByRole('button', { name: reader.continue, exact: true });
+    const complete = page.getByRole('button', {
+        name: reader.complete,
+        exact: true,
+    });
+    await page.goto(
+        `/${locale}/reader?story=${ELEVATOR_STORY_ID}` +
+            `&scene=${GROUND_FLOOR_SCENE}` +
+            `&dialogue=${b1aAct4Scene.length - 1}`
+    );
+    await expect(page.getByTestId('reader-ready')).toBeVisible();
+    await advance.click();
+    await expect(complete).toBeVisible();
+    await complete.click();
+    const dialog = page.getByRole('dialog', {
+        name: groundFloorEnding.title[locale],
+        exact: true,
+    });
+    await expect(dialog).toBeVisible();
+    return dialog;
 }
 
 function catalogEndingTitles(): string[] {
@@ -723,6 +812,178 @@ test.describe('Ending gallery signed out', () => {
             page,
             chips.getByRole('button', { name: /One Pot Before Dawn/ })
         );
+    });
+});
+
+test.describe('Reader ending screen', () => {
+    for (const locale of ['en', 'zh', 'ja'] as const) {
+        test(`shows NEW and the found count on first and later reaches in ${locale}`, async ({
+            page,
+        }) => {
+            const t = getTranslations(locale);
+            await failEndingAvatars(page);
+            const dialog = await openGroundFloorEnding(page, locale);
+            await expect(
+                dialog.getByText(endingKindText(GROUND_FLOOR_SCENE, locale), {
+                    exact: true,
+                })
+            ).toBeVisible();
+            await expect(
+                dialog.getByTestId('ending-avatar-fallback')
+            ).toBeVisible();
+            await expect(dialog.getByTestId('reader-ending-new')).toHaveText(
+                t.notes.new
+            );
+            await expect(dialog.getByTestId('reader-ending-count')).toHaveText(
+                endingFoundText(locale, 1, elevatorEntry.endings.length)
+            );
+
+            // A reload keeps the found count but drops the one-shot NEW badge.
+            await page.reload();
+            const complete = page.getByRole('button', {
+                name: t.reader.complete,
+                exact: true,
+            });
+            await expect(complete).toBeVisible();
+            await complete.click();
+            await expect(dialog).toBeVisible();
+            await expect(
+                dialog.getByText(endingKindText(GROUND_FLOOR_SCENE, locale), {
+                    exact: true,
+                })
+            ).toBeVisible();
+            await expect(dialog.getByTestId('reader-ending-count')).toHaveText(
+                endingFoundText(locale, 1, elevatorEntry.endings.length)
+            );
+            await expect(dialog.getByTestId('reader-ending-new')).toHaveCount(
+                0
+            );
+        });
+    }
+
+    test('counts an earlier ending toward the found total', async ({
+        page,
+    }) => {
+        const t = getTranslations('en');
+        await seedProgress(page, {
+            [ELEVATOR_STORY_ID]: {
+                sceneId: otherElevatorEnding.id,
+                dialogueIndex: 0,
+                updatedAt: Date.now(),
+                finished: true,
+                endings: [otherElevatorEnding.id],
+            },
+        });
+        await failEndingAvatars(page);
+        const dialog = await openGroundFloorEnding(page, 'en');
+        await expect(dialog.getByTestId('reader-ending-new')).toHaveText(
+            t.notes.new
+        );
+        await expect(dialog.getByTestId('reader-ending-count')).toHaveText(
+            endingFoundText('en', 2, elevatorEntry.endings.length)
+        );
+    });
+
+    for (const locale of ['en', 'zh', 'ja'] as const) {
+        test(`links the ending screen to the ${locale} endings gallery`, async ({
+            page,
+        }) => {
+            const t = getTranslations(locale);
+            await failEndingAvatars(page);
+            const dialog = await openGroundFloorEnding(page, locale);
+            const viewAll = dialog.getByRole('link', {
+                name: t.reader.viewAllEndings,
+            });
+            await expect(viewAll).toBeVisible();
+            await viewAll.click();
+            await expect(page).toHaveURL(
+                `/${locale}/endings?story=${ELEVATOR_STORY_ID}`
+            );
+            const card = foundCardByName(page, groundFloorEnding.title[locale]);
+            await expect(card).toHaveCount(1);
+            await expect(card).toBeVisible();
+        });
+    }
+
+    test('keeps the plain ending dialog for an unlisted terminal scene', async ({
+        page,
+    }) => {
+        const t = getTranslations('en');
+        const dialogName = t.reader.storyMap.endingLabel.replace(
+            '{label}',
+            endingKindText(TRAIN_ACT_30, 'en')
+        );
+        await page.goto(
+            `/en/reader?story=${TRAIN_STORY_ID}` +
+                `&scene=${TRAIN_ACT_30}` +
+                `&dialogue=${act30Scene.length}`
+        );
+        await expect(page.getByTestId('reader-ready')).toBeVisible({
+            timeout: 30_000,
+        });
+        await page
+            .getByRole('button', { name: t.reader.complete, exact: true })
+            .click();
+        const dialog = page.getByRole('dialog', {
+            name: dialogName,
+            exact: true,
+        });
+        await expect(dialog).toBeVisible();
+        await expect(
+            dialog.getByText(t.reader.endOfStory, { exact: true })
+        ).toBeVisible();
+        await expect(
+            dialog.getByRole('link', { name: t.reader.viewAllEndings })
+        ).toHaveCount(0);
+        await expect(dialog.getByTestId('ending-avatar-fallback')).toHaveCount(
+            0
+        );
+        await expect(dialog.getByTestId('reader-ending-new')).toHaveCount(0);
+        await expect(dialog.getByTestId('reader-ending-count')).toHaveCount(0);
+    });
+
+    test('keeps the ending dialog reachable on phones', async ({ page }) => {
+        test.skip(!isPhone(page), 'phone layout only');
+        const t = getTranslations('en');
+        await failEndingAvatars(page);
+        const dialog = await openGroundFloorEnding(page, 'en');
+        await expectNoHorizontalOverflow(page);
+        const overlay = dialog.locator('xpath=..');
+        await overlay.evaluate(element => {
+            element.scrollTop = element.scrollHeight;
+        });
+        const backToStories = dialog.getByRole('link', {
+            name: t.reader.backToStories,
+        });
+        await expectWithinViewport(page, backToStories);
+    });
+
+    test('keeps ending dialog controls reachable on a short viewport', async ({
+        page,
+    }) => {
+        await page.setViewportSize({ width: 740, height: 360 });
+        const t = getTranslations('en');
+        await failEndingAvatars(page);
+        const dialog = await openGroundFloorEnding(page, 'en');
+        const overlay = dialog.locator('xpath=..');
+        const closeButton = dialog.getByRole('button', {
+            name: t.reader.closeEnding,
+        });
+        const storyTitle = dialog.getByText(t.stories.elevatorGame, {
+            exact: true,
+        });
+        const backToStories = dialog.getByRole('link', {
+            name: t.reader.backToStories,
+        });
+        await overlay.evaluate(element => {
+            element.scrollTop = 0;
+        });
+        await expectWithinViewport(page, closeButton);
+        await expectWithinViewport(page, storyTitle);
+        await overlay.evaluate(element => {
+            element.scrollTop = element.scrollHeight;
+        });
+        await expectWithinViewport(page, backToStories);
     });
 });
 

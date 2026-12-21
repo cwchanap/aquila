@@ -1146,3 +1146,65 @@ Line numbers count every `**X**:` line in the act from 1. Li Jie is in view unle
 ## Portraits
 
 Portraits are generated on a plain backdrop and then cut out to a transparent PNG (1024x1536 RGBA) with `rembg` using the `birefnet-general` model. `isnet-anime` left dark clothing and grey cardigans semi-transparent, so don't use it.
+
+### Forest fork, branch 1a/2b
+
+Where the sky opens, two thin violet crescents of different sizes are visible. The canopy hides both in the closer forest views. Seen from the station, vines conceal the narrow trail on the left. The broad road on the right stays clear of fog all the way to a separate four-way crossing. The hidden trail loses its violet light as the fog thickens. Yamamoto takes off his jacket to tend to Misaki and stays in his henley. Emi takes out her sketchbook only at the second crossing.
+
+Use act 5 followers for the platform, act 8 forest_entry on 1a/2a for the woods and the pair, act 7 yamamoto_leaves for the trio, and act 4 students_fear and act 5 rally for the students and Saito. Both outcomes open on the same fork.
+
+#### branch_1a/branch_2b/act7
+
+| Line | Background | Framing and action | Cast |
+| --- | --- | --- | --- |
+| 1 | b1a_b2a_act7_yamamoto_leaves | Reuse | Yamamoto, Li Jie, Emi |
+| 5 | b1a_b2b_act7_platform | Low tracking side view. Yamamoto leads Li Jie and Emi running right across the platform away from the station door, wind sweeping back their hair, looks of urgency. | Yamamoto, Li Jie, Emi |
+| 7 | b1a_b2b_act7_block | Medium wide from behind the four laughing adult students crowded in the foreground facing Saito. Saito faces camera, spreading both arms to block the tiny trail, arguing indignantly. Kenta leans forward in defiance. | Saito, Kenta, Asuka, Takumi, Misaki |
+| 15 | b1a_b2b_act7_vanish | Diagonal rear view. The four students squeeze single file under vines into darkness, Kenta first, then Asuka, Takumi and Misaki last. Saito stands aside in right foreground, lowering his hands in defeat. | Saito, Kenta, Asuka, Takumi, Misaki |
+| 19 | b1a_b2b_act7_argument | Two thin violet crescent moons of different sizes above the road. Medium lateral group shot. Saito at left in profile scowls at Yamamoto facing him, who has just caught his breath. Li Jie and worried Emi close together on right look between the two men. | Saito, Yamamoto, Li Jie, Emi |
+| 23 | b1a_b2b_act7_vines | Low trail-level view, sky hidden by leaves, straight into a nearly imperceptible opening behind twisting vines, fern tips and black roots. No people, only a few disturbed leaves, pitch black beyond. | Empty |
+| 27 | b1a_b2b_act7_argument | Reuse | Saito, Yamamoto, Li Jie, Emi |
+| 32 | b1a_b2b_act7_road | Wide side view of Saito, his arm pointing away at the broad straight road of packed earth and sparse paving stones under shafts of violet light, avenue of evenly spaced trunks receding to a distant bend. | Saito |
+| 34 | b1a_b2b_act7_resolve | Medium close side angle. Yamamoto stands upright, quietly determined to bring the students back. Saito looks dismissive. No contact yet. Sky hidden by the trees. | Yamamoto, Saito |
+| 38 | b1a_b2b_act7_appeal | Tight intimate side two-shot. Yamamoto rests a hand on Saito's near shoulder and appeals with quiet concern, Saito turns his face away, jaw set and chin high, eyes behind glinting glasses. | Yamamoto, Saito |
+| 43 | b1a_b2b_act7_plea | Reverse medium shot over Saito’s shoulder. Li Jie raises an open hand to urge him to stay together. Emi holds his jacket. Yamamoto looks on with concern. No sky visible. | Saito, Yamamoto, Li Jie, Emi |
+| 50 | b1a_b2b_act7_alone | Wide long lens shot down main road. Saito small and alone, seen from behind walking away into violet darkness, shoulders hunched, hands low. | Saito |
+| 53 | b1a_b2b_act7_fork | Wide elevated reverse angle from behind. Yamamoto waits at the vine-hidden entrance left, Li Jie in center hesitating, Emi at his right clutches the hem of his jacket. Show both diverging paths clearly beyond them, both empty. Two thin violet crescent moons of different sizes above the road. | Yamamoto, Li Jie, Emi |
+
+#### branch_1a/branch_2b/branch_3a/act8
+
+| Line | Background | Framing and action | Cast |
+| --- | --- | --- | --- |
+| 1 | b1a_b2b_act7_fork | Reuse | Yamamoto, Li Jie, Emi |
+| 10 | b1a_b2b_b3a_act8_roots | Low rear wide shot, three enter single file, Yamamoto first then Li Jie then Emi carefully stepping over enormous gnarled roots. Barely any violet light, no fog yet. | Yamamoto, Li Jie, Emi |
+| 16 | b1a_b2b_b3a_act8_introductions | Medium frontal tracking shot. Thin white mist at knee level. Yamamoto smiles reassuringly while talking, Li Jie beside him smiles faintly holding a phone shining a weak white beam down at the path. Emi walks close behind, shy. | Yamamoto, Li Jie, Emi |
+| 25 | b1a_b2b_b3a_act8_arcade | Frontal three-quarter view at thigh height. In thickening white mist Yamamoto and Li Jie exchange a brief warm smile about their shared interest while walking. Emi listens shyly at Li Jie's side. No visible sky. | Li Jie, Yamamoto, Emi |
+| 33 | b1a_b2b_b3a_act8_whiteout | Extreme wide from the side, three nearly lost in dense luminous grey-white fog. They walk very close together, Li Jie holds a lit phone low, short light beam dies within a few feet. Soft silhouettes, mist obscures all but closest trunks. | Yamamoto, Li Jie, Emi |
+| 43 | b1a_b2b_b3a_act8_hands | Waist-level detail in nearly opaque grey-white fog. From left to right Yamamoto, Emi and Li Jie walk in single file. Emi holds one hand of each man. Li Jie keeps his phone light low in his free hand. | Yamamoto, Li Jie, Emi |
+| 48 | b1a_b2b_b3a_act8_ancient_tree | Worm's eye view from the path. A truly colossal ancient tree emerges in dense white fog, gigantic serpent-like buttress roots. Base of trunk still obscured by a bank of fog. No people visible. | Empty |
+| 50 | b1a_b2b_b3a_act8_silhouette | Closer view through thick luminous fog. A faint human silhouette slumps against the roots of the colossal tree, one arm reaching out. Hide all identifying features, colours, injuries and the arrow in the mist. | Misaki |
+| 53 | b1a_b2b_b3a_act8_misaki | Medium high angle. Misaki slumped against colossal roots in white mist, pale, exhausted and pleading. A single wooden arrow shaft with feather fletching projects from the fabric over her thigh, a small dark red stain on her right upper sleeve. Non-graphic, no exposed wound. | Misaki |
+| 59 | b1a_b2b_b3a_act8_aid | Close side view by colossal roots amid white fog. Pale, weak Misaki leaning back against tree bark. Yamamoto now in just his cream henley, kneeling beside her pressing his folded olive jacket to her injured upper arm, worried. Frame from the lap up. Non-graphic. | Misaki, Yamamoto |
+| 63 | b1a_b2b_b3a_act8_watch | Close two-shot slightly from below. Emi grips Li Jie's upper arm in fear, he scans dense white fog behind her with alarm, tree trunks barely visible. No other figures. | Li Jie, Emi |
+| 67 | b1a_b2b_b3a_act8_aid | Reuse | Misaki, Yamamoto |
+| 72 | b1a_b2b_b3a_act8_watch | Reuse | Li Jie, Emi |
+
+#### branch_1a/branch_2b/branch_3b/act8
+
+| Line | Background | Framing and action | Cast |
+| --- | --- | --- | --- |
+| 1 | b1a_b2b_act7_fork | Reuse | Yamamoto, Li Jie, Emi |
+| 8 | b1a_b2b_b3b_act8_pursuit | Wide rear view, Li Jie and Emi hurrying together down the empty broad moonlit avenue. Midnight violets reflected on patches of old paving stones. | Li Jie, Emi |
+| 12 | b1a_b2b_b3b_act8_confrontation | Medium eye-level shot from mid-thigh up. Saito stands upright on the left, one hand on his hip, his whole body facing right toward Li Jie. He speaks defensively, cheeks flushed and chin level. Li Jie meets his gaze, gripping his backpack strap. Emi watches Saito from beside Li Jie. | Saito, Li Jie, Emi |
+| 19 | b1a_b2b_b3b_act8_name | Very tight low-angle portrait, standing upright, shoulders up. Angrily flushed and humiliated, Saito pushes his thin silver glasses up at the bridge with his index finger, insisting on his name. Dark tree bokeh. | Saito |
+| 23 | b1a_b2b_b3b_act8_confrontation | Reuse | Saito, Li Jie, Emi |
+| 28 | b1a_b2b_b3b_act8_bush | Tight low angle through leaves beside the road. Terrified Saito crouched in dense shrubs, dishevelled, arms shielding his head, leaves stuck in hair, glasses askew. No bear or animals. | Saito |
+| 31 | b1a_b2b_b3b_act8_laughter | Medium close frontal view. Li Jie laughs heartily looking down toward the roadside, Emi beside him suppressing laughter behind one hand, embarrassment in her eyes. | Li Jie, Emi |
+| 34 | b1a_b2b_b3b_act8_emerge | Waist up beside the road. Saito pushes the branches aside as he rises from the bushes. His cheeks burn with embarrassment as he shouts, glasses crooked, leaves caught in his hair and jacket. No sky visible. | Saito |
+| 38 | b1a_b2b_b3b_act8_flight | Dynamic wide diagonal from behind Li Jie and Emi. Saito, a few leaves clinging to his blazer, breaks into a desperate sprint away from them down the winding road. Li Jie reaches after him in dismay. | Saito, Li Jie, Emi |
+| 47 | b1a_b2b_b3b_act8_crossing | High bird's eye establishing view, one straight dirt road from bottom to top crossed at right angles by one straight dirt road left to right. Clear plus-shaped four-way crossroads in the woods. Empty, no people or signs. | Empty |
+| 49 | b1a_b2b_b3b_act8_straight | High wide view of two perpendicular dirt roads forming a four-way crossing. Saito runs away from the camera straight down the middle road beyond the crossing. A few leaves cling to his back. No sky visible. | Saito |
+| 50 | b1a_b2b_b3b_act8_breath | Medium wide three quarter front view at a four-way dirt crossing. Winded Li Jie bends over with both hands braced on knees, Emi beside him catches her breath, worried. No sketchbook yet. | Li Jie, Emi |
+| 59 | b1a_b2b_b3b_act8_left | Medium side view at the four-way crossing. Emi points with one arm toward the left-hand path, looking up at Li Jie with fearful determination. He turns to her, puzzled and out of breath. | Emi, Li Jie |
+| 71 | b1a_b2b_b3b_act8_sketchbook | Close-up, slightly high angle. Emi lowers her eyes evasively, hugging a plain tan closed sketchbook tightly against her chest with both hands, knuckles pale, blurred trees behind. | Emi |
+| 75 | b1a_b2b_b3b_act8_choice | Wide from behind the pair at the center of a four-way crossroads. Li Jie looks straight ahead into blackness; Emi holding sketchbook looks left. Windblown leaves. Two thin violet crescent moons, one large and one tiny, through break in canopy. | Li Jie, Emi |

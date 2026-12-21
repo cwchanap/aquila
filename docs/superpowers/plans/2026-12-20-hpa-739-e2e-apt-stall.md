@@ -132,7 +132,7 @@ The R1–R4/S1 results and the lifecycle probes above were collected before revi
 The final workflow differs from the measured variant in three ways:
 
 1. The job declares `permissions: contents: read`, and checkout uses `persist-credentials: false`, so the job token is not left in `.git/config`.
-2. `actions/cache@v6` is split into `actions/cache/restore@v6` and `actions/cache/save@v6`. Restore uses a sentinel primary key and ordered weekly/OS prefixes. The save key appends a fingerprint of the verified, pruned `.deb` contents, so a package update is saved in the run that first observes it and later same-week runs do not download the same drift again.
+2. `actions/cache@v6` is split into `actions/cache/restore@v6` and `actions/cache/save@v6`. Restore uses a sentinel primary key and ordered weekly/OS prefixes; the weekly restore prefix has a trailing hyphen so a legacy exact weekly key cannot shadow newer content-keyed entries. The save key appends a fingerprint of the verified, pruned `.deb` contents, so a package update is saved in the run that first observes it and later same-week runs do not download the same drift again.
 3. The install step runs `apt-get update` before Playwright and deletes any restored `.deb` whose SHA-256 does not match the exact package/version in the fresh signed apt index. This closes apt's same-name/same-size archive reuse hole before `bunx playwright install --with-deps` can consume the file.
 
 Local validation of the final shell logic:

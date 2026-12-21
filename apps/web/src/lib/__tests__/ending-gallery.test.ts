@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { getTranslations, type Locale } from '@aquila/stories/translations';
-import { STORY_CATALOG } from '@aquila/stories/catalog';
+import { STORY_CATALOG, type StoryCatalogEntry } from '@aquila/stories/catalog';
 import { buildCards } from '../story-select';
 import { startedStoryCards, summarizeProgress } from '../progress-summary';
 import type { StoryProgress, StoryProgressMap } from '../story-progress-store';
 import {
     buildEndingGallery,
+    buildEndingScreen,
     pickSelectedStory,
     type EndingGalleryModel,
 } from '../ending-gallery';
@@ -40,6 +41,12 @@ function storyIn(gallery: EndingGalleryModel, id: string) {
     const story = gallery.stories.find(s => s.card.entry.id === id);
     if (!story) throw new Error(`missing story ${id}`);
     return story;
+}
+
+function catalogEntry(id: string): StoryCatalogEntry {
+    const entry = STORY_CATALOG.find(e => e.id === id);
+    if (!entry) throw new Error(`missing catalog entry ${id}`);
+    return entry;
 }
 
 function foundSlotIds(story: ReturnType<typeof storyIn>): string[] {
@@ -405,5 +412,154 @@ describe('pickSelectedStory', () => {
         expect(pickSelectedStory(gallery, 'ghost')).toBe(
             storyIn(gallery, 'the_seventh_mirror')
         );
+    });
+});
+
+describe('buildEndingScreen', () => {
+    it('builds the slot for a listed ending, the current scene counting as found', () => {
+        const screen = buildEndingScreen(
+            catalogEntry('elevator_game'),
+            'b1a_act4',
+            null,
+            'en',
+            getTranslations('en'),
+            { assetBaseUrl: ASSET_BASE }
+        );
+
+        expect(screen).toStrictEqual({
+            accent: 'red',
+            found: 1,
+            total: 2,
+            ending: {
+                n: 1,
+                locked: false,
+                id: 'b1a_act4',
+                kind: 'Act 4',
+                name: 'Ground Floor',
+                summary: undefined,
+                avatarUrl:
+                    'https://assets.example/vn/endings/elevator_game/b1a_act4.webp',
+                href: '/en/replay?story=elevator_game&scene=b1a_act4&dialogue=1&replay=1',
+            },
+        });
+    });
+
+    it('omits avatarUrl when the asset base is empty', () => {
+        const screen = buildEndingScreen(
+            catalogEntry('elevator_game'),
+            'b1a_act4',
+            null,
+            'en',
+            getTranslations('en'),
+            { assetBaseUrl: '' }
+        );
+        expect(screen?.ending.avatarUrl).toBeUndefined();
+    });
+
+    it('counts listed endings found so far and ignores unlisted ids', () => {
+        const entry = catalogEntry('elevator_game');
+        const t = getTranslations('en');
+        const options = { assetBaseUrl: ASSET_BASE };
+
+        const both = buildEndingScreen(
+            entry,
+            'b1a_act4',
+            progress({ endings: ['b1b_act4', 'b1a_act4'] }),
+            'en',
+            t,
+            options
+        );
+        expect(both?.found).toBe(2);
+
+        const withUnlisted = buildEndingScreen(
+            entry,
+            'b1a_act4',
+            progress({ endings: ['b1b_act4', 'act1'] }),
+            'en',
+            t,
+            options
+        );
+        expect(withUnlisted?.found).toBe(2);
+    });
+
+    it.each([
+        ['zh', '一樓'],
+        ['ja', '一階'],
+    ] as const)('localizes the ending name in %s', (locale, name) => {
+        const screen = buildEndingScreen(
+            catalogEntry('elevator_game'),
+            'b1a_act4',
+            null,
+            locale,
+            getTranslations(locale),
+            { assetBaseUrl: ASSET_BASE }
+        );
+        expect(screen?.ending.name).toBe(name);
+    });
+
+    it('forwards the ending summary per locale when the ending has one', () => {
+        const entry = catalogEntry('elevator_game');
+        const withSummary: StoryCatalogEntry = {
+            ...entry,
+            endings: entry.endings.map(ending =>
+                ending.id === 'b1a_act4'
+                    ? {
+                          ...ending,
+                          summary: {
+                              zh: '中文摘要',
+                              en: 'English summary',
+                              ja: '日本語の要約',
+                          },
+                      }
+                    : ending
+            ),
+        };
+
+        const summaries = (['en', 'zh', 'ja'] as const).map(
+            locale =>
+                buildEndingScreen(
+                    withSummary,
+                    'b1a_act4',
+                    null,
+                    locale,
+                    getTranslations(locale),
+                    { assetBaseUrl: ASSET_BASE }
+                )?.ending.summary
+        );
+        expect(summaries).toEqual([
+            'English summary',
+            '中文摘要',
+            '日本語の要約',
+        ]);
+
+        // No catalog ending carries a summary until HPA-1126.
+        const real = buildEndingScreen(
+            entry,
+            'b1a_act4',
+            null,
+            'en',
+            getTranslations('en'),
+            { assetBaseUrl: ASSET_BASE }
+        );
+        expect(real?.ending.summary).toBeUndefined();
+    });
+
+    it('returns null for an unlisted scene or a missing entry', () => {
+        const t = getTranslations('en');
+        expect(
+            buildEndingScreen(
+                catalogEntry('train_adventure'),
+                'b1b_b2b_b3a_act30',
+                null,
+                'en',
+                t,
+                { assetBaseUrl: ASSET_BASE }
+            )
+        ).toBeNull();
+        expect(
+            buildEndingScreen(undefined, 'b1a_act4', null, 'en', t, {
+                assetBaseUrl: ASSET_BASE,
+            })
+        ).toBeNull();
     });
 });

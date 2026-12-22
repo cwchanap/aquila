@@ -1181,6 +1181,54 @@ describe('ReaderManager account progress sync', () => {
         });
     });
 
+    it('clears NEW but keeps the dialog when recovery claims an ending the account already had', async () => {
+        setLocation('?story=train_adventure&scene=act1');
+        saveProgress(
+            {
+                train_adventure: progressRecord({
+                    sceneId: 'act1',
+                    dialogueIndex: 0,
+                    updatedAt: 10,
+                    endings: ['act2', 'finale_a'],
+                    visited: ['act1'],
+                }),
+            },
+            'user-a'
+        );
+        vi.mocked(authClient.getSession).mockRejectedValueOnce(
+            new Error('auth outage')
+        );
+        mountReaderContainer();
+        manager = createManager('unavailable', null);
+        await manager.initialize();
+        await flush();
+
+        manager.goToScene('act2');
+        manager.handleNext();
+        expect(readerState.endingOpen).toBe(true);
+        expect(readerState.newEnding).toEqual({
+            storyId: 'train_adventure',
+            sceneId: 'act2',
+        });
+
+        const progressSeq = readerState.endingProgressSeq;
+        vi.mocked(authClient.getSession).mockResolvedValue({
+            data: { user: { id: 'user-a' } },
+            error: null,
+        } as never);
+        document.dispatchEvent(new Event('visibilitychange'));
+        await flush();
+
+        expect(readerState.endingProgressSeq).toBe(progressSeq + 1);
+        expect(readerState.endingOpen).toBe(true);
+        expect(readerState.newEnding).toBeNull();
+        expect(readProgress('train_adventure', 'user-a')).toMatchObject({
+            sceneId: 'act2',
+            finished: true,
+            endings: ['act2', 'finale_a'],
+        });
+    });
+
     it('closes the ending dialog when auth recovery does not carry the displayed position', async () => {
         setLocation('?story=train_adventure&scene=act1');
         saveProgress(

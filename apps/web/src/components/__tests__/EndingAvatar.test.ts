@@ -26,11 +26,13 @@ function renderAvatar(props: Record<string, unknown> = {}) {
 
 describe('EndingAvatar', () => {
     it('shows the fallback tile when avatarUrl is undefined', () => {
-        renderAvatar({ avatarUrl: undefined });
+        renderAvatar({ avatarUrl: undefined, accent: 'cyan' });
 
         const fallback = screen.getByTestId('ending-avatar-fallback');
         expect(fallback).toBeInTheDocument();
         expect(fallback).toHaveClass(
+            'from-cyan-500/50',
+            'to-blue-500/40',
             'h-[4.25rem]',
             'w-[4.25rem]',
             'sm:h-[5.5rem]',

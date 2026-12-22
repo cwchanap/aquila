@@ -2014,6 +2014,9 @@ describe('ReaderManager', () => {
                     storyId: 'the_seventh_mirror',
                     sceneId: 'act2',
                 });
+                expect(
+                    manager.getCurrentStoryProgressSnapshot()?.endings
+                ).toEqual(['act2']);
 
                 // Back a line and return: still the same reach.
                 manager.onIndexChange(0);

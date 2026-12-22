@@ -54,7 +54,7 @@ So the recorder decides:
   - **Construction.** `ReaderManager`'s constructor resets twelve `readerState` fields by hand (it already skips `endingOpen`), although `reset()` documents itself as the constructor's contract. Replace those lines with `readerState.reset(); readerState.locale = locale;`. That is the same reset plus `endingOpen` and `newEnding`, and `silentPositionSeq` stays monotonic as `reset()` intends.
   - **Scene jump.** In `goToScene`, beside the existing `endingOpen = false`, set `readerState.newEnding = null`. This covers every accepted jump, including a same-scene restart, and runs before `goToScene`'s own `persist()`. A terminal scene has no next scene and no choice, so leaving or restarting an ending only happens through here.
   - **Applied session.** At the start of `applySession` (initial load, history, locale change, replay), set `readerState.newEnding = null`. Its destination is recorded afterwards, so an unsaved ending reached that way still gets NEW, and a replay or history reread never inherits it.
-  - **Account switch or recovery.** In `applySessionUser`, when `prevAccount !== nextAccount`, decide after the new store's `claimAnonymous()`: if the displayed position now matches the new owner's merged map, keep `newEnding` and `endingOpen` and bump a transient `readerState.endingProgressSeq` so the open dialog resnapshots the new owner's progress. If it does not, the dialog still belongs to the previous owner: clear both fields so the next Complete reads the new account's store. A same-account revalidation changes nothing.
+  - **Account switch or recovery.** In `applySessionUser`, when `prevAccount !== nextAccount`, decide after the new store's `claimAnonymous()`: only an anonymous-to-signed-in recovery can carry the displayed position into its owner's merged map. In that case, when the position matches, keep `newEnding` and `endingOpen` and bump a transient `readerState.endingProgressSeq` so the open dialog resnapshots the new owner's progress. Every other owner change clears both fields, even when the next account independently holds the same position; a coincidental match does not transfer one owner's NEW marker. A same-account revalidation changes nothing.
 
 Consequences, all acceptable:
 
@@ -142,7 +142,7 @@ The NEW pill reuses `notes.new` (New / 新 / 新着), the label the reader alrea
 ## Trade-offs
 
 - **A flag on `readerState` set by the recorder, rather than snapshot comparison in the shell.** The recorder is the only code that sees the progress before and after the write, so it is the only reliable place to answer "first reach".
-- **NEW lasts for one reach, not one render.** Backtracking a line or reopening the dialog keeps it; a scene jump, an applied session or an owner change that does not carry the displayed position ends it. Simpler than tracking dialog openings, and a reread never claims a second first find.
+- **NEW lasts for one reach, not one render.** Backtracking a line or reopening the dialog keeps it; a scene jump, an applied session or an owner change other than a carrying anonymous-account recovery ends it. Simpler than tracking dialog openings, and a reread never claims a second first find.
 - **A component with exactly two users.** Its props are only what those two need. The alternative, copying the markup into the reader, would let the two fallbacks drift.
 
 ## Acceptance

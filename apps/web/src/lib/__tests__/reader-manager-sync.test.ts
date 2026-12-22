@@ -1276,6 +1276,56 @@ describe('ReaderManager account progress sync', () => {
         ]);
     });
 
+    it('does not preserve NEW when a signed-in account switch merely matches the displayed position', async () => {
+        setLocation('?story=train_adventure&scene=act1');
+        saveProgress(
+            {
+                train_adventure: progressRecord({
+                    sceneId: 'act1',
+                    dialogueIndex: 1,
+                    visited: ['act1'],
+                }),
+            },
+            'user-a'
+        );
+        saveProgress(
+            {
+                train_adventure: progressRecord({
+                    sceneId: 'act2',
+                    dialogueIndex: 0,
+                    updatedAt: 20,
+                    finished: true,
+                    endings: ['act2'],
+                    visited: ['act1', 'act2'],
+                }),
+            },
+            'user-b'
+        );
+        global.fetch = vi.fn(async () => serverResponse({}));
+        mountReaderContainer();
+        manager = createManager('signed-in', 'user-a');
+        await manager.initialize();
+        await flush();
+
+        manager.goToScene('act2');
+        manager.handleNext();
+        expect(readerState.endingOpen).toBe(true);
+        expect(readerState.newEnding).toEqual({
+            storyId: 'train_adventure',
+            sceneId: 'act2',
+        });
+
+        vi.mocked(authClient.getSession).mockResolvedValue({
+            data: { user: { id: 'user-b' } },
+            error: null,
+        } as never);
+        document.dispatchEvent(new Event('visibilitychange'));
+        await flush();
+
+        expect(readerState.endingOpen).toBe(false);
+        expect(readerState.newEnding).toBeNull();
+    });
+
     it('keeps the ending dialog and newEnding when revalidation stays on the same account', async () => {
         setLocation('?story=train_adventure&scene=act2');
         saveProgress(

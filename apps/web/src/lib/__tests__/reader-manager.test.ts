@@ -2173,6 +2173,56 @@ describe('ReaderManager', () => {
                 expect(readerState.newEnding).toBeNull();
             });
 
+            it('invalidates an open ending snapshot when a retry records the ending', async () => {
+                const saved = new Map<string, string>();
+                let failProgressWrites = false;
+                mockStorage.getItem.mockImplementation(
+                    (key: string) => saved.get(key) ?? null
+                );
+                mockStorage.setItem.mockImplementation(
+                    (key: string, value: string) => {
+                        if (
+                            failProgressWrites &&
+                            key === 'aquila:storyProgress:v1'
+                        ) {
+                            throw new Error('QuotaExceededError');
+                        }
+                        saved.set(key, value);
+                    }
+                );
+                mockGetStoryContent.mockReturnValue({
+                    dialogue: {
+                        act2: [{ dialogue: 'a' }, { dialogue: 'b' }],
+                    },
+                    choices: {},
+                });
+                setLocation('?story=train_adventure&scene=act2');
+                manager = new ReaderManager('en');
+                await manager.initialize();
+
+                failProgressWrites = true;
+                manager.onIndexChange(1);
+                manager.handleNext();
+                expect(readerState.endingOpen).toBe(true);
+                expect(readerState.newEnding).toBeNull();
+                expect(
+                    manager.getCurrentStoryProgressSnapshot()?.endings
+                ).toEqual([]);
+
+                failProgressWrites = false;
+                const progressSeq = readerState.endingProgressSeq;
+                window.dispatchEvent(new Event('pagehide'));
+
+                expect(readerState.newEnding).toEqual({
+                    storyId: 'train_adventure',
+                    sceneId: 'act2',
+                });
+                expect(readerState.endingProgressSeq).toBe(progressSeq + 1);
+                expect(
+                    manager.getCurrentStoryProgressSnapshot()?.endings
+                ).toEqual(['act2']);
+            });
+
             it('clears newEnding and endingOpen on reset() and on a fresh manager', async () => {
                 mockTwoLineEnding();
                 manager = new ReaderManager('en');

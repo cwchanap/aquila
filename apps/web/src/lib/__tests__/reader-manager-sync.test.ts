@@ -1128,6 +1128,54 @@ describe('ReaderManager account progress sync', () => {
         ).toMatchObject({ storyId: 'train_adventure', sceneId: 'act2' });
     });
 
+    it('does not make a signed-in ending claimable when Complete is pressed after sign-out', async () => {
+        setLocation('?story=train_adventure&scene=act2');
+        saveProgress(
+            {
+                train_adventure: progressRecord({
+                    sceneId: 'act2',
+                    dialogueIndex: 0,
+                    finished: true,
+                    endings: ['act2'],
+                    visited: ['act1', 'act2'],
+                }),
+            },
+            'user-a'
+        );
+        global.fetch = vi.fn(async () => serverResponse({}));
+        mountReaderContainer();
+        manager = createManager('signed-in', 'user-a');
+        await manager.initialize();
+        await flush();
+
+        // Another tab signs out; this tab still displays A's terminal
+        // position and the user never re-reads it.
+        vi.mocked(authClient.getSession).mockResolvedValue({
+            data: null,
+            error: null,
+        } as never);
+        document.dispatchEvent(new Event('visibilitychange'));
+        await flush();
+        expect(readProgress('train_adventure', null)).toBeNull();
+
+        manager.handleNext();
+
+        expect(readerState.endingOpen).toBe(true);
+        expect(readerState.newEnding).toBeNull();
+        expect(readProgress('train_adventure', null)).toBeNull();
+        expect(localStorage.getItem(readerSessionKey('en', null))).toBeNull();
+
+        // The next account therefore has nothing to claim from A's
+        // displayed position.
+        vi.mocked(authClient.getSession).mockResolvedValue({
+            data: { user: { id: 'user-b' } },
+            error: null,
+        } as never);
+        document.dispatchEvent(new Event('visibilitychange'));
+        await flush();
+        expect(readProgress('train_adventure', 'user-b')).toBeNull();
+    });
+
     it('keeps the ending dialog and NEW when auth recovery claims the displayed ending', async () => {
         setLocation('?story=train_adventure&scene=act1');
         saveProgress(

@@ -504,6 +504,16 @@ describe('buildEndingScreen', () => {
             options
         );
         expect(withUnlisted?.found).toBe(2);
+
+        const onlyUnlisted = buildEndingScreen(
+            entry,
+            'b1a_act4',
+            progress({ endings: ['act1'] }),
+            'en',
+            t,
+            options
+        );
+        expect(onlyUnlisted?.found).toBe(1);
     });
 
     it.each([

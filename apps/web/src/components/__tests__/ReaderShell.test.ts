@@ -2820,6 +2820,53 @@ describe('ReaderShell', () => {
                 }
             }
         );
+
+        it('opens the story map directly from a listed ending', async () => {
+            const { panel } = await openListedEnding('desktop', null);
+
+            await fireEvent.click(
+                within(panel).getByRole('button', { name: 'Story map' })
+            );
+            await tick();
+            await tick();
+
+            expect(
+                screen.queryByRole('dialog', { name: 'Ground Floor' })
+            ).not.toBeInTheDocument();
+            expect(
+                screen.getByRole('dialog', { name: 'Story map' })
+            ).toBeVisible();
+        });
+
+        it('uses the progress snapshot taken when a listed ending opens', async () => {
+            stubMatchMedia(false);
+            readerState.storyId = 'elevator_game';
+            readerState.activeFlow = listedEndingFlow;
+            readerState.activeChoices = listedEndingChoices;
+            readerState.currentSceneId = 'b1a_act4';
+            readerState.dialogue = [{ dialogue: 'The end.' }];
+            readerState.canGoNext = false;
+            readerState.endingOpen = false;
+            let progress = mapProgress(['act1', 'act2', 'b1a_act4'], []);
+            render(ReaderShell, {
+                props: {
+                    createVisualRuntime: () => createRuntimeHarness().runtime,
+                    getCurrentStoryProgressSnapshot: () => progress,
+                },
+            });
+            await tick();
+            await vi.advanceTimersByTimeAsync(1000);
+
+            progress = mapProgress(['act1', 'act2', 'b1a_act4'], ['b1b_act4']);
+            await fireEvent.click(
+                screen.getByRole('button', { name: 'Complete' })
+            );
+            await tick();
+
+            expect(screen.getByTestId('reader-ending-count')).toHaveTextContent(
+                'Ending 2 of 2 found'
+            );
+        });
     });
 
     it('opens story map from ending panel', async () => {

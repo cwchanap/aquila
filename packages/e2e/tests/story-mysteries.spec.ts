@@ -2732,10 +2732,7 @@ test.describe('note notifications', () => {
                 .getByRole('button', { name: t.reader.complete })
                 .click();
             const ending = page.getByRole('dialog', {
-                name: t.reader.storyMap.endingLabel.replace(
-                    '{label}',
-                    'Act 48'
-                ),
+                name: 'A New Life Begins',
             });
             await expect(ending).toBeVisible({ timeout: ASYNC_LOAD_TIMEOUT });
             await expect(page.getByTestId('note-toast')).toHaveCount(0);

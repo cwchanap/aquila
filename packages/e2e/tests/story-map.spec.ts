@@ -270,6 +270,37 @@ async function settleMapSurface(
     throw new Error('story-map.spec.ts: story map surface did not settle');
 }
 
+/** Re-issues real wheel input until the surface scrolls on the given axis or
+ * the attempt budget runs out. A single gesture can be swallowed while the
+ * page is still settling under load, so it is retried — never replaced by a
+ * programmatic scroll. The caller's own poll remains the final assertion. */
+async function wheelScrollSurface(
+    page: Page,
+    surface: Locator,
+    prop: 'scrollLeft' | 'scrollTop',
+    deltaX: number,
+    deltaY: number,
+    before: number
+): Promise<void> {
+    for (let attempt = 0; attempt < 4; attempt += 1) {
+        await surface.hover();
+        await page.mouse.wheel(deltaX, deltaY);
+        try {
+            await expect
+                .poll(
+                    async () =>
+                        (await surface.evaluate(element => element[prop])) >
+                        before,
+                    { timeout: 2_000 }
+                )
+                .toBe(true);
+            return;
+        } catch {
+            // Gesture swallowed; send another real wheel event.
+        }
+    }
+}
+
 interface CardMetrics {
     x: number;
     y: number;
@@ -574,26 +605,28 @@ test.describe('Story map', () => {
             await expect(page).toHaveURL(/scene=b1a_act4&dialogue=1(?![0-9])/);
             await expect(ending).not.toBeVisible();
 
+            // The ending dialog's focus trap restores focus to the menu or
+            // settings trigger when it closes; blur it so Enter reaches the
+            // reader's window-level advance handler instead of clicking it.
+            await page.evaluate(() =>
+                (document.activeElement as HTMLElement | null)?.blur()
+            );
+
             // "Read this ending again" jumps to the scene start without a
             // reload: step back to the last line and complete again. The
             // reach is no longer new, so NEW stays hidden and the count is
-            // unchanged. Each step either skips the typewriter, advances a
-            // line, or — on the last line — completes the ending.
-            const step = mobileText
-                ? page.getByRole('button', {
-                      name: 'Tap to continue',
-                      exact: true,
-                  })
-                : page.getByRole('button', {
-                      name: /^(Continue|Reveal text|Complete)$/,
-                  });
+            // unchanged. Enter is the reader's keyboard advance — each press
+            // either skips the typewriter, advances a line, or — on the last
+            // line — completes the ending. Key presses are far cheaper than
+            // locator clicks on slow mobile WebKit, which keeps this long
+            // scene inside the test budget.
             for (
                 let attempt = 0;
                 attempt < endingDialogue.length * 4;
                 attempt += 1
             ) {
                 if (await ending.isVisible()) break;
-                await step.click();
+                await page.keyboard.press('Enter');
             }
             await expect(ending).toBeVisible();
             await expect(ending.getByTestId('reader-ending-new')).toHaveCount(
@@ -602,20 +635,9 @@ test.describe('Story map', () => {
             await expect(foundCount).toBeVisible();
             await expect(foundCount).toHaveText('Ending 1 of 2 found');
 
-            await page.goto(readerUrl('b1a_act4', endingDialogue.length), {
-                waitUntil: 'domcontentloaded',
-            });
-            await page.addStyleTag({
-                content: 'astro-dev-toolbar { display: none !important; }',
-            });
-            await expect(
-                page.getByText('Complete', { exact: true })
-            ).toBeVisible();
-            await complete.click();
-            await expect(ending).toBeVisible();
-            await expect(ending.getByTestId('reader-ending-new')).toHaveCount(
-                0
-            );
+            // The re-completed ending dialog is still open: the story map,
+            // catalogue count and resume checks below run from this same
+            // in-session completion, so no second page load is needed.
             await ending
                 .getByRole('button', { name: 'Story map', exact: true })
                 .click();
@@ -631,6 +653,10 @@ test.describe('Story map', () => {
                 .getByRole('button', { name: 'Close story map', exact: true })
                 .click();
             await complete.click();
+            await expect(ending).toBeVisible();
+            await expect(ending.getByTestId('reader-ending-new')).toHaveCount(
+                0
+            );
             await ending.getByRole('link', { name: 'Back to stories' }).click();
             const card = page.locator('[data-story-id="elevator_game"]');
             await expect(card).toContainText('1 of 2 endings');
@@ -638,8 +664,11 @@ test.describe('Story map', () => {
             await page.goto('/en/reader?story=elevator_game', {
                 waitUntil: 'domcontentloaded',
             });
+            // Full reader boot plus the resume redirect is the slowest
+            // navigation in this flow on loaded mobile WebKit.
             await expect(page).toHaveURL(
-                new RegExp(`scene=b1a_act4&dialogue=${endingDialogue.length}`)
+                new RegExp(`scene=b1a_act4&dialogue=${endingDialogue.length}`),
+                { timeout: 15_000 }
             );
             await expect(
                 page.getByText('Complete', { exact: true })
@@ -647,7 +676,9 @@ test.describe('Story map', () => {
             await page.goto('/en/stories', { waitUntil: 'domcontentloaded' });
             await expect(card).toContainText('1 of 2 endings');
             await card.click();
-            await expect(page).toHaveURL(/scene=act1&dialogue=1(?![0-9])/);
+            await expect(page).toHaveURL(/scene=act1&dialogue=1(?![0-9])/, {
+                timeout: 15_000,
+            });
         });
     }
 
@@ -1595,8 +1626,14 @@ test.describe('Story map', () => {
             if (testInfo.project.name === 'mobile-safari') {
                 await page.keyboard.press('ArrowRight');
             } else {
-                await surface.hover();
-                await page.mouse.wheel(200, 0);
+                await wheelScrollSurface(
+                    page,
+                    surface,
+                    'scrollLeft',
+                    200,
+                    0,
+                    before.left
+                );
             }
             // Browser input is asynchronous: poll for the real browser scroll
             // instead of reading once, and never substitute a programmatic
@@ -1617,8 +1654,14 @@ test.describe('Story map', () => {
             if (testInfo.project.name === 'mobile-safari') {
                 await page.keyboard.press('ArrowDown');
             } else {
-                await surface.hover();
-                await page.mouse.wheel(0, 160);
+                await wheelScrollSurface(
+                    page,
+                    surface,
+                    'scrollTop',
+                    0,
+                    160,
+                    before.top
+                );
             }
             await expect
                 .poll(

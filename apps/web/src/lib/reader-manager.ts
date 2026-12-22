@@ -716,6 +716,11 @@ export class ReaderManager {
                 ?.endings.includes(position.sceneId) ??
                 false);
         if (this.storyProgress.record(position)) {
+            if (position.atEnding && readerState.endingOpen) {
+                // A lifecycle retry can succeed after the dialog opened with
+                // a failed-write snapshot; make the shell reread the reach.
+                readerState.endingProgressSeq++;
+            }
             if (position.atEnding && !wasSaved) {
                 readerState.newEnding = {
                     storyId: position.storyId,

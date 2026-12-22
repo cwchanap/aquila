@@ -1241,7 +1241,7 @@ export class ReaderManager {
             // account, while a position the new map does not hold stays
             // protected by the owner guard in recordStoryProgress.
             const displayed = this.displayedPosition();
-            const displayedCarried =
+            const displayedInStore =
                 displayed !== null &&
                 this.recordMatchesStore(
                     displayed.storyId,
@@ -1249,11 +1249,15 @@ export class ReaderManager {
                     displayed.dialogueIndex,
                     displayed.atEnding
                 );
-            this.lastRecordedPosition = displayedCarried ? displayed : null;
-            // A carried position is the same reader's progress under its
-            // recovered owner, so the dialog may stay open; its snapshot
-            // still belongs to the old owner's map, hence the invalidation.
-            // Otherwise the transient state belongs to the previous owner.
+            this.lastRecordedPosition = displayedInStore ? displayed : null;
+            // Only anonymous-to-signed-in recovery can carry the displayed
+            // position through the claim above. A matching position under
+            // another signed-in account is merely coincidental, so that
+            // account must not inherit this owner's dialog or NEW marker.
+            const displayedCarried =
+                prevAccount === null &&
+                nextAccount !== null &&
+                displayedInStore;
             readerState.endingProgressSeq++;
             if (!displayedCarried) {
                 readerState.newEnding = null;

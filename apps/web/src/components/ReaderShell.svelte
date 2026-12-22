@@ -801,6 +801,7 @@
   // progress that was just recorded for this reach.
   let endingProgress = $state<StoryProgress | null>(null);
   $effect.pre(() => {
+    void readerState.endingProgressSeq;
     if (endingOpen)
       endingProgress = untrack(() => getCurrentStoryProgressSnapshot());
   });
@@ -2050,7 +2051,7 @@
       {#if endingScreen && endingScreen.ending.summary}
         <p class="mt-2 text-sm text-white/80">{endingScreen.ending.summary}</p>
       {/if}
-      {#if endingScreen}
+      {#if endingScreen && endingScreen.found !== null}
         <div class="mt-4 flex items-center justify-center gap-2">
           {#if endingIsNew}
             <span

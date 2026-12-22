@@ -878,6 +878,35 @@ test.describe('Reader ending screen', () => {
         });
     }
 
+    test('does not count or save an unsaved shared replay reach', async ({
+        page,
+    }) => {
+        const t = getTranslations('en');
+        await failEndingAvatars(page);
+        await page.goto(
+            `/en/replay?story=${ELEVATOR_STORY_ID}` +
+                `&scene=${GROUND_FLOOR_SCENE}` +
+                `&dialogue=${b1aAct4Scene.length}&replay=1`
+        );
+        await expect(page.getByTestId('reader-ready')).toBeVisible({
+            timeout: 30_000,
+        });
+        await page
+            .getByRole('button', { name: t.reader.complete, exact: true })
+            .click();
+
+        const dialog = page.getByRole('dialog', {
+            name: EXPECTED_ENDING_TEXT.en.title,
+            exact: true,
+        });
+        await expect(dialog).toBeVisible();
+        await expect(dialog.getByTestId('reader-ending-new')).toHaveCount(0);
+        await expect(dialog.getByTestId('reader-ending-count')).toHaveCount(0);
+        expect(
+            await page.evaluate(key => localStorage.getItem(key), PROGRESS_KEY)
+        ).toBeNull();
+    });
+
     for (const locale of ['en', 'zh', 'ja'] as const) {
         test(`links the ending screen to the ${locale} endings gallery`, async ({
             page,

@@ -526,6 +526,10 @@ test.describe('Ending gallery signed out', () => {
                 '[data-testid="ending-card-found"], [data-testid="ending-card-locked"]'
             );
             await expect(cards.nth(1)).toBeVisible();
+            // SSR paints every slot locked until progress hydrates on mount;
+            // the locked→found swap recreates the node, so wait for the found
+            // state before measuring boxes.
+            await expect(cards.nth(0)).toContainText('A New Life Begins');
             const first = await cards.nth(0).boundingBox();
             const second = await cards.nth(1).boundingBox();
             expect(first).not.toBeNull();

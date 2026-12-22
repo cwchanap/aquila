@@ -1234,6 +1234,17 @@ export class ReaderManager {
                 Date.now,
                 nextAccount
             );
+            const displayed = this.displayedPosition();
+            // Sample before the claim: afterwards the merged map cannot tell
+            // an ending this account already owned from one the claim added.
+            const endingAlreadySaved =
+                displayed !== null &&
+                displayed.atEnding &&
+                nextAccount !== null &&
+                (this.storyProgress
+                    .get(displayed.storyId)
+                    ?.endings.includes(displayed.sceneId) ??
+                    false);
             if (nextAccount) {
                 this.storyProgress.claimAnonymous(this.initialLocale);
             }
@@ -1245,7 +1256,6 @@ export class ReaderManager {
             // a deliberate same-position navigation under the new
             // account, while a position the new map does not hold stays
             // protected by the owner guard in recordStoryProgress.
-            const displayed = this.displayedPosition();
             const displayedInStore =
                 displayed !== null &&
                 this.recordMatchesStore(
@@ -1267,6 +1277,8 @@ export class ReaderManager {
             if (!displayedCarried) {
                 readerState.newEnding = null;
                 readerState.endingOpen = false;
+            } else if (endingAlreadySaved) {
+                readerState.newEnding = null;
             }
             if (nextAccount) {
                 // An anonymously bound session belongs to this account

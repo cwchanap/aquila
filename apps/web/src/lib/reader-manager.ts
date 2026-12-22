@@ -1029,8 +1029,16 @@ export class ReaderManager {
         if (atEnding) {
             // Complete is deliberate reading at the terminal line: bind the
             // position to the account active now and save it before the
-            // dialog snapshots progress. In replay persist() is still a no-op.
-            this.sessionAccount = this.activeAccountId();
+            // dialog snapshots progress. A sign-out is the one exception:
+            // shared anonymous storage must not inherit a position still
+            // owned by the signed-in account without re-navigation.
+            const activeAccount = this.activeAccountId();
+            if (
+                activeAccount !== null ||
+                typeof this.sessionAccount !== 'string'
+            ) {
+                this.sessionAccount = activeAccount;
+            }
             this.cancelPersistTimer();
             this.persist();
             readerState.endingOpen = true;

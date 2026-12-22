@@ -516,7 +516,8 @@ test.describe('Story map', () => {
         test(`completes an ending, remembers it in the catalogue, and resumes in ${mode} mode`, async ({
             page,
         }, testInfo) => {
-            test.setTimeout(90_000);
+            // Full ending flow runs past 90s on slow ARM/mobile-WebKit.
+            test.setTimeout(120_000);
             await page.addInitScript(mode => {
                 localStorage.setItem('aquila:reader-mode:v1', mode);
                 localStorage.setItem(
@@ -653,6 +654,8 @@ test.describe('Story map', () => {
     test('keeps the unchosen route unread and jumps back to the choice prompt', async ({
         page,
     }, testInfo) => {
+        // Full flow exceeds the 30s default on slow ARM/mobile-WebKit.
+        test.setTimeout(60_000);
         await page.setViewportSize(
             isDesktop(testInfo.project.name)
                 ? { width: 1440, height: 900 }

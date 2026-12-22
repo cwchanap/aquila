@@ -21,10 +21,10 @@ Implementation checklist · 2026-12-21 · **one draft PR**
 ### 2. Model: `foundEndingSlot` and `buildEndingScreen`
 
 - [ ] In `apps/web/src/lib/ending-gallery.ts`, move the found-slot object out of `buildStory` into exported `foundEndingSlot(storyId, ending, n, locale, t, assetBaseUrl): FoundEndingSlot`; `buildStory` calls it.
-- [ ] Add exported `EndingScreenModel` (`ending`, `accent`, `found`, `total`) and `buildEndingScreen(entry, sceneId, progress, locale, t, { assetBaseUrl } = {})` exactly as in the design, section 2 (`null` when unlisted or no entry; `found` counts the current scene even with `progress === null`).
+- [ ] Add exported `EndingScreenModel` (`ending`, `accent`, `found`, `total`) and `buildEndingScreen(entry, sceneId, progress, locale, t, { assetBaseUrl } = {})` exactly as in the design, section 2 (`null` when unlisted or no entry; `found` is `null` unless the recorded progress already lists the current scene).
 - [ ] `apps/web/src/lib/__tests__/ending-gallery.test.ts`, using the real `STORY_CATALOG`:
-  - `elevator_game` + `b1a_act4` with no progress → name "Ground Floor" (en), kind "Act 4", the entry's `accent`, `found 1`, `total 2`, `avatarUrl` `<base>vn/endings/elevator_game/b1a_act4.webp` when a base is passed, and undefined with `{ assetBaseUrl: '' }` (omitting the option reads the configured `PUBLIC_ASSET_BASE_URL`, as the gallery's "omits avatarUrl without an asset host" test avoids).
-  - Same scene with progress `endings: ['b1b_act4', 'b1a_act4']` → `found 2`; an unlisted id in `endings` (e.g. `act1`) does not count.
+  - `elevator_game` + `b1a_act4` with recorded progress `endings: ['b1a_act4']` → name "Ground Floor" (en), kind "Act 4", the entry's `accent`, `found 1`, `total 2`, `avatarUrl` `<base>vn/endings/elevator_game/b1a_act4.webp` when a base is passed, and undefined with `{ assetBaseUrl: '' }` (omitting the option reads the configured `PUBLIC_ASSET_BASE_URL`, as the gallery's "omits avatarUrl without an asset host" test avoids).
+  - Same scene with progress `endings: ['b1b_act4', 'b1a_act4']` → `found 2`; an unlisted id in `endings` (e.g. `act1`) does not count. With no progress, or progress that does not list the scene, `found` is `null`.
   - zh → 一樓, ja → 一階.
   - Summary forwarding: no catalog entry has a summary until HPA-1126, so build an entry from the real one with `endings: [{ ...ending, summary: { zh, en, ja } }]` and check `ending.summary` per locale; without a summary it is `undefined`.
   - `train_adventure` + `b1b_b2b_b3a_act30` → `null`; unknown entry → `null`.
@@ -32,23 +32,24 @@ Implementation checklist · 2026-12-21 · **one draft PR**
 
 ### 3. NEW flag on `readerState`
 
-- [ ] `apps/web/src/lib/reader-state.svelte.ts`: add `newEnding: { storyId: string; sceneId: string } | null = $state(null)` with a comment (transient, never serialized, set by `ReaderManager.recordStoryProgress`), and clear it in `reset()`.
+- [ ] `apps/web/src/lib/reader-state.svelte.ts`: add `newEnding: { storyId: string; sceneId: string } | null = $state(null)` with a comment (transient, never serialized, set by `ReaderManager.recordStoryProgress`), and clear it in `reset()`. Add the monotonic transient `endingProgressSeq` used to invalidate a preserved dialog's progress snapshot.
 - [ ] `apps/web/src/lib/reader-manager.ts`:
   - `recordStoryProgress()`: just before `this.storyProgress.record(position)`, `const wasSaved = position.atEnding && (this.storyProgress.get(position.storyId)?.endings.includes(position.sceneId) ?? false);`. Inside the success branch, when `position.atEnding && !wasSaved`, set `readerState.newEnding = { storyId: position.storyId, sceneId: position.sceneId }`.
   - Constructor (around lines 173–183): replace the hand-written `readerState.*` resets with `readerState.reset(); readerState.locale = locale;`.
   - `goToScene`: beside `if (readerState.endingOpen) readerState.endingOpen = false;`, set `readerState.newEnding = null` (before its `persist()`).
   - `applySession`: first line, `readerState.newEnding = null` (before the destination is recorded).
-  - `applySessionUser`: in the `prevAccount !== nextAccount` branch, `readerState.newEnding = null; readerState.endingOpen = false;`.
+  - `handleNext`: before opening a terminal dialog, bind `sessionAccount` to the active account, cancel the debounce and `persist()` — a deliberate Complete after another tab switched accounts records there; replay still no-ops inside `persist()`.
+  - `applySessionUser`: in the `prevAccount !== nextAccount` branch, after `claimAnonymous()`, keep `newEnding`/`endingOpen` when the displayed position is carried into the new owner's merged map and bump `readerState.endingProgressSeq`; otherwise clear both.
 - [ ] `apps/web/src/lib/__tests__/reader-manager.test.ts` (reuse the existing ending/`atEnding` fixtures near the `endings: ['act2']` cases):
   - Advancing to the last line of a terminal scene with no saved ending sets `newEnding`.
   - A stored record that already lists the ending leaves `newEnding` null after restore and after advancing onto it again.
   - **Reread without reload** (with `mockTwoLineEnding`): initialize, `onIndexChange(1)` → `newEnding` set and the ending saved once; `onIndexChange(0)` then `onIndexChange(1)` → still set (same reach); `goToScene('act2', 'start', { silent: true })` (what Read this ending again does) → null; `onIndexChange(1)` → still null, and the saved `endings` still lists `act2` once (same count).
   - A one-line terminal scene reached by `goToScene` sets it (the clear runs before the record).
-  - Replay mode (`replay=1`) never sets it, and applying any session (replay or history) clears a previously set one.
+  - Replay mode (`replay=1`) never sets it, Complete in replay still writes nothing, and applying any session (replay or history) clears a previously set one.
   - A failed `record()` (storage throws) leaves it null.
   - `readerState.reset()` and a new `ReaderManager` clear it (and `endingOpen`); the constructor still sets `locale`.
   - The existing constructor/reset tests pass unchanged.
-- [ ] `apps/web/src/lib/__tests__/reader-manager-sync.test.ts`, extending the visibility-change fixture of "does not write the displayed position into a switched account on lifecycle flush" (around line 1030): seed `user-a` with two saved endings and `user-b` with one, open the dialog (`endingOpen = true`, `newEnding` set), switch the session to `user-b` and dispatch `visibilitychange` → `endingOpen` false and `newEnding` null; `getCurrentStoryProgressSnapshot()` now returns B's record (one ending). A second case revalidates as the same account (`user-a`) → `endingOpen` and `newEnding` unchanged.
+- [ ] `apps/web/src/lib/__tests__/reader-manager-sync.test.ts`, extending the visibility-change fixture of "does not write the displayed position into a switched account on lifecycle flush" (around line 1030): seed `user-a` with two saved endings and `user-b` with one, open the dialog (`endingOpen = true`, `newEnding` set), switch the session to `user-b` and dispatch `visibilitychange` → `endingOpen` false and `newEnding` null; `getCurrentStoryProgressSnapshot()` now returns B's record (one ending). Add the inverse recovery case: an anonymous ending claimed into the recovering same account keeps the dialog and NEW, and pressing Complete after a switch to B records the ending and session under B. A second case revalidates as the same account (`user-a`) → `endingOpen` and `newEnding` unchanged.
 
 ### 4. Translations
 
@@ -60,18 +61,18 @@ Implementation checklist · 2026-12-21 · **one draft PR**
 - [ ] Imports: `buildEndingScreen` from `@/lib/ending-gallery`, `EndingAvatar`, `STORY_ACCENTS` from `@/lib/story-presentation`, and `Star` from `lucide-svelte`.
 - [ ] State near `endingTitle` (around line 791):
   - `let endingProgress = $state<StoryProgress | null>(null);`
-  - `$effect.pre(() => { if (endingOpen) endingProgress = untrack(() => getCurrentStoryProgressSnapshot()); });`
+  - `$effect.pre(() => { void readerState.endingProgressSeq; if (endingOpen) endingProgress = untrack(() => getCurrentStoryProgressSnapshot()); });`
   - `let endingScreen = $derived(endingOpen ? buildEndingScreen(getCatalogEntry(storyId), currentSceneId, endingProgress, locale, t) : null);`
   - `let endingIsNew = $derived(readerState.newEnding?.storyId === storyId && readerState.newEnding?.sceneId === currentSceneId);`
 - [ ] In the `{#if endingOpen}` block (around line 1967), keep the backdrop, close button and focus trap. Change the overlay wrapper's `items-center` to `items-start` and add `my-auto` to the dialog `<div>` (around line 1994), so a dialog taller than the viewport scrolls from its top instead of overflowing above it. Inside the dialog, branch on `endingScreen`:
-  - **Listed ending** (mockup 4, top to bottom): story title; `EndingAvatar` (`mx-auto mt-2 h-[5.5rem] w-[5.5rem] rounded-3xl sm:h-28 sm:w-28`, icon `h-9 w-9 sm:h-12 sm:w-12`); kind (`text-xs font-medium uppercase tracking-[0.16em]` + `STORY_ACCENTS[endingScreen.accent].text`); `<h1 id="reader-ending-title" bind:this={endingTitleElement} tabindex="-1">` with the ending name (serif, as today); summary `<p>` only when present; a row with the NEW pill (`data-testid="reader-ending-new"`, text `t.notes.new`, amber background, dark text, uppercase) when `endingIsNew` and `fill(t.reader.endingFoundCount, { found, total })` (`data-testid="reader-ending-count"`); "End of story!"; then the buttons.
+  - **Listed ending** (mockup 4, top to bottom): story title; `EndingAvatar` (`mx-auto mt-2 h-[5.5rem] w-[5.5rem] rounded-3xl sm:h-28 sm:w-28`, icon `h-9 w-9 sm:h-12 sm:w-12`); kind (`text-xs font-medium uppercase tracking-[0.16em]` + `STORY_ACCENTS[endingScreen.accent].text`); `<h1 id="reader-ending-title" bind:this={endingTitleElement} tabindex="-1">` with the ending name (serif, as today); summary `<p>` only when present; when `endingScreen.found` is non-null, a row with the NEW pill (`data-testid="reader-ending-new"`, text `t.notes.new`, amber background, dark text, uppercase) when `endingIsNew` and `fill(t.reader.endingFoundCount, { found, total })` (`data-testid="reader-ending-count"`); "End of story!"; then the buttons.
   - Buttons: first `<a href={`/${locale}/endings?story=${encodeURIComponent(storyId)}`}>` styled as a white primary pill (`bg-white text-blue-900`, `min-h-12`, full width, `Star` icon, text `t.reader.viewAllEndings`, `focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/75`), followed by the existing three `Button`s unchanged.
   - **Unlisted ending:** the current markup, unchanged.
   - Format the count with `fill` from `@/lib/story-select`; do not add a new helper.
 - [ ] `apps/web/src/components/__tests__/ReaderShell.test.ts` (next to "opens an ending panel from Complete in %s mode"). Put the new cases in one `describe` whose `beforeEach` calls `vi.stubEnv('PUBLIC_ASSET_BASE_URL', '')`, so a local `apps/web/.env` with the CDN set cannot turn the fallback into an `<img>`:
   - Listed ending: `storyId = 'elevator_game'`, a flow where `b1a_act4` is terminal, `currentSceneId = 'b1a_act4'`, snapshot `endings: ['b1a_act4']`, `readerState.newEnding = { storyId: 'elevator_game', sceneId: 'b1a_act4' }` → dialog named "Ground Floor", contains "Act 4", "Ending 1 of 2 found", the NEW pill, `ending-avatar-fallback`, the "End of story!" text, and a "View all endings" link to `/en/endings?story=elevator_game`; the three existing buttons still work (Read this ending again calls `onNavigate('b1a_act4', 'start')`).
   - Same with `vi.stubEnv('PUBLIC_ASSET_BASE_URL', 'https://assets.example/')` → `ending-avatar-img` with `src` `https://assets.example/vn/endings/elevator_game/b1a_act4.webp`; firing `error` on it shows the fallback.
-  - Same with `newEnding` null → no `reader-ending-new`.
+  - Same with `newEnding` null → no `reader-ending-new`; a snapshot that does not list the current ending → no `reader-ending-count`; bumping `endingProgressSeq` refreshes the open dialog's count.
   - Same with `newEnding` for another scene or story → no NEW.
   - Existing unlisted case (`b1a_act3`, "Ending Act 3") additionally asserts there is no "View all endings" link and no avatar.
   - Run in desktop, mobile and visual modes as the existing `it.each` does.
@@ -82,6 +83,7 @@ Implementation checklist · 2026-12-21 · **one draft PR**
 - [ ] `packages/e2e/tests/endings.spec.ts`, new `test.describe('Reader ending screen')` (signed out, reusing `seedProgress`). Every test that asserts `ending-avatar-fallback` first calls the existing `failEndingAvatars(page)`, so the tests keep passing once HPA-1123/HPA-1125 publish real avatars or when a local `.env` points at the CDN:
   - **First and later reach, in en, zh and ja** (loop like `LOCALE_CASES`): `page.goto('/<locale>/reader?story=elevator_game&scene=b1a_act4&dialogue=<N-1>')` where N is the line count of the generated `elevatorGame/scenes/en/b1a_act4` scene; advance with the localized Continue / Tap to continue, then Complete (button names from `getTranslations(locale).reader`). Expect the dialog named Ground Floor / 一樓 / 一階, the kind, `ending-avatar-fallback`, `reader-ending-new` with text New / 新 / 新着 and the localized count for 1 of 2. Then `page.reload()`, Complete again: same name and count, `reader-ending-new` hidden.
   - **Count with earlier progress:** seed `elevator_game` with `endings: ['b1b_act4']`, reach `b1a_act4` → "Ending 2 of 2 found" with NEW.
+  - **Unsaved shared replay:** open `/en/replay?story=elevator_game&scene=b1a_act4&dialogue=<N>&replay=1` with clean storage, Complete → the listed dialog opens with no NEW, no count, and no `aquila:storyProgress:v1` write.
   - **View all endings:** click it → URL `/<locale>/endings?story=elevator_game`, the Ground Floor card is found (`ending-card-found`).
   - **Unlisted route unchanged:** seed nothing, open `train_adventure` at the last line of `b1b_b2b_b3a_act30`, Complete → dialog named "Ending Act 30", "End of story!" visible, no "View all endings" link, no `ending-avatar-fallback` inside the dialog.
   - **Phone layout:** on mobile projects, `expectNoHorizontalOverflow(page)` with the dialog open, and the Back to stories button is reachable by scrolling the overlay.
@@ -110,5 +112,6 @@ All checks run on the web app only: the change is shared reader UI, and the desk
 | A8 | View all endings | From A4, `browser_click` View all endings; `browser_snapshot` | URL `/en/endings?story=elevator_game`; The Elevator Game is selected; the Ground Floor card is found |
 | A9 | Unlisted ending unchanged | `browser_navigate` `/en/reader?story=train_adventure&scene=b1b_b2b_b3a_act30&dialogue=<last>`, Complete, screenshot | Dialog reads "Ending Act 30" and "End of story!" with the three original buttons; no avatar, no count, no View all endings |
 | A10 | Gallery unchanged | Seed progress as `seedSignedOutProgress` in `endings.spec.ts` does, `browser_navigate` `/en/endings?story=train_adventure`, screenshot | Found cards still show the fallback tile at 88 px desktop (68 px phone), matching mockup 5 and the pre-change gallery |
+| A11 | Unsaved shared replay | Clear storage, `browser_navigate` `/en/replay?story=elevator_game&scene=b1a_act4&dialogue=<N>&replay=1`, click Complete, screenshot | The listed dialog opens without NEW or a found count, and local storage has no progress write |
 
 No acceptance item needs a person: every check above is a command exit code, a DOM assertion or a screenshot compared by the agent against the attached mockups.

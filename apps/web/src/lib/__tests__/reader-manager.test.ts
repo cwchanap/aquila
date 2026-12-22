@@ -1631,6 +1631,19 @@ describe('ReaderManager', () => {
                         key === 'aquila:readerState:en'
                 )
             ).toEqual([]);
+
+            // Complete goes through the persistence path but replay still
+            // writes nothing and never claims a first reach.
+            manager.handleNext();
+            expect(readerState.endingOpen).toBe(true);
+            expect(readerState.newEnding).toBeNull();
+            expect(
+                mockStorage.setItem.mock.calls.filter(
+                    ([key]) =>
+                        key === 'aquila:storyProgress:v1' ||
+                        key === 'aquila:readerState:en'
+                )
+            ).toEqual([]);
             expect(replaceState).toHaveBeenCalled();
             const canonicalUrl = replaceState.mock.calls[0][2] as URL;
             expect(canonicalUrl.searchParams.get('replay')).toBe('1');

@@ -2670,7 +2670,8 @@ describe('ReaderShell', () => {
 
         async function openListedEnding(
             mode: string,
-            newEnding: { storyId: string; sceneId: string } | null
+            newEnding: { storyId: string; sceneId: string } | null,
+            progress = mapProgress(['act1', 'act2', 'b1a_act4'], ['b1a_act4'])
         ) {
             stubMatchMedia(mode === 'mobile');
             if (mode === 'visual')
@@ -2688,8 +2689,7 @@ describe('ReaderShell', () => {
                 props: {
                     onNavigate: navigate,
                     createVisualRuntime: () => createRuntimeHarness().runtime,
-                    getCurrentStoryProgressSnapshot: () =>
-                        mapProgress(['act1', 'act2', 'b1a_act4'], ['b1a_act4']),
+                    getCurrentStoryProgressSnapshot: () => progress,
                 },
             });
             await tick();
@@ -2821,6 +2821,37 @@ describe('ReaderShell', () => {
             }
         );
 
+        it('omits the found count when the current ending was not recorded', async () => {
+            const { panel } = await openListedEnding(
+                'desktop',
+                null,
+                mapProgress(['act1', 'act2', 'b1a_act4'], ['b1b_act4'])
+            );
+
+            expect(
+                within(panel).queryByTestId('reader-ending-count')
+            ).not.toBeInTheDocument();
+        });
+
+        it('refreshes the open found count when ending progress is invalidated', async () => {
+            const progress = mapProgress(
+                ['act1', 'act2', 'b1a_act4'],
+                ['b1a_act4']
+            );
+            const { panel } = await openListedEnding('desktop', null, progress);
+            expect(
+                within(panel).getByTestId('reader-ending-count')
+            ).toHaveTextContent('Ending 1 of 2 found');
+
+            progress.endings.push('b1b_act4');
+            readerState.endingProgressSeq++;
+            await tick();
+
+            expect(
+                within(panel).getByTestId('reader-ending-count')
+            ).toHaveTextContent('Ending 2 of 2 found');
+        });
+
         it('opens the story map directly from a listed ending', async () => {
             const { panel } = await openListedEnding('desktop', null);
 
@@ -2847,7 +2878,10 @@ describe('ReaderShell', () => {
             readerState.dialogue = [{ dialogue: 'The end.' }];
             readerState.canGoNext = false;
             readerState.endingOpen = false;
-            let progress = mapProgress(['act1', 'act2', 'b1a_act4'], []);
+            let progress = mapProgress(
+                ['act1', 'act2', 'b1a_act4'],
+                ['b1b_act4']
+            );
             render(ReaderShell, {
                 props: {
                     createVisualRuntime: () => createRuntimeHarness().runtime,
@@ -2857,7 +2891,10 @@ describe('ReaderShell', () => {
             await tick();
             await vi.advanceTimersByTimeAsync(1000);
 
-            progress = mapProgress(['act1', 'act2', 'b1a_act4'], ['b1b_act4']);
+            progress = mapProgress(
+                ['act1', 'act2', 'b1a_act4'],
+                ['b1a_act4', 'b1b_act4']
+            );
             await fireEvent.click(
                 screen.getByRole('button', { name: 'Complete' })
             );

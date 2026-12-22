@@ -34,9 +34,15 @@ class ReaderState {
     // Transient "this ending was just unlocked" marker for the ending
     // dialog's NEW pill: ReaderManager.recordStoryProgress sets it when an
     // ending position is recorded for the first time. Never serialized or
-    // synced; cleared by reset() and by every new reach or owner (scene
-    // jump, applied session, account switch, constructor).
+    // synced; cleared by reset() and by every new reach or owner change that
+    // does not carry the displayed position (scene jump, applied session,
+    // constructor).
     newEnding: { storyId: string; sceneId: string } | null = $state(null);
+    // Transient invalidation for the open ending dialog's progress snapshot:
+    // ReaderManager bumps it when the progress owner changes, so a dialog
+    // preserved across an anonymous-progress claim rereads the new owner's
+    // merged map. Monotonic over reader-state lifetime and never serialized.
+    endingProgressSeq: number = $state(0);
     // Transient consume marker for note notifications, never serialized:
     // bumped on every APPLIED navigation that is not ordinary reading
     // (applySession restore/history, silent goToScene jumps), so the

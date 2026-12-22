@@ -424,11 +424,11 @@ describe('buildEndingScreen', () => {
         vi.unstubAllEnvs();
     });
 
-    it('builds the slot for a listed ending, the current scene counting as found', () => {
+    it('builds the slot for a listed ending with its recorded count', () => {
         const screen = buildEndingScreen(
             catalogEntry('elevator_game'),
             'b1a_act4',
-            null,
+            progress({ endings: ['b1a_act4'] }),
             'en',
             getTranslations('en'),
             { assetBaseUrl: ASSET_BASE }
@@ -498,22 +498,32 @@ describe('buildEndingScreen', () => {
         const withUnlisted = buildEndingScreen(
             entry,
             'b1a_act4',
-            progress({ endings: ['b1b_act4', 'act1'] }),
+            progress({ endings: ['b1b_act4', 'b1a_act4', 'act1'] }),
             'en',
             t,
             options
         );
         expect(withUnlisted?.found).toBe(2);
+    });
 
-        const onlyUnlisted = buildEndingScreen(
-            entry,
-            'b1a_act4',
-            progress({ endings: ['act1'] }),
-            'en',
-            t,
-            options
-        );
-        expect(onlyUnlisted?.found).toBe(1);
+    it('has no count when the current ending was not recorded', () => {
+        const entry = catalogEntry('elevator_game');
+        const t = getTranslations('en');
+        const options = { assetBaseUrl: ASSET_BASE };
+
+        expect(
+            buildEndingScreen(entry, 'b1a_act4', null, 'en', t, options)?.found
+        ).toBeNull();
+        expect(
+            buildEndingScreen(
+                entry,
+                'b1a_act4',
+                progress({ endings: ['b1b_act4'] }),
+                'en',
+                t,
+                options
+            )?.found
+        ).toBeNull();
     });
 
     it.each([

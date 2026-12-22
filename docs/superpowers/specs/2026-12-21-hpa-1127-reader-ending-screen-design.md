@@ -16,7 +16,7 @@ Checked against `main` (`957d6ba1`) on 2026-12-21.
 1. **Four unfinished Platform routes, not five.** HPA-1130 found that branch 8a got a real ending, so the unlisted terminal scenes are acts 30, 69, 72 and 84. The rule does not change: a terminal scene that is not on the list keeps today's screen.
 2. **The gallery has no avatar component yet.** The avatar is inline markup in `EndingGallery.svelte` (the `<img>`/fallback block and a `failedAvatars` `SvelteSet`). "Reuse the gallery's avatar component" therefore means extracting it into `EndingAvatar.svelte`, used by both screens.
 3. **No summaries exist yet.** HPA-1126 (summary text) is still Todo, so every ending ships without one. The summary line is hidden when empty, as in the gallery.
-4. **What "n" counts in "Ending 5 of 25 found".** n is the number of this story's listed endings found so far, this one included; N is the length of the list. The ticket title asks for *progress*, and the Done-when says "n of N found". (In mockup 4 the number happens to equal the slot of The Forgotten Dream; if a slot number was meant, it is a one-line change in `buildEndingScreen`.)
+4. **What "n" counts in "Ending 5 of 25 found".** n is the number of this story's listed endings found so far; N is the length of the list. Ordinary reading includes this one because it is recorded before the dialog opens. An unrecorded reach (a shared replay link, or a failed write) hides the count instead of claiming progress the gallery does not have. The ticket title asks for *progress*, and the Done-when says "n of N found". (In mockup 4 the number happens to equal the slot of The Forgotten Dream; if a slot number was meant, it is a one-line change in `buildEndingScreen`.)
 
 ## Scope
 
@@ -40,7 +40,7 @@ Checked against `main` (`957d6ba1`) on 2026-12-21.
 
 ### 1. NEW is decided where progress is recorded
 
-The reader records an ending as soon as the last line is displayed: `onIndexChange` → `persist()` → `recordStoryProgress()` → `StoryProgressStore.record()`, which appends the scene to `endings`. **Complete** opens the dialog afterwards (`handleNext` sets `readerState.endingOpen`). So when the dialog renders, saved progress already contains the ending, and the shell cannot tell a first reach from a snapshot. The shell's existing progress snapshot is no help either: it is taken at scene entry, refreshed when the story map opens, and a one-line terminal scene records its ending at entry.
+The reader records an ending as soon as the last line is displayed: `onIndexChange` → `persist()` → `recordStoryProgress()` → `StoryProgressStore.record()`, which appends the scene to `endings`. **Complete** then binds the position to the account active at the click, flushes any debounced persist, and only afterwards opens the dialog (`handleNext` sets `readerState.endingOpen`). So when the dialog renders, saved progress already contains the ending — including a deliberate Complete after another tab switched accounts — and the shell cannot tell a first reach from a snapshot. The shell's existing progress snapshot is no help either: it is taken at scene entry, refreshed when the story map opens, and a one-line terminal scene records its ending at entry.
 
 So the recorder decides:
 
@@ -54,11 +54,11 @@ So the recorder decides:
   - **Construction.** `ReaderManager`'s constructor resets twelve `readerState` fields by hand (it already skips `endingOpen`), although `reset()` documents itself as the constructor's contract. Replace those lines with `readerState.reset(); readerState.locale = locale;`. That is the same reset plus `endingOpen` and `newEnding`, and `silentPositionSeq` stays monotonic as `reset()` intends.
   - **Scene jump.** In `goToScene`, beside the existing `endingOpen = false`, set `readerState.newEnding = null`. This covers every accepted jump, including a same-scene restart, and runs before `goToScene`'s own `persist()`. A terminal scene has no next scene and no choice, so leaving or restarting an ending only happens through here.
   - **Applied session.** At the start of `applySession` (initial load, history, locale change, replay), set `readerState.newEnding = null`. Its destination is recorded afterwards, so an unsaved ending reached that way still gets NEW, and a replay or history reread never inherits it.
-  - **Account switch.** In `applySessionUser`, when `prevAccount !== nextAccount`, set `readerState.newEnding = null` **and** `readerState.endingOpen = false`. Returning to a tab after another tab switched accounts replaces the progress store while the dialog can be open; its count snapshot belongs to the previous account, so the dialog closes and the next Complete reads the new account's store. A same-account revalidation changes nothing.
+  - **Account switch or recovery.** In `applySessionUser`, when `prevAccount !== nextAccount`, decide after the new store's `claimAnonymous()`: if the displayed position now matches the new owner's merged map, keep `newEnding` and `endingOpen` and bump a transient `readerState.endingProgressSeq` so the open dialog resnapshots the new owner's progress. If it does not, the dialog still belongs to the previous owner: clear both fields so the next Complete reads the new account's store. A same-account revalidation changes nothing.
 
 Consequences, all acceptable:
 
-- Replay mode never records (`persist()` returns early), so a gallery reread never shows NEW. The gallery only links found endings anyway.
+- Replay mode never records (`persist()` returns early), so a replay never shows NEW. Replaying an already saved ending still counts it; a shared replay reach with no saved record hides the count. The gallery only links found endings anyway.
 - If the write fails (storage unavailable), there is no NEW.
 - An ending found on another device and already synced is not NEW here. That matches the ticket's definition: "not in the saved progress before this reach".
 
@@ -74,7 +74,7 @@ Pure functions beside the gallery model, so the two screens cannot disagree:
   export interface EndingScreenModel {
       ending: FoundEndingSlot; // kind, name, summary, avatarUrl (href unused here)
       accent: StoryAccent; // entry.accent, for the avatar tile and kind color
-      found: number;
+      found: number | null;
       total: number;
   }
 
@@ -89,7 +89,7 @@ Pure functions beside the gallery model, so the two screens cannot disagree:
   ```
 
   - Returns `null` when there is no catalog entry or `sceneId` is not on `entry.endings`. The shell then renders today's dialog.
-  - `found = foundEndingIds(entry, { endings: [...(progress?.endings ?? []), sceneId] }).length`. The current scene always counts, so an unreadable store never shows "Ending 0 of 2 found".
+  - `found = foundEndingIds(entry, progress).length` only when `progress?.endings` already includes `sceneId`; otherwise `found` is `null` and the shell hides the count. The model never adds the current scene itself, so an unreadable store or unsaved reach cannot invent progress.
   - `total = entry.endings.length`; `n` (the slot) is the index in the list + 1.
   - `isNew` is not part of the model: the shell reads it from `readerState`.
 
@@ -106,7 +106,7 @@ Moved out of `EndingGallery.svelte`, with no behavior change:
 
 Same backdrop, close button, focus trap, Escape handling and `aria-labelledby="reader-ending-title"` as today. One layout fix: the overlay wrapper is `flex items-center … overflow-y-auto`, and a centered flex child that is taller than its scroll container overflows above `scrollTop = 0`, where the close button and story title can't be scrolled to. The listed-ending card is taller (avatar, kind, count row, a fourth button and, later, a summary), so phones in landscape hit this. Change the wrapper's `items-center` to `items-start` and add `my-auto` to the dialog: it stays centered when it fits and scrolls from its top when it doesn't. This applies to both branches.
 
-- `endingProgress = $state<StoryProgress | null>(null)`, refreshed in an `$effect.pre` when `endingOpen` becomes true, from `getCurrentStoryProgressSnapshot()` (which flushes a pending persist first, so it includes this reach).
+- `endingProgress = $state<StoryProgress | null>(null)`, refreshed in an `$effect.pre` when `endingOpen` becomes true, from `getCurrentStoryProgressSnapshot()` (which flushes a pending persist first, so it includes this reach). The effect also depends on `readerState.endingProgressSeq`, so a dialog preserved across account recovery rereads the new owner's merged progress.
 - `endingScreen = $derived(endingOpen ? buildEndingScreen(getCatalogEntry(storyId), currentSceneId, endingProgress, locale, t) : null)`.
 - `endingIsNew = $derived(readerState.newEnding?.storyId === storyId && readerState.newEnding?.sceneId === currentSceneId)`.
 - The count text is `fill(t.reader.endingFoundCount, { found, total })`, with `fill` from `@/lib/story-select` (the gallery uses it too).
@@ -118,7 +118,7 @@ When `endingScreen` is set, top to bottom as in mockup 4:
 3. The kind (`Final`, `Epilogue`, `Act n`) in the story accent's text color, small caps tracking, as the gallery card.
 4. `<h1 id="reader-ending-title">`: the ending name (serif). It stays the initial focus target, so the dialog's accessible name becomes the ending name.
 5. The summary, only when present.
-6. A row: an amber pill with `t.notes.new` when `endingIsNew`, then "Ending n of N found".
+6. A row, only when `found` is non-null: an amber pill with `t.notes.new` when `endingIsNew`, then "Ending n of N found".
 7. "End of story!" (as today).
 8. Buttons: **View all endings**, a white primary link with a star icon to `` `/${locale}/endings?story=${encodeURIComponent(storyId)}` `` (the gallery opens on that story; encoded as `reader-manager.ts`'s gallery redirect does) with a `focus-visible:ring-2 focus-visible:ring-white/75` ring, then the existing Story map (when available), Read this ending again and Back to stories, unchanged.
 
@@ -142,9 +142,9 @@ The NEW pill reuses `notes.new` (New / 新 / 新着), the label the reader alrea
 ## Trade-offs
 
 - **A flag on `readerState` set by the recorder, rather than snapshot comparison in the shell.** The recorder is the only code that sees the progress before and after the write, so it is the only reliable place to answer "first reach".
-- **NEW lasts for one reach, not one render.** Backtracking a line or reopening the dialog keeps it; a scene jump, an applied session or an account switch ends it. Simpler than tracking dialog openings, and a reread never claims a second first find.
+- **NEW lasts for one reach, not one render.** Backtracking a line or reopening the dialog keeps it; a scene jump, an applied session or an owner change that does not carry the displayed position ends it. Simpler than tracking dialog openings, and a reread never claims a second first find.
 - **A component with exactly two users.** Its props are only what those two need. The alternative, copying the markup into the reader, would let the two fallbacks drift.
 
 ## Acceptance
 
-The implementation plan holds the full list. In short: unit tests for the model, the recorder flag, the avatar component and the dialog; E2E tests in en, zh and ja for first reach (NEW), a later reach (no NEW), View all endings and an unlisted route; and Playwright MCP screenshots compared with mockup 4 on desktop and phone.
+The implementation plan holds the full list. In short: unit tests for the model, the recorder flag, the avatar component and the dialog; E2E tests in en, zh and ja for first reach (NEW), a later reach (no NEW), an unsaved shared replay (no count), View all endings and an unlisted route; and Playwright MCP screenshots compared with mockup 4 on desktop and phone.

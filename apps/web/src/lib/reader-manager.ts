@@ -1022,6 +1022,12 @@ export class ReaderManager {
             Boolean(readerState.choice)
         );
         if (atEnding) {
+            // Complete is deliberate reading at the terminal line: bind the
+            // position to the account active now and save it before the
+            // dialog snapshots progress. In replay persist() is still a no-op.
+            this.sessionAccount = this.activeAccountId();
+            this.cancelPersistTimer();
+            this.persist();
             readerState.endingOpen = true;
         }
     };
@@ -1212,11 +1218,6 @@ export class ReaderManager {
         this.userId = user?.id ?? null;
         const nextAccount = this.activeAccountId();
         if (prevAccount !== nextAccount) {
-            // Transient ending-dialog state belongs to the previous
-            // owner's progress map: the dialog closes and NEW clears so
-            // the next Complete reads the new account's store.
-            readerState.newEnding = null;
-            readerState.endingOpen = false;
             // The new owner's map may hold progress no upload has covered
             // yet — claimed anonymous data, or records made before a
             // sign-out — so it counts as pending; and a reply still in
@@ -1240,16 +1241,24 @@ export class ReaderManager {
             // account, while a position the new map does not hold stays
             // protected by the owner guard in recordStoryProgress.
             const displayed = this.displayedPosition();
-            this.lastRecordedPosition =
+            const displayedCarried =
                 displayed !== null &&
                 this.recordMatchesStore(
                     displayed.storyId,
                     displayed.sceneId,
                     displayed.dialogueIndex,
                     displayed.atEnding
-                )
-                    ? displayed
-                    : null;
+                );
+            this.lastRecordedPosition = displayedCarried ? displayed : null;
+            // A carried position is the same reader's progress under its
+            // recovered owner, so the dialog may stay open; its snapshot
+            // still belongs to the old owner's map, hence the invalidation.
+            // Otherwise the transient state belongs to the previous owner.
+            readerState.endingProgressSeq++;
+            if (!displayedCarried) {
+                readerState.newEnding = null;
+                readerState.endingOpen = false;
+            }
             if (nextAccount) {
                 // An anonymously bound session belongs to this account
                 // now — but only when its position actually landed in the

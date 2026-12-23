@@ -1166,13 +1166,10 @@ describe('ReaderManager account progress sync', () => {
         expect(localStorage.getItem(readerSessionKey('en', null))).toBeNull();
 
         // The next account therefore has nothing to claim from A's
-        // displayed position.
-        vi.mocked(authClient.getSession).mockResolvedValue({
-            data: { user: { id: 'user-b' } },
-            error: null,
-        } as never);
-        document.dispatchEvent(new Event('visibilitychange'));
-        await flush();
+        // displayed position. Constructing B's manager runs the claim path
+        // before the explicit scene URL can record that scene for B.
+        manager.destroy();
+        manager = createManager('signed-in', 'user-b');
         expect(readProgress('train_adventure', 'user-b')).toBeNull();
     });
 

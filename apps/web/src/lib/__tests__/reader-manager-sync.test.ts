@@ -1277,6 +1277,67 @@ describe('ReaderManager account progress sync', () => {
         });
     });
 
+    it('clears a backed-up NEW when recovery claims an ending the account already had', async () => {
+        const payload = storyPayload();
+        payload.dialogue.act2 = [{ dialogue: 'three' }, { dialogue: 'four' }];
+        loadStoryContent.mockResolvedValue(payload);
+        setLocation('?story=train_adventure&scene=act1');
+        saveProgress(
+            {
+                train_adventure: progressRecord({
+                    sceneId: 'act1',
+                    dialogueIndex: 0,
+                    updatedAt: 10,
+                    endings: ['act2'],
+                    visited: ['act1'],
+                }),
+            },
+            'user-a'
+        );
+        vi.mocked(authClient.getSession).mockRejectedValueOnce(
+            new Error('auth outage')
+        );
+        mountReaderContainer();
+        manager = createManager('unavailable', null);
+        await manager.initialize();
+        await flush();
+
+        manager.goToScene('act2');
+        manager.onIndexChange(1);
+        expect(readerState.newEnding).toEqual({
+            storyId: 'train_adventure',
+            sceneId: 'act2',
+        });
+        manager.onIndexChange(0);
+        await vi.advanceTimersByTimeAsync(500);
+        expect(readProgress('train_adventure', null)).toMatchObject({
+            sceneId: 'act2',
+            dialogueIndex: 0,
+            finished: false,
+            endings: ['act2'],
+        });
+
+        vi.mocked(authClient.getSession).mockResolvedValue({
+            data: { user: { id: 'user-a' } },
+            error: null,
+        } as never);
+        document.dispatchEvent(new Event('visibilitychange'));
+        await flush();
+
+        expect(readProgress('train_adventure', 'user-a')).toMatchObject({
+            sceneId: 'act2',
+            dialogueIndex: 0,
+            finished: false,
+            endings: ['act2'],
+        });
+        expect(readerState.newEnding).toBeNull();
+
+        manager.onIndexChange(1);
+        manager.handleNext();
+        expect(readerState.endingOpen).toBe(true);
+        expect(readerState.newEnding).toBeNull();
+    });
+
     it('closes the ending dialog when auth recovery does not carry the displayed position', async () => {
         setLocation('?story=train_adventure&scene=act1');
         saveProgress(

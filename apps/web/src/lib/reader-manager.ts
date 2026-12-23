@@ -1243,15 +1243,16 @@ export class ReaderManager {
                 nextAccount
             );
             const displayed = this.displayedPosition();
-            // Sample before the claim: afterwards the merged map cannot tell
-            // an ending this account already owned from one the claim added.
+            // Sample the pending NEW before the claim: afterwards the merged
+            // map cannot tell an ending this account already owned from one
+            // the claim added.
+            const pendingNewEnding = readerState.newEnding;
             const endingAlreadySaved =
-                displayed !== null &&
-                displayed.atEnding &&
+                pendingNewEnding !== null &&
                 nextAccount !== null &&
                 (this.storyProgress
-                    .get(displayed.storyId)
-                    ?.endings.includes(displayed.sceneId) ??
+                    .get(pendingNewEnding.storyId)
+                    ?.endings.includes(pendingNewEnding.sceneId) ??
                     false);
             if (nextAccount) {
                 this.storyProgress.claimAnonymous(this.initialLocale);

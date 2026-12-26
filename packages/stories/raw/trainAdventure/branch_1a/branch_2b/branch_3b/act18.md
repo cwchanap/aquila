@@ -115,7 +115,7 @@ branch_1a/branch_2b/branch_3b/b1a_b2b_b3b_act18_parting
 **旁白**：隨後,三人各自朝著不同的方向離開了銀月湖。
 
 ```bg
-branch_1a/branch_2b/branch_3b/b1a_b2b_b3b_act16_west
+branch_1a/branch_2b/branch_3b/b1a_b2b_b3b_act18_north
 ```
 
 **旁白**：李杰沿著地圖上標示的北方路線前進。這條路比之前走過的路更窄,兩旁的樹木更加茂密。

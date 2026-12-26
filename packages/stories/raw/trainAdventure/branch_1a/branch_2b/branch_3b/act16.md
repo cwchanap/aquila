@@ -1,7 +1,7 @@
 # 第十六幕：前往銀月湖
 
 ```bg
-branch_1a/branch_2b/branch_3b/b1a_b2b_b3b_act15_inside
+branch_1a/branch_2b/branch_3b/b1a_b2b_b3b_act16_wake
 ```
 
 **旁白**：李杰不知道自己睡了多久。當他再次睜開眼睛時，窗外依然是那片永恆的紫色月光。

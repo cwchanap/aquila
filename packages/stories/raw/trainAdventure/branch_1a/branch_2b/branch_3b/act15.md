@@ -192,6 +192,10 @@ branch_1a/branch_2b/branch_3b/b1a_b2b_b3b_act15_inside
 
 **李杰**：(內心)這些食物⋯⋯還有之前那座房子裡的毯子⋯⋯到底是誰準備的？
 
+```bg
+branch_1a/branch_2b/branch_3b/b1a_b2b_b3b_act15_fatigue
+```
+
 **旁白**：但此刻，疲憊再次湧上心頭。李杰知道自己需要休息。
 
 **旁白**：他關上門，走到床邊坐下。床墊雖然簡陋，但還算乾淨。

@@ -3,13 +3,13 @@ branch_1a/branch_2b/branch_3b/b1a_b2b_b3b_act15_alarm:
     Ancient forest at night, deep violet-blue shadows, soft luminous lilac
     fog, mossy roots, ferns, damp trail, sky obscured. Close portrait on
     Yudai's face, brows raised in sudden anxiety as he asks about his
-    family. Face turned slightly left. Chest-up portrait of middle-aged Yudai. He
-    has short spiky black hair and wears a light taupe windbreaker over a
-    pale polo, with broad olive pack straps over his shoulders. No visible
-    weapon. No other people, typography, borders or logo.
-    Cinematic hand-painted Japanese anime visual novel illustration, fine
-    linework, nuanced faces, textured shadows, luminous rim light. One full
-    bleed landscape 16:9 frame.
+    family. Face turned slightly left. Chest-up portrait of middle-aged
+    Yudai. He has short spiky black hair and wears a light taupe windbreaker
+    over a pale polo, with broad olive pack straps over his shoulders. Keep
+    the body of the pack out of frame. No visible weapon. No other people,
+    typography, borders or logo. Cinematic hand-painted Japanese anime
+    visual novel illustration, fine linework, nuanced faces, textured
+    shadows, luminous rim light. One full bleed landscape 16:9 frame.
 branch_1a/branch_2b/branch_3b/b1a_b2b_b3b_act15_sword:
   prompt: >-
     Ancient forest at night, deep violet-blue shadows, soft luminous lilac
@@ -84,9 +84,9 @@ branch_1a/branch_2b/branch_3b/b1a_b2b_b3b_act15_trail:
   prompt: >-
     Ancient forest at night, deep violet-blue shadows, soft luminous lilac
     fog, mossy roots, ferns, damp trail, sky obscured. Low rear wide shot.
-    Li Jie alone, carrying the knotted tan cloth bundle of provisions in his
-    right hand, walks away along a narrow sinuous path. Overlapping boot
-    tracks in both directions, disappearing into the dense fog. Li Jie,
+    Li Jie alone, carrying the dry, knotted tan cloth bundle of provisions
+    in his right hand, walks away along a narrow sinuous path. Overlapping
+    boot tracks in both directions, disappearing into the dense fog. Li Jie,
     tousled black hair, no glasses, black business suit, open white collar,
     loose navy tie, black shoes and black backpack, no weapon. Only the
     people described, no extras, no typography, borders or logo. Cinematic
@@ -97,13 +97,14 @@ branch_1a/branch_2b/branch_3b/b1a_b2b_b3b_act15_shelter:
   prompt: >-
     Ancient forest at night, deep violet-blue shadows, soft luminous lilac
     fog, mossy roots, ferns, damp trail, sky obscured. Wide establishing
-    view of the second cabin at the end of a winding trail. A single storey
-    with a low roof, stone chimney at left, one small window to the left of
-    the closed door and shallow steps. No light inside. Empty woodland. Only
-    the people described, no extras, no typography, borders or logo.
-    Cinematic hand-painted Japanese anime visual novel illustration, fine
-    linework, nuanced faces, textured shadows, luminous rim light. One full
-    bleed landscape 16:9 frame.
+    view of the second cabin at the end of a winding trail. One storey with
+    hand-hewn horizontal log walls like the first cabin, a low roof, stone
+    chimney at left, one small window to the left of the closed door and
+    shallow steps. No light inside. Empty woodland. Only the people
+    described, no extras, no typography, borders or logo. Cinematic
+    hand-painted Japanese anime visual novel illustration, fine linework,
+    nuanced faces, textured shadows, luminous rim light. One full bleed
+    landscape 16:9 frame.
 branch_1a/branch_2b/branch_3b/b1a_b2b_b3b_act15_inside:
   prompt: >-
     Smaller one-storey log cabin. Low beams, cold lavender window light,

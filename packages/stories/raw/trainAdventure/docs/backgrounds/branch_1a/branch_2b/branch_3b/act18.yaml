@@ -9,23 +9,22 @@ branch_1a/branch_2b/branch_3b/b1a_b2b_b3b_act18_routes:
     Li Jie, tousled black hair, no glasses, black business suit, open white
     collar, loose navy tie, black shoes and black backpack, no weapon. Emi,
     petite, long wavy brown hair, flowing beige midi dress, ivory crossbody
-    bag, white sneakers. Kenta, spiky light brown hair, black track jacket
-    with light grey stripes, graphic white tee, black cargo trousers and
-    white sneakers. Only the people described, no extras, no typography,
-    borders or logo. Cinematic hand-painted Japanese anime visual novel
+    bag at her right hip with the strap over her left shoulder, white
+    sneakers. Kenta, spiky light brown hair, black track jacket with light
+    grey stripes, graphic white tee, black cargo trousers and white
+    sneakers. Only the people described, no extras, no typography, borders
+    or logo. Cinematic hand-painted Japanese anime visual novel
     illustration, fine linework, nuanced faces, textured shadows, luminous
     rim light. One full bleed landscape 16:9 frame.
 branch_1a/branch_2b/branch_3b/b1a_b2b_b3b_act18_cross:
   prompt: >-
-    Cool violet moonlight at the grassy shore of Silver Moon Lake. Close
-    view of a creased paper map on the grass. Three roads leave Silver Moon
-    Lake, north towards the mountains, east to the right edge and south to a
-    small grove. One red X beside the grove. No lettering. Worn cream paper
-    with fine sepia lines. Keep all three junctions with the shore clearly
-    visible. No hands or people. No extra figures, typography, borders or
-    logo. Cinematic hand-painted Japanese anime visual novel illustration,
-    fine linework, textured shadows, luminous rim light. One full bleed
-    landscape 16:9 frame.
+    Close view of the lake section of the worn cream map from act 11. Fine
+    dark ink on a single creased sheet under violet moonlight. Three roads
+    lead from 銀月湖 north to 終焉祭壇, east to 幽冥之都 and south to 月光林地. Label each
+    place in Traditional Chinese. One small red X beside the southern grove.
+    No other lettering, people, hands, borders or logo. Cinematic
+    hand-painted Japanese anime visual novel illustration, fine linework,
+    textured shadows. One full bleed landscape 16:9 frame.
 branch_1a/branch_2b/branch_3b/b1a_b2b_b3b_act18_split:
   prompt: >-
     Silver Moon Lake at night. Open grassy shore, glowing silver flower
@@ -33,16 +32,17 @@ branch_1a/branch_2b/branch_3b/b1a_b2b_b3b_act18_split:
     mountains beyond. Moonlight picks out the silhouettes. Sky cropped out.
     Low angle across the seated group. Li Jie at left states his plan, Emi
     in the centre looks worried and Kenta at right looks incredulously at Li
-    Jie. The edge of the map shows in the foreground. Li Jie, tousled black
-    hair, no glasses, black business suit, open white collar, loose navy
-    tie, black shoes and black backpack, no weapon. Emi, petite, long wavy
-    brown hair, flowing beige midi dress, ivory crossbody bag, white
-    sneakers. Kenta, spiky light brown hair, black track jacket with light
-    grey stripes, graphic white tee, black cargo trousers and white
-    sneakers. Only the people described, no extras, no typography, borders
-    or logo. Cinematic hand-painted Japanese anime visual novel
-    illustration, fine linework, nuanced faces, textured shadows, luminous
-    rim light. One full bleed landscape 16:9 frame.
+    Jie. Only the edge of the worn cream map shows in the foreground, with
+    dark ink and no coloured terrain. Li Jie, tousled black hair, no
+    glasses, black business suit, open white collar, loose navy tie, black
+    shoes and black backpack, no weapon. Emi, petite, long wavy brown hair,
+    flowing beige midi dress, ivory crossbody bag at her right hip with the
+    strap over her left shoulder, white sneakers. Kenta, spiky light brown
+    hair, black track jacket with light grey stripes, graphic white tee,
+    black cargo trousers and white sneakers. Only the people described, no
+    extras, no typography, borders or logo. Cinematic hand-painted Japanese
+    anime visual novel illustration, fine linework, nuanced faces, textured
+    shadows, luminous rim light. One full bleed landscape 16:9 frame.
 branch_1a/branch_2b/branch_3b/b1a_b2b_b3b_act18_parting:
   prompt: >-
     Silver Moon Lake at night. Open grassy shore, glowing silver flower

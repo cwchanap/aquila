@@ -1878,13 +1878,11 @@ test.describe('note notifications', () => {
             const toast = page.getByTestId('note-toast');
             await expect(toast).toHaveCount(1);
 
-            // The stack-capped box must flip the reader's measured compact
-            // control row (footer top line above the row's 3.5rem reach);
-            // with the row's transition suppressed the corrected geometry
-            // is authoritative immediately after the class lands.
+            // The short-screen rule now provides compact controls even
+            // when the notification leaves enough room above the footer.
             await expect(
-                page.locator('[data-testid="visual-dialogue-box"]')
-            ).toHaveClass(/controls-compact/);
+                page.getByRole('button', { name: 'Hide dialogue box' })
+            ).toHaveCSS('height', '44px');
 
             const probe = await page.evaluate(() => {
                 const rectOf = (element: Element) => {
@@ -5054,6 +5052,9 @@ test.describe('note notifications', () => {
             // wheel scroll replace the old test's two normal-speed
             // typewriter runs and 2.6s real-time sampler, so the original
             // 30s budget holds.
+            // The larger phone now fits this whole bilingual passage.
+            // Keep an overflowing viewport for the scroll restoration check.
+            await page.setViewportSize({ width: 320, height: 568 });
             await seedReaderPrefs(page, 'visual');
             await page.addInitScript(() => {
                 localStorage.setItem('aquila:reader-second-language:v1', 'zh');
@@ -5070,7 +5071,7 @@ test.describe('note notifications', () => {
             // bilingual body overflows while the toast from its tunnel-clue
             // reveal is live. Instant typing completes the line without a
             // cursor pass.
-            await page.touchscreen.tap(195, 200);
+            await page.locator('.next-control').tap();
             const toast = page.getByTestId('note-toast');
             await expect(toast).toBeVisible();
 

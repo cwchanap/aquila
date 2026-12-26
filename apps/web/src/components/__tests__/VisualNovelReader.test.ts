@@ -1960,16 +1960,21 @@ describe('VisualNovelReader dialogue box toggle', () => {
             return screen.getByTestId('visual-dialogue-body');
         }
 
-        it('follows framed text past the first visible lines', async () => {
+        it('keeps the last typed line visible until the framed passage changes', async () => {
             setReducedMotion(false);
             pinRect(isDialogueBody, { top: 0, bottom: 120, height: 120 });
             pinCursorDocumentBottom(200);
             pinLineMetrics();
-            renderReader({ storyId: 'train_adventure' });
+            const reader = renderReader({ storyId: 'train_adventure' });
             const body = dialogueBody();
             stubScrollport(body, 120, 400);
             await vi.advanceTimersByTimeAsync(30);
             expect(body.scrollTop).toBe(80);
+            await vi.advanceTimersByTimeAsync(1000);
+            expect(screen.queryByTestId('visual-typewriter-cursor')).toBeNull();
+            expect(body.scrollTop).toBe(80);
+            await reader.rerender({ dialogueIndex: 1 });
+            expect(body.scrollTop).toBe(0);
         });
 
         it('follows the typing cursor through the cramped scrollport', async () => {

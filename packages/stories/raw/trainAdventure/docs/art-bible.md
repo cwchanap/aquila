@@ -1305,3 +1305,105 @@ Use 1b/2a act 9 cabin_found and act 10 inside for the cabin north of the station
 | 68 | b1a_b2b_b3b_act13_return | Wide three-quarter rear shot on the porch. Li Jie is knocking softly at the still closed plank door, supporting a tired Tomoko who leans against him with her arm across his back. No weapons or children. | Li Jie, Tomoko |
 | 70 | b1a_b2b_b3b_act13_door | Tight over-the-shoulder view from the porch, an arm’s length from the open door. Tomoko’s low ponytail and cream knit shoulder frame the left edge. Hina and Shota fill the doorway waist up, reaching joyfully towards her through tears. No embrace yet. The inward-open door is hidden to the left. Bare timber jamb on the right. | Tomoko, Hina, Shota |
 | 73 | b1a_b2b_b3b_act13_reunion | Intimate medium close-up from the side on the front porch against the now OPEN doorway. Kneeling Tomoko, tears of relief on her face, cradles both her children together tightly against her shoulders. Hina on left, little Shota on right, all three crying. Frame only the three embracing. The door is tucked inside on the left, leaving the right jamb bare. No one in the dark behind them. | Tomoko, Hina, Shota |
+
+### The two cabins, Silver Moon Lake and the Sacred Tree, branch 1a/2b/3b (acts 14–18)
+
+- **Family cabin.** Match act 12 table and act 13 reunion. The bed is on the right, the hearth on the left. Saito sleeps on the floor with his glasses on. Tomoko and both children share the bed. Li Jie rests near the door. When he wakes, Tomoko is at the table speaking to him. Keep the sleeping area out of that shot.
+- **North fork.** The smaller path branches left. Fog conceals Yudai until the recognition shot. Keep his waist out of frame until act 15 reveals the rusty sword. The large olive pack and sword belong to Yudai. Li Jie keeps his black pack and receives only the cloth parcel.
+- **Second cabin.** Use act 15 inside for the new layout. This smaller cabin has one window in the back wall, two chairs, a stocked counter on the left and a single bed on the right. Li Jie finds paper but no pen. The lighter stayed at the station.
+- **Silver Moon Lake.** Match `_reference/elf_lake.png` for the valley, unequal crescents and silver lilies. The huts appear after the lake reveal. Use the travellers’ original outfits, including Emi’s shoulder bag. Kenta tells the story of the attack at the lake. Keep all three travellers at the lake. Keep the red cross hidden until Emi spots it.
+- **Sacred Tree.** Use `_reference/elf_sacred_tree.png` for the clearing and `_reference/elf_sacred_tree_gray.png` after contact. Li Jie arrives alone in his suit. Keep the forest through the touch. Only the tree and Li Jie retain colour when the clearing vanishes.
+
+#### branch_1a/branch_2b/branch_3b/act14
+
+| Line | Background | Framing and action | Cast |
+| --- | --- | --- | --- |
+| 1 | b1a_b2b_b3b_act14_threshold | Medium shot by the entrance. Li Jie at left supports Tomoko by the upper arm. She smiles down as both children hug her. | Li Jie, Tomoko, Hina, Shota |
+| 2 | b1a_b2b_b3b_act14_blankets | Ground-level medium shot beside a chair near the hearth, only Saito asleep on his side on the wooden floor, eyes closed, glasses on, covered from the chest down by a coarse brown fur blanket. Two matching folded fur blankets stacked beside him. No standing people. | Saito |
+| 7 | b1a_b2b_b3b_act14_plea | Tight waist-up profile two-shot standing by the cabin wall. Left Li Jie slumps with fatigue, on right Tomoko looks up at him with grave concern, asking him to rest. Frame just these two. | Li Jie, Tomoko |
+| 18 | b1a_b2b_b3b_act14_family | Gentle high angle on the bed. Tomoko rests with eyes closed against the pillow. The two children snuggle against her on either side, all three asleep under a grey blanket. | Tomoko, Hina, Shota |
+| 19 | b1a_b2b_b3b_act14_rest | Intimate high angle at the entrance looking down at Li Jie alone lying on his side on a tawny fur blanket on the floor, eyes shut, black backpack beside him. Crop to the exhausted man and the bottom of the closed plank door. No other people. | Li Jie |
+| 23 | b1a_b2b_b3b_act14_wake | From floor level past Li Jie as he wakes, Tomoko smiles tiredly down at him from the table. Frame the counter but keep the bed and hearth floor out of view. | Li Jie, Tomoko |
+| 27 | b1a_b2b_b3b_act14_meal | Very tight still life at table height. Bread and a handful of nuts next to a handmade earthenware bowl of clear steaming broth. A soft shaft of moonlight hits the rim and casts diagonal shadows. No people, no cutlery. | Empty |
+| 29 | b1a_b2b_b3b_act14_thanks | Medium side view across the table. Li Jie seated at left holds a clay bowl of hot broth close to his lips. Bread and nuts lie before him. Tomoko sits on the right watching with gratitude and concern, hands clasped. | Li Jie, Tomoko |
+| 38 | b1a_b2b_b3b_act14_exit | Tight reverse shot over Tomoko’s left shoulder looking at Li Jie, who turns back gravely at the entrance. Only logs and the edge of the doorway behind him. | Li Jie, Tomoko |
+| 41 | b1a_b2b_b3b_act12_cabin | Reuse | Empty |
+| 42 | b1a_b2b_b3b_act13_north | Reuse | Empty |
+| 45 | b1a_b2b_b3b_act14_fork | Wide shot from behind Li Jie alone as he inspects the ground at a fork. Broad path continues straight north into fog, a much narrower trail splits left between huge trees. A trail of muddy boot prints veers into that left trail. | Li Jie |
+| 50 | b1a_b2b_b3b_act14_shape | Long telephoto view up the narrow side trail, one dark blurred silhouette of a heavily laden man stumbling out of the pale fog in the distance. Face and gear impossible to distinguish, no other people. | Yudai (obscured) |
+| 52 | b1a_b2b_b3b_act14_recognition | Tight shoulder-up two-shot, no waists visible. Li Jie on left, Yudai on right. They look at each other in startled recognition, both exhausted. Wisps of purple fog between them. Only their backpack straps show. | Li Jie, Yudai |
+
+#### branch_1a/branch_2b/branch_3b/act15
+
+| Line | Background | Framing and action | Cast |
+| --- | --- | --- | --- |
+| 1 | b1a_b2b_b3b_act14_recognition | Reuse | Li Jie, Yudai |
+| 5 | b1a_b2b_b3b_act15_alarm | Close portrait on Yudai's face, brows raised in sudden anxiety as he asks about his family. Face turned slightly left. Olive pack straps only in view. No view below chest. | Yudai |
+| 8 | b1a_b2b_b3b_act14_recognition | Reuse | Li Jie, Yudai |
+| 10 | b1a_b2b_b3b_act15_sword | Wide profile. Yudai stands on the right facing left in the fog. The heavy olive rucksack and a rusty iron sword hanging from his belt are fully visible. Li Jie is outside the frame. | Yudai |
+| 12 | b1a_b2b_b3b_act14_recognition | Reuse | Li Jie, Yudai |
+| 18 | b1a_b2b_b3b_act15_sword | Reuse | Yudai |
+| 20 | b1a_b2b_b3b_act15_directions | Medium wide side view. Li Jie on left listens to Yudai on right. Yudai turns partly away indicating the trail at screen right with one extended arm, exposing his bulging olive pack. The two men have very different backpacks. Li Jie has no sword. | Li Jie, Yudai |
+| 25 | b1a_b2b_b3b_act15_decision | At eye level just over Yudai's taupe shoulder on right looking toward Li Jie on left, calm but determined, looking back at him and speaking. Crop close on faces, hints of olive pack behind Yudai's shoulder. | Li Jie, Yudai |
+| 36 | b1a_b2b_b3b_act15_parcel | Waist-up two-shot of the food exchange. Yudai on right offers a heavy knotted tan cloth parcel, Li Jie at left takes its weight from underneath in both palms. Only one parcel. Both look down at it. | Li Jie, Yudai |
+| 41 | b1a_b2b_b3b_act15_decision | Reuse | Li Jie, Yudai |
+| 47 | b1a_b2b_b3b_act15_home | Over Li Jie’s shoulder on the left. Yudai on the right looks up, quietly asking a difficult question. A sword hilt peeks into the bottom of the shot. | Li Jie, Yudai |
+| 55 | b1a_b2b_b3b_act15_trail | Low rear wide shot. Li Jie alone, carrying the knotted tan cloth bundle of provisions in his right hand, walks away along a narrow sinuous path. Overlapping boot tracks in both directions, disappearing into the dense fog. | Li Jie |
+| 60 | b1a_b2b_b3b_act15_shelter | Wide establishing view of the second cabin at the end of a winding trail. A single storey with a low roof, stone chimney at left, one small window to the left of the closed door and shallow steps. No light inside. | Empty |
+| 65 | b1a_b2b_b3b_act15_inside | Wide view from the entrance. Two chairs face one another across a small table. Behind them, one square four-pane window. Clay jars, nuts, loaves and dried meat fill the counter and shelves. The corner hearth is cold. | Empty |
+| 71 | b1a_b2b_b3b_act15_sleep | Tight oblique view from the foot of the bed towards the pillow. Li Jie alone sleeps on his side on the single bed in his suit, tie loose. Black backpack and neatly paired black dress shoes on the floor beside bed, feet in black socks. | Li Jie |
+
+#### branch_1a/branch_2b/branch_3b/act16
+
+| Line | Background | Framing and action | Cast |
+| --- | --- | --- | --- |
+| 1 | b1a_b2b_b3b_act15_inside | Reuse | Empty |
+| 4 | b1a_b2b_b3b_act16_map | Li Jie sitting on the edge of the bed, intent face lit by reflected moonlight as he unfolds a hand-sized worn cream map, blank back toward us. Medium portrait from the side. No other person or weapon. | Li Jie |
+| 11 | b1a_b2b_b3b_act16_search | High angle on Li Jie frowning as he pulls a sheet of yellowed paper from an empty drawer. Bread and clay jars on the counter. No pen or backpack in sight. | Li Jie |
+| 16 | b1a_b2b_b3b_act16_supplies | Tabletop insert, small soft tan drawstring bag open at the top with bread sticking out, some nuts and wrapped dried meat, one leather water skin with wooden stopper and a small folded cream map. No readable writing. | Empty |
+| 18 | b1a_b2b_b3b_act16_west | Side-on medium wide tracking view of Li Jie alone walking toward the right, alert on a firm dirt and gravel road, thinning fog. Food and water stowed out of sight in his backpack, empty hands. | Li Jie |
+| 23 | b1a_b2b_b3b_act16_glimpse | Over the shoulder medium shot behind Li Jie stopped between tall dark trunks. A mysterious narrow sliver of silver-blue light glints through the trees. The view beyond is obscured. No visible lake or sky. | Li Jie |
+| 26 | b1a_b2b_b3b_act16_lake | Panoramic reveal beneath a starry sky. Two unequal pale violet crescent moons above the mountains and their reflections in still water. Luminous lilies in the foreground and a band of silver light beyond. No figures or structures. | Empty |
+| 30 | b1a_b2b_b3b_act16_huts | New viewpoint from the shore. Side wide, Li Jie in foreground looking down the grassy bank toward three humble small log huts scattered at distances between grass and tree line. Water on right. No other people. | Li Jie |
+| 33 | b1a_b2b_b3b_act16_pair | Long shot from behind. Emi on the left and Kenta on the right sit side by side on the grassy bank looking across the lake. Faces hidden, no third figure or huts in view. | Emi, Kenta |
+| 37 | b1a_b2b_b3b_act16_turn | From just behind two seated figures, both turn their heads back toward the viewer in surprise. Tight medium portrait, Emi on the left, Kenta right with the lilies behind. Only these two. | Emi, Kenta |
+| 41 | b1a_b2b_b3b_act16_greeting | Chest-up profile of Li Jie on the left and Emi standing on right, surprised recognition, speaking hesitantly. Close crop, only these two in frame. | Li Jie, Emi |
+| 44 | b1a_b2b_b3b_act16_trio | Wide shot of three standing on the grass. Left Li Jie facing right, Emi at centre, Kenta on right speaking curiously to them with a half smile.  | Li Jie, Emi, Kenta |
+| 47 | b1a_b2b_b3b_act16_handshake | Medium frontal three-shot, Li Jie left and Kenta right, smiling politely as the two men shake right hands in the foreground, Emi at centre behind the handshake looks on quietly. | Li Jie, Emi, Kenta |
+
+#### branch_1a/branch_2b/branch_3b/act17
+
+| Line | Background | Framing and action | Cast |
+| --- | --- | --- | --- |
+| 1 | b1a_b2b_b3b_act16_trio | Reuse | Li Jie, Emi, Kenta |
+| 3 | b1a_b2b_b3b_act17_apology | Medium two-shot of Emi on left standing with her gaze lowered in apology. Kenta stands beside her on right with a sheepish, awkward smile. Close enough to see their expressions. | Emi, Kenta |
+| 11 | b1a_b2b_b3b_act16_greeting | Reuse | Li Jie, Emi |
+| 13 | b1a_b2b_b3b_act16_trio | Reuse | Li Jie, Emi, Kenta |
+| 20 | b1a_b2b_b3b_act17_seated | Medium wide group portrait from knee height. Three people now seated in a loose arc on the grass. Li Jie sits at left with backpack on, Emi at centre with her legs folded to one side, Kenta on the right, one knee up, telling his story soberly. No map visible. | Li Jie, Emi, Kenta |
+| 28 | b1a_b2b_b3b_act17_account | Close two-shot at seated eye level. Kenta on right turns completely serious as he recounts an attack, his eyes fixed on the distance. Emi on the left looks toward him uneasily. No flashback. | Emi, Kenta |
+| 33 | b1a_b2b_b3b_act17_shock | Medium low shot across the three seated companions. Emi in centre covers her mouth with one hand, looking toward Kenta on the right who speaks tensely, Li Jie at left remains very still, unreadable. | Li Jie, Emi, Kenta |
+| 37 | b1a_b2b_b3b_act17_account | Reuse | Emi, Kenta |
+| 41 | b1a_b2b_b3b_act17_seated | Reuse | Li Jie, Emi, Kenta |
+| 45 | b1a_b2b_b3b_act17_missing | Low three-quarter side shot. Kenta at right, sitting head bowed, hand clenched into a fist on his raised knee. Li Jie speaking from the left, Emi between them watches worriedly. All seated. | Li Jie, Emi, Kenta |
+| 50 | b1a_b2b_b3b_act17_seated | Reuse | Li Jie, Emi, Kenta |
+| 57 | b1a_b2b_b3b_act17_silence | High and wide rear view of three people seated in silence facing the lake, their backs to camera. From screen left Kenta, Emi, Li Jie with backpack. Luminous lilies reflected like constellations on the water. | Li Jie, Emi, Kenta |
+
+#### branch_1a/branch_2b/branch_3b/act18
+
+| Line | Background | Framing and action | Cast |
+| --- | --- | --- | --- |
+| 1 | b1a_b2b_b3b_act18_routes | Seated group medium three shot. Li Jie at left draws out a small worn creased cream sheet of paper, blank reverse toward camera. Emi in centre and Kenta on right lean closer to inspect the map. Keep map face hidden. | Li Jie, Emi, Kenta |
+| 9 | b1a_b2b_b3b_act18_cross | Extreme macro on a worn creased cream paper map on the grass. Sparse fine sepia ink lines, hand drawn lake near upper edge and one line meandering south toward a tiny grove of trees. One small vivid RED ink X beside the grove. No letters or words. Frame only the map. | Empty |
+| 12 | b1a_b2b_b3b_act18_routes | Reuse | Li Jie, Emi, Kenta |
+| 16 | b1a_b2b_b3b_act17_seated | Reuse | Li Jie, Emi, Kenta |
+| 21 | b1a_b2b_b3b_act18_split | Low angle across the seated group. Li Jie at left states his plan, Emi in the centre looks worried and Kenta at right looks incredulously at Li Jie. The edge of the map shows in the foreground. | Li Jie, Emi, Kenta |
+| 29 | b1a_b2b_b3b_act17_silence | Reuse | Li Jie, Emi, Kenta |
+| 32 | b1a_b2b_b3b_act17_seated | Reuse | Li Jie, Emi, Kenta |
+| 34 | b1a_b2b_b3b_act16_trio | Reuse | Li Jie, Emi, Kenta |
+| 36 | b1a_b2b_b3b_act16_handshake | Reuse | Li Jie, Emi, Kenta |
+| 37 | b1a_b2b_b3b_act18_parting | High distant view. The three companions walk away from each other across a grassy lakeside meadow, empty hands. Li Jie heading away to trees at top centre, Emi going down toward viewer, Kenta to the right. The silver water is on the far left. | Li Jie, Emi, Kenta |
+| 38 | b1a_b2b_b3b_act16_west | Reuse | Li Jie |
+| 43 | b1a_b2b_b3b_act18_tree | Symmetrical extreme wide. Li Jie stands alone, tiny against the luminous tree, seen from behind at the near edge of the clearing. Emphasize its great sprawling roots. | Li Jie |
+| 47 | b1a_b2b_b3b_act18_runes | Dramatic low angle from behind Li Jie's shoulder, he looks up the immense gnarled luminous bark. Soft gold abstract carved markings everywhere in the warm bark. No human writing. His hands stay below frame. | Li Jie |
+| 51 | b1a_b2b_b3b_act18_touch | Macro side shot. Li Jie presses his left palm flat against the rune-carved bark, fingers pointing up. Dark suit sleeve and a sliver of white cuff. Warm light still falls across the violet forest. | Li Jie |
+| 52 | b1a_b2b_b3b_act18_gray | Wide frontal view of a seamless grey void with soft contact shadows. Only the giant tree and Li Jie retain their colours. He has just turned towards us in alarm, hands empty, the luminous canopy behind him. No horizon or other figures. | Li Jie |

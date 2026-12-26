@@ -1027,15 +1027,11 @@ test.describe('Visual novel reader', () => {
         // viewport geometry and component-level accessibility contract.
         test.skip(testInfo.project.name !== 'chromium');
         await page.setViewportSize({ width: 390, height: 844 });
+        // The opening now fits. Line 32 still needs scrolling in two languages.
         await page.addInitScript(() => {
-            localStorage.setItem('aquila:reader-mode:v1', 'visual');
             localStorage.setItem('aquila:reader-second-language:v1', 'zh');
         });
-        // The bilingual opening overflows even when the dialogue box grows.
-        await page.goto(
-            '/en/reader?story=train_adventure&scene=act1&dialogue=1'
-        );
-        const visual = new VisualReaderPage(page);
+        const visual = await openLongTrainDialogue(page);
         const body = visual.dialogueBody;
         await expect(visual.root).toBeVisible();
         await expect(body).toHaveAttribute('role', 'region');
@@ -1043,11 +1039,14 @@ test.describe('Visual novel reader', () => {
         await expect(body).toHaveAttribute('tabindex', '0');
         await expect(body).not.toHaveAttribute('data-reader-interactive');
 
-        // Wait out the typewriter so the body holds its full scrollable
-        // height and the captured line cannot still be growing.
-        await expect(
-            page.getByTestId('visual-typewriter-cursor')
-        ).not.toBeAttached({ timeout: 15_000 });
+        await expect(visual.root.getByTestId('second-line')).toBeVisible();
+        await expect
+            .poll(() =>
+                body.evaluate(
+                    element => element.scrollHeight - element.clientHeight
+                )
+            )
+            .toBeGreaterThan(0);
 
         const beforeUrl = page.url();
         const beforeDialogue = await body.locator('.dialogue-text').innerText();

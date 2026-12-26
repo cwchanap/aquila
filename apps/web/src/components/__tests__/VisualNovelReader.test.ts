@@ -2302,10 +2302,23 @@ describe('VisualNovelReader dialogue box toggle', () => {
                 'blob:active'
             );
             Object.defineProperty(box, 'offsetHeight', { value: 245 });
+            const body = screen.getByTestId('visual-dialogue-body');
+            stubScrollport(body, 120, 200);
             resizeObserver.observing(box)!.callback();
             await tick();
             expect(reader.style.getPropertyValue('--panel-height')).toBe(
                 '245px'
+            );
+            expect(reader.style.getPropertyValue('--panel-overflow')).toBe(
+                '80px'
+            );
+            stubScrollport(body, 120, 120);
+            resizeObserver
+                .observing(body.querySelector('.dialogue-passage')!)!
+                .callback();
+            await tick();
+            expect(reader.style.getPropertyValue('--panel-overflow')).toBe(
+                '0px'
             );
         });
 

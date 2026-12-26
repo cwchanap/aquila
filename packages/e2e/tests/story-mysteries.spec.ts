@@ -1799,9 +1799,8 @@ test.describe('note notifications', () => {
 
             const toastBox = (await toast.boundingBox())!;
             const pillBox = (await pill.boundingBox())!;
-            const frame = (await page
-                .locator('[data-bg-layer="active"]')
-                .boundingBox())!;
+            const artwork = page.locator('[data-bg-layer="active"]');
+            const frame = (await artwork.boundingBox())!;
             expect(frame.height).toBeGreaterThan(0);
             expect(frame.x + frame.width).toBeLessThanOrEqual(toastBox.x);
             const dialogueBox = (await page
@@ -1815,6 +1814,20 @@ test.describe('note notifications', () => {
                 boxesIntersect(pillBox, dialogueBox),
                 `status pill ${JSON.stringify(pillBox)} must not intersect the VN dialogue box ${JSON.stringify(dialogueBox)}`
             ).toBe(false);
+            expect(frame.y + frame.height).toBeLessThanOrEqual(dialogueBox.y);
+
+            // The overflowing dialogue can grow when the toast expires, but
+            // the same illustration must stay fixed above it.
+            await page.clock.runFor(4000);
+            await expect(toast).toHaveCount(0);
+            await expect(async () => {
+                const panel = (await page
+                    .locator('.dialogue-box')
+                    .boundingBox())!;
+                expect(panel.height).toBeGreaterThan(dialogueBox.height);
+                expect(await artwork.boundingBox()).toEqual(frame);
+                expect(frame.y + frame.height).toBeLessThanOrEqual(panel.y);
+            }).toPass({ timeout: 5000 });
         });
 
         test('desktop VN: a whole passage line stays readable under toast and status at 568x320/125%', async ({

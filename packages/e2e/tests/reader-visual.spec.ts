@@ -738,6 +738,18 @@ test.describe('Visual novel reader', () => {
     test('fits Train Adventure art above dialogue and expands it when hidden', async ({
         page,
     }) => {
+        // Astro may load the asset host from apps/web/.env independently of
+        // Playwright. A failed release request must not fall back to the fixture.
+        let requestedRelease = false;
+        page.on('request', request => {
+            if (
+                new URL(request.url()).pathname.endsWith(
+                    '/vn/stories/train_adventure/current.json'
+                )
+            ) {
+                requestedRelease = true;
+            }
+        });
         await page.addInitScript(() => {
             localStorage.setItem('aquila:reader-mode:v1', 'visual');
         });
@@ -746,13 +758,20 @@ test.describe('Visual novel reader', () => {
         );
         const visual = new VisualReaderPage(page);
         const dialogue = visual.dialogueBox;
-        await expect(dialogue).toBeVisible();
         const artwork = visual.activeBackground;
-        if (process.env.PUBLIC_ASSET_BASE_URL) {
+        await expect(visual.root).toHaveAttribute(
+            'data-visual-release-state',
+            /^(ready|stale-but-usable|unavailable)$/,
+            { timeout: 15_000 }
+        );
+        await expect(dialogue).toBeVisible();
+        const release = await visual.root.getAttribute(
+            'data-visual-release-state'
+        );
+        if (requestedRelease || release !== 'unavailable') {
             await expect(artwork).toHaveAttribute('data-bg-state', 'ready');
         } else {
-            // The local test server has no Train Adventure asset host.
-            // Supply a bundled WebP for this layout-only check.
+            // Only an unconfigured reader needs a bundled WebP for layout.
             await expect(page.getByTestId('visual-status')).toBeVisible();
             await artwork.evaluate(
                 (image, path) => image.setAttribute('src', path),

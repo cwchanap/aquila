@@ -776,25 +776,30 @@ test.describe('Visual novel reader', () => {
             );
             await expect(artwork).toHaveJSProperty('complete', true);
             await expect(artwork).not.toHaveJSProperty('naturalWidth', 0);
-            const panel = await dialogue.boundingBox();
-            if (!panel) throw new Error('Missing dialogue panel');
-            for (const layer of [
-                visual.activeBackground,
-                visual.stagingBackground,
-            ]) {
-                await expect(layer).toHaveCSS('object-fit', 'contain');
-                const frame = await layer.boundingBox();
-                if (!frame) throw new Error('Missing illustration frame');
-                expect(frame.x).toBeGreaterThanOrEqual(48);
-                expect(frame.y).toBeGreaterThanOrEqual(0);
-                expect(frame.height).toBeGreaterThan(0);
-                expect(frame.y + frame.height).toBeLessThanOrEqual(panel.y);
-                if (size.width === 1024) {
-                    const settings = await visual.settingsButton.boundingBox();
-                    if (!settings) throw new Error('Missing settings button');
-                    expect(boxesOverlap(frame, settings)).toBe(false);
+            // The ResizeObserver updates both layers after the passage reflows.
+            await expect(async () => {
+                const panel = await dialogue.boundingBox();
+                if (!panel) throw new Error('Missing dialogue panel');
+                for (const layer of [
+                    visual.activeBackground,
+                    visual.stagingBackground,
+                ]) {
+                    await expect(layer).toHaveCSS('object-fit', 'contain');
+                    const frame = await layer.boundingBox();
+                    if (!frame) throw new Error('Missing illustration frame');
+                    expect(frame.x).toBeGreaterThanOrEqual(48);
+                    expect(frame.y).toBeGreaterThanOrEqual(0);
+                    expect(frame.height).toBeGreaterThan(0);
+                    expect(frame.y + frame.height).toBeLessThanOrEqual(panel.y);
+                    if (size.width === 1024) {
+                        const settings =
+                            await visual.settingsButton.boundingBox();
+                        if (!settings)
+                            throw new Error('Missing settings button');
+                        expect(boxesOverlap(frame, settings)).toBe(false);
+                    }
                 }
-            }
+            }).toPass({ timeout: 5000 });
 
             await page
                 .getByRole('button', { name: 'Hide dialogue box' })

@@ -145,6 +145,7 @@
   // oscillate through the ResizeObserver.
   let controlsCompact = $state(false);
   let panelHeight = $state(0);
+  let panelOverflow = $state(0);
 
   $effect(() => {
     const box = dialogueBoxElement;
@@ -160,7 +161,10 @@
       // A hidden (dialogueHidden) box measures to zero; keep the last
       // decision until it is shown again and the observer re-fires.
       if (box.getClientRects().length === 0) return;
-      if (framed) panelHeight = box.offsetHeight;
+      if (framed && dialogueBody) {
+        panelHeight = box.offsetHeight;
+        panelOverflow = dialogueBody.scrollHeight - dialogueBody.clientHeight;
+      }
       // Non-compact reach of the row below the box's padding edge:
       // top-3 (0.75rem) + the row's 2.75rem button height = 3.5rem.
       const rowReachLine =
@@ -178,6 +182,9 @@
     const observer = new window.ResizeObserver(measure);
     observer.observe(box);
     observer.observe(footer);
+    // A new passage can change the overflow without resizing the capped panel.
+    const passage = box.querySelector('.dialogue-passage');
+    if (framed && passage) observer.observe(passage);
     return () => observer.disconnect();
   });
 
@@ -692,6 +699,7 @@
   class:framed
   class:art-only={dialogueHidden}
   style:--panel-height={panelHeight ? `${panelHeight}px` : undefined}
+  style:--panel-overflow="{panelOverflow}px"
   style:--scene={framed && snapshot.activeBackground.objectUrl
     ? `url("${snapshot.activeBackground.objectUrl}")`
     : undefined}
@@ -940,6 +948,8 @@
   }
 
   .framed {
+    --panel-cap: 65dvh;
+    --frame-panel: var(--panel-height, var(--dialogue-box-height));
     /* The anchor's top moves with the root font even when its measured
        height is unchanged and ResizeObserver does not fire. */
     --notice-bottom: calc(3.5rem + env(safe-area-inset-top) + var(--vn-anchor-reserve));
@@ -965,7 +975,7 @@
     );
     height: calc(
       100% - var(--frame-top) - 0.75rem -
-      var(--panel-height, var(--dialogue-box-height)) - max(1rem, env(safe-area-inset-bottom))
+      var(--frame-panel) - max(1rem, env(safe-area-inset-bottom))
     );
   }
 
@@ -975,7 +985,7 @@
     min-height: min(var(--dialogue-box-height), var(--panel-limit));
     max-height: var(--panel-limit);
     --panel-limit: min(
-      var(--panel-cap, 65dvh),
+      var(--panel-cap),
       calc(
         100dvh -
         max(
@@ -1296,6 +1306,13 @@
 
     .framed:not(.art-only) .background-layer {
       --frame-top: max(min(0.75rem, 12px), env(safe-area-inset-top));
+      /* Reserve the height the passage needs without notices. The dialogue
+         can still shrink below the stack and scroll while a note is visible. */
+      --frame-panel: clamp(
+        var(--dialogue-box-height),
+        calc(var(--panel-height, var(--dialogue-box-height)) + var(--panel-overflow)),
+        var(--panel-cap)
+      );
     }
 
     .framed {

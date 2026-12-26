@@ -400,6 +400,31 @@ test.describe('Visual novel reader', () => {
         }
     });
 
+    test('commits the new background when the browser skips the fade', async ({
+        page,
+    }) => {
+        await page.emulateMedia({ reducedMotion: 'no-preference' });
+        const visual = new VisualReaderPage(page);
+        await visual.goto(10);
+        await expect(visual.activeBackground).toHaveAttribute(
+            'data-bg-state',
+            'ready'
+        );
+        const first = await visual.activeBackground.getAttribute('src');
+        if (!first) throw new Error('Missing initial background');
+        await page.addStyleTag({
+            content:
+                '[data-bg-layer="staging"] { transition: none !important; }',
+        });
+        await visual.root.click();
+        await expectCanonicalVisualLine(page, 11);
+        await expect(visual.activeBackground).not.toHaveAttribute('src', first);
+        await expect(visual.stagingBackground).toHaveAttribute(
+            'data-bg-state',
+            'omitted'
+        );
+    });
+
     test('keeps dialogue 7 canonical through Text, Visual, and Text', async ({
         page,
     }) => {
@@ -610,6 +635,7 @@ test.describe('Visual novel reader', () => {
         const hide = page.getByRole('button', { name: 'Hide dialogue box' });
         const show = page.getByRole('button', { name: 'Show dialogue box' });
         await expect(content).toBeVisible();
+        await expect(visual.activeBackground).toHaveCSS('object-fit', 'cover');
 
         await hide.click();
         await expect(content).toBeHidden();
@@ -709,6 +735,100 @@ test.describe('Visual novel reader', () => {
         );
     });
 
+    test('fits Train Adventure art above dialogue and expands it when hidden', async ({
+        page,
+    }) => {
+        await page.addInitScript(() => {
+            localStorage.setItem('aquila:reader-mode:v1', 'visual');
+        });
+        await page.goto(
+            '/en/reader?story=train_adventure&scene=act1&dialogue=1'
+        );
+        const visual = new VisualReaderPage(page);
+        const dialogue = visual.dialogueBox;
+        await expect(dialogue).toBeVisible();
+
+        for (const size of [
+            { width: 1280, height: 720 },
+            { width: 1024, height: 768 },
+            { width: 390, height: 844 },
+            { width: 844, height: 390 },
+        ]) {
+            await page.setViewportSize(size);
+            // Refocusing the footer after rotation must not scroll the
+            // illustrated scene or its chapter rail out of the viewport.
+            await visual.dialogueFooter.evaluate(footer =>
+                footer.scrollIntoView({ block: 'center', inline: 'center' })
+            );
+            const panel = await dialogue.boundingBox();
+            if (!panel) throw new Error('Missing dialogue panel');
+            for (const layer of [
+                visual.activeBackground,
+                visual.stagingBackground,
+            ]) {
+                await expect(layer).toHaveCSS('object-fit', 'contain');
+                const frame = await layer.boundingBox();
+                if (!frame) throw new Error('Missing illustration frame');
+                expect(frame.x).toBeGreaterThanOrEqual(48);
+                expect(frame.y).toBeGreaterThanOrEqual(0);
+                expect(frame.height).toBeGreaterThan(0);
+                expect(frame.y + frame.height).toBeLessThanOrEqual(panel.y);
+                if (size.width === 1024) {
+                    const settings = await visual.settingsButton.boundingBox();
+                    if (!settings) throw new Error('Missing settings button');
+                    expect(boxesOverlap(frame, settings)).toBe(false);
+                }
+            }
+
+            await page
+                .getByRole('button', { name: 'Hide dialogue box' })
+                .click();
+            await expect(dialogue).toBeHidden();
+            expect(await visual.activeBackground.boundingBox()).toEqual(
+                await visual.root.boundingBox()
+            );
+            await page
+                .getByRole('button', { name: 'Show dialogue box' })
+                .click();
+            await expect(dialogue).toBeVisible();
+            await expectCanonicalVisualLine(page, 1);
+        }
+    });
+
+    test('keeps the Train Adventure Next Scene label visible on a 320px phone', async ({
+        page,
+    }) => {
+        await page.setViewportSize({ width: 320, height: 568 });
+        await page.addInitScript(() => {
+            localStorage.setItem('aquila:reader-mode:v1', 'visual');
+            localStorage.setItem('aquila:reader-typing-speed:v1', 'instant');
+        });
+        await page.goto(
+            '/en/reader?story=train_adventure&scene=b1a_b2b_b3b_act11&dialogue=56'
+        );
+        await page.addStyleTag({
+            content: 'astro-dev-toolbar { display: none !important; }',
+        });
+        const footer = new VisualReaderPage(page).dialogueFooter;
+        const next = footer.getByRole('button', { name: 'Next Scene' });
+        await expect(next).toBeVisible();
+        const fits = await next.evaluate(button => {
+            const range = document.createRange();
+            range.selectNodeContents(button);
+            const label = range.getBoundingClientRect();
+            const box = button.getBoundingClientRect();
+            return (
+                label.left >= box.left &&
+                label.right <= box.right &&
+                label.top >= box.top &&
+                label.bottom <= box.bottom
+            );
+        });
+        expect(fits).toBe(true);
+        await next.click();
+        await expect(page).toHaveURL(/scene=b1a_b2b_b3b_act12&dialogue=1\b/);
+    });
+
     test('keeps Train Adventure choices usable without a visual release', async ({
         page,
     }) => {
@@ -733,6 +853,7 @@ test.describe('Visual novel reader', () => {
             'rgb(2, 6, 23)'
         );
         await expect(visual.activeBackground).not.toHaveAttribute('src');
+        await expect(visual.activeBackground).toHaveCSS('opacity', '0');
         await expect(visual.stagingBackground).not.toHaveAttribute('src');
         await expect(visual.leftPortrait).not.toHaveAttribute('src');
         await expect(visual.rightPortrait).not.toHaveAttribute('src');

@@ -20,6 +20,10 @@ branch_1a/branch_2b/branch_3b/b1a_b2b_b3b_act8_choice
 branch_1a/branch_2b/branch_3b/b1a_b2b_b3b_act9_dash
 ```
 
+```sfx
+forest-run
+```
+
 **旁白**：李杰的身體比思考更快。他沒有任何猶豫，拔腿就往前方衝去。腳下的落葉被踩得窸窸窣窣作響。
 
 **旁白**：黑暗中，他隱約看到前方有個人影倒在地上。

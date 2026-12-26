@@ -110,6 +110,10 @@ branch_1a/branch_2b/branch_3b/b1a_b2b_b3b_act8_emerge
 branch_1a/branch_2b/branch_3b/b1a_b2b_b3b_act8_flight
 ```
 
+```sfx
+forest-run
+```
+
 **旁白**：他漲紅著臉，轉身就跑。腳步踉蹌，幾乎要摔倒的樣子。
 
 **李杰**：喂！斎藤！等等！
@@ -209,6 +213,10 @@ branch_1a/branch_2b/branch_3b/b1a_b2b_b3b_act8_choice
 ```
 
 **旁白**：李杰站在十字路口，陷入了兩難。前方是斎藤蓮消失的黑暗，左側是恵美建議的未知道路。
+
+```sfx
+canopy-wind
+```
 
 **旁白**：冰冷的風吹過，樹葉沙沙作響。兩輪紫月靜靜地掛在天空中，投下詭異的光影。
 

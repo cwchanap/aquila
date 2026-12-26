@@ -556,7 +556,10 @@ async function loudnessGainDb(
     );
     let measured: number;
     try {
-        const json = JSON.parse(report.slice(report.lastIndexOf('{'))) as {
+        // FFmpeg 7 can append output statistics after the loudnorm object.
+        const json = JSON.parse(
+            report.slice(report.lastIndexOf('{'), report.lastIndexOf('}') + 1)
+        ) as {
             input_i: string;
         };
         measured = Number(json.input_i);

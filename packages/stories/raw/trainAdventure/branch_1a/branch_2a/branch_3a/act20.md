@@ -22,6 +22,10 @@ branch_1a/branch_2a/branch_3a/b1a_b2a_b3a_act20_peek
 branch_1a/branch_2a/branch_3a/b1a_b2a_b3a_act20_lies_stiff
 ```
 
+```sfx
+heartbeat
+```
+
 **旁白**：即使他已經盡量靠邊，兩人之間的距離還是近得讓他心跳加速。他能清楚地聽到恵美的呼吸聲，能聞到她髮間淡淡的花香——那是精靈村莊裡的洗髮水的味道。月光下，他甚至能看清她睫毛的弧度。
 
 **李杰**：(內心獨白) 冷靜...冷靜...就是睡個覺而已...我都二十八歲的人了，怎麼像個青春期的男生一樣...
@@ -92,6 +96,10 @@ branch_1a/branch_2a/branch_3a/b1a_b2a_b3a_act20_hut_door
 
 ```bg
 branch_1a/branch_2a/branch_3a/b1a_b2a_b3a_act20_hut_inside
+```
+
+```sfx
+gentle-door
 ```
 
 **旁白**：李杰推開木門，走進小屋。屋內比外面亮一些，幾盞發光的植物燈提供著照明。艾拉如坐在一張簡陋的木桌前，正在和幾位看起來地位較高的精靈商量著什麼。

@@ -94,6 +94,10 @@ branch_1a/branch_2a/branch_3a/b1a_b2a_b3a_act9_emi_points
 
 **李杰**：(瞇起眼睛，內心)那是...一間屋子？
 
+```sfx
+leaf-steps
+```
+
 **旁白**：他們加快腳步，疲憊的身體被一絲希望驅動。又往前走了幾十公尺，輪廓變得清晰起來。
 
 ```bg

@@ -174,6 +174,10 @@ branch_1a/branch_2a/branch_3a/b1a_b2a_b3a_act18_pick_spot
 branch_1a/branch_2a/branch_3a/b1a_b2a_b3a_act18_tent_done
 ```
 
+```sfx
+lake-lapping
+```
+
 **旁白**：搭好帳篷後，兩人都累得癱坐在草地上。李杰看著眼前平靜的湖面，聽著輕柔的水聲，感覺身心都得到了前所未有的放鬆。
 
 **旁白**：銀月湖的月光灑在他們身上，溫柔而寧靜。在這片神聖的土地上，至少今晚，他們是安全的。

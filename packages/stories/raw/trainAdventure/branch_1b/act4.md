@@ -40,6 +40,10 @@ branch_1a/b1a_act4_lijie_stands
 branch_1b/b1b_act4_empty_car
 ```
 
+```sfx
+train-doors-open
+```
+
 **旁白**：車廂連接處的自動門發出「嘶」的一聲打開。一股更加冰冷的空氣撲面而來。李杰深吸一口氣,跨過車廂之間的連接處,走進了下一節車廂。
 
 **旁白**：第二節車廂。空蕩蕩的。座位整齊排列,頭頂的燈光發出淡淡的白光。幾張廣告傳單散落在地板上,隨著列車細微的震動輕輕晃動。
@@ -74,7 +78,15 @@ branch_1b/b1b_act4_figure
 branch_1b/b1b_act4_doors_locked
 ```
 
+```sfx
+door-hiss
+```
+
 **旁白**：「嘶——」
+
+```sfx
+door-slam
+```
 
 **旁白**：「砰!」
 
@@ -83,6 +95,10 @@ branch_1b/b1b_act4_doors_locked
 **旁白**：越來越小。
 
 **旁白**：最終消失在森林的黑暗之中。
+
+```sfx
+window-pounding
+```
 
 **李杰**：(用力拍打車門)該死⋯⋯
 

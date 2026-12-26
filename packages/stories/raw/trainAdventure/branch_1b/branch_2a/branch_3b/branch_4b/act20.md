@@ -54,6 +54,10 @@ branch_1b/branch_2a/branch_3b/branch_4b/b1b_b2a_b3b_b4b_act20_back_door
 
 **李杰**：也許這扇門能通往外面...
 
+```sfx
+wood-creak
+```
+
 **旁白**：他走向那扇門，伸手推開門。門後是一條狹窄的樓梯，向上延伸。
 
 **旁白**：樓梯很陡，空間狹小，像是某種緊急通道或者逃生梯。
@@ -82,6 +86,10 @@ branch_1b/branch_2a/branch_3b/branch_4b/b1b_b2a_b3b_b4b_act20_ceiling_stuck
 
 ```bg
 branch_1b/branch_2a/branch_3b/branch_4b/b1b_b2a_b3b_b4b_act20_hatch_open
+```
+
+```sfx
+door-bolt
 ```
 
 **旁白**：他抓住把手，用力向下拉。把手發出咔嚓的聲響，天花板開始緩緩向上移動。
@@ -186,6 +194,10 @@ branch_1b/branch_2a/branch_3b/branch_4b/b1b_b2a_b3b_b4b_act20_crossroads
 
 ```bg
 branch_1b/branch_2a/branch_3b/branch_4b/b1b_b2a_b3b_b4b_act20_sword_shakes
+```
+
+```sfx
+blade-resonance
 ```
 
 **旁白**：他握緊白劍，準備往北走。但就在他邁出第一步的瞬間，手中的白劍突然微微震動起來。

@@ -18,6 +18,10 @@ branch_1b/b1b_act8_family_ready
 branch_1b/branch_2a/b1b_b2a_act9_map_on_ground
 ```
 
+```sfx
+paper-turn
+```
+
 **旁白**：說著,他從口袋裡掏出那張從車站裡找到的泛黃地圖。他蹲下身,將地圖攤開在地上。
 
 **李杰**：剛才我在車站裡找到了這個。你看,地圖上標示著一條通往北邊「亡者峽谷」的路徑。
@@ -48,6 +52,10 @@ branch_1b/branch_2a/b1b_b2a_act9_path_found
 
 ```bg
 branch_1b/branch_2a/b1b_b2a_act9_walk_north
+```
+
+```sfx
+leaf-steps
 ```
 
 **旁白**：四人踏上了向北的小徑。腳下的落葉和枯枝發出輕微的聲響,在寂靜的森林中格外清晰。
@@ -177,6 +185,10 @@ branch_1b/branch_2a/b1b_b2a_act9_cabin_found
 **小林智子**：(點頭)好⋯⋯麻煩你了。
 
 **旁白**：李杰握緊手中的鏽劍,警惕地走在前面。他們慢慢接近那棟木屋。
+
+```sfx
+canopy-wind
+```
 
 **旁白**：空地上很安靜。沒有燈光,沒有人聲,只有風吹過樹林的沙沙聲。木屋就像一座沉睡的巨獸,在黑暗中等待著他們的到來。
 

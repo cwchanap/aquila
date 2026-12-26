@@ -78,6 +78,10 @@ branch_1b/branch_2a/branch_3a/b1b_b2a_b3a_act16_carry_out
 branch_1b/branch_2a/branch_3a/b1b_b2a_b3a_act16_dig
 ```
 
+```sfx
+earth-scrape
+```
+
 **旁白**:他將屍體輕輕放在一旁,拔出劍,開始挖掘。劍尖刺入泥土,手掌用力挖開。
 
 **旁白**:一捧又一捧,泥土在他手中堆積。指甲裡塞滿了泥,手掌被劃出了幾道傷口,但他沒有停下。
@@ -129,6 +133,10 @@ branch_1b/branch_2a/branch_3a/b1b_b2a_b3a_act16_phone_book
 **李杰**:(放下手機,拿起冊子)這是...日記?還是素描本?
 
 **旁白**:冊子看起來是屬於某個年輕女孩的。封面有點磨損,顯然被使用過一段時間。
+
+```sfx
+paper-turn
+```
 
 **旁白**:李杰用還沾著泥土的手指,翻開了那本冊子。
 

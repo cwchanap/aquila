@@ -63,7 +63,7 @@
       "type": "sfx",
       "prompt": "Steady rhythmic clack-clack of train wheels over rail joints at cruising speed with a low air-conditioning hum underneath, muffled and monotonous, inside a commuter carriage, no voices, one-shot",
       "durationMs": 12000,
-      "notes": "Used twice in act 2: first as a sleepy lullaby, then when the same rhythm turns oppressive. Keep it unvarying; fade out over the last second."
+      "notes": "In act 2 the sleepy rhythm turns oppressive. It returns in act 5 on branch 1B. Keep it steady and fade out over the last second."
     },
     {
       "key": "tunnel-entry",
@@ -98,6 +98,246 @@
       "prompt": "Cold night wind gusting in through open train doors: a steady low airy rush with a faint whistle at the door frame, hanging straps tapping softly, a wide open space beyond, one-shot",
       "durationMs": 8000,
       "notes": "Used when the doors open and again at the end of act 3; keep it a single gust that dies away."
+    },
+    {
+      "key": "door-hiss",
+      "type": "sfx",
+      "prompt": "Sudden release of pneumatic pressure from commuter train doors, a short sharp hiss in still air, no closing impact or chime, one-shot",
+      "durationMs": 1200
+    },
+    {
+      "key": "door-slam",
+      "type": "sfx",
+      "prompt": "A single heavy thud as the train doors slam shut, a short metallic rattle from the frame and a muted echo, no warning hiss, one-shot",
+      "durationMs": 1200
+    },
+    {
+      "key": "train-departure",
+      "type": "sfx",
+      "prompt": "Electric commuter train setting off, a low motor hum building into a rolling roar with rhythmic wheels, fading into the distance, one-shot",
+      "durationMs": 6000
+    },
+    {
+      "key": "window-pounding",
+      "type": "sfx",
+      "prompt": "A rapid uneven series of muffled fist blows against a thick train door window, hollow thuds with a slight frame rattle, no broken glass, one-shot",
+      "durationMs": 2400
+    },
+    {
+      "key": "stone-steps",
+      "type": "sfx",
+      "prompt": "Clear shoe footsteps on a hard stone floor in an empty railway hall. Five evenly spaced heel-toe strikes, moderately close, distinct hollow echo recedes after the last step",
+      "durationMs": 4200
+    },
+    {
+      "key": "leaf-steps",
+      "type": "sfx",
+      "prompt": "A person walking steadily through dry fallen leaves on soft forest earth, four distinct crunchy footfalls right by the listener, leaves rustle then settle",
+      "durationMs": 4600
+    },
+    {
+      "key": "lake-lapping",
+      "type": "sfx",
+      "prompt": "Close gentle lapping of small lake waves on a pebbly shore at night, two soft washes and tiny rippling splashes retreating, peaceful and intimate",
+      "durationMs": 6000
+    },
+    {
+      "key": "paper-turn",
+      "type": "sfx",
+      "prompt": "Close dry paper foley. Fingers lift and turn one crisp page of a small notebook, a swish and papery crinkle, then it settles flat",
+      "durationMs": 1800
+    },
+    {
+      "key": "wood-creak",
+      "type": "sfx",
+      "prompt": "An old wooden cabin door swings slowly open on rusty hinges with a long uneven ascending creak, then a soft wooden knock. Heard up close in a still room",
+      "durationMs": 2800
+    },
+    {
+      "key": "door-bolt",
+      "type": "sfx",
+      "prompt": "A heavy iron latch slides home in a timber door. Close-up short metal scrape then a decisive ka-chunk, brief hollow wood resonance",
+      "durationMs": 1500
+    },
+    {
+      "key": "shower",
+      "type": "sfx",
+      "prompt": "Shower switched on behind a bathroom door. Immediate hiss of water spraying and splattering onto tile with muted small room reflections, fades out",
+      "durationMs": 4500
+    },
+    {
+      "key": "hearth",
+      "type": "sfx",
+      "prompt": "Crackling fire burning in a small open hearth with several sharp little pops and snaps of dry wood over the low flame hiss, nearby, fading out",
+      "durationMs": 5200
+    },
+    {
+      "key": "branch-snap",
+      "type": "sfx",
+      "prompt": "A dry thick tree limb strains and snaps in two with a loud brittle splintering crack, a short scatter of wood fragments on the ground",
+      "durationMs": 1900
+    },
+    {
+      "key": "knife-draw",
+      "type": "sfx",
+      "prompt": "Steel knife pulled from a leather sheath, quick friction scrape followed by a bright short metallic shing, close perspective",
+      "durationMs": 1700
+    },
+    {
+      "key": "heartbeat",
+      "type": "sfx",
+      "prompt": "Four very clear deep muffled human heartbeats heard from inside the chest, strong paired lub-dub pulses slightly accelerating, with silence between the pairs",
+      "durationMs": 4400
+    },
+    {
+      "key": "bell-jingle",
+      "type": "sfx",
+      "prompt": "A little hollow silver sleigh bell is shaken briskly twice, a tiny bright magical tinkling rattle with a short natural ring out. Close and playful",
+      "durationMs": 2100
+    },
+    {
+      "key": "earth-scrape",
+      "type": "sfx",
+      "prompt": "Hands digging in loose dark soil, three close gritty scraping scoops and soft patters of crumbling dirt, no tools",
+      "durationMs": 3500
+    },
+    {
+      "key": "gravel-steps",
+      "type": "sfx",
+      "prompt": "Boots walking steadily on loose coarse gravel beside the tracks. Five distinct heavy crunchy footsteps with small stones skittering. Outdoor close perspective",
+      "durationMs": 4400
+    },
+    {
+      "key": "wood-impact",
+      "type": "sfx",
+      "prompt": "One hard boot kick into a locked solid wooden cabin door. Sharp hollow THUD and brief latch rattle on the frame, then silence",
+      "durationMs": 1400
+    },
+    {
+      "key": "blade-drop",
+      "type": "sfx",
+      "prompt": "A steel sword dropped onto a hard stone floor, clattering in two bounces then ringing to rest. Clear metallic transient, slight hall echo",
+      "durationMs": 2100
+    },
+    {
+      "key": "blade-resonance",
+      "type": "sfx",
+      "prompt": "A supernatural steel sword starts vibrating in the hand. A low vibrating metallic hum pulses faster, swelling into bright shimmering resonant overtones and dying away, close and tactile, nonmusical",
+      "durationMs": 4500
+    },
+    {
+      "key": "sword-clash",
+      "type": "sfx",
+      "prompt": "A single forceful collision of two steel sword blades in combat. Sharp metallic CLANG immediately, then a brief high ringing decay in open air",
+      "durationMs": 1900
+    },
+    {
+      "key": "punch",
+      "type": "sfx",
+      "prompt": "Single close fight foley punch impact, a very short air swish into a hard fleshy smack with a low solid thump, then silence",
+      "durationMs": 1100
+    },
+    {
+      "key": "blade-break",
+      "type": "sfx",
+      "prompt": "A steel sword snaps in half under immense tension: sharp cracking ping and a bright metallic shattering snap with pieces scattering onto rock, close and dramatic",
+      "durationMs": 2300
+    },
+    {
+      "key": "canopy-wind",
+      "type": "sfx",
+      "prompt": "A brief, soft breeze runs through a canopy of leafy trees. A wide wave of delicate fluttering leaves swells and recedes in the quiet night forest, no animals",
+      "durationMs": 5800
+    },
+    {
+      "key": "stone-gate",
+      "type": "sfx",
+      "prompt": "Two huge stone slabs slowly sliding apart. Deep grinding rumble with gritty stone scraping in a large reverberant temple ending in a dull heavy stop",
+      "durationMs": 4700
+    },
+    {
+      "key": "lens-crunch",
+      "type": "sfx",
+      "prompt": "A single shoe steps on a pair of spectacles in soft dirt. Sudden small sharp crunch of a thin glass lens cracking underfoot with tiny shards tinkling, very close and dry",
+      "durationMs": 1300
+    },
+    {
+      "key": "stream",
+      "type": "sfx",
+      "prompt": "Quiet close recording of a shallow woodland brook gently babbling over round pebbles, delicate bubbles and small rippling splashes with no birds, trailing off",
+      "durationMs": 5700
+    },
+    {
+      "key": "book-close",
+      "type": "sfx",
+      "prompt": "A paper notebook snaps shut once, close sharp page flutter into a flat papery thwack, dry silence afterwards",
+      "durationMs": 1300
+    },
+    {
+      "key": "village-fire",
+      "type": "sfx",
+      "prompt": "A wall of flame sweeping through trees, fierce gusts and sharp overlapping timber cracks, heard outside as the back door opens, one-shot",
+      "durationMs": 6200
+    },
+    {
+      "key": "forest-run",
+      "type": "sfx",
+      "prompt": "Hurrying footsteps on a forest trail, closely spaced impacts and crackling leaves underfoot fading into the distance, one-shot",
+      "durationMs": 3800
+    },
+    {
+      "key": "door-kicks",
+      "type": "sfx",
+      "prompt": "Three forceful kicks against the same locked cabin door, short uneven gaps, wood and latch rattling but holding firm, one-shot",
+      "durationMs": 2600
+    },
+    {
+      "key": "sword-flurry",
+      "type": "sfx",
+      "prompt": "Three swift parries with distinct high and low steel clashes in rapid succession, short ringing tail, one-shot",
+      "durationMs": 2400
+    },
+    {
+      "key": "blade-thrust",
+      "type": "sfx",
+      "prompt": "A fast blade rush and a sudden muffled blow through cloth, very short steel resonance then silence, one-shot",
+      "durationMs": 1300
+    },
+    {
+      "key": "group-steps",
+      "type": "sfx",
+      "prompt": "Several sets of shoes crossing a stone platform at different speeds, overlapping footsteps receding outside the waiting room, one-shot",
+      "durationMs": 4200
+    },
+    {
+      "key": "gentle-door",
+      "type": "sfx",
+      "durationMs": 2100,
+      "prompt": "A well-kept polished wooden guest room door opens gently. A small soft latch tick right away, muted smooth wood sliding past the jamb, a faint low hinge sigh, then a soft felt stop. Close intimate quiet room, no sharp squeal or slam."
+    },
+    {
+      "key": "healing-glow",
+      "type": "sfx",
+      "durationMs": 3700,
+      "prompt": "A soothing magical healing glow spreads from a white sword. Soft airy warm swell immediately, fine glistening glass harmonics and scattered delicate sparkles float down and dissolve to quiet, intimate and peaceful. No harsh buzz, no strike, no melody or rhythm."
+    },
+    {
+      "key": "cabin-knocks",
+      "type": "sfx",
+      "prompt": "Three distinct, evenly spaced knuckle knocks on a closed wooden cabin door. Close outside perspective, hollow woody resonance, a short natural decay into quiet forest air.",
+      "durationMs": 2100
+    },
+    {
+      "key": "tile-taps",
+      "type": "sfx",
+      "prompt": "Exactly two quick, gentle knuckle taps against a hollow ceramic floor tile. Close indoor perspective. A clear hollow tok tok with a little stony room echo, followed by silence.",
+      "durationMs": 1500
+    },
+    {
+      "key": "lighter-strike",
+      "type": "sfx",
+      "prompt": "Close dry foley of a small metal pocket lighter failing to ignite. A short gritty flint-wheel rasp ending in one crisp little mechanical click. No flame, quick decay to silence.",
+      "durationMs": 1100
     }
   ]
 }

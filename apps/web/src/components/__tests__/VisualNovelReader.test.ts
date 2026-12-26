@@ -2071,6 +2071,35 @@ describe('VisualNovelReader dialogue box toggle', () => {
             }
         });
 
+        it('applies the first wheel delta from the latest framed cursor position', async () => {
+            setReducedMotion(false);
+            pinRect(isDialogueBody, { top: 0, bottom: 40, height: 40 });
+            pinCursorDocumentBottom(200);
+            pinLineMetrics();
+            renderReader({ storyId: 'train_adventure' });
+            const body = dialogueBody();
+            stubScrollport(body, 40, 400);
+            await vi.advanceTimersByTimeAsync(30);
+            expect(body.scrollTop).toBe(160);
+
+            const wheel = (ctrlKey = false) =>
+                new WheelEvent('wheel', {
+                    cancelable: true,
+                    ctrlKey,
+                    deltaY: -120,
+                });
+            // Ctrl+wheel zooms the browser without suspending cursor tracking.
+            expect(body.dispatchEvent(wheel(true))).toBe(true);
+            expect(body.scrollTop).toBe(160);
+            expect(body.dispatchEvent(wheel())).toBe(false);
+            expect(body.scrollTop).toBe(40);
+            await vi.advanceTimersByTimeAsync(60);
+            expect(body.scrollTop).toBe(40);
+
+            // Subsequent wheel events use the browser's native scrolling.
+            expect(body.dispatchEvent(wheel())).toBe(true);
+        });
+
         it('suspends the typing follower on a manual wheel scroll', async () => {
             setReducedMotion(false);
             pinRect(isDialogueBody, { top: 0, bottom: 40, height: 40 });

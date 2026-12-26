@@ -368,14 +368,26 @@
             suspend();
         }
     };
-    // In framed scenes, suspend before the browser applies the wheel
-    // delta so a simultaneous cursor tick cannot undo the user's scroll.
-    body.addEventListener('wheel', suspend, { passive: !framed });
+    const onWheel = (event: globalThis.WheelEvent) => {
+        if (event.ctrlKey || event.shiftKey) return;
+        // A glyph can wrap just as the first wheel event arrives. Apply
+        // that delta to the latest cursor position before the compositor
+        // can scroll from the previous line. Later events stay native.
+        if (
+            framed && isTyping && !typingFollowSuspended &&
+            event.cancelable && event.deltaMode === 0 && event.deltaY
+        ) {
+            event.preventDefault();
+            body.scrollTop += event.deltaY;
+        }
+        suspend();
+    };
+    body.addEventListener('wheel', onWheel, { passive: !framed });
     body.addEventListener('touchmove', suspend, { passive: true });
     body.addEventListener('keydown', suspendIfScrollKey);
     body.addEventListener('pointerdown', suspendIfScrollbarPointerDown);
     return () => {
-        body.removeEventListener('wheel', suspend);
+        body.removeEventListener('wheel', onWheel);
         body.removeEventListener('touchmove', suspend);
         body.removeEventListener('keydown', suspendIfScrollKey);
         body.removeEventListener('pointerdown', suspendIfScrollbarPointerDown);

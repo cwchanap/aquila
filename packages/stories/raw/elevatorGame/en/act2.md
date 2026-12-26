@@ -1,6 +1,6 @@
 # Act 2: Four, Two, Six, Two, Ten
 
-**Narrator**: The elevator was tiny. The plate said nine-person capacity; nine people in here would have to hug. The mirror on the back wall had been scratched in several places, and the inspection certificate was dated three years ago.
+**Narrator**: The elevator was tiny. The plate said nine-person capacity; nine people in here would have to hug. The mirror on the side wall had been scratched in several places, and the inspection certificate was dated three years ago.
 
 **Xu Nian**: (thinking) Don't look in the mirror. Not one of the rules. I'm adding it.
 

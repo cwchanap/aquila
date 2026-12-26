@@ -2291,34 +2291,17 @@ describe('VisualNovelReader dialogue box toggle', () => {
             pinStyle(isDocumentRoot, { fontSize: '16px' });
         }
 
-        it('reserves the measured dialogue height over the framed backdrop', async () => {
+        it('keeps the framed backdrop when controls compact', () => {
             resizeObserver = installCapturingResizeObserver();
-            pinCompactGeometry(250);
+            pinCompactGeometry(150);
             pinVisibleBoxes();
             renderReader({ storyId: 'train_adventure', isInitialMount: false });
-            const box = screen.getByTestId('visual-dialogue-box');
+            expect(screen.getByTestId('visual-dialogue-box')).toHaveClass(
+                'controls-compact'
+            );
             const reader = screen.getByTestId('visual-novel-reader');
             expect(reader.style.getPropertyValue('--scene')).toContain(
                 'blob:active'
-            );
-            Object.defineProperty(box, 'offsetHeight', { value: 245 });
-            const body = screen.getByTestId('visual-dialogue-body');
-            stubScrollport(body, 120, 200);
-            resizeObserver.observing(box)!.callback();
-            await tick();
-            expect(reader.style.getPropertyValue('--panel-height')).toBe(
-                '245px'
-            );
-            expect(reader.style.getPropertyValue('--panel-overflow')).toBe(
-                '80px'
-            );
-            stubScrollport(body, 120, 120);
-            resizeObserver
-                .observing(body.querySelector('.dialogue-passage')!)!
-                .callback();
-            await tick();
-            expect(reader.style.getPropertyValue('--panel-overflow')).toBe(
-                '0px'
             );
         });
 

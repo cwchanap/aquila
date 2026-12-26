@@ -752,6 +752,7 @@ test.describe('Visual novel reader', () => {
         });
         await page.addInitScript(() => {
             localStorage.setItem('aquila:reader-mode:v1', 'visual');
+            localStorage.setItem('aquila:reader-typing-speed:v1', 'instant');
         });
         await page.goto(
             '/en/reader?story=train_adventure&scene=act1&dialogue=1'
@@ -795,7 +796,6 @@ test.describe('Visual novel reader', () => {
             );
             await expect(artwork).toHaveJSProperty('complete', true);
             await expect(artwork).not.toHaveJSProperty('naturalWidth', 0);
-            // The ResizeObserver updates both layers after the passage reflows.
             await expect(async () => {
                 const panel = await dialogue.boundingBox();
                 if (!panel) throw new Error('Missing dialogue panel');
@@ -832,6 +832,21 @@ test.describe('Visual novel reader', () => {
                 .click();
             await expect(dialogue).toBeVisible();
             await expectCanonicalVisualLine(page, 1);
+        }
+
+        // The first three passages share one picture. The third passage is
+        // shorter, which used to enlarge that picture in landscape.
+        const initialFrame = await artwork.boundingBox();
+        expect(initialFrame).not.toBeNull();
+        for (const line of [2, 3]) {
+            await visual.dialogueFooter
+                .getByRole('button', { name: 'Continue' })
+                .click();
+            await expectCanonicalVisualLine(page, line);
+            expect(await artwork.boundingBox()).toEqual(initialFrame);
+            expect(await visual.stagingBackground.boundingBox()).toEqual(
+                initialFrame
+            );
         }
     });
 

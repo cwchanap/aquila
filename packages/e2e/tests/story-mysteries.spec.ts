@@ -3322,6 +3322,9 @@ test.describe('note notifications', () => {
             // 500ms persist debounce, so run it out first or the saved record
             // would trail the replaced URL.
             await page.clock.runFor(600);
+            const artwork = page.locator('[data-bg-layer="active"]');
+            const frameWithToast = await artwork.boundingBox();
+            expect(frameWithToast).not.toBeNull();
             const position = await savedPosition(page);
             expect(position.record?.dialogueIndex).toBe(20);
             const line = await currentLine(page);
@@ -3350,6 +3353,7 @@ test.describe('note notifications', () => {
             await page.keyboard.press('Escape');
             await expect(sheet).toHaveCount(0);
             await page.clock.runFor(600);
+            expect(await artwork.boundingBox()).toEqual(frameWithToast);
             expect(await savedPosition(page)).toEqual(position);
             expect(await currentLine(page)).toBe(line);
             await expectSameReaderNode(page);

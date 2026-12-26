@@ -4862,6 +4862,7 @@ test.describe('note notifications', () => {
             // (10ms/glyph) exercises the identical suspension mechanics at
             // a tighter tick rate while keeping the original 30s budget
             // room for the typing-completion assertions below.
+            await page.setViewportSize({ width: 360, height: 640 });
             await seedReaderPrefs(page, 'visual', 'fast');
             await page.addInitScript(() => {
                 localStorage.setItem('aquila:reader-second-language:v1', 'zh');
@@ -4906,16 +4907,19 @@ test.describe('note notifications', () => {
                 };
                 requestAnimationFrame(tick);
             });
-            await page.touchscreen.tap(195, 200);
+            await page.touchscreen.tap(180, 160);
             const cursor = page.getByTestId('visual-typewriter-cursor').first();
             await expect(cursor).toBeAttached();
             // Defensive landing check: the long line must be the one typing.
             await expect(
                 page.locator('.passage-visible .dialogue-text')
             ).toContainText("The man's smile", { timeout: 5_000 });
-            const bodyBox = (await page
-                .locator('[data-testid="visual-dialogue-body"]')
-                .boundingBox())!;
+            const body = page.getByTestId('visual-dialogue-body');
+            expect(
+                await body.evaluate(el => el.scrollHeight - el.clientHeight),
+                'the bilingual passage must overflow before the wheel event'
+            ).toBeGreaterThan(0);
+            const bodyBox = (await body.boundingBox())!;
             await page.mouse.move(
                 bodyBox.x + bodyBox.width / 2,
                 bodyBox.y + bodyBox.height / 2
@@ -5006,7 +5010,7 @@ test.describe('note notifications', () => {
             // the follower (top-first readability), not inherit the stale
             // manual position forever. Typing already completed above, so
             // one neutral tap advances straight to entry 32.
-            await page.touchscreen.tap(195, 200); // advance to entry 32
+            await page.touchscreen.tap(180, 160); // advance to entry 32
             await expect(cursor).toBeAttached();
             await expect(
                 page.locator('.passage-visible .dialogue-text')

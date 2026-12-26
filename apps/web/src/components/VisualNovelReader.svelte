@@ -812,7 +812,9 @@
           <div class="dialogue-passage">
           {#if isTyping}
             <div class="passage-reserve" aria-hidden="true">
-              <p class="dialogue-text" lang={textLang}><RubyText text={currentLine.dialogue} ruby={currentLine.ruby} show={furigana} /><span class="typewriter-cursor typewriter-cursor-reserve" aria-hidden="true"></span></p>
+              <!-- Size the adaptive panel from the finished text. A trailing
+                   cursor can wrap onto its own line and shift the art on reveal. -->
+              <p class="dialogue-text" lang={textLang}><RubyText text={currentLine.dialogue} ruby={currentLine.ruby} show={furigana} />{#if !framed}<span class="typewriter-cursor typewriter-cursor-reserve" aria-hidden="true"></span>{/if}</p>
               {#if secondLine}
                 <p class="second-text" lang={secondLang}><RubyText text={secondLine.dialogue} ruby={secondLine.ruby} show={furigana} /></p>
               {/if}

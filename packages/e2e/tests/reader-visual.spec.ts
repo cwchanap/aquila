@@ -1031,8 +1031,8 @@ test.describe('Visual novel reader', () => {
         // interaction proof on desktop Chromium while retaining the mobile
         // viewport geometry and component-level accessibility contract.
         test.skip(testInfo.project.name !== 'chromium');
-        await page.setViewportSize({ width: 390, height: 844 });
-        // The opening now fits. Line 32 still needs scrolling in two languages.
+        // Line 32 overflows even with narrower fallback fonts on a short phone.
+        await page.setViewportSize({ width: 360, height: 640 });
         await page.addInitScript(() => {
             localStorage.setItem('aquila:reader-second-language:v1', 'zh');
         });

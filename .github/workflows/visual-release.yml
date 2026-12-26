@@ -56,7 +56,7 @@ on:
         type: string
         required: true
       release_id:
-        description: Rollback only. Release id to return to (sha256-<64 hex>), shown in an earlier run's summary
+        description: Rollback only. Use a release id (sha256-<64 hex>) that covers the deployed story's cues. If cues are missing, deploy a compatible story first.
         type: string
         required: false
 
@@ -513,6 +513,9 @@ jobs:
           if [[ -n "$before" && "$(jq -r '.pointer.changed // false' .tmp/report.json)" == "true" ]]; then
             {
               echo
-              echo "To undo, run this workflow with action \`rollback\`, media \`$MEDIA\`, story \`$STORY\` and release id \`$before\`."
+              echo "Before rollback, check that the previous manifest covers every $MEDIA cue in the deployed story. CDN verification only checks assets listed in the manifest."
+              echo "If cues are missing, deploy a compatible story revision first or choose another release."
+              echo
+              echo "For a compatible release, run this workflow with action \`rollback\`, media \`$MEDIA\`, story \`$STORY\` and release id \`$before\`."
             } >> "$GITHUB_STEP_SUMMARY"
           fi

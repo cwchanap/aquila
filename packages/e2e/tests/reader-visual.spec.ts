@@ -737,7 +737,12 @@ test.describe('Visual novel reader', () => {
 
     test('fits Train Adventure art above dialogue and expands it when hidden', async ({
         page,
+        browserName,
     }) => {
+        test.slow(
+            browserName === 'webkit',
+            'Four viewport sizes and eight visibility changes can exceed 30s on WebKit.'
+        );
         // Astro may load the asset host from apps/web/.env independently of
         // Playwright. A failed release request must not fall back to the fixture.
         let requestedRelease = false;

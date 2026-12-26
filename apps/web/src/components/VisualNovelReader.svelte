@@ -314,9 +314,7 @@
   });
 
   $effect(() => {
-    // Keep the growing typed line readable on every glyph tick, and settle
-    // the whole current line once typing completes (same rule as instant
-    // text). Completion flips isTyping, which re-runs this exactly once.
+    // Follow each glyph, including the final render without the cursor.
     void typingText;
     void isTyping;
     scrollForReadability();
@@ -370,7 +368,9 @@
             suspend();
         }
     };
-    body.addEventListener('wheel', suspend, { passive: true });
+    // In framed scenes, suspend before the browser applies the wheel
+    // delta so a simultaneous cursor tick cannot undo the user's scroll.
+    body.addEventListener('wheel', suspend, { passive: !framed });
     body.addEventListener('touchmove', suspend, { passive: true });
     body.addEventListener('keydown', suspendIfScrollKey);
     body.addEventListener('pointerdown', suspendIfScrollbarPointerDown);
@@ -467,6 +467,11 @@
       isCancelled: () => version !== sceneVersion,
     }));
     if (result === 'cancelled') return;
+    // Keep the ending in view when the cursor goes away. A new passage
+    // resets the follower, and instant text and Reveal still open at the top.
+    if (framed && typingDelay > 0 && !skipTyping && dialogueBody?.scrollTop) {
+        typingFollowSuspended = true;
+    }
     typingText = text;
     isTyping = false;
   }

@@ -84,15 +84,15 @@ branch_1a/branch_2b/branch_3b/b1a_b2b_b3b_act14_meal
 
 **旁白**：旁邊還有一個陶碗，裡面裝著溫熱的湯。散發出淡淡的香味。
 
-```bg
-branch_1a/branch_2b/branch_3b/b1a_b2b_b3b_act14_thanks
-```
-
 **李杰**：(走到桌邊坐下)這是⋯⋯
 
 **小林智子**：我在廚房找到了一些食材。想著你等一下還要出去，就煮了一些簡單的湯。
 
 **李杰**：謝謝。
+
+```bg
+branch_1a/branch_2b/branch_3b/b1a_b2b_b3b_act14_thanks
+```
 
 **旁白**：李杰端起碗，喝了一口。湯很清淡，但溫暖的液體流入胃中，讓他感覺好多了。
 

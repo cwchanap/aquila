@@ -42,19 +42,17 @@ branch_1a/branch_2b/branch_3b/b1a_b2b_b3b_act15_directions:
     landscape 16:9 frame.
 branch_1a/branch_2b/branch_3b/b1a_b2b_b3b_act15_decision:
   prompt: >-
-    Ancient forest at night, deep violet-blue shadows, soft luminous lilac
-    fog, mossy roots, ferns, damp trail, sky obscured. At eye level just
-    over Yudai's taupe shoulder on right looking toward Li Jie on left, calm
-    but determined, looking back at him and speaking. Crop close on faces,
-    hints of olive pack behind Yudai's shoulder. Li Jie, tousled black hair,
-    no glasses, black business suit, open white collar, loose navy tie,
-    black shoes and black backpack, no weapon. Yudai, older, short spiky
-    black hair, light taupe windbreaker over pale polo, charcoal pants, dark
-    shoes, enormous stuffed olive canvas rucksack and a rusty sword hanging
-    at his left hip. Only the people described, no extras, no typography,
-    borders or logo. Cinematic hand-painted Japanese anime visual novel
-    illustration, fine linework, nuanced faces, textured shadows, luminous
-    rim light. One full bleed landscape 16:9 frame.
+    Ancient forest at night, deep violet-blue shadows, luminous lilac fog,
+    mossy roots and ferns beside a damp trail. Over Yudai’s shoulder on
+    the right, Li Jie speaks with determination on the left. Only
+    the top of Yudai’s olive pack is visible. His belt and sword are below
+    frame. Li Jie has tousled black hair, a black business suit, open white
+    collar and loose navy tie. No glasses. Black backpack on Li Jie. Yudai
+    has short spiky black hair, taupe windbreaker over a pale polo and a
+    large olive canvas rucksack. Crop above the waist. No visible weapon. No
+    extra figures, typography, borders or logo. Cinematic hand-painted
+    Japanese anime visual novel illustration, fine linework, textured
+    shadows, luminous rim light. One full bleed landscape 16:9 frame.
 branch_1a/branch_2b/branch_3b/b1a_b2b_b3b_act15_parcel:
   prompt: >-
     Ancient forest at night, deep violet-blue shadows, soft luminous lilac
@@ -72,17 +70,16 @@ branch_1a/branch_2b/branch_3b/b1a_b2b_b3b_act15_parcel:
     rim light. One full bleed landscape 16:9 frame.
 branch_1a/branch_2b/branch_3b/b1a_b2b_b3b_act15_home:
   prompt: >-
-    Ancient forest at night, deep violet-blue shadows, soft luminous lilac
-    fog, mossy roots, ferns, damp trail, sky obscured. Over Li Jie’s
-    shoulder on the left. Yudai on the right looks up, quietly asking a
-    difficult question. A sword hilt peeks into the bottom of the shot. Li
-    Jie, tousled black hair, no glasses, black business suit, open white
-    collar, loose navy tie, black shoes and black backpack, no weapon.
-    Yudai, older, short spiky black hair, light taupe windbreaker over pale
-    polo, charcoal pants, dark shoes, enormous stuffed olive canvas rucksack
-    and a rusty sword hanging at his left hip. Only the people described, no
-    extras, no typography, borders or logo. Cinematic hand-painted Japanese
-    anime visual novel illustration, fine linework, nuanced faces, textured
+    Ancient forest at night, deep violet-blue shadows, luminous lilac fog,
+    mossy roots and ferns beside a damp trail. Over Li Jie’s shoulder on the
+    left. Yudai on the right looks up, quietly asking a difficult question.
+    Only his jacket and olive pack straps cross his chest. His sword stays
+    below frame. Li Jie has tousled black hair, a black business suit, open
+    white collar and loose navy tie. No glasses. Black backpack on Li Jie.
+    Yudai has short spiky black hair, taupe windbreaker over a pale polo and
+    a large olive canvas rucksack. Crop above the waist. No visible weapon.
+    No extra figures, typography, borders or logo. Cinematic hand-painted
+    Japanese anime visual novel illustration, fine linework, textured
     shadows, luminous rim light. One full bleed landscape 16:9 frame.
 branch_1a/branch_2b/branch_3b/b1a_b2b_b3b_act15_trail:
   prompt: >-
@@ -120,6 +117,18 @@ branch_1a/branch_2b/branch_3b/b1a_b2b_b3b_act15_inside:
     borders or logo. Cinematic hand-painted Japanese anime visual novel
     illustration, fine linework, nuanced faces, textured shadows, luminous
     rim light. One full bleed landscape 16:9 frame.
+branch_1a/branch_2b/branch_3b/b1a_b2b_b3b_act15_fatigue:
+  prompt: >-
+    Smaller one-storey log cabin. Horizontal log walls, cold lavender
+    moonlight, narrow single bed with a pale blanket beside a small cabinet.
+    Close profile of Li Jie slumped forward by the bed. His eyelids droop, a
+    bead of sweat on his temple. The pillow and cabinet blur behind him.
+    Keep the door and floor out of frame. Li Jie has tousled black hair, a
+    black business suit, open white collar and loose navy tie. No glasses.
+    Frame only his bowed head and shoulders, facing left. No extra figures,
+    typography, borders or logo. Cinematic hand-painted Japanese anime
+    visual novel illustration, fine linework, textured shadows, luminous rim
+    light. One full bleed landscape 16:9 frame.
 branch_1a/branch_2b/branch_3b/b1a_b2b_b3b_act15_sleep:
   prompt: >-
     Smaller one-storey log cabin. Low beams, cold lavender window light,

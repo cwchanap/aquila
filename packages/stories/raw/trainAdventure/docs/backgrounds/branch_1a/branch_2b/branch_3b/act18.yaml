@@ -17,17 +17,15 @@ branch_1a/branch_2b/branch_3b/b1a_b2b_b3b_act18_routes:
     rim light. One full bleed landscape 16:9 frame.
 branch_1a/branch_2b/branch_3b/b1a_b2b_b3b_act18_cross:
   prompt: >-
-    Silver Moon Lake at night. Open grassy shore, glowing silver flower
-    lilies afloat, luminous silver-blue water, violet-blue woods and
-    mountains beyond. Moonlight picks out the silhouettes. Sky cropped out.
-    Extreme macro on a worn creased cream paper map on the grass. Sparse
-    fine sepia ink lines, hand drawn lake near upper edge and one line
-    meandering south toward a tiny grove of trees. One small vivid RED ink X
-    beside the grove. No letters or words. Frame only the map. No people.
-    Only the people described, no extras, no typography, borders or logo.
-    Cinematic hand-painted Japanese anime visual novel illustration, fine
-    linework, nuanced faces, textured shadows, luminous rim light. One full
-    bleed landscape 16:9 frame.
+    Cool violet moonlight at the grassy shore of Silver Moon Lake. Close
+    view of a creased paper map on the grass. Three roads leave Silver Moon
+    Lake, north towards the mountains, east to the right edge and south to a
+    small grove. One red X beside the grove. No lettering. Worn cream paper
+    with fine sepia lines. Keep all three junctions with the shore clearly
+    visible. No hands or people. No extra figures, typography, borders or
+    logo. Cinematic hand-painted Japanese anime visual novel illustration,
+    fine linework, textured shadows, luminous rim light. One full bleed
+    landscape 16:9 frame.
 branch_1a/branch_2b/branch_3b/b1a_b2b_b3b_act18_split:
   prompt: >-
     Silver Moon Lake at night. Open grassy shore, glowing silver flower
@@ -63,6 +61,18 @@ branch_1a/branch_2b/branch_3b/b1a_b2b_b3b_act18_parting:
     Japanese anime visual novel illustration, fine linework, nuanced faces,
     textured shadows, luminous rim light. One full bleed landscape 16:9
     frame.
+branch_1a/branch_2b/branch_3b/b1a_b2b_b3b_act18_north:
+  prompt: >-
+    Ancient forest at night, deep violet-blue shadows and lavender
+    moonlight. Rear view of Li Jie walking away alone on a winding trail
+    barely wide enough for one person. Fallen leaves cover soft earth.
+    Mossy roots, ferns and closely spaced trunks crowd the path. A hint
+    of warm light around the bend. Keep the Sacred Tree hidden. No lake,
+    other travellers or gravel road. Li Jie has tousled black hair, a
+    black business suit, black dress shoes and his black backpack. Hands
+    empty. No typography, borders or logo. Cinematic hand-painted Japanese
+    anime visual novel illustration, fine linework, textured shadows,
+    luminous rim light. One full bleed landscape 16:9 frame.
 branch_1a/branch_2b/branch_3b/b1a_b2b_b3b_act18_tree:
   prompt: >-
     Sacred Tree in the blue-violet forest clearing, towering luminous

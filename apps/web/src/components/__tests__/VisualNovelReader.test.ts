@@ -942,6 +942,24 @@ describe('VisualNovelReader', () => {
         expect(screen.getByRole('button', { name: 'Continue' })).toBeEnabled();
     });
 
+    it('commits staging when the browser skips the transition', async () => {
+        setReducedMotion(false);
+        const runtime = makeController({
+            ...readySnapshot,
+            stagingBackground: omittedLayer,
+        });
+        renderReader({ controller: runtime.controller, isInitialMount: false });
+        const stage = document.querySelector('[data-bg-layer="staging"]')!;
+        const animations = vi.fn(() => []);
+        Object.defineProperty(stage, 'getAnimations', { value: animations });
+        runtime.emit(readySnapshot);
+        await Promise.resolve();
+        expect(animations).toHaveBeenCalled();
+        expect(
+            runtime.controller.commitBackgroundTransition
+        ).toHaveBeenCalledOnce();
+    });
+
     it('commits staging immediately without a crossfade for reduced motion', async () => {
         setReducedMotion(true);
         const { runtime } = renderReader({ isInitialMount: false });
@@ -1942,6 +1960,18 @@ describe('VisualNovelReader dialogue box toggle', () => {
             return screen.getByTestId('visual-dialogue-body');
         }
 
+        it('follows framed text past the first visible lines', async () => {
+            setReducedMotion(false);
+            pinRect(isDialogueBody, { top: 0, bottom: 120, height: 120 });
+            pinCursorDocumentBottom(200);
+            pinLineMetrics();
+            renderReader({ storyId: 'train_adventure' });
+            const body = dialogueBody();
+            stubScrollport(body, 120, 400);
+            await vi.advanceTimersByTimeAsync(30);
+            expect(body.scrollTop).toBe(80);
+        });
+
         it('follows the typing cursor through the cramped scrollport', async () => {
             setReducedMotion(false);
             pinRect(isDialogueBody, { top: 0, bottom: 40, height: 40 });
@@ -2255,6 +2285,24 @@ describe('VisualNovelReader dialogue box toggle', () => {
             pinStyle(isDialogueBox, { borderTopWidth: '4px' });
             pinStyle(isDocumentRoot, { fontSize: '16px' });
         }
+
+        it('reserves the measured dialogue height over the framed backdrop', async () => {
+            resizeObserver = installCapturingResizeObserver();
+            pinCompactGeometry(250);
+            pinVisibleBoxes();
+            renderReader({ storyId: 'train_adventure', isInitialMount: false });
+            const box = screen.getByTestId('visual-dialogue-box');
+            const reader = screen.getByTestId('visual-novel-reader');
+            expect(reader.style.getPropertyValue('--scene')).toContain(
+                'blob:active'
+            );
+            Object.defineProperty(box, 'offsetHeight', { value: 245 });
+            resizeObserver.observing(box)!.callback();
+            await tick();
+            expect(reader.style.getPropertyValue('--panel-height')).toBe(
+                '245px'
+            );
+        });
 
         it('compacts the control row when it would reach the footer and un-compacts once cleared', async () => {
             setReducedMotion(false);

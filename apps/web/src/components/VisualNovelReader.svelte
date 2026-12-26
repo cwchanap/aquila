@@ -144,6 +144,7 @@
   // compact styling (the row is out of flow), so the decision cannot
   // oscillate through the ResizeObserver.
   let controlsCompact = $state(false);
+  let panelHeight = $state(0);
 
   $effect(() => {
     const box = dialogueBoxElement;
@@ -159,6 +160,7 @@
       // A hidden (dialogueHidden) box measures to zero; keep the last
       // decision until it is shown again and the observer re-fires.
       if (box.getClientRects().length === 0) return;
+      if (framed) panelHeight = box.offsetHeight;
       // Non-compact reach of the row below the box's padding edge:
       // top-3 (0.75rem) + the row's 2.75rem button height = 3.5rem.
       const rowReachLine =
@@ -254,7 +256,8 @@
     // overflowing body, where the per-glyph reset below would otherwise
     // undo the user's wheel/touch/keyboard scroll on every glyph tick.
     if (typingFollowSuspended) return;
-    if (body.clientHeight >= speakerHeight + lineHeight) {
+    const followCursor = framed && isTyping && body.scrollHeight > body.clientHeight;
+    if (!followCursor && body.clientHeight >= speakerHeight + lineHeight) {
         body.scrollTop = 0;
         return;
     }
@@ -299,6 +302,7 @@
     // The toast/status stack can shrink the box AFTER the line changed
     // (the reserve is measured once the stack mounts), so the geometry
     // props re-run this decision too.
+    void panelHeight;
     void anchorReserve;
     void anchorTop;
     const positionKey = `${storyId}\n${currentSceneId}\n${dialogueIndex}`;
@@ -682,7 +686,7 @@
   class:has-second-line={secondDialogue !== null}
   class:framed
   class:art-only={dialogueHidden}
-  class:has-notice={anchorReserve > 0}
+  style:--panel-height={panelHeight ? `${panelHeight}px` : undefined}
   style:--scene={framed && snapshot.activeBackground.objectUrl
     ? `url("${snapshot.activeBackground.objectUrl}")`
     : undefined}
@@ -928,6 +932,12 @@
     opacity: 0.48;
   }
 
+  .framed {
+    /* The anchor's top moves with the root font even when its measured
+       height is unchanged and ResizeObserver does not fire. */
+    --notice-bottom: calc(3.5rem + env(safe-area-inset-top) + var(--vn-anchor-reserve));
+  }
+
   .framed .background-layer {
     object-fit: contain;
   }
@@ -940,7 +950,7 @@
     --frame-left: max(3rem, env(safe-area-inset-left));
     --frame-top: max(
       calc(4rem + env(safe-area-inset-top)),
-      calc(var(--vn-anchor-top) + var(--vn-anchor-reserve))
+      var(--notice-bottom)
     );
     inset: var(--frame-top) auto auto var(--frame-left);
     width: calc(
@@ -948,12 +958,27 @@
     );
     height: calc(
       100% - var(--frame-top) - 0.75rem -
-      var(--dialogue-box-height) - max(1rem, env(safe-area-inset-bottom))
+      var(--panel-height, var(--dialogue-box-height)) - max(1rem, env(safe-area-inset-bottom))
     );
   }
 
+  /* Let the complete passage size the panel, keeping some room for art.
+     The existing box observer reserves the actual height on both layers. */
   .framed .dialogue-box {
-    height: var(--dialogue-box-height);
+    min-height: min(var(--dialogue-box-height), var(--panel-limit));
+    max-height: var(--panel-limit);
+    --panel-limit: min(
+      var(--panel-cap, 65dvh),
+      calc(
+        100dvh -
+        max(
+          calc(3.75rem + env(safe-area-inset-top)),
+          var(--notice-bottom)
+        ) -
+        max(1rem, env(safe-area-inset-bottom)) - var(--art-reserve, 0px)
+      )
+    );
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .visual-portrait {
@@ -1203,14 +1228,15 @@
 
     .visual-novel-reader.framed {
       --dialogue-box-height: 45dvh;
+      --art-reserve: calc(16dvh + 1rem);
     }
 
     .framed .dialogue-box {
       left: max(3.5rem, env(safe-area-inset-left));
       right: max(0.5rem, env(safe-area-inset-right));
-      padding: 0.75rem;
+      padding: min(0.75rem, 12px);
       grid-template-rows: auto minmax(0, 1fr) auto;
-      gap: 0.5rem;
+      gap: min(0.5rem, 8px);
     }
 
     .framed .vn-control-row {
@@ -1223,7 +1249,7 @@
     }
 
     .framed .dialogue-footer {
-      gap: 0.5rem;
+      gap: min(0.5rem, 8px);
     }
 
     .framed .action-slot {
@@ -1231,7 +1257,7 @@
     }
 
     .framed .action-slot :global(.next-control) {
-      padding-inline: 0.5rem;
+      padding-inline: min(0.5rem, 8px);
     }
 
     .framed .progress {
@@ -1251,14 +1277,7 @@
     }
   }
 
-  /* Landscape puts the toolbar and notices beside the illustration.
-     Wide screens already have space on either side of the 16:9 art. */
-  @media (orientation: landscape) and (aspect-ratio < 16/9) {
-    .framed {
-      --frame-right: 7.5rem;
-    }
-  }
-
+  /* Keep the scene still while notices appear and expire. */
   @media (orientation: landscape) {
     .visual-novel-reader.framed {
       --dialogue-box-height: min(40dvh, 14.4rem);
@@ -1269,11 +1288,11 @@
     }
 
     .framed:not(.art-only) .background-layer {
-      --frame-top: max(0.75rem, env(safe-area-inset-top));
+      --frame-top: max(min(0.75rem, 12px), env(safe-area-inset-top));
     }
 
-    .framed.has-notice {
-      --frame-right: calc(min(22.5rem, 55vw) + 1.25rem);
+    .framed {
+      --frame-right: calc(var(--vn-notice-max-width) + 1.25rem);
     }
   }
 
@@ -1284,7 +1303,8 @@
     }
 
     .visual-novel-reader.framed {
-      --dialogue-box-height: 9.5rem;
+      --panel-cap: 56dvh;
+      --dialogue-box-height: min(var(--panel-cap), 9.5rem);
     }
 
     .visual-portrait {
@@ -1299,6 +1319,54 @@
       min-height: 0;
       font-size: 1rem;
       line-height: 1.45;
+    }
+  }
+
+  /* Preserve space for one full line even at a 32px root font. */
+  @media (max-width: 640px), (max-height: 520px) {
+    .framed .vn-control-row :global(button),
+    .framed .action-slot :global(button) {
+      padding-block: 0;
+      min-height: 44px;
+      min-width: 44px;
+      height: 44px;
+      font-size: min(1rem, 18px);
+    }
+
+    .framed .vn-control-row :global(.hide-control) {
+      width: 44px;
+    }
+
+    .framed .vn-control-row :global(.history-control) {
+      padding-inline: 8px;
+    }
+
+    .framed .dialogue-footer {
+      min-height: 44px;
+    }
+
+    /* A one-rem scroll fade can obscure the only visible line at high zoom. */
+    .framed .dialogue-body {
+      animation: none;
+    }
+
+    .framed .speaker {
+      margin-bottom: min(0.5rem, 8px);
+    }
+
+    .framed .progress {
+      font-size: min(0.8rem, 14px);
+    }
+  }
+
+  @media (max-height: 520px) and (orientation: landscape) {
+    .framed .dialogue-box {
+      padding: 8px;
+      grid-template-rows: minmax(0, 1fr) auto;
+    }
+
+    .framed .dialogue-body {
+      padding-right: 156px;
     }
   }
 

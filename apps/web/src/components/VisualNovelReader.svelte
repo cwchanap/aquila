@@ -145,7 +145,6 @@
   // oscillate through the ResizeObserver.
   let controlsCompact = $state(false);
   let panelHeight = $state(0);
-  let panelOverflow = $state(0);
 
   $effect(() => {
     const box = dialogueBoxElement;
@@ -161,10 +160,7 @@
       // A hidden (dialogueHidden) box measures to zero; keep the last
       // decision until it is shown again and the observer re-fires.
       if (box.getClientRects().length === 0) return;
-      if (framed && dialogueBody) {
-        panelHeight = box.offsetHeight;
-        panelOverflow = dialogueBody.scrollHeight - dialogueBody.clientHeight;
-      }
+      if (framed) panelHeight = box.offsetHeight;
       // Non-compact reach of the row below the box's padding edge:
       // top-3 (0.75rem) + the row's 2.75rem button height = 3.5rem.
       const rowReachLine =
@@ -182,9 +178,6 @@
     const observer = new window.ResizeObserver(measure);
     observer.observe(box);
     observer.observe(footer);
-    // A new passage can change the overflow without resizing the capped panel.
-    const passage = box.querySelector('.dialogue-passage');
-    if (framed && passage) observer.observe(passage);
     return () => observer.disconnect();
   });
 
@@ -698,8 +691,6 @@
   class:has-second-line={secondDialogue !== null}
   class:framed
   class:art-only={dialogueHidden}
-  style:--panel-height={panelHeight ? `${panelHeight}px` : undefined}
-  style:--panel-overflow="{panelOverflow}px"
   style:--scene={framed && snapshot.activeBackground.objectUrl
     ? `url("${snapshot.activeBackground.objectUrl}")`
     : undefined}
@@ -947,12 +938,19 @@
     opacity: 0.48;
   }
 
+  /* The picture keeps the same space across passages. The panel may use
+     less than its budget, or scroll under a taller notice stack. */
   .framed {
     --panel-cap: 65dvh;
-    --frame-panel: var(--panel-height, var(--dialogue-box-height));
-    /* The anchor's top moves with the root font even when its measured
-       height is unchanged and ResizeObserver does not fire. */
-    --notice-bottom: calc(3.5rem + env(safe-area-inset-top) + var(--vn-anchor-reserve));
+    --bottom-inset: max(1rem, env(safe-area-inset-bottom));
+    --notice-top: calc(3.5rem + env(safe-area-inset-top));
+    --notice-bottom: calc(var(--notice-top) + var(--vn-anchor-reserve));
+    /* Reserve a compact toast and status pill even when both are hidden. */
+    --frame-top: calc(var(--notice-top) + max(100px, var(--vn-anchor-reserve)));
+    --frame-panel: min(
+      var(--panel-cap),
+      calc(100dvh - var(--frame-top) - var(--bottom-inset) - var(--art-reserve, 25dvh))
+    );
   }
 
   .framed .background-layer {
@@ -965,35 +963,22 @@
 
   .framed:not(.art-only) .background-layer {
     --frame-left: max(3rem, env(safe-area-inset-left));
-    --frame-top: max(
-      calc(4rem + env(safe-area-inset-top)),
-      var(--notice-bottom)
-    );
     inset: var(--frame-top) auto auto var(--frame-left);
     width: calc(
       100% - var(--frame-left) - env(safe-area-inset-right) - var(--frame-right, 0px)
     );
     height: calc(
       100% - var(--frame-top) - 0.75rem -
-      var(--frame-panel) - max(1rem, env(safe-area-inset-bottom))
+      var(--frame-panel) - var(--bottom-inset)
     );
   }
 
-  /* Let the complete passage size the panel, keeping some room for art.
-     The existing box observer reserves the actual height on both layers. */
   .framed .dialogue-box {
     min-height: min(var(--dialogue-box-height), var(--panel-limit));
     max-height: var(--panel-limit);
     --panel-limit: min(
-      var(--panel-cap),
-      calc(
-        100dvh -
-        max(
-          calc(3.75rem + env(safe-area-inset-top)),
-          var(--notice-bottom)
-        ) -
-        max(1rem, env(safe-area-inset-bottom)) - var(--art-reserve, 0px)
-      )
+      var(--frame-panel),
+      calc(100dvh - var(--notice-bottom) - var(--bottom-inset))
     );
     grid-template-columns: minmax(0, 1fr);
   }
@@ -1245,7 +1230,8 @@
 
     .visual-novel-reader.framed {
       --dialogue-box-height: 45dvh;
-      --art-reserve: calc(16dvh + 1rem);
+      /* Fit a 16:9 picture beside the act rail, retaining room for text. */
+      --art-reserve: clamp(16dvh, calc((100vw - 3rem) * 9 / 16), 28dvh - 2rem);
     }
 
     .framed .dialogue-box {
@@ -1294,29 +1280,18 @@
     }
   }
 
-  /* Keep the scene still while notices appear and expire. */
   @media (orientation: landscape) {
     .visual-novel-reader.framed {
       --dialogue-box-height: min(40dvh, 14.4rem);
-    }
-
-    .framed.has-second-line {
-      --dialogue-box-height: min(40dvh, 18rem);
-    }
-
-    .framed:not(.art-only) .background-layer {
+      --panel-cap: min(65dvh, 22rem);
+      --frame-panel: var(--panel-cap);
       --frame-top: max(min(0.75rem, 12px), env(safe-area-inset-top));
-      /* Reserve the height the passage needs without notices. The dialogue
-         can still shrink below the stack and scroll while a note is visible. */
-      --frame-panel: clamp(
-        var(--dialogue-box-height),
-        calc(var(--panel-height, var(--dialogue-box-height)) + var(--panel-overflow)),
-        var(--panel-cap)
-      );
+      --frame-right: calc(var(--vn-notice-max-width) + 1.25rem);
     }
 
-    .framed {
-      --frame-right: calc(var(--vn-notice-max-width) + 1.25rem);
+    .visual-novel-reader.framed.has-second-line {
+      --dialogue-box-height: min(40dvh, 18rem);
+      --panel-cap: min(65dvh, 32rem);
     }
   }
 
@@ -1326,7 +1301,8 @@
       --dialogue-box-height: 7.6rem;
     }
 
-    .visual-novel-reader.framed {
+    .visual-novel-reader.framed,
+    .visual-novel-reader.framed.has-second-line {
       --panel-cap: 56dvh;
       --dialogue-box-height: min(var(--panel-cap), 9.5rem);
     }

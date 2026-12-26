@@ -6,6 +6,7 @@
     Locale,
     StoryFlowConfig,
   } from '@aquila/stories';
+  import { hasCastInclusiveBackgrounds } from '@aquila/stories/async';
   import { getTranslations } from '@aquila/stories/translations';
   import ActPanel from '@/components/ActPanel.svelte';
   import VisualBacklog from '@/components/VisualBacklog.svelte';
@@ -115,6 +116,8 @@
   }: Props = $props();
 
   let snapshot = $state<VisualSnapshot>(emptySnapshot);
+  let framed = $derived(hasCastInclusiveBackgrounds(storyId));
+  let stagingImage = $state<globalThis.HTMLImageElement>();
   let reducedMotion = $state(false);
   let isTyping = $state(false);
   let skipTyping = $state(false);
@@ -427,10 +430,10 @@
   });
 
   $effect(() => {
-    if (
-      reducedMotion &&
-      snapshot.stagingBackground.state === 'ready'
-    ) {
+    if (snapshot.stagingBackground.state !== 'ready') return;
+    // Rapid advances can replace an already opaque staging image without
+    // starting a new fade. In that case no transitionend event will fire.
+    if (reducedMotion || stagingImage?.getAnimations?.().length === 0) {
       controller?.commitBackgroundTransition();
     }
   });
@@ -677,6 +680,12 @@
   data-visual-release-state={snapshot.release}
   class="visual-novel-reader"
   class:has-second-line={secondDialogue !== null}
+  class:framed
+  class:art-only={dialogueHidden}
+  class:has-notice={anchorReserve > 0}
+  style:--scene={framed && snapshot.activeBackground.objectUrl
+    ? `url("${snapshot.activeBackground.objectUrl}")`
+    : undefined}
   style="height: 100dvh; min-height: 0;"
   style:--vn-anchor-reserve="{anchorReserve}px"
   style:--vn-anchor-top="{anchorTop}px"
@@ -693,6 +702,7 @@
     alt=""
   />
   <img
+    bind:this={stagingImage}
     class:background-staging--transition={!reducedMotion}
     class="background-layer background-staging"
     data-bg-layer="staging"
@@ -906,6 +916,46 @@
     transition: opacity 420ms ease;
   }
 
+  /* Cast and clues can reach the edges of a single illustration. Keep
+     both transition layers clear of the chapter rail and dialogue. */
+  .framed::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -4;
+    background: var(--scene, none) center / cover;
+    filter: blur(2rem);
+    opacity: 0.48;
+  }
+
+  .framed .background-layer {
+    object-fit: contain;
+  }
+
+  .framed .background-layer:not([src]) {
+    opacity: 0;
+  }
+
+  .framed:not(.art-only) .background-layer {
+    --frame-left: max(3rem, env(safe-area-inset-left));
+    --frame-top: max(
+      calc(4rem + env(safe-area-inset-top)),
+      calc(var(--vn-anchor-top) + var(--vn-anchor-reserve))
+    );
+    inset: var(--frame-top) auto auto var(--frame-left);
+    width: calc(
+      100% - var(--frame-left) - env(safe-area-inset-right) - var(--frame-right, 0px)
+    );
+    height: calc(
+      100% - var(--frame-top) - 0.75rem -
+      var(--dialogue-box-height) - max(1rem, env(safe-area-inset-bottom))
+    );
+  }
+
+  .framed .dialogue-box {
+    height: var(--dialogue-box-height);
+  }
+
   .visual-portrait {
     position: absolute;
     bottom: max(1rem, env(safe-area-inset-bottom));
@@ -1114,6 +1164,16 @@
     animation: cursor-pulse 800ms ease-in-out infinite;
   }
 
+  /* The scroll follower tracks the cursor bottom. Keep the text's
+     descenders inside that edge and the current line clear of the fade. */
+  .framed .typewriter-cursor {
+    vertical-align: text-bottom;
+  }
+
+  .framed .dialogue-body:has(.typing-overlay) {
+    animation: none;
+  }
+
   .typewriter-cursor-reserve {
     animation: none;
   }
@@ -1141,6 +1201,45 @@
       --dialogue-box-height: 40dvh;
     }
 
+    .visual-novel-reader.framed {
+      --dialogue-box-height: 45dvh;
+    }
+
+    .framed .dialogue-box {
+      left: max(3.5rem, env(safe-area-inset-left));
+      right: max(0.5rem, env(safe-area-inset-right));
+      padding: 0.75rem;
+      grid-template-rows: auto minmax(0, 1fr) auto;
+      gap: 0.5rem;
+    }
+
+    .framed .vn-control-row {
+      position: static;
+      justify-content: flex-end;
+    }
+
+    .framed .dialogue-body {
+      padding-right: 0;
+    }
+
+    .framed .dialogue-footer {
+      gap: 0.5rem;
+    }
+
+    .framed .action-slot {
+      min-width: max-content;
+    }
+
+    .framed .action-slot :global(.next-control) {
+      padding-inline: 0.5rem;
+    }
+
+    .framed .progress {
+      flex-shrink: 1;
+      text-wrap: balance;
+      line-height: 1.2;
+    }
+
     .visual-portrait {
       bottom: calc(var(--dialogue-box-height) + max(1rem, env(safe-area-inset-bottom)));
       height: calc(
@@ -1152,10 +1251,40 @@
     }
   }
 
+  /* Landscape puts the toolbar and notices beside the illustration.
+     Wide screens already have space on either side of the 16:9 art. */
+  @media (orientation: landscape) and (aspect-ratio < 16/9) {
+    .framed {
+      --frame-right: 7.5rem;
+    }
+  }
+
+  @media (orientation: landscape) {
+    .visual-novel-reader.framed {
+      --dialogue-box-height: min(40dvh, 14.4rem);
+    }
+
+    .framed.has-second-line {
+      --dialogue-box-height: min(40dvh, 18rem);
+    }
+
+    .framed:not(.art-only) .background-layer {
+      --frame-top: max(0.75rem, env(safe-area-inset-top));
+    }
+
+    .framed.has-notice {
+      --frame-right: calc(min(22.5rem, 55vw) + 1.25rem);
+    }
+  }
+
   @media (max-height: 31rem) and (orientation: landscape) {
     .visual-novel-reader,
     .visual-novel-reader.has-second-line {
       --dialogue-box-height: 7.6rem;
+    }
+
+    .visual-novel-reader.framed {
+      --dialogue-box-height: 9.5rem;
     }
 
     .visual-portrait {

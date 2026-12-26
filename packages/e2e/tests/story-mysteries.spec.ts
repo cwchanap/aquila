@@ -1794,6 +1794,11 @@ test.describe('note notifications', () => {
 
             const toastBox = (await toast.boundingBox())!;
             const pillBox = (await pill.boundingBox())!;
+            const frame = (await page
+                .locator('[data-bg-layer="active"]')
+                .boundingBox())!;
+            expect(frame.height).toBeGreaterThan(0);
+            expect(frame.x + frame.width).toBeLessThanOrEqual(toastBox.x);
             const dialogueBox = (await page
                 .locator('.dialogue-box')
                 .boundingBox())!;

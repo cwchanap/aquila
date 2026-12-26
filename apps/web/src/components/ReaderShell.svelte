@@ -6,6 +6,7 @@
   import { getTranslations, localeLangTag } from '@aquila/stories/translations';
   import { getCatalogEntry } from '@aquila/stories/catalog';
   import {
+    hasCastInclusiveBackgrounds,
     hasStoryText,
     hasStoryNotes,
     isRegisteredStoryId,
@@ -1793,7 +1794,10 @@
   >
     {#if activeToast}
       {#key activeToast}
-        <div class="note-toast-shell w-[min(22.5rem,calc(100vw-2.75rem))]">
+        <div
+          class="note-toast-shell w-[min(22.5rem,calc(100vw-2.75rem))]"
+          class:beside-scene={readerMode === 'visual' && hasCastInclusiveBackgrounds(storyId)}
+        >
           <NoteToast
             {locale}
             count={activeToast.keys.size}
@@ -2139,6 +2143,12 @@
 {/if}
 
 <style>
+  @media (orientation: landscape) {
+    .note-toast-shell.beside-scene {
+      max-width: 55vw;
+    }
+  }
+
   /* Short viewports: keep the fixed toast/status stack small enough that the
      VN dialogue box keeps its readable floor below it (see the shell's
      measured --vn-anchor-reserve reservation). */

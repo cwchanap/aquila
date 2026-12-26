@@ -43,11 +43,12 @@ branch_1a/branch_2b/branch_3b/b1a_b2b_b3b_act16_supplies:
     left, narrow single bed with plain pale blanket beside small cabinet at
     right. Tabletop insert, small soft tan drawstring bag open at the top
     with bread sticking out, some nuts and wrapped dried meat, one leather
-    water skin with wooden stopper and a small folded cream map. No readable
-    writing. No people. Only the people described, no extras, no typography,
-    borders or logo. Cinematic hand-painted Japanese anime visual novel
-    illustration, fine linework, nuanced faces, textured shadows, luminous
-    rim light. One full bleed landscape 16:9 frame.
+    water skin with wooden stopper and a single thin sheet of worn cream
+    paper folded with the blank reverse facing up. No people. Only the
+    people described, no extras, no typography, borders or logo. Cinematic
+    hand-painted Japanese anime visual novel illustration, fine linework,
+    nuanced faces, textured shadows, luminous rim light. One full bleed
+    landscape 16:9 frame.
 branch_1a/branch_2b/branch_3b/b1a_b2b_b3b_act16_west:
   prompt: >-
     Ancient forest at night, deep violet-blue shadows, soft luminous lilac
@@ -91,13 +92,13 @@ branch_1a/branch_2b/branch_3b/b1a_b2b_b3b_act16_huts:
     mountains beyond. Moonlight picks out the silhouettes. Sky cropped out.
     New viewpoint from the shore. Side wide, Li Jie in foreground looking
     down the grassy bank toward three humble small log huts scattered at
-    distances between grass and tree line. Water on right. No other people.
-    Li Jie, tousled black hair, no glasses, black business suit, open white
-    collar, loose navy tie, black shoes and black backpack, no weapon. Only
-    the people described, no extras, no typography, borders or logo.
-    Cinematic hand-painted Japanese anime visual novel illustration, fine
-    linework, nuanced faces, textured shadows, luminous rim light. One full
-    bleed landscape 16:9 frame.
+    distances between grass and tree line. Water on right. Dim windows, no
+    chimney smoke, fences or other people. Li Jie, tousled black hair, no
+    glasses, black business suit, open white collar, loose navy tie, black
+    shoes and black backpack, no weapon. Only the people described, no
+    extras, no typography, borders or logo. Cinematic hand-painted Japanese
+    anime visual novel illustration, fine linework, nuanced faces, textured
+    shadows, luminous rim light. One full bleed landscape 16:9 frame.
 branch_1a/branch_2b/branch_3b/b1a_b2b_b3b_act16_pair:
   prompt: >-
     Silver Moon Lake at night. Open grassy shore, glowing silver flower
@@ -106,13 +107,13 @@ branch_1a/branch_2b/branch_3b/b1a_b2b_b3b_act16_pair:
     Long shot from behind. Emi on the left and Kenta on the right sit side
     by side on the grassy bank looking across the lake. Faces hidden, no
     third figure or huts in view. Emi, petite, long wavy brown hair, flowing
-    beige midi dress, ivory crossbody bag, white sneakers. Kenta, spiky
-    light brown hair, black track jacket with light grey stripes, graphic
-    white tee, black cargo trousers and white sneakers. Only the people
-    described, no extras, no typography, borders or logo. Cinematic
-    hand-painted Japanese anime visual novel illustration, fine linework,
-    nuanced faces, textured shadows, luminous rim light. One full bleed
-    landscape 16:9 frame.
+    beige midi dress, ivory crossbody bag at her right hip with the strap
+    over her left shoulder, white sneakers. Kenta, spiky light brown hair,
+    black track jacket with light grey stripes, graphic white tee, black
+    cargo trousers and white sneakers. Only the people described, no extras,
+    no typography, borders or logo. Cinematic hand-painted Japanese anime
+    visual novel illustration, fine linework, nuanced faces, textured
+    shadows, luminous rim light. One full bleed landscape 16:9 frame.
 branch_1a/branch_2b/branch_3b/b1a_b2b_b3b_act16_turn:
   prompt: >-
     Silver Moon Lake at night. Open grassy shore, glowing silver flower
@@ -121,13 +122,14 @@ branch_1a/branch_2b/branch_3b/b1a_b2b_b3b_act16_turn:
     From just behind two seated figures, both turn their heads back toward
     the viewer in surprise. Tight medium portrait, Emi on the left, Kenta
     right with the lilies behind. Only these two. Emi, petite, long wavy
-    brown hair, flowing beige midi dress, ivory crossbody bag, white
-    sneakers. Kenta, spiky light brown hair, black track jacket with light
-    grey stripes, graphic white tee, black cargo trousers and white
-    sneakers. Only the people described, no extras, no typography, borders
-    or logo. Cinematic hand-painted Japanese anime visual novel
-    illustration, fine linework, nuanced faces, textured shadows, luminous
-    rim light. One full bleed landscape 16:9 frame.
+    brown hair, flowing beige midi dress, ivory crossbody bag at her right
+    hip with the strap over her left shoulder, white sneakers. Kenta, spiky
+    light brown hair, black track jacket with light grey stripes, graphic
+    white tee, black cargo trousers and white sneakers. Only the people
+    described, no extras, no typography, borders or logo. Cinematic
+    hand-painted Japanese anime visual novel illustration, fine linework,
+    nuanced faces, textured shadows, luminous rim light. One full bleed
+    landscape 16:9 frame.
 branch_1a/branch_2b/branch_3b/b1a_b2b_b3b_act16_greeting:
   prompt: >-
     Silver Moon Lake at night. Open grassy shore, glowing silver flower

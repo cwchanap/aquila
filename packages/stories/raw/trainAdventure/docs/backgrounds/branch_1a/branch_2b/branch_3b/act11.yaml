@@ -3,15 +3,16 @@ branch_1a/branch_2b/branch_3b/b1a_b2b_b3b_act11_station:
     Abandoned two-storey stone railway station looming through lavender fog.
     Dark mossy cracked masonry, arched entrance and windows, broken roof
     tiles, heavy canopy on carved square totem pillars. Cold violet
-    moonlight, no visible sky. Low angle looking up at the front of the
-    station. Close in the foreground a massive weathered dark wooden station
-    sign hanging from the carved stone canopy overhead. The sign bears ONLY
-    the four clear engraved characters 幽冥之都 horizontally left to right. Show
-    the full inscription with pale worn gilding. No people, tracks, train,
-    sea or other lettering. Empty scene. Cinematic Japanese visual novel
-    background, delicate crisp anime linework, natural proportions, richly
-    painted textures, muted nocturnal indigo, violet rim light. Opaque
-    landscape 16:9, full bleed, no panels, no logo, no other text.
+    moonlight, low lavender fog, no moons. Low angle facing the station,
+    matching the platform reference. A huge weathered rectangular wooden
+    board hangs from rigid square brackets under the carved canopy.
+    Geometric carved corner trim, dark incised lettering in two lines.
+    Above, 幽冥之都. Along the bottom, ← 寂海 ｜ 亡者峽谷 →. No gilding, chains,
+    people, tracks, train, sea or other lettering. Empty scene. Cinematic
+    Japanese visual novel background, delicate crisp anime linework, natural
+    proportions, richly painted textures, muted nocturnal indigo, violet rim
+    light. Opaque landscape 16:9, full bleed, no panels, no logo, no other
+    text.
 
 branch_1a/branch_2b/branch_3b/b1a_b2b_b3b_act11_recognition:
   prompt: >-
@@ -87,14 +88,16 @@ branch_1a/branch_2b/branch_3b/b1a_b2b_b3b_act11_gates:
 
 branch_1a/branch_2b/branch_3b/b1a_b2b_b3b_act11_office:
   prompt: >-
-    Abandoned stationmaster's office. Peeling wood-panelled walls, overturned
-    furniture, loose rotting papers, cobwebs and dusty violet moonlight from
-    a dirty window. Over Li Jie's shoulder, he inspects a distinct clean
-    rectangular patch where something was taken down from a dust-covered
-    wooden wall, ragged finger streaks at the edges. No map or frame
-    remaining. No hall or pillars. Only these people in frame: Li Jie, 28,
-    the tousled short black-haired man in dark business suit, open white
-    collar and loose navy tie, dark trousers, black dress shoes and a black
+    Abandoned stationmaster's office. Peeling wood-panelled walls,
+    overturned furniture, loose rotting papers, cobwebs and dusty violet
+    moonlight from a dirty window. Over Li Jie's shoulder, he inspects a
+    distinct clean rectangular patch where something was taken down from a
+    dust-covered wooden wall, ragged finger streaks at the edges. No map or
+    frame remaining. Carved stone pillars on the left, small high window on
+    the right with no moon in view, desk on its side and overturned chairs
+    among scattered papers. Only these people in frame: Li Jie, 28, the
+    tousled short black-haired man in dark business suit, open white collar
+    and loose navy tie, dark trousers, black dress shoes and a black
     backpack, no glasses. Cinematic Japanese visual novel background,
     delicate crisp anime linework, natural proportions, richly painted
     textures, muted nocturnal indigo, violet rim light. Opaque landscape
@@ -102,18 +105,21 @@ branch_1a/branch_2b/branch_3b/b1a_b2b_b3b_act11_office:
 
 branch_1a/branch_2b/branch_3b/b1a_b2b_b3b_act11_locker:
   prompt: >-
-    A deserted station guard room. A rusty steel locker with its door hanging
-    askew stands on the left. On the right a battered wooden desk and chair
-    sit under a dirty arched window. Violet moonlight falls across cracked,
-    dusty rectangular stone paving. Wide view. Li Jie stands between the
-    locker and the desk facing left to inspect the kicked-open locker. Dust
-    disturbed at its base. No weapon, map or pillars. Only these people in
-    frame: Li Jie, 28, the tousled short black-haired man in dark business
-    suit, open white collar and loose navy tie, dark trousers, black dress
-    shoes and a black backpack, no glasses. Cinematic Japanese visual novel
-    background, delicate crisp anime linework, natural proportions, richly
-    painted textures, muted nocturnal indigo, violet rim light. Opaque
-    landscape 16:9, full bleed, no panels, no logo, no text.
+    A deserted station guard room. A rusty steel locker with its door
+    hanging askew stands on the left. On the right a battered wooden desk
+    and chair sit under a dirty arched window. Violet moonlight falls across
+    cracked, dusty rectangular stone paving. Wide view. Li Jie stands
+    between the locker and the desk facing left to inspect the kicked-open
+    locker. Dust disturbed at its base. Three locker doors, middle door
+    hanging skewed. Carved pillars, panelled back wall, unlit lantern on the
+    desk, thin violet crescent through the arched window. No weapon, picture
+    or map. Only these people in frame: Li Jie, 28, the tousled short
+    black-haired man in dark business suit, open white collar and loose navy
+    tie, dark trousers, black dress shoes and a black backpack, no glasses.
+    Cinematic Japanese visual novel background, delicate crisp anime
+    linework, natural proportions, richly painted textures, muted nocturnal
+    indigo, violet rim light. Opaque landscape 16:9, full bleed, no panels,
+    no logo, no text.
 
 branch_1a/branch_2b/branch_3b/b1a_b2b_b3b_act11_map:
   prompt: >-

@@ -25,17 +25,18 @@ branch_1a/branch_2b/branch_3b/b1a_b2b_b3b_act13_promise:
 
 branch_1a/branch_2b/branch_3b/b1a_b2b_b3b_act13_footprints:
   prompt: >-
-    Misty Forest at night. Old gnarled hardwoods and deep indigo ferns, damp
-    earth with scattered dead leaves. Dense, luminous grey-lavender fog
-    erases everything beyond a few paces. Violet moonlight, no visible sky.
-    Low view across wet mud from the porch steps. A cluster of small
+    Misty Forest at night. An open clearing with wet grass on either side of
+    a muddy trail. Dense, luminous grey-lavender fog erases everything
+    beyond a few paces. Violet moonlight, no visible sky. Low view from open
+    timber steps without side walls, looking across the grassy clearing. The
+    narrow muddy path leads to the distant forest edge. A cluster of small
     children’s shoeprints stops at the step. Only two adult trails continue
     into the mist, deep widely spaced boot prints on the left and slightly
-    smaller prints with a shorter uneven stride on the right. No bare feet or
-    people. Empty scene. Cinematic Japanese visual novel background, delicate
-    crisp anime linework, natural proportions, richly painted textures, muted
-    nocturnal indigo, violet rim light. Opaque landscape 16:9, full bleed, no
-    panels, no logo, no text.
+    smaller prints with a shorter uneven stride on the right. No bare feet
+    or people. Empty scene. Cinematic Japanese visual novel background,
+    delicate crisp anime linework, natural proportions, richly painted
+    textures, muted nocturnal indigo, violet rim light. Opaque landscape
+    16:9, full bleed, no panels, no logo, no text.
 
 branch_1a/branch_2b/branch_3b/b1a_b2b_b3b_act13_tomoko:
   prompt: >-
@@ -120,55 +121,63 @@ branch_1a/branch_2b/branch_3b/b1a_b2b_b3b_act13_return:
   prompt: >-
     A solitary two-storey cabin of notched horizontal dark logs in a deep
     forest clearing at night. Four small square windows, central plank door,
-    rough porch, three wooden steps, steep shake roof and stone chimney.
-    Dense pale violet mist hides the sky. No lights or smoke. Wide
-    three-quarter rear shot on the porch. Li Jie is knocking softly at the
-    still closed plank door, supporting a tired Tomoko who leans against him
-    with her arm across his back. No weapons or children. Only these people
-    in frame: Li Jie, 28, the tousled short black-haired man in dark business
-    suit, open white collar and loose navy tie, dark trousers, black dress
-    shoes and a black backpack, no glasses; Tomoko, mother, long dark hair
-    tied low over one shoulder, cream cable-knit cardigan over lavender top,
-    long mauve skirt, brown flats. Cinematic Japanese visual novel
-    background, delicate crisp anime linework, natural proportions, richly
-    painted textures, muted nocturnal indigo, violet rim light. Opaque
-    landscape 16:9, full bleed, no panels, no logo, no text.
+    rough porch, three open timber steps, steep shake roof and stone
+    chimney. Viewed from outside, the door is hinged on the left and swings
+    inward with an iron ring pull below the keyhole on the right. Dense pale
+    violet mist hides the sky. No lights or smoke. Wide three-quarter rear
+    shot on the porch. Li Jie is knocking softly at the still closed plank
+    door, supporting a tired Tomoko who leans against him with her arm
+    across his back. No weapons or children. Only these people in frame: Li
+    Jie, 28, the tousled short black-haired man in dark business suit, open
+    white collar and loose navy tie, dark trousers, black dress shoes and a
+    black backpack, no glasses; Tomoko, mother, long dark hair tied low over
+    one shoulder, cream cable-knit cardigan over lavender top, long mauve
+    skirt, brown flats. Cinematic Japanese visual novel background, delicate
+    crisp anime linework, natural proportions, richly painted textures,
+    muted nocturnal indigo, violet rim light. Opaque landscape 16:9, full
+    bleed, no panels, no logo, no text.
 
 branch_1a/branch_2b/branch_3b/b1a_b2b_b3b_act13_door:
   prompt: >-
     A solitary two-storey cabin of notched horizontal dark logs in a deep
     forest clearing at night. Four small square windows, central plank door,
-    rough porch, three wooden steps, steep shake roof and stone chimney.
-    Dense pale violet mist hides the sky. No lights or smoke. Tight
-    over-the-shoulder view from the porch, an arm’s length from the open
-    door. Tomoko’s low ponytail and cream knit shoulder frame the left edge.
-    Hina and Shota fill the doorway waist up, reaching joyfully towards her
-    through tears. No embrace yet. No exterior view. Only these people in
-    frame: Tomoko, mother, long dark hair tied low over one shoulder, cream
-    cable-knit cardigan over lavender top, long mauve skirt, brown flats;
-    Hina, older sister, two low pigtails, blue mid-calf dress, light
-    cardigan, white socks and sneakers; Shota, smaller little brother,
-    tousled black hair, navy T-shirt, dark shorts and sneakers. Cinematic
-    Japanese visual novel background, delicate crisp anime linework, natural
-    proportions, richly painted textures, muted nocturnal indigo, violet rim
-    light. Opaque landscape 16:9, full bleed, no panels, no logo, no text.
+    rough porch, three open timber steps, steep shake roof and stone
+    chimney. Viewed from outside, the door is hinged on the left and swings
+    inward with an iron ring pull below the keyhole on the right. Dense pale
+    violet mist hides the sky. No lights or smoke. Tight over-the-shoulder
+    view from the porch, an arm’s length from the open door. Tomoko’s low
+    ponytail and cream knit shoulder frame the left edge. Hina and Shota
+    fill the doorway waist up, reaching joyfully towards her through tears.
+    No embrace yet. The inward-open door is hidden to the left. Bare timber
+    jamb on the right. Only these people in frame: Tomoko, mother, long dark
+    hair tied low over one shoulder, cream cable-knit cardigan over lavender
+    top, long mauve skirt, brown flats; Hina, older sister, two low
+    pigtails, blue mid-calf dress, light cardigan, white socks and sneakers;
+    Shota, smaller little brother, tousled black hair, navy T-shirt, dark
+    shorts and sneakers. Cinematic Japanese visual novel background,
+    delicate crisp anime linework, natural proportions, richly painted
+    textures, muted nocturnal indigo, violet rim light. Opaque landscape
+    16:9, full bleed, no panels, no logo, no text.
 
 branch_1a/branch_2b/branch_3b/b1a_b2b_b3b_act13_reunion:
   prompt: >-
     A solitary two-storey cabin of notched horizontal dark logs in a deep
     forest clearing at night. Four small square windows, central plank door,
-    rough porch, three wooden steps, steep shake roof and stone chimney.
-    Dense pale violet mist hides the sky. No lights or smoke. Intimate medium
-    close-up from the side on the front porch against the now OPEN doorway.
-    Kneeling Tomoko, tears of relief on her face, cradles both her children
-    together tightly against her shoulders. Hina on left, little Shota on
-    right, all three crying. Frame only the three embracing, no one in the
-    dark behind them. Only these people in frame: Tomoko, mother, long dark
-    hair tied low over one shoulder, cream cable-knit cardigan over lavender
-    top, long mauve skirt, brown flats; Hina, older sister, two low pigtails,
-    blue mid-calf dress, light cardigan, white socks and sneakers; Shota,
-    smaller little brother, tousled black hair, navy T-shirt, dark shorts and
+    rough porch, three open timber steps, steep shake roof and stone
+    chimney. Viewed from outside, the door is hinged on the left and swings
+    inward with an iron ring pull below the keyhole on the right. Dense pale
+    violet mist hides the sky. No lights or smoke. Intimate medium close-up
+    from the side on the front porch against the now OPEN doorway. Kneeling
+    Tomoko, tears of relief on her face, cradles both her children together
+    tightly against her shoulders. Hina on left, little Shota on right, all
+    three crying. Frame only the three embracing. The door is tucked inside
+    on the left, leaving the right jamb bare. No one in the dark behind
+    them. Only these people in frame: Tomoko, mother, long dark hair tied
+    low over one shoulder, cream cable-knit cardigan over lavender top, long
+    mauve skirt, brown flats; Hina, older sister, two low pigtails, blue
+    mid-calf dress, light cardigan, white socks and sneakers; Shota, smaller
+    little brother, tousled black hair, navy T-shirt, dark shorts and
     sneakers. Cinematic Japanese visual novel background, delicate crisp
     anime linework, natural proportions, richly painted textures, muted
-    nocturnal indigo, violet rim light. Opaque landscape 16:9, full bleed, no
-    panels, no logo, no text.
+    nocturnal indigo, violet rim light. Opaque landscape 16:9, full bleed,
+    no panels, no logo, no text.

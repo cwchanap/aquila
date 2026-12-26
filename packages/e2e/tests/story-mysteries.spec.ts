@@ -1733,11 +1733,16 @@ test.describe('note notifications', () => {
                 'toast must not intersect the visual status pill'
             ).toBe(false);
 
+            // The same scene stays put when the notification expires.
+            const layer = page.locator('[data-bg-layer="active"]');
+            const beforeExpiry = await layer.boundingBox();
+            expect(beforeExpiry).not.toBeNull();
             // Visible just under the timeout, gone right after it.
             await page.clock.runFor(3999);
             await expect(toast).toHaveCount(1);
             await page.clock.runFor(1);
             await expect(toast).toHaveCount(0);
+            await expect.poll(() => layer.boundingBox()).toEqual(beforeExpiry);
             // Expiry is not an open: the age key must still be absent from
             // the persisted opened set. The met/name keys already lit the
             // dot before the reveal, so the dot cannot witness this — only

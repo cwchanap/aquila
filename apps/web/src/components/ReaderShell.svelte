@@ -1788,16 +1788,14 @@
        the NoteToast via {#key} and resets its timer. -->
   <div
     id="reader-toast-anchor"
+    class:beside-scene={readerMode === 'visual' && hasCastInclusiveBackgrounds(storyId)}
     bind:this={toastAnchorElement}
     class="pointer-events-none fixed z-[85] flex flex-col items-end gap-2"
     style="{toastAnchorStyle} right: calc(0.75rem + env(safe-area-inset-right));{leafOverlayOpen ? ' visibility: hidden;' : ''}"
   >
     {#if activeToast}
       {#key activeToast}
-        <div
-          class="note-toast-shell w-[min(22.5rem,calc(100vw-2.75rem))]"
-          class:beside-scene={readerMode === 'visual' && hasCastInclusiveBackgrounds(storyId)}
-        >
+        <div class="note-toast-shell w-[min(22.5rem,calc(100vw-2.75rem))]">
           <NoteToast
             {locale}
             count={activeToast.keys.size}
@@ -2144,8 +2142,13 @@
 
 <style>
   @media (orientation: landscape) {
-    .note-toast-shell.beside-scene {
-      max-width: 55vw;
+    :global(#reader-container) {
+      --vn-notice-max-width: min(55vw, clamp(min(15rem, 260px), 21vw, 22.5rem));
+    }
+
+    .beside-scene .note-toast-shell,
+    .beside-scene [data-testid='visual-status'] {
+      max-width: var(--vn-notice-max-width);
     }
   }
 
@@ -2161,6 +2164,14 @@
       padding-bottom: 0.25rem;
       font-size: 0.875rem;
       line-height: 1rem;
+    }
+  }
+
+  @media (max-width: 800px), (max-height: 520px) {
+    #reader-toast-anchor.beside-scene [data-testid='visual-status'] {
+      font-size: min(0.875rem, 16px);
+      line-height: 1.25;
+      padding: 4px 12px;
     }
   }
 </style>

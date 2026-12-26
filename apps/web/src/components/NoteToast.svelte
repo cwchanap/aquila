@@ -137,4 +137,14 @@
     .toast-badge { font-size: .5rem; letter-spacing: .06em; }
     .toast-headline { font-size: .875rem; line-height: 1.25rem; }
   }
+  /* Leave room for the illustration and a readable line when the user
+     enlarges text. The name already identifies the note without its icon. */
+  @media (max-width: 800px), (max-height: 520px) {
+    :global(.beside-scene) .toast-row { min-height: 48px; padding: 2px 4px; gap: 4px; }
+    :global(.beside-scene) .toast-icon { display: none; }
+    :global(.beside-scene) .toast-badge { font-size: min(.65rem, 12px); }
+    :global(.beside-scene) .toast-headline { font-size: min(1rem, 16px); line-height: 1.25; }
+    :global(.beside-scene) .toast-view,
+    :global(.beside-scene) .toast-dismiss { height: 44px; min-width: 44px; width: 44px; padding: 0; font-size: min(.875rem, 14px); }
+  }
 </style>

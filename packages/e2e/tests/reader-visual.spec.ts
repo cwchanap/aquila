@@ -747,6 +747,20 @@ test.describe('Visual novel reader', () => {
         const visual = new VisualReaderPage(page);
         const dialogue = visual.dialogueBox;
         await expect(dialogue).toBeVisible();
+        const artwork = visual.activeBackground;
+        if (process.env.PUBLIC_ASSET_BASE_URL) {
+            await expect(artwork).toHaveAttribute('data-bg-state', 'ready');
+        } else {
+            // The local test server has no Train Adventure asset host.
+            // Supply a bundled WebP for this layout-only check.
+            await expect(page.getByTestId('visual-status')).toBeVisible();
+            await artwork.evaluate(
+                (image, path) => image.setAttribute('src', path),
+                SECOND_BACKGROUND_OBJECT.replace('**/', '/assets/')
+            );
+        }
+        await artwork.evaluate(image => image.closest('img')!.decode());
+        await expect(artwork).toHaveCSS('opacity', '1');
 
         for (const size of [
             { width: 1280, height: 720 },
@@ -760,6 +774,8 @@ test.describe('Visual novel reader', () => {
             await visual.dialogueFooter.evaluate(footer =>
                 footer.scrollIntoView({ block: 'center', inline: 'center' })
             );
+            await expect(artwork).toHaveJSProperty('complete', true);
+            await expect(artwork).not.toHaveJSProperty('naturalWidth', 0);
             const panel = await dialogue.boundingBox();
             if (!panel) throw new Error('Missing dialogue panel');
             for (const layer of [
@@ -792,6 +808,86 @@ test.describe('Visual novel reader', () => {
                 .click();
             await expect(dialogue).toBeVisible();
             await expectCanonicalVisualLine(page, 1);
+        }
+    });
+
+    async function openLongTrainDialogue(page: Page) {
+        await page.addInitScript(() => {
+            localStorage.setItem('aquila:reader-mode:v1', 'visual');
+            localStorage.setItem('aquila:reader-typing-speed:v1', 'instant');
+        });
+        await page.goto(
+            '/en/reader?story=train_adventure&scene=act1&dialogue=32'
+        );
+        return new VisualReaderPage(page);
+    }
+
+    test('keeps the end of long Train Adventure dialogue visible on desktop', async ({
+        page,
+    }) => {
+        const visual = await openLongTrainDialogue(page);
+        await expect(visual.dialogueBody).toContainText('forehead.');
+        for (const [width, height] of [
+            [1280, 720],
+            [1920, 1080],
+        ]) {
+            await page.setViewportSize({ width, height });
+            await expect
+                .poll(() =>
+                    visual.dialogueBody.evaluate(
+                        body => body.scrollHeight - body.clientHeight
+                    )
+                )
+                .toBeLessThanOrEqual(1);
+        }
+    });
+
+    test('keeps Train Adventure text and controls usable at 200% with a status message', async ({
+        page,
+    }) => {
+        await page.route('**/vn/stories/train_adventure/**', route =>
+            route.abort()
+        );
+        const visual = await openLongTrainDialogue(page);
+        await page.addStyleTag({
+            content:
+                'html { font-size: 200% !important } astro-dev-toolbar { display: none !important }',
+        });
+        const status = page.getByTestId('visual-status');
+        await expect(status).toBeVisible();
+        for (const [width, height] of [
+            [320, 568],
+            [568, 320],
+            [800, 600],
+        ]) {
+            await page.setViewportSize({ width, height });
+            await expect
+                .poll(() =>
+                    visual.dialogueBody.evaluate(body => {
+                        const text = body.querySelector('.dialogue-text')!;
+                        const view = body.ownerDocument.defaultView!;
+                        const line = view.getComputedStyle(text).lineHeight;
+                        return body.clientHeight >= parseFloat(line);
+                    })
+                )
+                .toBe(true);
+            for (const name of [
+                'Hide dialogue box',
+                'Open history',
+                'Continue',
+            ]) {
+                await visual.dialogueBox
+                    .getByRole('button', { name })
+                    .click({ trial: true });
+            }
+            const frame = (await visual.activeBackground.boundingBox())!;
+            const pill = (await status.boundingBox())!;
+            const panel = (await visual.dialogueBox.boundingBox())!;
+            expect(frame.height).toBeGreaterThan(0);
+            expect(frame.width).toBeGreaterThan(0);
+            expect(boxesOverlap(frame, pill)).toBe(false);
+            expect(boxesOverlap(panel, pill)).toBe(false);
+            expect(frame.y + frame.height).toBeLessThanOrEqual(panel.y);
         }
     });
 

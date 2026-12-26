@@ -64,8 +64,12 @@ It needs no manual step after a merge.
   no-op after verification. The last run for a story wins: a manual
   publish from a branch stays live until the next run for that story, and
   re-running an old merge run publishes `main`'s art again.
-- **Rolling back.** Every run's summary shows the release id that was live
-  before it. Run the workflow with `rollback`, the story and that id.
+- **Rolling back.** The run summary shows the previous release ID. Before
+  selecting `rollback`, check that the target manifest covers every cue the
+  deployed story uses for that media type. CDN verification checks assets
+  listed in the manifest and cannot detect missing story cues. If a cue is
+  missing, deploy a compatible story revision first or choose a release that
+  includes it. Then run the workflow with the story, media type and release ID.
 - **Time.** The first publish of an unindexed release and the first publish
   with a new encoder fingerprint encode every image. Allow about 50 minutes
   for a full `train_adventure` run. Later runs can reuse unchanged images

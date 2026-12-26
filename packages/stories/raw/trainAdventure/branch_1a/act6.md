@@ -108,6 +108,10 @@ branch_1a/b1a_act6_through_window
 branch_1a/b1a_act6_through_window_leaving
 ```
 
+```sfx
+group-steps
+```
+
 **旁白**：一陣雜亂的腳步聲響起。透過窗戶，李杰看到四個大學生朝著森林的方向走去。
 
 **旁白**：膽小眼鏡男站在原地，看著他們的背影。他的臉上閃過恐懼、猶豫、還有一絲不甘。

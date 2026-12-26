@@ -10,10 +10,18 @@ branch_1a/branch_2a/b1a_b2a_act7_yamamoto_leaves
 
 **慷慨大叔**：(點了點頭)也好，你們注意安全。如果有危險，就回到車站等著。
 
+```sfx
+stone-steps
+```
+
 **旁白**：慷慨大叔背起背包，轉身朝著森林的方向走去。他的腳步聲在月台上迴響，逐漸遠去，最終消失在黑暗中。
 
 ```bg
 branch_1a/branch_2a/b1a_b2a_act7_alone
+```
+
+```sfx
+cold-wind
 ```
 
 **旁白**：瞬間，候車室外只剩下風聲。整個車站，只剩下了李杰和恵美兩個人。一股詭異的孤寂感籠罩著他們。
@@ -56,6 +64,10 @@ branch_1a/branch_2a/b1a_b2a_act7_emi_calm
 
 ```bg
 branch_1a/branch_2a/b1a_b2a_act7_map_taken
+```
+
+```sfx
+paper-turn
 ```
 
 **旁白**：李杰沒有立刻動身，而是轉身走回牆邊。在恵美的目光中，他小心翼翼地將那張古老的羊皮紙地圖從牆上撕了下來，仔細摺好，放進了自己的口袋裡。

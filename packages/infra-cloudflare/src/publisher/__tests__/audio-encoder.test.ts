@@ -453,6 +453,16 @@ describe('normalizeAudioAsset leveling', () => {
         expect(levelFilter(fixture)).toBe(`volume=6.00dB,${limiter}`);
     });
 
+    it('reads loudness before the trailing FFmpeg 7 output summary', async () => {
+        const fixture = successfulRunner({
+            rawLoudnessReport: `${loudnormReport('-26.0')}\n[out#0/null] video:0KiB audio:800KiB\n`,
+        });
+
+        await normalizeAudioAsset(source, fixture.run);
+
+        expect(levelFilter(fixture)).toBe(`volume=2.00dB,${limiter}`);
+    });
+
     it('brings a bgm to -30 LUFS, quieter than the sfx', async () => {
         const fixture = successfulRunner({
             lufs: '-20.0',

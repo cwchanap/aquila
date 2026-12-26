@@ -12,6 +12,10 @@ branch_1b/branch_2a/branch_3b/branch_4b/b1b_b2a_b3b_b4b_act19_stairs_climb
 
 **李杰**：不知道上面會有什麼...
 
+```sfx
+stone-steps
+```
+
 **旁白**：他握著白劍，一步一步地往上爬，石階在腳下延伸，彷彿永無盡頭。
 
 ---
@@ -68,7 +72,15 @@ branch_1b/branch_2a/branch_3b/branch_4b/b1b_b2a_b3b_b4b_act19_door_skull
 branch_1b/branch_2a/branch_3b/branch_4b/b1b_b2a_b3b_b4b_act19_door_open
 ```
 
+```sfx
+wood-creak
+```
+
 **旁白**：門發出沉重的吱呀聲，緩緩向外打開。
+
+```sfx
+cold-wind
+```
 
 **旁白**：一股冰冷的風從門縫中湧出，帶著森林的氣息。
 
@@ -196,11 +208,19 @@ branch_1b/branch_2a/branch_3b/branch_4b/b1b_b2a_b3b_b4b_act19_hand_on_altar
 branch_1b/branch_2a/branch_3b/branch_4b/b1b_b2a_b3b_b4b_act19_light_burst
 ```
 
+```sfx
+light-curtain
+```
+
 **旁白**：耀眼的光芒從祭壇中爆發，瞬間籠罩了整個平台——那不是純粹的白光，而是白色與黑色交織的光芒，神聖與邪惡在同一瞬間迸發。
 
 **李杰**：什麼...！
 
 **旁白**：他瞪大眼睛。同時，他的身體也開始發光。
+
+```sfx
+blade-resonance
+```
 
 **旁白**：白劍散發出更加強烈的白色光芒，與祭壇中那股黑白交織的光輝相互呼應，產生了某種共鳴。
 

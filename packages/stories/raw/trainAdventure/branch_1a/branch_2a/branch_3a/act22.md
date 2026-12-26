@@ -86,6 +86,10 @@ branch_1a/branch_2a/branch_3a/b1a_b2a_b3a_act22_hands
 branch_1a/branch_2a/branch_3a/b1a_b2a_b3a_act22_gray_world
 ```
 
+```sfx
+light-curtain
+```
+
 **旁白**：周圍的世界突然消失了。
 
 **李杰**：（驚愕）什麼！？
@@ -105,6 +109,10 @@ branch_1a/branch_2a/branch_3a/b1a_b2a_b3a_act22_gray_search
 **清水恵美**：（緊緊握著李杰的手，聲音有些發抖）我...我在...這是怎麼回事？艾拉如先生呢？
 
 **李杰**：（大聲喊）艾拉如先生！你在哪裡！？
+
+```sfx
+heartbeat
+```
 
 **旁白**：沒有回應。這個灰色的世界裡，只有他們兩人的呼吸聲和心跳聲迴盪著。
 
@@ -212,6 +220,10 @@ branch_1a/branch_2a/branch_3a/b1a_b2a_b3a_act22_stunned
 
 ```bg
 branch_1a/branch_2a/branch_3a/b1a_b2a_b3a_act22_colors_return
+```
+
+```sfx
+lake-lapping
 ```
 
 **旁白**：話音落下，灰色的世界開始消退。色彩逐漸回歸，銀月湖的景色重新浮現。

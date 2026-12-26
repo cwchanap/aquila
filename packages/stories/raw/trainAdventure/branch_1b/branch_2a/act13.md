@@ -86,6 +86,10 @@ branch_1b/branch_2a/b1b_b2a_act13_unease
 branch_1b/branch_2a/b1b_b2a_act13_following
 ```
 
+```sfx
+leaf-steps
+```
+
 **旁白**：李杰握緊手中的劍,順著足跡前進。紫月在樹冠間移動,光影在地面上緩緩流轉。
 
 **旁白**：十分鐘。二十分鐘。三十分鐘。他一步一步地追蹤著那兩行腳印。腳印帶著他深入森林,遠離小屋,遠離小徑。
@@ -107,6 +111,10 @@ branch_1b/branch_2a/b1b_b2a_act13_chaotic
 **旁白**：然後,腳印在一片草叢旁徹底消失了。
 
 **李杰**：(站起身,警惕地環顧四周)⋯⋯
+
+```sfx
+heartbeat
+```
 
 **旁白**：他握緊劍,慢慢走向那片草叢。心跳在耳邊轟鳴。
 
@@ -160,6 +168,10 @@ branch_1b/branch_2a/b1b_b2a_act13_breath
 
 ```bg
 branch_1b/branch_2a/b1b_b2a_act13_stand_look
+```
+
+```sfx
+canopy-wind
 ```
 
 **旁白**：他站起身,環顧四周。森林一片漆黑,只有風吹過樹葉的聲音。

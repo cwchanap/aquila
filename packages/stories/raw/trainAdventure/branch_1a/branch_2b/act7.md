@@ -16,6 +16,10 @@ branch_1a/branch_2a/b1a_b2a_act7_yamamoto_leaves
 branch_1a/branch_2b/b1a_b2b_act7_platform
 ```
 
+```sfx
+group-steps
+```
+
 **旁白**：三人快步衝出候車室,穿過月台。冰冷的海風撲面而來,但沒有人在意。
 
 **旁白**：遠處森林入口傳來激烈的爭吵聲。他們加快腳步趕過去。
@@ -144,6 +148,10 @@ branch_1a/branch_2b/b1a_b2b_act7_plea
 
 ```bg
 branch_1a/branch_2b/b1a_b2b_act7_alone
+```
+
+```sfx
+leaf-steps
 ```
 
 **旁白**：他推了推眼鏡,轉身朝主幹道的方向走去。腳步有些踉蹌,顯然內心也充滿恐懼。

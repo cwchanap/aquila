@@ -40,6 +40,10 @@ branch_1b/branch_2a/b1b_b2a_act12_door_push
 
 **李杰**：(用肩膀撞門)開門!是我!李杰!
 
+```sfx
+wood-impact
+```
+
 **旁白**：「砰!」沉悶的撞擊聲在森林中迴盪。但厚實的木門只是輕微震動,根本撞不開。
 
 **李杰**：(繼續大喊)小林女士!你們在裡面嗎!回答我!
@@ -48,6 +52,10 @@ branch_1b/branch_2a/b1b_b2a_act12_door_push
 
 ```bg
 branch_1b/branch_2a/b1b_b2a_act12_door_kick
+```
+
+```sfx
+door-kicks
 ```
 
 **旁白**：李杰後退幾步,用腳狠狠踹向門鎖位置。一次,兩次,三次。木門發出沉悶的響聲,但依然巋然不動。
@@ -168,6 +176,10 @@ branch_1b/branch_2a/b1b_b2a_act12_clues
 branch_1b/branch_2a/b1b_b2a_act12_door_open
 ```
 
+```sfx
+wood-impact
+```
+
 **旁白**：李杰走到門口,移開那根沉重的木條。木條落在地上,發出沉悶的聲響。
 
 **旁白**：他推開門,冰冷的夜風湧入屋內。外面的森林一片漆黑,只有紫月投下微弱的光芒。
@@ -179,5 +191,9 @@ branch_1b/branch_2a/b1b_b2a_act12_leaving
 ```
 
 **旁白**：他走出這棟充滿謎團的空屋,消失在茫茫的夜色森林之中。
+
+```sfx
+wood-creak
+```
 
 **旁白**：身後,小屋的門在風中輕輕搖晃,發出「吱呀」的聲響。彷彿在訴說著某個無人知曉的秘密。

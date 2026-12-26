@@ -82,6 +82,10 @@ branch_1b/branch_2a/b1b_b2a_act14_realise
 branch_1b/branch_2a/b1b_b2a_act14_dig
 ```
 
+```sfx
+earth-scrape
+```
+
 **旁白**：李杰深深地嘆了口氣。他將劍插在地上,開始用雙手挖掘旁邊鬆軟的土地。
 
 **旁白**：泥土在指甲下積聚,手掌被粗糙的樹根劃破。但他不停下。一捧又一捧,慢慢挖出一個淺坑。

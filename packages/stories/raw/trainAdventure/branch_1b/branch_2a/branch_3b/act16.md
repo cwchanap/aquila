@@ -44,6 +44,10 @@ branch_1b/branch_2a/branch_3b/b1b_b2a_b3b_act16_corridor_mouth
 
 **李杰**：(低聲)先去月台。
 
+```sfx
+stone-steps
+```
+
 **旁白**：他穿過空曠的大廳。每一個腳步都被無限放大,在石柱間迴盪,產生空洞的回音。彷彿有無數個看不見的自己,在黑暗中與他同步行走。
 
 ```bg

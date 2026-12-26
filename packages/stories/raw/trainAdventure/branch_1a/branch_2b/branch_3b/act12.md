@@ -56,6 +56,10 @@ branch_1a/branch_2b/branch_3b/b1a_b2b_b3b_act12_knock
 
 **旁白**：他伸手準備推門，但猶豫了一下，最後還是選擇敲門。
 
+```sfx
+cabin-knocks
+```
+
 **旁白**：「咚咚咚」——敲門聲在寂靜的森林中格外清晰。
 
 **旁白**：幾秒鐘後，屋內傳來一陣窸窸窣窣的聲音。有人！
@@ -82,10 +86,18 @@ branch_1a/branch_2b/branch_3b/b1a_b2b_b3b_act12_listen
 
 **天真弟弟**：(在門後小聲問)姐姐，怎麼辦⋯⋯
 
+```sfx
+door-bolt
+```
+
 **旁白**：門後又是一陣竊竊私語。過了一會兒，門鎖轉動的聲音響起。
 
 ```bg
 branch_1a/branch_2b/branch_3b/b1a_b2b_b3b_act12_ajar
+```
+
+```sfx
+wood-creak
 ```
 
 **旁白**：門緩緩打開了一條縫。一個小小的身影躲在門後，只露出半張臉。

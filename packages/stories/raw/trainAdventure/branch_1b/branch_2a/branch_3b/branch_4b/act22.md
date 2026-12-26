@@ -122,6 +122,10 @@ branch_1b/branch_2a/branch_3b/branch_4b/b1b_b2a_b3b_b4b_act22_first_clash
 
 **旁白**：李杰幾乎是本能地舉起白劍格擋。
 
+```sfx
+sword-clash
+```
+
 **旁白**：「鏘!」
 
 **旁白**：兩把劍碰撞在一起,發出刺耳的金屬撞擊聲。巨大的衝擊力從劍身傳來,震得李杰虎口發麻,整個人被震退了幾步。
@@ -139,6 +143,10 @@ branch_1b/branch_2a/branch_3b/branch_4b/b1b_b2a_b3b_b4b_act22_flurry
 **旁白**：黑劍如同毒蛇般連續刺出,每一劍都精準地瞄準李杰的要害——咽喉、心臟、腹部。
 
 **旁白**：李杰狼狽地閃避,白劍不斷揮動格擋。
+
+```sfx
+sword-flurry
+```
 
 **旁白**：「鏘!鏘!鏘!」
 
@@ -160,6 +168,10 @@ branch_1b/branch_2a/branch_3b/branch_4b/b1b_b2a_b3b_b4b_act22_heart_block
 
 **李杰**：(大喊,用力格擋)不...!
 
+```sfx
+sword-clash
+```
+
 **旁白**：「鏘!」
 
 **旁白**：這次的衝擊力更加強大,李杰的雙臂被震得發麻,白劍差點脫手。
@@ -171,6 +183,10 @@ branch_1b/branch_2a/branch_3b/branch_4b/b1b_b2a_b3b_b4b_act22_punch
 **旁白**：黑衣男沒有停頓,左手突然握拳,狠狠地砸向李杰的臉。
 
 **李杰**：(來不及反應)糟...!
+
+```sfx
+punch
+```
 
 **旁白**：「砰!」
 
@@ -208,6 +224,10 @@ branch_1b/branch_2a/branch_3b/branch_4b/b1b_b2a_b3b_b4b_act22_roll_away
 branch_1b/branch_2a/branch_3b/branch_4b/b1b_b2a_b3b_b4b_act22_sword_glows
 ```
 
+```sfx
+blade-resonance
+```
+
 **旁白**：白劍在他手中散發出更加強烈的光芒,彷彿在回應他的意志。
 
 **旁白**：一股溫暖的力量從劍柄湧入他的身體,疲憊開始消退,疼痛開始減輕,思緒變得更加清晰。
@@ -223,6 +243,10 @@ branch_1b/branch_2a/branch_3b/branch_4b/b1b_b2a_b3b_b4b_act22_meet_charge
 **旁白**：但這次,李杰沒有退縮。
 
 **李杰**：(大喊,迎上去)來吧!
+
+```sfx
+sword-clash
+```
 
 **旁白**：「鏘!」
 
@@ -247,6 +271,10 @@ branch_1b/branch_2a/branch_3b/branch_4b/b1b_b2a_b3b_b4b_act22_storm
 **旁白**：李杰沒有給他反應的時間,立刻展開反擊。白劍劃過一道弧線,斜斬向黑衣男的肩膀。
 
 **旁白**：黑衣男舉劍格擋,兩劍再次碰撞。
+
+```sfx
+sword-flurry
+```
 
 **旁白**：「鏘!鏘!鏘!」
 
@@ -284,6 +312,10 @@ branch_1b/branch_2a/branch_3b/branch_4b/b1b_b2a_b3b_b4b_act22_black_breaks
 
 **旁白**：終於,在又一次碰撞後——
 
+```sfx
+blade-break
+```
+
 **旁白**：「鏘!」
 
 **旁白**：黑劍斷裂了。
@@ -308,6 +340,10 @@ branch_1b/branch_2a/branch_3b/branch_4b/b1b_b2a_b3b_b4b_act22_black_breaks
 branch_1b/branch_2a/branch_3b/branch_4b/b1b_b2a_b3b_b4b_act22_stub_knocked
 ```
 
+```sfx
+sword-clash
+```
+
 **旁白**：「鏘!」
 
 **旁白**：斷劍被擊飛,黑衣男的手臂被震得發麻,露出破綻。
@@ -321,6 +357,10 @@ branch_1b/branch_2a/branch_3b/branch_4b/b1b_b2a_b3b_b4b_act22_thrust_through
 **李杰**：(抓住機會,大喊)就是現在!
 
 **旁白**：白劍如閃電般刺出,精準地刺向黑衣男的胸口。
+
+```sfx
+blade-thrust
+```
 
 **旁白**：劍尖穿透黑色衣服,刺入血肉,貫穿胸膛,從背後透出。
 
@@ -368,6 +408,10 @@ branch_1b/branch_2a/branch_3b/branch_4b/b1b_b2a_b3b_b4b_act22_arm_wound
 branch_1b/branch_2a/branch_3b/branch_4b/b1b_b2a_b3b_b4b_act22_healing
 ```
 
+```sfx
+healing-glow
+```
+
 **旁白**：但就在這時,白劍突然散發出柔和的光芒。
 
 **旁白**：那光芒從劍身延伸到李杰的手臂,溫暖而舒緩。
@@ -396,6 +440,10 @@ branch_1b/branch_2a/branch_3b/branch_4b/b1b_b2a_b3b_b4b_act22_survey
 
 ```bg
 branch_1b/branch_2a/branch_3b/branch_4b/b1b_b2a_b3b_b4b_act22_footsteps
+```
+
+```sfx
+leaf-steps
 ```
 
 **旁白**：就在這時,他聽到了腳步聲。

@@ -44,6 +44,10 @@ branch_1b/branch_2a/branch_3b/branch_4b/b1b_b2a_b3b_b4b_act18_door_end
 
 **李杰**：(走近,伸手推門)這裡會是什麼地方?
 
+```sfx
+wood-creak
+```
+
 **旁白**：門沒有鎖。他輕輕一推,門就發出吱呀的聲響,緩緩向內打開。
 
 ---
@@ -118,6 +122,10 @@ branch_1b/branch_2a/branch_3b/branch_4b/b1b_b2a_b3b_b4b_act18_sword_reach
 branch_1b/branch_2a/branch_3b/branch_4b/b1b_b2a_b3b_b4b_act18_power_surge
 ```
 
+```sfx
+blade-resonance
+```
+
 **旁白**：一股強大的力量瞬間湧入他的身體。
 
 **李杰**：(瞪大眼睛,倒吸一口冷氣)什麼...!
@@ -149,6 +157,10 @@ branch_1b/branch_2a/branch_3b/branch_4b/b1b_b2a_b3b_b4b_act18_rusty_dropped
 ```
 
 **李杰**：(果斷地將生鏽的劍丟在地上)就決定帶走這把劍了。
+
+```sfx
+blade-drop
+```
 
 **旁白**：生鏽的長劍落在地上,發出沉悶的聲響。而白劍則被李杰緊緊握在手中,成為了他新的武器。
 
@@ -201,6 +213,10 @@ branch_1b/branch_2a/branch_3b/branch_4b/b1b_b2a_b3b_b4b_act18_leave_room
 **旁白**：白劍在手,李杰感到渾身充滿力量。原本那種疲憊和不安的感覺,被一種全新的自信取代。
 
 **李杰**：(握緊劍,低聲)有了這把劍,我應該能應付更多危險了。
+
+```sfx
+wood-creak
+```
 
 **旁白**：他走出房間,木門在身後緩緩關上,發出低沉的吱呀聲。
 

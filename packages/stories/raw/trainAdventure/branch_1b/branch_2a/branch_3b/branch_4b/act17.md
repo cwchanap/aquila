@@ -38,6 +38,10 @@ branch_1b/branch_2a/branch_3b/branch_4b/b1b_b2a_b3b_b4b_act17_corridor_dark
 
 **旁白**：長廊很長,兩側的牆壁刻滿了複雜的符文。李杰的手指劃過那些符文,能感受到深深的刻痕。
 
+```sfx
+stone-steps
+```
+
 **旁白**：腳步聲在狹窄的空間中迴盪,形成詭異而綿長的回音。每走一步,回音就會在前方和後方同時響起,像是有無數個人在跟隨著他。
 
 **旁白**：空氣越來越冷,每一次呼吸都像是在吸入冰針。他不知道走了多久,在絕對的黑暗中,時間彷彿失去了意義。
@@ -116,6 +120,10 @@ branch_1b/branch_2a/branch_3b/branch_4b/b1b_b2a_b3b_b4b_act17_relief_hall
 
 ```bg
 branch_1b/branch_2a/branch_3b/branch_4b/b1b_b2a_b3b_b4b_act17_door_push
+```
+
+```sfx
+stone-gate
 ```
 
 **旁白**：他伸出手,試探性地推了推石門。沉重的石門發出低沉的轟鳴聲,緩緩向兩側打開,門縫中透出更加明亮而神聖的金色光芒。
@@ -215,6 +223,10 @@ branch_1b/branch_2a/branch_3b/branch_4b/b1b_b2a_b3b_b4b_act17_leave_wide
 **旁白**：他最後看了一眼祭壇上的男子,轉身朝著石門走去。
 
 **旁白**：他穿過巨大的石門,重新踏入那條走廊,沿著石階向上攀爬。
+
+```sfx
+stone-gate
+```
 
 **旁白**：身後,沉重的石門緩緩關閉,發出低沉的轟鳴聲,金色的光芒逐漸被黑暗吞噬,直到完全消失。
 

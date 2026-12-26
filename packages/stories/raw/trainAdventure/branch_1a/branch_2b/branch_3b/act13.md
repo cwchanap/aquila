@@ -44,6 +44,10 @@ branch_1a/branch_2b/branch_3b/b1a_b2b_b3b_act12_table
 branch_1a/branch_2b/branch_3b/b1a_b2b_b3b_act12_cabin
 ```
 
+```sfx
+cold-wind
+```
+
 **旁白**：他推開門，再次踏入濃霧之中。冰冷的空氣撲面而來，讓他精神一振。
 
 **旁白**：關上門後，李杰站在門廊上，開始仔細觀察周圍的地面。
@@ -190,12 +194,20 @@ branch_1a/branch_2b/branch_3b/b1a_b2b_b3b_act12_cabin
 branch_1a/branch_2b/branch_3b/b1a_b2b_b3b_act13_return
 ```
 
+```sfx
+cabin-knocks
+```
+
 **旁白**：李杰扶著她走上門廊，敲了敲門。
 
 **李杰**：是我，李杰。
 
 ```bg
 branch_1a/branch_2b/branch_3b/b1a_b2b_b3b_act13_door
+```
+
+```sfx
+gentle-door
 ```
 
 **旁白**：門立刻被打開了。陽菜和翔太站在門口，看到母親的瞬間，眼淚就湧了出來。

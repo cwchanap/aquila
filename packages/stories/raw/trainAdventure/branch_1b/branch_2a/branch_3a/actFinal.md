@@ -38,6 +38,10 @@ branch_1b/branch_2a/branch_3a/b1b_b2a_b3a_actFinal_plan_page
 
 **旁白**:他帶著強烈的荒謬感,翻開了下一頁。
 
+```sfx
+paper-turn
+```
+
 **旁白**:紙張摩擦發出輕微的沙沙聲,在寂靜的森林中格外刺耳。
 
 ```bg
@@ -88,6 +92,10 @@ branch_1b/branch_2a/branch_3a/b1b_b2a_b3a_actFinal_name_list
 
 **旁白**:李杰的目光繼續掃過名單。其他的名字——田中健太、佐藤拓海、伊藤誠、中村隼人、斎藤蓮——他一個都不認識。
 
+```sfx
+book-close
+```
+
 **旁白**:他猛地闔上冊子,冊子合上的聲音在夜色中顯得格外響亮。
 
 **李杰**:(喘息)這到底...
@@ -126,6 +134,10 @@ branch_1b/branch_2a/branch_3a/b1b_b2a_b3a_actFinal_alone_in_dark
 
 ```bg
 branch_1b/branch_2a/branch_3a/b1b_b2a_b3a_actFinal_pain_face
+```
+
+```sfx
+blade-thrust
 ```
 
 **旁白**:一股無法形容的、冰冷刺骨的劇痛,猛地從他胸口爆發。

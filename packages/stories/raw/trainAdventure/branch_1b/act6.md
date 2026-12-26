@@ -64,6 +64,10 @@ branch_1b/b1b_act5_half_empty
 
 **旁白**：高聳的石柱支撐著巨大的屋頂,牆面上刻滿了看不懂的符號和圖騰。月台上沒有燈光,只有兩輪紫月投下的詭異光芒,將整座車站染成一片陰森的紫黑色。
 
+```sfx
+train-brakes
+```
+
 **旁白**：列車緩緩駛入月台,平穩地停靠在站台旁。車輪的聲音漸漸停止,只剩下令人窒息的寂靜。
 
 ```bg
@@ -78,6 +82,10 @@ branch_1b/b1b_act6_yomi_arrival
 
 ```bg
 branch_1b/b1b_act6_breakdown
+```
+
+```sfx
+train-doors-open
 ```
 
 **旁白**：「嘶——」

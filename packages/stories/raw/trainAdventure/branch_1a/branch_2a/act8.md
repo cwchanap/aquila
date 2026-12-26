@@ -22,6 +22,10 @@ branch_1a/branch_2a/b1a_b2a_act8_torch_fog
 
 **旁白**：又走了幾分鐘，霧已經濃到只能看清腳下踩著的泥土路，和路邊幾棵模糊的樹影。
 
+```sfx
+leaf-steps
+```
+
 **旁白**：走了約十幾分鐘後，他們再也聽不到身後的風聲和海浪聲。四周只剩下自己踩在枯葉上的沙沙聲，以及心跳的聲音。
 
 ```bg
@@ -64,6 +68,10 @@ branch_1a/branch_2a/b1a_b2a_act8_crossroads
 
 ```bg
 branch_1a/branch_2a/b1a_b2a_act8_map_check
+```
+
+```sfx
+paper-turn
 ```
 
 **旁白**：然而，眼前的景象更讓他不安。他迅速從口袋裡拿出那張羊皮紙地圖，用手機照亮。

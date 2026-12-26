@@ -82,6 +82,10 @@ branch_1a/branch_2a/branch_3a/b1a_b2a_b3a_act11_back_on_path
 branch_1a/branch_2a/branch_3a/b1a_b2a_b3a_act11_stops
 ```
 
+```sfx
+lens-crunch
+```
+
 **旁白**：就在氣氛變得稍微輕鬆了一些時，李杰的腳下突然傳來「喀啦」一聲清脆的碎裂聲。
 
 **李杰**：(停下腳步)什麼東西？

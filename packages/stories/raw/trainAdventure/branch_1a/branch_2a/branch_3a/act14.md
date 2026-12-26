@@ -38,6 +38,10 @@ branch_1a/branch_2a/branch_3a/b1a_b2a_b3a_act14_real_smile
 
 **清水恵美**：(終於露出一絲發自內心的微笑) 嗯!我也是這麼覺得!舊的旋律比較能觸動人心...
 
+```sfx
+leaf-steps
+```
+
 **旁白**：找到共同話題讓氣氛好了起來,李杰也輕鬆了不少。他們又走了不知道多久,腳步在腐葉上踩出單調的節奏。
 
 ```bg
@@ -114,6 +118,10 @@ branch_1a/branch_2a/branch_3a/b1a_b2a_b3a_act14_ramen
 
 ```bg
 branch_1a/branch_2a/branch_3a/b1a_b2a_b3a_act14_light_ahead
+```
+
+```sfx
+stream
 ```
 
 **旁白**：他們又走了不知道多久,腳步在腐葉上踩出單調的節奏。忽然,前方的濃霧似乎開始變得稀薄,隱約有光透了進來,還伴隨著一種柔和的聲音——像是風吹過樹葉,又像是遠處的水流聲。

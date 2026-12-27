@@ -14,51 +14,54 @@ branch_1b/branch_2a/branch_3b/branch_4a/b1b_b2a_b3b_b4a_act19_bow:
 
 branch_1b/branch_2a/branch_3b/branch_4a/b1b_b2a_b3b_b4a_act19_walk:
   prompt: >-
-    References in order: forest, _reference/outfit_li_jie, iranil. Eternal
-    Forest in golden morning sunlight, towering deciduous trees with broad
-    emerald canopies, green grass with small white, purple and yellow
-    wildflowers, dappled leafy shadows, clear air. Medium long side tracking
-    view across the sunlit forest footpath, leafy foreground. Two figures
-    walking left to right, no other people. Following behind, tired, Li Jie,
-    28, slim young Chinese man, tousled short black hair, no glasses, dark
-    charcoal suit jacket and trousers, open collar white shirt and loosened
-    navy tie, black dress shoes, black backpack worn on one shoulder, a
-    straight rusty iron sword with plain crossguard and frayed cloth grip
-    gripped firmly in his closed right fist, blade trailing low behind him.
-    Ahead, glancing back with concern, Iranil, one tall adult male elf with
-    long pointed ears, very fair skin, elegant masculine face, long straight
-    silver hair half tied at the back, clear green eyes with a pale gold
-    glint, forest green high collared tunic with delicate gold leaf
-    embroidery, dark brown leather diagonal strap, brown belt and leather
-    pouch, slim brown trousers and dark brown boots. Pouch hidden on the far
-    side, elf weapons sheathed. No village or railway in sight. Cinematic
-    anime visual-novel background, widescreen 16:9, no logo or interface.
+    References in order: forest, _reference/outfit_li_jie,
+    _reference/outfit_iranil. Eternal Forest in golden morning sunlight,
+    towering deciduous trees with broad emerald canopies, green grass with
+    small white, purple and yellow wildflowers, dappled leafy shadows, clear
+    air. Medium long side tracking view across the sunlit forest footpath,
+    leafy foreground. Two figures walking left to right, no other people.
+    Following behind, tired, Li Jie, 28, slim young Chinese man, tousled short
+    black hair, no glasses, dark charcoal suit jacket and trousers, open
+    collar white shirt and loosened navy tie, black dress shoes, black
+    backpack slung over his right shoulder only, a straight rusty iron sword
+    with plain crossguard and frayed cloth grip gripped firmly in his closed
+    right fist, blade trailing low behind him. Ahead, glancing back with
+    concern, Iranil, one tall adult male elf with long pointed ears, very fair
+    skin, elegant masculine face, long straight silver hair half tied at the
+    back, clear green eyes with a pale gold glint, forest green high collared
+    tunic with delicate gold leaf embroidery, brown strap from his left
+    shoulder down to his right hip, belt pouch on his left hip, slim brown
+    trousers and knee-high dark brown riding boots without laces. Pouch hidden
+    on the far side, elf weapons sheathed. No village or railway in sight.
+    Cinematic anime visual-novel background, widescreen 16:9, no logo or
+    interface.
 
 branch_1b/branch_2a/branch_3b/branch_4a/b1b_b2a_b3b_b4a_act19_village:
   prompt: >-
-    References in order: forest, _reference/outfit_li_jie, iranil. Eternal
-    Forest in golden morning sunlight, towering deciduous trees with broad
-    emerald canopies, green grass with small white, purple and yellow
-    wildflowers, dappled leafy shadows, clear air. Dawnlight Court, an elven
-    village high among enormous living trunks, round pale wood treehouses with
-    leaf shingle roofs grown around the trees, delicate suspended rope
-    footbridges at many levels, small amber lanterns glowing in daylight,
-    light wooden spiral stairs. Extreme wide, looking up from the forest path.
-    Two small figures with their backs to us bottom center, just a sixth of
-    frame height, gazing up into the vast sunlit tree village. Li Jie, 28,
-    slim young Chinese man, tousled short black hair, no glasses, dark
-    charcoal suit jacket and trousers, open collar white shirt and loosened
-    navy tie, black dress shoes, black backpack worn on one shoulder, a
-    straight rusty iron sword with plain crossguard and frayed cloth grip held
-    low point-down in his right hand. Ahead at right his guide Iranil, one
-    tall adult male elf with long pointed ears, very fair skin, elegant
-    masculine face, long straight silver hair half tied at the back, clear
-    green eyes with a pale gold glint, forest green high collared tunic with
-    delicate gold leaf embroidery, dark brown leather diagonal strap, brown
-    belt and leather pouch, slim brown trousers and dark brown boots. Weapons
-    sheathed on elf. No others in view. Lyrical fairy tale scale, deep emerald
-    shade, radiant filtered gold sun. No railway or water. Cinematic anime
-    visual-novel background, widescreen 16:9, no logo or interface.
+    References in order: _reference/dawnlight_court, _reference/outfit_li_jie,
+    _reference/outfit_iranil. Eternal Forest in golden morning sunlight,
+    towering deciduous trees with broad emerald canopies, green grass with
+    small white, purple and yellow wildflowers, dappled leafy shadows, clear
+    air. Dawnlight Court, an elven village high among enormous living trunks,
+    round pale wood treehouses with leaf shingle roofs grown around the trees,
+    delicate suspended rope footbridges at many levels, small amber lanterns
+    glowing in daylight, light wooden spiral stairs. Extreme wide, looking up
+    from the forest path. Two small figures with their backs to us bottom
+    center, just a sixth of frame height, gazing up into the vast sunlit tree
+    village. Li Jie, 28, slim young Chinese man, tousled short black hair, no
+    glasses, dark charcoal suit jacket and trousers, open collar white shirt
+    and loosened navy tie, black dress shoes, black backpack slung over his
+    right shoulder only, a straight rusty iron sword with plain crossguard and
+    frayed cloth grip held low point-down in his right hand. Ahead at right
+    his guide Iranil, one tall adult male elf with long pointed ears, very
+    fair skin, elegant masculine face, long straight silver hair half tied at
+    the back, clear green eyes with a pale gold glint, forest green high
+    collared tunic with delicate gold leaf embroidery, brown strap from his
+    left shoulder down to his right hip, belt pouch on his left hip, slim
+    brown trousers and knee-high dark brown riding boots without laces.
+    Weapons sheathed on elf. No others in view. Lyrical fairy tale scale, deep
+    emerald shade, radiant filtered gold sun. No railway or water. Cinematic
+    anime visual-novel background, widescreen 16:9, no logo or interface.
 
 branch_1b/branch_2a/branch_3b/branch_4a/b1b_b2a_b3b_b4a_act19_welcome:
   prompt: >-
@@ -70,41 +73,43 @@ branch_1b/branch_2a/branch_3b/branch_4a/b1b_b2a_b3b_b4a_act19_welcome:
     roofs grown around the trees, delicate suspended rope footbridges at many
     levels, small amber lanterns glowing in daylight, light wooden spiral
     stairs. Closer angle from over the shoulder of Li Jie at ground level, his
-    tousled black hair, round ear, white collar and backpack strap at lower
-    left as he looks up. In focus further up on the right a curious small
-    silver haired elf child in a sage tunic leaning out of a low treehouse
-    doorway and holding his mother's hand, mother in a simple cream dress. An
-    elderly male elf in ochre robe leaning on the rail of an adjoining
-    footbridge asking a question. All three elves have long pointed ears,
-    looking down at Li Jie. No other people. Cinematic anime visual-novel
-    background, widescreen 16:9, no logo or interface.
+    tousled black hair, round ear, white collar and a single backpack strap
+    over his right shoulder at lower left, his other shoulder bare of straps
+    as he looks up. In focus further up on the right a curious small silver
+    haired elf child in a sage tunic leaning out of a low treehouse doorway
+    and holding his mother's hand, mother in a simple cream dress. An elderly
+    male elf in ochre robe leaning on the rail of an adjoining footbridge
+    asking a question. All three elves have long pointed ears, looking down at
+    Li Jie. No other people. Cinematic anime visual-novel background,
+    widescreen 16:9, no logo or interface.
 
 branch_1b/branch_2a/branch_3b/branch_4a/b1b_b2a_b3b_b4a_act19_stairs:
   prompt: >-
-    References in order: village, iranil, _reference/outfit_li_jie. Eternal
-    Forest in golden morning sunlight, towering deciduous trees with broad
-    emerald canopies, green grass with small white, purple and yellow
-    wildflowers, dappled leafy shadows, clear air. Dawnlight Court, an elven
-    village high among enormous living trunks, round pale wood treehouses with
-    leaf shingle roofs grown around the trees, delicate suspended rope
-    footbridges at many levels, small amber lanterns glowing in daylight,
-    light wooden spiral stairs. Dramatic steep high-angle overhead view
-    looking down the spiral stairs wrapping the trunk as two figures approach
-    a pale wooden door carved with vines at the top of the stairs. Closest to
-    the door, Iranil, one tall adult male elf with long pointed ears, very
-    fair skin, elegant masculine face, long straight silver hair half tied at
-    the back, clear green eyes with a pale gold glint, forest green high
-    collared tunic with delicate gold leaf embroidery, dark brown leather
-    diagonal strap, brown belt and leather pouch, slim brown trousers and dark
-    brown boots. One hand on the door about to push it open. Elf weapon
-    sheathed. Three steps behind him ascending Li Jie, 28, slim young Chinese
-    man, tousled short black hair, no glasses, dark charcoal suit jacket and
+    References in order: village, _reference/outfit_iranil,
+    _reference/outfit_li_jie. Eternal Forest in golden morning sunlight,
+    towering deciduous trees with broad emerald canopies, green grass with
+    small white, purple and yellow wildflowers, dappled leafy shadows, clear
+    air. Dawnlight Court, an elven village high among enormous living trunks,
+    round pale wood treehouses with leaf shingle roofs grown around the trees,
+    delicate suspended rope footbridges at many levels, small amber lanterns
+    glowing in daylight, light wooden spiral stairs. Dramatic steep high-angle
+    overhead view looking down the spiral stairs wrapping the trunk as two
+    figures approach a pale wooden door carved with vines at the top of the
+    stairs. Closest to the door, Iranil, one tall adult male elf with long
+    pointed ears, very fair skin, elegant masculine face, long straight silver
+    hair half tied at the back, clear green eyes with a pale gold glint,
+    forest green high collared tunic with delicate gold leaf embroidery, brown
+    strap from his left shoulder down to his right hip, belt pouch on his left
+    hip, slim brown trousers and knee-high dark brown riding boots without
+    laces. One hand on the door about to push it open. Elf weapon sheathed.
+    Three steps behind him ascending Li Jie, 28, slim young Chinese man,
+    tousled short black hair, no glasses, dark charcoal suit jacket and
     trousers, open collar white shirt and loosened navy tie, black dress
-    shoes, black backpack worn on one shoulder, a straight rusty iron sword
-    with plain crossguard and frayed cloth grip held low point-down in his
-    right hand. Sunlit path far below, nobody else. His left hand is empty.
-    Cinematic anime visual-novel background, widescreen 16:9, no logo or
-    interface.
+    shoes, black backpack slung over his right shoulder only, a straight rusty
+    iron sword with plain crossguard and frayed cloth grip held low point-down
+    in his right hand. Sunlit path far below, nobody else. His left hand is
+    empty. Cinematic anime visual-novel background, widescreen 16:9, no logo
+    or interface.
 
 branch_1b/branch_2a/branch_3b/branch_4a/b1b_b2a_b3b_b4a_act19_home:
   prompt: >-

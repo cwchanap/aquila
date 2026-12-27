@@ -1,29 +1,32 @@
 branch_1b/branch_2a/branch_3b/branch_4a/b1b_b2a_b3b_b4a_act20_station:
   prompt: >-
     References in order: _reference/carriage_side, walk,
-    _reference/outfit_li_jie, iranil. Eternal Forest in golden morning
-    sunlight, towering deciduous trees with broad emerald canopies, green
-    grass with small white, purple and yellow wildflowers, dappled leafy
-    shadows, clear air. A single rustic platform of warm chestnut planks with
-    simple wooden railing at the far edge, a single small open timber waiting
-    shelter with pitched cedar shingle roof and a wooden station board,
-    entirely surrounded by tall leafy forest. Wide landscape looking through a
-    large window from INSIDE a train, dark cropped grey metal window edges at
-    left, right and top framing the sunlit platform. The wooden station sign
-    is turned away, no writing. Two people arriving from the forest path by
-    the shelter, a comfortable distance away: Li Jie, 28, slim young Chinese
-    man, tousled short black hair, no glasses, dark charcoal suit jacket and
-    trousers, open collar white shirt and loosened navy tie, black dress
-    shoes, black backpack worn on one shoulder, a straight rusty iron sword
-    with plain crossguard and frayed cloth grip held low point-down in his
-    right hand. Beside him Iranil, one tall adult male elf with long pointed
-    ears, very fair skin, elegant masculine face, long straight silver hair
-    half tied at the back, clear green eyes with a pale gold glint, forest
-    green high collared tunic with delicate gold leaf embroidery, dark brown
-    leather diagonal strap, brown belt and leather pouch, slim brown trousers
-    and dark brown boots. Elf's weapons sheathed. Nobody else. No exterior of
-    train, no tracks, no town or cables, no tree houses. Cinematic anime
-    visual-novel background, widescreen 16:9, no logo or interface.
+    _reference/outfit_li_jie, _reference/outfit_iranil. Eternal Forest in
+    golden morning sunlight, towering deciduous trees with broad emerald
+    canopies, green grass with small white, purple and yellow wildflowers,
+    dappled leafy shadows, clear air. A single rustic platform of warm
+    chestnut planks with simple wooden railing at the far edge, a single small
+    open timber waiting shelter with pitched cedar shingle roof and a wooden
+    station board seen edge-on, entirely surrounded by tall leafy forest. Wide
+    landscape looking through a large window from INSIDE a train, dark cropped
+    grey metal window edges at left, right and top framing the sunlit
+    platform. The wooden station sign is turned away, no writing. Two people
+    arriving from the forest path by the shelter, a comfortable distance away:
+    Li Jie, 28, slim young Chinese man, tousled short black hair, no glasses,
+    dark charcoal suit jacket and trousers, open collar white shirt and
+    loosened navy tie, black dress shoes, black backpack slung over his right
+    shoulder only, a straight rusty iron sword with plain crossguard and
+    frayed cloth grip held low point-down in his right hand. Beside him
+    Iranil, one tall adult male elf with long pointed ears, very fair skin,
+    elegant masculine face, long straight silver hair half tied at the back,
+    clear green eyes with a pale gold glint, forest green high collared tunic
+    with delicate gold leaf embroidery, brown strap from his left shoulder
+    down to his right hip, belt pouch on his left hip, slim brown trousers and
+    knee-high dark brown riding boots without laces. The pouch and sheathed
+    silver swept-hilt rapier sit together on screen right. Elf's weapons
+    sheathed. Nobody else. No exterior of train, no tracks, no town or cables,
+    no tree houses. Cinematic anime visual-novel background, widescreen 16:9,
+    no logo or interface.
 
 branch_1b/branch_2a/branch_3b/branch_4a/b1b_b2a_b3b_b4a_act20_sign:
   prompt: >-
@@ -61,26 +64,29 @@ branch_1b/branch_2a/branch_3b/branch_4a/b1b_b2a_b3b_b4a_act20_calendar:
 
 branch_1b/branch_2a/branch_3b/branch_4a/b1b_b2a_b3b_b4a_act20_decision:
   prompt: >-
-    References in order: station, characters/li_jie/base, legend. Eternal
-    Forest in golden morning sunlight, towering deciduous trees with broad
-    emerald canopies, green grass with small white, purple and yellow
-    wildflowers, dappled leafy shadows, clear air. A single rustic platform of
-    warm chestnut planks with simple wooden railing at the far edge, a single
-    small open timber waiting shelter with pitched cedar shingle roof and a
-    wooden station board, entirely surrounded by tall leafy forest. Chest-up
-    two-shot at eye level with the platform shelter soft in background. At
-    left, Li Jie, slim Chinese man of 28 with tousled short black hair and
-    brown eyes, no glasses, dark charcoal suit, loose navy tie and white open
-    collar. Facing right looking seriously at Iranil, drawn with exhaustion
-    but resolute. Backpack strap. At right, Iranil, one tall adult male elf
-    with long pointed ears, very fair skin, elegant masculine face, long
-    straight silver hair half tied at the back, clear green eyes with a pale
-    gold glint, forest green high collared tunic with delicate gold leaf
-    embroidery, dark brown leather diagonal strap, brown belt and leather
-    pouch, slim brown trousers and dark brown boots. Elf listens with gentle
+    References in order: station, characters/li_jie/base, legend,
+    _reference/outfit_iranil. Eternal Forest in golden morning sunlight,
+    towering deciduous trees with broad emerald canopies, green grass with
+    small white, purple and yellow wildflowers, dappled leafy shadows, clear
+    air. A single rustic platform of warm chestnut planks with simple wooden
+    railing at the far edge, a single small open timber waiting shelter with
+    pitched cedar shingle roof and a wooden station board, entirely surrounded
+    by tall leafy forest. Chest-up two-shot at eye level with the platform
+    shelter soft in background. At left, Li Jie, slim Chinese man of 28 with
+    tousled short black hair and brown eyes, no glasses, dark charcoal suit,
+    loose navy tie and white open collar. Facing right looking seriously at
+    Iranil, drawn with exhaustion but resolute. Backpack strap. At right,
+    Iranil, one tall adult male elf with long pointed ears, very fair skin,
+    elegant masculine face, long straight silver hair half tied at the back,
+    clear green eyes with a pale gold glint, forest green high collared tunic
+    with delicate gold leaf embroidery, brown strap from his left shoulder
+    down to his right hip, belt pouch on his left hip, slim brown trousers and
+    knee-high dark brown riding boots without laces. Elf listens with gentle
     acceptance as the two say goodbye. Both in profile facing each other. No
-    weapons in shot. No other people, no train exterior. Cinematic anime
-    visual-novel background, widescreen 16:9, no logo or interface.
+    weapons in shot. No other people, no train exterior. Uninterrupted deck
+    planks run under the foreground figures to the bottom of the frame. No
+    front edge or supporting beams visible. Cinematic anime visual-novel
+    background, widescreen 16:9, no logo or interface.
 
 branch_1b/branch_2a/branch_3b/branch_4a/b1b_b2a_b3b_b4a_act20_aisle:
   prompt: >-
@@ -187,5 +193,7 @@ branch_1b/branch_2a/branch_3b/branch_4a/b1b_b2a_b3b_b4a_act20_fork:
     indecision, glances back over his shoulder toward the forest. Tired, torn
     expression. Black backpack strap. Faint reflections of leaves and a slim
     silver window frame at one edge. No exterior of train, no city, no sword
-    in frame, nobody else. Cinematic anime visual-novel background, widescreen
-    16:9, no logo or interface.
+    in frame, nobody else. Uninterrupted deck planks run under the foreground
+    figure to the bottom of the frame. No front edge or supporting beams
+    visible. Cinematic anime visual-novel background, widescreen 16:9, no logo
+    or interface.

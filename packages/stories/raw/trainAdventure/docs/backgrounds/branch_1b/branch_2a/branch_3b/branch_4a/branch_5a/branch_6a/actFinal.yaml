@@ -2,25 +2,26 @@ branch_1b/branch_2a/branch_3b/branch_4a/branch_5a/branch_6a/b1b_b2a_b3b_b4a_b5a_
   prompt: >-
     References in order: _root/act2_s1, characters/li_jie/base. The train has
     reset to exactly the world of image 1. Recreate shot 1 with exactly the
-    same seated characters, clothes, carriage, cold white lighting and
-    completely black tunnel windows. Change Li Jie's pose. He has just
-    awakened confused, lifting his head, eyes open, still a little dazed,
-    fingertips touching his temple gently. Emi's cropped chestnut hair,
-    earphones and beige sleeve still at far left, she does not look at him.
-    Black backpack strap again. No weapons, no leaf packet, no other people
-    visible. Cinematic anime visual-novel background, widescreen 16:9, no logo
-    or interface.
+    same seated characters, clothes, carriage, cold white lighting and plain
+    black tunnel windows with no reflections of faces or hands. Change Li
+    Jie's pose. He has just awakened confused, lifting his head, eyes open,
+    still a little dazed, fingertips touching his temple gently. Emi's cropped
+    chestnut hair, earphones and beige sleeve still at far left, she does not
+    look at him. Black backpack strap again. No weapons, no leaf packet, no
+    other people visible. Cinematic anime visual-novel background, widescreen
+    16:9, no logo or interface.
 
 branch_1b/branch_2a/branch_3b/branch_4a/branch_5a/branch_6a/b1b_b2a_b3b_b4a_b5a_b6a_actFinal_students:
   prompt: >-
-    Reference: _root/act2_s2. Tighter, eye-level shot of just the four seated
-    college students, discussing their lack of phone service. Worried and
-    looking at their phones. Same order from left to right, young man in
-    black, bobbed hair woman in lilac cardigan, ponytail woman in denim over
-    white top, light brown haired man in black zip jacket and graphic tee. No
-    standing man in frame. Cold white LEDs, dark blue bench, pure black
-    windows. Cinematic anime visual-novel background, widescreen 16:9, no logo
-    or interface.
+    References in order: _root/act2_s2, _reference/outfit_suzuki_asuka.
+    Tighter, eye-level shot of just the four seated college students,
+    discussing their lack of phone service. Worried and looking at their
+    phones. Same order from left to right, young man in black, bobbed hair
+    woman in lilac cardigan, Asuka with a high brown ponytail in a denim
+    jacket over a white top and light-blue slim-fit jeans, light brown haired
+    man in black zip jacket and graphic tee. No standing man in frame. Cold
+    white LEDs, dark blue bench, pure black windows. Cinematic anime
+    visual-novel background, widescreen 16:9, no logo or interface.
 
 branch_1b/branch_2a/branch_3b/branch_4a/branch_5a/branch_6a/b1b_b2a_b3b_b4a_b5a_b6a_actFinal_phone:
   prompt: >-
@@ -51,16 +52,18 @@ branch_1b/branch_2a/branch_3b/branch_4a/branch_5a/branch_6a/b1b_b2a_b3b_b4a_b5a_
 
 branch_1b/branch_2a/branch_3b/branch_4a/branch_5a/branch_6a/b1b_b2a_b3b_b4a_b5a_b6a_actFinal_relief:
   prompt: >-
-    References in order: _root/act2_s2. Exactly the five people and the train
-    interior of the reference, identical hairstyles and seating order. New
-    angle: medium front view cropped above knees. They are all looking toward
-    a light from out of frame on the right, their faces brightening with
-    smiles and relief at last. Keep the four students seated left to right
-    black sweater, lavender cardigan, denim jacket with high ponytail, track
-    jacket. Glasses man on right standing with arms folded. Pure black tunnel
-    in windows, soft cool white glow just catching their faces from right, no
-    city, no blue yet. No text or extra figures. Cinematic anime visual-novel
-    background, widescreen 16:9, no logo or interface.
+    References in order: _root/act2_s2, _reference/outfit_suzuki_asuka.
+    Exactly the five people and the train interior of the reference, identical
+    hairstyles and seating order. New angle: medium front view cropped above
+    knees. They are all looking toward a light from out of frame on the right,
+    their faces brightening with smiles and relief at last. Keep the four
+    students seated left to right black sweater, lavender cardigan, Asuka in a
+    denim jacket and light-blue slim-fit jeans with her brown hair in a high
+    ponytail, track jacket. Glasses man on right standing with arms folded.
+    Pure black tunnel in windows, soft cool white glow just catching their
+    faces from right, no city, no blue yet. No text or extra figures.
+    Cinematic anime visual-novel background, widescreen 16:9, no logo or
+    interface.
 
 branch_1b/branch_2a/branch_3b/branch_4a/branch_5a/branch_6a/b1b_b2a_b3b_b4a_b5a_b6a_actFinal_echo:
   prompt: >-

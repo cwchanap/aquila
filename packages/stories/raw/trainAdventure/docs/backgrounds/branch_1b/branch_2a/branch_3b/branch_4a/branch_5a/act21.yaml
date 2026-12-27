@@ -40,20 +40,24 @@ branch_1b/branch_2a/branch_3b/branch_4a/branch_5a/b1b_b2a_b3b_b4a_b5a_act21_herb
 branch_1b/branch_2a/branch_3b/branch_4a/branch_5a/b1b_b2a_b3b_b4a_b5a_act21_carry:
   prompt: >-
     References in order: _reference/carriage_side, station,
-    _reference/outfit_li_jie, iranil, _reference/outfit_nakamura_hayato.
-    Inside the same Chuo Line commuter carriage, dark navy square-patterned
-    upholstered side benches, curved pale grey end partitions, silver
-    stanchions at the seat lip in a 2-3-2 layout, triangular white hand
-    straps, white LED strips overhead, big windows, yellow edged sliding doors
-    and light gray floor. No advertisements, no writing. Through the windows
-    ONLY a sunlit green forest with tall leafy trees, moving leaf shadows
-    across the floor. No city, no other visible trains. From the aisle looking
-    out through the open door to the forest station. Waist-up side view. Li
-    Jie on the left faces right, supporting the shoulders of a motionless
-    middle-aged man in a crumpled suit. Iranil on the right faces left holding
-    the man under the knees. Both look down solemnly as they lift him. His
-    eyes are closed. No bags, swords, blood or other people. Cinematic anime
-    visual-novel background, widescreen 16:9, no logo or interface.
+    _reference/outfit_li_jie, _reference/outfit_iranil,
+    _reference/outfit_nakamura_hayato. Inside the same Chuo Line commuter
+    carriage, dark navy square-patterned upholstered side benches, curved pale
+    grey end partitions, silver stanchions at the seat lip in a 2-3-2 layout,
+    triangular white hand straps, white LED strips overhead, big windows,
+    yellow edged sliding doors and light gray floor. No advertisements, no
+    writing. Through the windows ONLY a sunlit green forest with tall leafy
+    trees, moving leaf shadows across the floor. No city, no other visible
+    trains. From the aisle looking out through the open door to the forest
+    station. Wide full-length side view of three men. Li Jie on the left faces
+    right, supporting the shoulders of Nakamura, motionless, gaunt and balding
+    with a bare crown, sparse receding hair, striped tie and navy suit. Pale
+    silver-haired Iranil in a gold-trimmed forest green tunic and tall riding
+    boots supports him under both knees on the right. Show both trouser legs
+    hanging below his arms and both black shoes clear of the floor. Both look
+    down solemnly as they lift him. His eyes are closed. No bags, swords,
+    blood or other people. Cinematic anime visual-novel background, widescreen
+    16:9, no logo or interface.
 
 branch_1b/branch_2a/branch_3b/branch_4a/branch_5a/b1b_b2a_b3b_b4a_b5a_act21_graves:
   prompt: >-
@@ -82,56 +86,61 @@ branch_1b/branch_2a/branch_3b/branch_4a/branch_5a/b1b_b2a_b3b_b4a_b5a_act21_grav
 branch_1b/branch_2a/branch_3b/branch_4a/branch_5a/b1b_b2a_b3b_b4a_b5a_act21_farewell:
   prompt: >-
     References in order: _reference/carriage_side, station, bow,
-    characters/li_jie/base. Inside the same Chuo Line commuter carriage, dark
-    navy square-patterned upholstered side benches, curved pale grey end
-    partitions, silver stanchions at the seat lip in a 2-3-2 layout,
-    triangular white hand straps, white LED strips overhead, big windows,
-    yellow edged sliding doors and light gray floor. No advertisements, no
-    writing. Tight over-shoulder from INSIDE looking through a broad
-    rectangular side window. Only a sliver of Li Jie's short black hair and
-    white shirt collar at the extreme left as he looks out. Outside, Eternal
-    Forest in golden morning sunlight, towering deciduous trees with broad
-    emerald canopies, green grass with small white, purple and yellow
-    wildflowers, dappled leafy shadows, clear air. A single rustic platform of
-    warm chestnut planks with simple wooden railing at the far edge, a single
-    small open timber waiting shelter with pitched cedar shingle roof and a
-    wooden station board, entirely surrounded by tall leafy forest. Alone on
-    the platform in afternoon sun, Iranil, one tall adult male elf with long
-    pointed ears, very fair skin, elegant masculine face, long straight silver
-    hair half tied at the back, clear green eyes with a pale gold glint,
-    forest green high collared tunic with delicate gold leaf embroidery, dark
-    brown leather diagonal strap, brown belt and leather pouch, slim brown
-    trousers and dark brown boots. Head lowered in a slight bow, right palm
-    flat against his chest in the greeting from act 19, eyes closed. The train
-    is still. No waving yet. Cinematic anime visual-novel background,
-    widescreen 16:9, no logo or interface.
+    characters/li_jie/base, _reference/outfit_iranil. Inside the same Chuo
+    Line commuter carriage, dark navy square-patterned upholstered side
+    benches, curved pale grey end partitions, silver stanchions at the seat
+    lip in a 2-3-2 layout, triangular white hand straps, white LED strips
+    overhead, big windows, yellow edged sliding doors and light gray floor. No
+    advertisements, no writing. Tight over-shoulder from INSIDE looking
+    through a broad rectangular side window. Only a sliver of Li Jie's short
+    black hair and white shirt collar at the extreme left as he looks out.
+    Outside, Eternal Forest in golden morning sunlight, towering deciduous
+    trees with broad emerald canopies, green grass with small white, purple
+    and yellow wildflowers, dappled leafy shadows, clear air. A single rustic
+    platform of warm chestnut planks with simple wooden railing at the far
+    edge, a single small open timber waiting shelter with pitched cedar
+    shingle roof and a wooden station board seen edge-on, entirely surrounded
+    by tall leafy forest. Alone on the platform in afternoon sun, Iranil, one
+    tall adult male elf with long pointed ears, very fair skin, elegant
+    masculine face, long straight silver hair half tied at the back, clear
+    green eyes with a pale gold glint, forest green high collared tunic with
+    delicate gold leaf embroidery, brown strap from his left shoulder down to
+    his right hip, belt pouch on his left hip, slim brown trousers and
+    knee-high dark brown riding boots without laces. The pouch and sheathed
+    silver swept-hilt rapier sit together on screen right. Head lowered in a
+    slight bow, right palm flat against his chest in the greeting from act 19,
+    eyes closed. The train is still. No waving yet. Cinematic anime
+    visual-novel background, widescreen 16:9, no logo or interface.
 
 branch_1b/branch_2a/branch_3b/branch_4a/branch_5a/b1b_b2a_b3b_b4a_b5a_act21_wave:
   prompt: >-
     References in order: _reference/carriage_side, station, bow,
-    characters/li_jie/base. Inside the same Chuo Line commuter carriage, dark
-    navy square-patterned upholstered side benches, curved pale grey end
-    partitions, silver stanchions at the seat lip in a 2-3-2 layout,
-    triangular white hand straps, white LED strips overhead, big windows,
-    yellow edged sliding doors and light gray floor. No advertisements, no
-    writing. Tight over-shoulder from INSIDE looking through a broad
-    rectangular side window. Only a sliver of Li Jie's short black hair and
-    white shirt collar at the extreme left as he looks out. Outside, Eternal
-    Forest in golden morning sunlight, towering deciduous trees with broad
-    emerald canopies, green grass with small white, purple and yellow
-    wildflowers, dappled leafy shadows, clear air. A single rustic platform of
-    warm chestnut planks with simple wooden railing at the far edge, a single
-    small open timber waiting shelter with pitched cedar shingle roof and a
-    wooden station board, entirely surrounded by tall leafy forest. Alone on
-    the platform in afternoon sun, Iranil, one tall adult male elf with long
-    pointed ears, very fair skin, elegant masculine face, long straight silver
-    hair half tied at the back, clear green eyes with a pale gold glint,
-    forest green high collared tunic with delicate gold leaf embroidery, dark
-    brown leather diagonal strap, brown belt and leather pouch, slim brown
-    trousers and dark brown boots. He lifts one open palm in a small farewell
-    wave at Li Jie, bittersweet smile, sun catching his silver hair. No one
-    else. Only these two figures, no reflections of people or city. Cinematic
-    anime visual-novel background, widescreen 16:9, no logo or interface.
+    characters/li_jie/base, _reference/outfit_iranil. Inside the same Chuo
+    Line commuter carriage, dark navy square-patterned upholstered side
+    benches, curved pale grey end partitions, silver stanchions at the seat
+    lip in a 2-3-2 layout, triangular white hand straps, white LED strips
+    overhead, big windows, yellow edged sliding doors and light gray floor. No
+    advertisements, no writing. Tight over-shoulder from INSIDE looking
+    through a broad rectangular side window. Only a sliver of Li Jie's short
+    black hair and white shirt collar at the extreme left as he looks out.
+    Outside, Eternal Forest in golden morning sunlight, towering deciduous
+    trees with broad emerald canopies, green grass with small white, purple
+    and yellow wildflowers, dappled leafy shadows, clear air. A single rustic
+    platform of warm chestnut planks with simple wooden railing at the far
+    edge, a single small open timber waiting shelter with pitched cedar
+    shingle roof and a wooden station board seen edge-on, entirely surrounded
+    by tall leafy forest. Alone on the platform in afternoon sun, Iranil, one
+    tall adult male elf with long pointed ears, very fair skin, elegant
+    masculine face, long straight silver hair half tied at the back, clear
+    green eyes with a pale gold glint, forest green high collared tunic with
+    delicate gold leaf embroidery, brown strap from his left shoulder down to
+    his right hip, belt pouch on his left hip, slim brown trousers and
+    knee-high dark brown riding boots without laces. The pouch and sheathed
+    silver swept-hilt rapier sit together on screen right. He lifts one open
+    palm in a small farewell wave at Li Jie, bittersweet smile, sun catching
+    his silver hair. No one else. Only these two figures, no reflections of
+    people or city. Cinematic anime visual-novel background, widescreen 16:9,
+    no logo or interface.
 
 branch_1b/branch_2a/branch_3b/branch_4a/branch_5a/b1b_b2a_b3b_b4a_b5a_act21_alone:
   prompt: >-
@@ -148,13 +157,15 @@ branch_1b/branch_2a/branch_3b/branch_4a/branch_5a/b1b_b2a_b3b_b4a_b5a_act21_alon
     on left bench sitting pensively in profile facing the empty seats opposite
     him. Li Jie, slim Chinese man of 28 with tousled short black hair and
     brown eyes, no glasses, dark charcoal suit, loose navy tie and white open
-    collar. Black dress shoes. On the adjacent seat beside him is his black
-    backpack with the long rusty straight sword leaning against it, point on
-    the floor, hilt at the window sill. Plain iron crossguard and short
-    cloth-wrapped grip like act 7. His hands clasp a tiny folded green leaf
-    packet in his lap. No other people or reflections of people. The train is
-    in motion through the forest, foliage streaks outside. Cinematic anime
-    visual-novel background, widescreen 16:9, no logo or interface.
+    collar. Black dress shoes. Keep both curved pale grey end panels. Li Jie
+    occupies the second seat from the near left door. On the first seat
+    between him and the divider is his black backpack with the long rusty
+    straight sword leaning against it, point on the floor, hilt at the window
+    sill. Plain iron crossguard and short cloth-wrapped grip like act 7. His
+    hands clasp a tiny folded green leaf packet in his lap. No other people or
+    reflections of people. The train is in motion through the forest, foliage
+    streaks outside. Cinematic anime visual-novel background, widescreen 16:9,
+    no logo or interface.
 
 branch_1b/branch_2a/branch_3b/branch_4a/branch_5a/b1b_b2a_b3b_b4a_b5a_act21_tunnel:
   prompt: >-
@@ -170,23 +181,25 @@ branch_1b/branch_2a/branch_3b/branch_4a/branch_5a/b1b_b2a_b3b_b4a_b5a_act21_tunn
 
 branch_1b/branch_2a/branch_3b/branch_4a/branch_5a/b1b_b2a_b3b_b4a_b5a_act21_dark:
   prompt: >-
-    References in order: _root/act2_s1, characters/li_jie/base. Inside the
-    same Chuo Line commuter carriage, dark navy square-patterned upholstered
-    side benches, curved pale grey end partitions, silver stanchions at the
-    seat lip in a 2-3-2 layout, triangular white hand straps, white LED strips
-    overhead, big windows, yellow edged sliding doors and light gray floor. No
-    advertisements, no writing. The train is in a tunnel. Completely black
-    windows without a hint of light, no city, no extra passengers or ghost
-    reflections. Dim golden overhead light. Close oblique side portrait,
-    mid-chest up. Li Jie, slim Chinese man of 28 with tousled short black hair
-    and brown eyes, no glasses, dark charcoal suit, loose navy tie and white
-    open collar. Alone sitting back against the blue bench under the black
-    window. Eyes closed, facing right with head tilted back, trying to calm
-    himself. No backpack strap, no hands, no weapons, no other people in
-    frame. Very low light, narrow pool of warm light from overhead catching
-    eyelids. Image 1 fixes his face and composition, REMOVE Emi and her hair
-    completely. Cinematic anime visual-novel background, widescreen 16:9, no
-    logo or interface.
+    References in order: _root/act2_s1, characters/li_jie/base, alone. Inside
+    the same Chuo Line commuter carriage, dark navy square-patterned
+    upholstered side benches, curved pale grey end partitions, silver
+    stanchions at the seat lip in a 2-3-2 layout, triangular white hand
+    straps, white LED strips overhead, big windows, yellow edged sliding doors
+    and light gray floor. No advertisements, no writing. The train is in a
+    tunnel. Completely black windows without a hint of light, no city, no
+    extra passengers or ghost reflections. Dim golden overhead light. Close
+    oblique side portrait, mid-chest up. Li Jie, slim Chinese man of 28 with
+    tousled short black hair and brown eyes, no glasses, dark charcoal suit,
+    loose navy tie and white open collar. Alone sitting back against the blue
+    bench under the black window. Eyes closed, facing right with head tilted
+    back, trying to calm himself. He remains in the second seat from the near
+    left door. On the first seat in the left foreground show the top of his
+    black backpack and the wrapped hilt of the rusty sword beside it. No strap
+    on his shoulder. Hands out of frame. No other people. Very low light,
+    narrow pool of warm light from overhead catching eyelids. Image 1 fixes
+    his face and composition, REMOVE Emi and her hair completely. Cinematic
+    anime visual-novel background, widescreen 16:9, no logo or interface.
 
 branch_1b/branch_2a/branch_3b/branch_4a/branch_5a/b1b_b2a_b3b_b4a_b5a_act21_pain:
   prompt: >-

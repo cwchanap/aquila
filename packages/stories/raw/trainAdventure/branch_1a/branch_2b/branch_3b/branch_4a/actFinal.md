@@ -1,8 +1,16 @@
 # 終幕：遺忘的夢
 
+```bg
+branch_1a/branch_2b/branch_3b/b1a_b2b_b3b_act30_doors
+```
+
 **旁白**：李杰深吸一口氣，看著眼前的三扇門。
 
 **旁白**：左門、中門、右門。每一扇都可能通往完全不同的未來。
+
+```bg
+branch_1a/branch_2b/branch_3b/b1a_b2b_b3b_act30_cellar
+```
 
 **李杰**：(握緊白劍)我選...左邊的門。
 
@@ -10,9 +18,17 @@
 
 **李杰**：(看著他)沒有什麼是確定的。但我必須做出選擇。
 
+```bg
+branch_1a/branch_2b/branch_3b/branch_4a/b1a_b2b_b3b_b4a_actFinal_knob
+```
+
 **旁白**：李杰走向左邊的門，伸手握住門把。
 
 **旁白**：門把冰冷而粗糙，觸感真實。他用力一轉，門發出輕微的咔嚓聲。
+
+```bg
+branch_1a/branch_2b/branch_3b/branch_4a/b1a_b2b_b3b_b4a_actFinal_follow
+```
 
 **李杰**：(回頭看向斎藤)跟上。
 
@@ -20,11 +36,19 @@
 
 **旁白**：李杰推開門。
 
+```bg
+branch_1a/branch_2b/branch_3b/branch_4a/b1a_b2b_b3b_b4a_actFinal_violet
+```
+
 **旁白**：門後不是黑暗，而是一片耀眼的紫色光芒。
 
 **旁白**：那光芒如同洪流般湧出，瞬間將兩人吞沒。
 
 **李杰**：什麼...！
+
+```bg
+branch_1a/branch_2b/branch_3b/branch_4a/b1a_b2b_b3b_b4a_actFinal_weightless
+```
 
 **旁白**：紫光包裹著他的身體，溫暖卻又灼熱。他感覺自己的身體在失重，在漂浮，在被某種力量拉扯著。
 
@@ -36,6 +60,10 @@
 
 **旁白**：意識開始變得模糊，思緒開始渙散。
 
+```bg
+branch_1a/branch_2b/branch_3b/branch_4a/b1a_b2b_b3b_b4a_actFinal_release
+```
+
 **旁白**：白劍從手中滑落，消失在紫光之中。
 
 **旁白**：斎藤的聲音在遠處響起，但很快就聽不見了。
@@ -46,9 +74,17 @@
 
 ---
 
+```bg
+_root/act2_s0
+```
+
 **旁白**：「噹——噹——」
 
 **旁白**：列車的進站鈴聲在耳邊響起。
+
+```bg
+branch_1a/branch_2b/branch_3b/branch_4a/b1a_b2b_b3b_b4a_actFinal_wake
+```
 
 **李杰**：(緩緩睜開眼睛)嗯...
 
@@ -66,6 +102,10 @@
 
 **李杰**：(搖頭)算了...
 
+```bg
+branch_1a/branch_2b/branch_3b/branch_4a/b1a_b2b_b3b_b4a_actFinal_midnight
+```
+
 **旁白**：他伸手拿出口袋裡的手機。螢幕亮起，顯示著時間和日期。
 
 **旁白**：2025年9月23日，00:05。
@@ -75,6 +115,10 @@
 **旁白**：螢幕上有一則未讀訊息。
 
 **中野海斗**：到家了嗎？今天的聚會真開心！下次再約！
+
+```bg
+branch_1a/branch_2b/branch_3b/branch_4a/b1a_b2b_b3b_b4a_actFinal_recognition
+```
 
 **李杰**：(回想)啊...對了。我剛參加完聚會，現在要回家...
 
@@ -88,9 +132,17 @@
 
 **李杰**：(低聲)怪不得這麼累...
 
+```bg
+_root/act1_s1
+```
+
 **旁白**：他靠在座位上，看著窗外飛逝的夜景。
 
 **旁白**：車廂裡零星坐著幾個乘客。有人在打瞌睡，有人在滑手機，有人只是靜靜地看著窗外。
+
+```bg
+branch_1a/branch_2b/branch_3b/branch_4a/b1a_b2b_b3b_b4a_actFinal_family
+```
 
 **旁白**：在李杰前方幾排的位置，坐著一家四口。
 
@@ -110,6 +162,10 @@
 
 **父親**：(看著妻子和孩子，微笑)嗯，一家人在一起最重要。
 
+```bg
+branch_1a/branch_2b/branch_3b/branch_4a/b1a_b2b_b3b_b4a_actFinal_recognition
+```
+
 **旁白**：李杰無意間聽到了他們的對話，心中湧起一股莫名的熟悉感。
 
 **旁白**：那個溫柔的母親...那個沉穩的父親...還有那兩個可愛的孩子...
@@ -119,6 +175,10 @@
 **李杰**：(困惑地皺眉)...
 
 **旁白**：但無論怎麼想，都想不起來。也許只是長得像某個認識的人吧。
+
+```bg
+branch_1a/branch_2b/branch_3b/branch_4a/b1a_b2b_b3b_b4a_actFinal_saito
+```
 
 **旁白**：在車廂的另一側，一個戴著眼鏡的年輕男子正低頭看著手機，不時推了推鼻樑上的眼鏡。
 
@@ -130,11 +190,19 @@
 
 **旁白**：他搖了搖頭，決定不再多想。
 
+```bg
+branch_1a/branch_2b/branch_3b/branch_4a/b1a_b2b_b3b_b4a_actFinal_suburbs
+```
+
 **旁白**：列車廣播響起：「下一站，中野。中野站即將到站。」
 
 ---
 
 **旁白**：列車緩緩駛入中野站。月台上有零星的幾個乘客在等候。
+
+```bg
+branch_1a/branch_2b/branch_3b/branch_4a/b1a_b2b_b3b_b4a_actFinal_nakano
+```
 
 **旁白**：車門打開，一群年輕人從對面的車廂下車。
 
@@ -154,6 +222,10 @@
 
 **旁白**：他們的笑聲在月台上迴盪，充滿了青春的活力。
 
+```bg
+branch_1a/branch_2b/branch_3b/branch_4a/b1a_b2b_b3b_b4a_actFinal_platform
+```
+
 **旁白**：李杰無意間瞥了他們一眼。
 
 **旁白**：那一瞬間，他感到一陣強烈的既視感。
@@ -170,6 +242,10 @@
 
 **李杰**：(搖頭)...應該只是錯覺吧。
 
+```bg
+branch_1a/branch_2b/branch_3b/branch_4a/b1a_b2b_b3b_b4a_actFinal_suburbs
+```
+
 **旁白**：車門關上，列車繼續前進。那四個學生的身影消失在月台上，笑聲也漸漸遠去。
 
 **旁白**：列車廣播再次響起：「下一站，三鷹。三鷹站即將到站。」
@@ -182,19 +258,43 @@
 
 **旁白**：今天真的太累了。居酒屋的氣氛雖然熱鬧，但現在只想趕快回家睡覺。
 
+```bg
+_root/act2_s0
+```
+
 **旁白**：他閉上眼睛，靠在座位上休息。
 
 **旁白**：但心中總覺得好像忘了什麼重要的事情。
 
 **李杰**：(內心)總覺得...好像忘記了什麼...
 
+```bg
+branch_1a/branch_2b/branch_3b/b1a_b2b_b3b_act19_road
+```
+
 **旁白**：一些模糊的畫面在腦海中閃過——森林、霧氣、還有一些人的面孔...
+
+```bg
+branch_1a/branch_2b/branch_3b/b1a_b2b_b3b_act23_play
+```
 
 **旁白**：一個溫柔的女人，兩個可愛的孩子...
 
+```bg
+branch_1a/branch_2b/branch_3b/b1a_b2b_b3b_act29_companions
+```
+
 **旁白**：一個戴眼鏡的男子，一個健談的年輕人，一個活潑的女孩...
 
+```bg
+branch_1a/branch_2b/branch_3b/b1a_b2b_b3b_act21_laughter
+```
+
 **旁白**：但那些畫面轉瞬即逝，像是夢境般不真實。
+
+```bg
+branch_1a/branch_2b/branch_3b/branch_4a/b1a_b2b_b3b_b4a_actFinal_recognition
+```
 
 **李杰**：(搖頭)算了...應該只是太累了。
 
@@ -206,23 +306,47 @@
 
 ---
 
+```bg
+branch_1a/branch_2b/branch_3b/branch_4a/b1a_b2b_b3b_b4a_actFinal_suburbs
+```
+
 **旁白**：「噹——噹——」
 
 **旁白**：列車進站的鈴聲再次響起。
 
 **旁白**：「三鷹站到了。下車的乘客請注意您的隨身物品。」
 
+```bg
+branch_1a/branch_2b/branch_3b/branch_4a/b1a_b2b_b3b_b4a_actFinal_arrival
+```
+
 **李杰**：(站起身)到了...
 
 **旁白**：李杰走出車廂，踏上熟悉的月台。
+
+```bg
+branch_1a/branch_2b/branch_3b/branch_4a/b1a_b2b_b3b_b4a_actFinal_mitaka
+```
 
 **旁白**：三鷹站的月台依然是那副熟悉的模樣——明亮的燈光、乾淨的地面、清晰的指示牌。
 
 **旁白**：幾個零星的乘客從他身邊走過，往出口的方向前進。
 
+```bg
+branch_1a/branch_2b/branch_3b/branch_4a/b1a_b2b_b3b_b4a_actFinal_asleep
+```
+
 **旁白**：那一家四口依然坐在車上。透過車窗，李杰能看到那個小男孩已經靠在母親肩上睡著了，父親溫柔地看著他們。
 
+```bg
+branch_1a/branch_2b/branch_3b/branch_4a/b1a_b2b_b3b_b4a_actFinal_saito
+```
+
 **旁白**：那個戴眼鏡的男子也還在車上，依然低頭看著手機。
+
+```bg
+branch_1a/branch_2b/branch_3b/branch_4a/b1a_b2b_b3b_b4a_actFinal_mitaka
+```
 
 **旁白**：列車的門緩緩關上。
 
@@ -234,9 +358,17 @@
 
 **旁白**：雖然不知道為什麼會這麼想，但他在心中默默地說了這句話。
 
+```bg
+branch_1a/branch_2b/branch_3b/branch_4a/b1a_b2b_b3b_b4a_actFinal_gates
+```
+
 **旁白**：隨後，他轉身走向驗票閘門。
 
 **旁白**：刷卡、通過、走出車站。
+
+```bg
+branch_1a/branch_2b/branch_3b/branch_4a/b1a_b2b_b3b_b4a_actFinal_street
+```
 
 **旁白**：外面是深夜的三鷹街道。路燈柔和地照亮著人行道，遠處傳來便利商店的招牌燈光。
 
@@ -247,6 +379,10 @@
 **旁白**：他沿著熟悉的街道，朝著家的方向走去。
 
 **旁白**：腳步聲在安靜的街道上迴響。偶爾有幾輛車從身邊駛過，但很快就消失在夜色中。
+
+```bg
+branch_1a/branch_2b/branch_3b/branch_4a/b1a_b2b_b3b_b4a_actFinal_moon
+```
 
 **旁白**：李杰抬頭看向天空。
 
@@ -266,11 +402,19 @@
 
 **旁白**：鑰匙插入鎖孔，轉動，咔嚓一聲，門開了。
 
+```bg
+branch_1a/branch_2b/branch_3b/branch_4a/b1a_b2b_b3b_b4a_actFinal_home
+```
+
 **旁白**：熟悉的玄關，熟悉的擺設，熟悉的家的氣息。
 
 **李杰**：(脫下鞋子)我回來了...
 
 **旁白**：雖然沒有人回應，但這句話讓他感到安心。
+
+```bg
+branch_1a/branch_2b/branch_3b/branch_4a/b1a_b2b_b3b_b4a_actFinal_sofa
+```
 
 **旁白**：他走進房間，打開燈，放下包包，癱坐在沙發上。
 
@@ -282,13 +426,29 @@
 
 **旁白**：但就在閉上眼睛的那一瞬間，腦海中又閃過一些模糊的畫面。
 
+```bg
+branch_1a/branch_2b/branch_3b/b1a_b2b_b3b_act29_promise
+```
+
 **旁白**：一個溫柔的女人對他說「拜託你了」...
 
+```bg
+branch_1a/branch_2b/branch_3b/b1a_b2b_b3b_act29_reunion
+```
+
 **旁白**：兩個孩子叫他「李杰哥哥」...
+
+```bg
+branch_1a/branch_2b/branch_3b/b1a_b2b_b3b_act29_kenta
+```
 
 **旁白**：一個年輕人倒在血泊中...
 
 **旁白**：還有什麼?
+
+```bg
+branch_1a/branch_2b/branch_3b/branch_4a/b1a_b2b_b3b_b4a_actFinal_sofa
+```
 
 **李杰**：(睜開眼睛)...
 
@@ -297,6 +457,10 @@
 **旁白**：也許洗個澡就會清醒一點。
 
 ---
+
+```bg
+branch_1a/branch_2b/branch_3b/branch_4a/b1a_b2b_b3b_b4a_actFinal_steam
+```
 
 **旁白**：熱水沖刷著疲憊的身體，蒸氣在浴室裡彌漫。
 
@@ -310,6 +474,10 @@
 
 **旁白**：李杰關上水龍頭，擦乾身體，換上乾淨的睡衣。
 
+```bg
+branch_1a/branch_2b/branch_3b/branch_4a/b1a_b2b_b3b_b4a_actFinal_dream
+```
+
 **旁白**：他走到床邊，躺了下來。
 
 **旁白**：柔軟的床墊包裹著他，舒適而溫暖。
@@ -320,15 +488,31 @@
 
 **旁白**：意識漸漸模糊，思緒慢慢飄散。
 
+```bg
+branch_1a/branch_2b/branch_3b/branch_4a/b1a_b2b_b3b_b4a_actFinal_suburbs
+```
+
 **旁白**：窗外，城市的燈光依然明亮。
 
 **旁白**：遠處傳來列車駛過的聲音，低沉而規律。
 
 **旁白**：那是中央線的列車，日復一日地在東京的夜晚奔馳，載著無數疲憊的人們回家。
 
+```bg
+branch_1a/branch_2b/branch_3b/branch_4a/b1a_b2b_b3b_b4a_actFinal_together
+```
+
 **旁白**：載著那一家四口，繼續前往他們的目的地。
 
+```bg
+branch_1a/branch_2b/branch_3b/branch_4a/b1a_b2b_b3b_b4a_actFinal_saito
+```
+
 **旁白**：載著那個戴眼鏡的年輕人，前往未知的下一站。
+
+```bg
+branch_1a/branch_2b/branch_3b/branch_4a/b1a_b2b_b3b_b4a_actFinal_dream
+```
 
 **旁白**：而李杰，回到了他原本平靜而正常的生活。
 
@@ -352,9 +536,17 @@
 
 **旁白**：但至少此刻，他安全地躺在自己的床上，在熟悉的家中，在正常的世界裡。
 
+```bg
+branch_1a/branch_2b/branch_3b/b1a_b2b_b3b_act16_lake
+```
+
 **旁白**：而那個充滿紫月和濃霧的詭異世界...
 
 **旁白**：已經成為了一個遙遠而模糊的夢。
+
+```bg
+branch_1a/branch_2b/branch_3b/branch_4a/b1a_b2b_b3b_b4a_actFinal_dream
+```
 
 **旁白**：一個永遠不會再想起的夢。
 

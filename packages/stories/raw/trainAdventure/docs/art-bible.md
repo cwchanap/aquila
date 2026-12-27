@@ -1436,12 +1436,12 @@ Use 1b/2a act 9 cabin_found and act 10 inside for the cabin north of the station
 ### The Forgotten Dream, branch 1a/2b/3b → 4a (acts 19–30 and finale)
 
 - **Prophecy and return.** Start on the last frame of act 18. Keep the speaker invisible. Only Li Jie and the Sacred Tree retain colour until the grey world ripples. Repeat the same left-hand touch when colour returns and the same guard-room brick when Li Jie remembers it.
-- **East cabin.** The single window beside the front door glows amber. A stone hearth on the left, square table in the middle and bed on the right echo the family cabin. Li Jie sleeps by the door, Saito in the bed with his glasses on. Use the same framing for the second evening, when the joke about Saito being scared echoes the earlier teasing.
-- **Family cabin.** Keep the act 12 porch and interior. Yudai is away. Show the empty chair at supper and keep the children inside when Li Jie brings the news. Hina wears her blue dress and Shota his navy shirt. Tomoko still has her intact skirt.
-- **Canyon and altar.** Match the 1b canyon platform and the black arch, with the large crescent on the left. Li Jie crosses unarmed. Reveal the white sword in the fallen man’s hand on line 55 of act 25. Yudai’s rusty iron blade lies in two pieces. Li Jie packs both fragments and carries only the white sword, with its milky stone and white grip.
-- **Clearing.** Ling Mo has his hood down. Let the blade crossing the sky carry the first strike, then cut to Li Jie. His left sleeve tears and the white sword heals his arm. Hold back Emi until he spots her. Saito still has his glasses. Two stone piles mark the women’s graves. Ling Mo’s mound stands apart without a marker. Kenta lies farther along the road.
+- **East cabin.** Use `b1a_b2b_b3b_act15_shelter` for the empty cabin and `act19_lamplight` for the occupied one. Keep the chimney on the left and the single amber window to the left of the plank door. Match the iron ring in `act20_surprise` and the dirt path, with no paving, outdoor lantern or woodpile. Li Jie sets his pack by the door when he sits down and puts it back on for his farewell. A stone hearth on the left, square table in the middle and bed on the right echo the family cabin. Li Jie sleeps by the door, Saito in the bed with his glasses on. Use the same framing for the second evening, when the joke about Saito being scared echoes the earlier teasing.
+- **Family cabin.** Match `b1a_b2b_b3b_act12_cabin` and `act12_siblings` for the open steps, plain solid plank door and separate square windows. No glazed door, porch roof, posts or rails. Use `act22_light` for the lit exterior. Show mist and branches through the windows. Keep Li Jie's pack on through the visit, including lunch. Yudai is away. Show the empty chair at supper and keep the children inside when Li Jie brings the news. Hina wears her blue dress and Shota his navy shirt. Tomoko still has her intact skirt.
+- **Canyon and altar.** Match the 1b canyon platform and the black arch, with the large crescent on the left. Li Jie crosses unarmed. Reveal the white sword in the fallen man’s hand on line 55 of act 25. Yudai’s rusty iron blade lies in two pieces. Li Jie packs both fragments and carries only the white sword, with its milky stone and white grip. Keep the blade outside his right leg and clear of his body. Crop above his hands when the sword is out of view.
+- **Clearing.** Ling Mo has his hood down. Match the straight, broad, double-edged black blade in `b1b_b2a_b3b_b4b_act22_black_sword`. Only its motion trail curves. The white sword heals Li Jie’s left arm. Show pain and then warm light on the intact sleeve, so the jacket stays consistent through the cellar. Hold back Emi until he spots her. Saito still has his glasses. Two stone piles mark the women’s graves. Ling Mo’s mound stands apart without a marker. Kenta lies farther along the road.
 - **Cellar.** The doors differ from the other route. All three are wood, with a black and white glow on the outer two only. Keep the middle door plain. The left door floods the room violet when it opens. The sword drops before Li Jie wakes.
-- **Home.** Return to the act 2 carriage with Tokyo lights through the glass. The clock reads 00:05 on 23 September 2025. The students get off at Nakano, Li Jie at Mitaka. Keep the train out of the exterior shots. The sky has a single silver moon. Repeat the earlier faces in brief flashes before the memories fade.
+- **Home.** Return to the act 2 carriage with Tokyo lights through the glass. In the seated shots keep Li Jie’s bag on his lap as in `act2_s0`, with both shoulders clear. Facing Saito, the door partition is on screen right. Facing the family, Shota stays on screen right beside Tomoko. The clock reads 00:05 on 23 September 2025. The students get off at Nakano, Li Jie at Mitaka. Keep the train out of the exterior shots. The sky has a single silver moon. Repeat the earlier faces in brief flashes before the memories fade.
 
 #### branch_1a/branch_2b/branch_3b/act19
 
@@ -1472,7 +1472,7 @@ Use 1b/2a act 9 cabin_found and act 10 inside for the cabin north of the station
 
 | Line | Background | Framing and action | In view |
 | --- | --- | --- | --- |
-| 1 | b1a_b2b_b3b_act20_knock | Medium side view from the porch. Li Jie knocks on the closed timber door with his knuckles, listening. Warm seam of light. | Li Jie |
+| 1 | b1a_b2b_b3b_act20_knock | Medium side view at the door. Li Jie knocks beside the iron ring pull and listens. A seam of warm light shows around the planks. | Li Jie |
 | 6 | b1a_b2b_b3b_act20_surprise | Shoulder close two-shot in open doorway. Saito stands inside facing Li Jie outside. Both are startled to recognize each other. | Li Jie, Saito |
 | 11 | b1a_b2b_b3b_act20_crumbs | Interior wide. Li Jie stands at left while seated Saito at right explains, crumbs on the table. | Li Jie, Saito |
 | 21 | b1a_b2b_b3b_act20_ankle | Tight high-angle portrait of seated Saito looking down embarrassed, violet window reflection on his lenses, table edge. | Saito |
@@ -1498,7 +1498,7 @@ Use 1b/2a act 9 cabin_found and act 10 inside for the cabin north of the station
 | 13 | b1a_b2b_b3b_act20_confidence | Reuse | Li Jie, Saito |
 | 22 | b1a_b2b_b3b_act21_parents | Reverse intimate close over Saito’s shoulder. Li Jie seated with wistful expression in firelight, missing his parents. Crop above table. | Li Jie, Saito |
 | 30 | b1a_b2b_b3b_act21_breakfast | Reuse | Li Jie, Saito |
-| 33 | b1a_b2b_b3b_act21_farewell | Wide interior looking towards open door. Li Jie standing with black backpack, turns for a reassuring farewell to Saito still sitting. Fog and trees beyond. No moon visible. | Li Jie, Saito |
+| 33 | b1a_b2b_b3b_act21_farewell | Wide interior facing the open plank door with an iron ring pull. Li Jie has put on his black backpack and turns back to reassure seated Saito. A dirt path leads into fog and trees. No visible moon, paving, knob or modern lock. | Li Jie, Saito |
 | 41 | b1a_b2b_b3b_act19_road | Reuse | Li Jie |
 | 44 | b1a_b2b_b3b_act11_station | Reuse | Empty |
 | 46 | b1a_b2b_b3b_act21_figures | Low across the bottom steps. Two small STANDING silhouettes of a young man and a ponytailed young woman talking quietly behind thick violet fog. Soft focus. Only their silhouettes and bottom steps, no signage, no other people. | Kenta, Asuka |
@@ -1522,8 +1522,8 @@ Use 1b/2a act 9 cabin_found and act 10 inside for the cabin north of the station
 | 22 | b1a_b2b_b3b_act15_sword | Reuse | Yudai |
 | 25 | b1a_b2b_b3b_act11_gates | Reuse | Li Jie |
 | 27 | b1a_b2b_b3b_act22_light | High rear view outside the larger family log cabin, four windows and a steep pitched roof. Warm glow from windows, timber steps, fog. No people, no weapons. | Empty |
-| 31 | b1a_b2b_b3b_act22_welcome | Exterior shoulder shot, Tomoko opens the plank door in surprise to welcome Li Jie at the porch, kindly expression. Fog and trees beyond. No moon visible. | Li Jie, Tomoko |
-| 35 | b1a_b2b_b3b_act22_greeting | Low angle, just Hina and Shota cross-legged on plank floor, pause playing to smile up at camera near the bed. | Hina, Shota |
+| 31 | b1a_b2b_b3b_act22_welcome | Exterior shoulder shot, Tomoko opens the plank door in surprise to welcome Li Jie at the open steps, kindly expression. Fog and trees beyond. No moon visible. | Li Jie, Tomoko |
+| 35 | b1a_b2b_b3b_act22_greeting | Low angle on Hina and Shota sitting cross-legged beside the bed. They pause their game and smile up at the camera. Only branches and violet mist outside the window, no visible moon. | Hina, Shota |
 | 39 | b1a_b2b_b3b_act22_whereabouts | Interior medium profile two-shot of Li Jie left asking Tomoko right about her husband. Concerned expressions, standing near the table. | Li Jie, Tomoko |
 | 47 | b1a_b2b_b3b_act15_sword | Reuse | Yudai |
 | 49 | b1a_b2b_b3b_act22_whereabouts | Reuse | Li Jie, Tomoko |
@@ -1537,7 +1537,7 @@ Use 1b/2a act 9 cabin_found and act 10 inside for the cabin north of the station
 | --- | --- | --- | --- |
 | 1 | b1a_b2b_b3b_act22_waiting | Reuse | Li Jie, Tomoko |
 | 5 | b1a_b2b_b3b_act23_lunch | Warm wide group of four at lunch. Li Jie on left, Hina and Shota across the middle, Tomoko on right. Bowls of steaming soup and wooden spoons, cheerful faces. | Li Jie, Tomoko, Hina, Shota |
-| 10 | b1a_b2b_b3b_act23_shanghai | Interior intimate side two-shot Li Jie and Tomoko sitting opposite, talking quietly with steaming soup. Children out of frame. | Li Jie, Tomoko |
+| 10 | b1a_b2b_b3b_act23_shanghai | Intimate side two-shot across the table. Li Jie wears his black backpack with the near strap visible as he talks to Tomoko over soup. Children out of frame. | Li Jie, Tomoko |
 | 19 | b1a_b2b_b3b_act23_lunch | Reuse | Li Jie, Tomoko, Hina, Shota |
 | 24 | b1a_b2b_b3b_act23_stories | Tight two shot of the children Hina left and Shota right animatedly telling a story over their soup bowls. | Hina, Shota |
 | 27 | b1a_b2b_b3b_act23_shanghai | Reuse | Li Jie, Tomoko |
@@ -1603,16 +1603,16 @@ Use 1b/2a act 9 cabin_found and act 10 inside for the cabin north of the station
 | 1 | b1a_b2b_b3b_act25_fallen | Reuse | Li Jie, two distant figures |
 | 4 | b1a_b2b_b3b_act25_white_sword | Reuse | Nakamura (hand) |
 | 9 | b1a_b2b_b3b_act26_strength | Low dramatic close portrait of Li Jie crouching, wonder in his wide eyes as a brilliant white light from below frame floods his face. | Li Jie |
-| 15 | b1a_b2b_b3b_act26_guard | Medium angle from side. Standing Li Jie gripping the white sword defensively in his right hand, looking for danger over his shoulder in the black woods. | Li Jie |
+| 15 | b1a_b2b_b3b_act26_guard | Low angle. Li Jie looks back over his shoulder, his right arm extended to screen left. The white blade points down and left against the trees, clear of both legs. | Li Jie |
 | 16 | b1a_b2b_b3b_act25_broken_iron | Reuse | Empty |
 | 20 | b1a_b2b_b3b_act26_guard | Reuse | Li Jie |
-| 28 | b1a_b2b_b3b_act26_south | Tight insert at his waist of his right hand holding the white sword projecting diagonally to right with a subtle vibrating white halo. | Li Jie |
+| 28 | b1a_b2b_b3b_act26_south | Insert on his right hand. The white blade points diagonally right with a faint vibrating halo against dark rocky ground. Keep his torso and legs outside the frame. | Li Jie |
 | 34 | b1a_b2b_b3b_act26_race | Dynamic tracking view of Li Jie running swiftly through the foggy violet forest with the glowing white sword held low in his right hand. | Li Jie |
 | 37 | b1a_b2b_b3b_act22_light | Reuse | Empty |
 | 40 | b1a_b2b_b3b_act24_overdue | Reuse | Tomoko |
 | 42 | b1a_b2b_b3b_act24_sleep | Reuse | Hina, Shota |
 | 43 | b1a_b2b_b3b_act24_overdue | Reuse | Tomoko |
-| 47 | b1a_b2b_b3b_act26_news | Wide profile two-shot near the cabin, Li Jie left solemnly giving Tomoko right bad news. Her eyes widen. | Li Jie, Tomoko |
+| 47 | b1a_b2b_b3b_act26_news | Tight chest-up profile two-shot outside the family cabin. Li Jie on the left gives Tomoko the news. Her eyes widen. Both of his hands and the lowered white sword stay below frame. | Li Jie, Tomoko |
 | 53 | b1a_b2b_b3b_act26_tears | Portrait of Tomoko in shock, tears welling, blue shadows, one hand rising to her mouth. | Tomoko |
 | 56 | b1a_b2b_b3b_act26_comfort | Chest up from the side. Li Jie quietly embraces grieving Tomoko as she cries against his suit shoulder. | Li Jie, Tomoko |
 | 60 | b1a_b2b_b3b_act26_warning | Over her shoulder, Li Jie warns her with intense concern, violet fog behind him. | Li Jie, Tomoko |
@@ -1629,7 +1629,7 @@ Use 1b/2a act 9 cabin_found and act 10 inside for the cabin north of the station
 | 3 | b1a_b2b_b3b_act27_clearing | Rear view over Li Jie’s shoulder facing the small one-window log cabin. Edge of the sword lowered to his right, alert. Ground obscured by heavy fog, trees behind, no one else visible. | Li Jie |
 | 7 | b1a_b2b_b3b_act27_ling_mo | Low portrait of only Ling Mo in front of cabin, emotionless, hood down, hands below frame. | Ling Mo |
 | 10 | b1a_b2b_b3b_act27_plea | High angle close-up of only Asuka kneeling in grass looking up in tears pleading, hands clasped. | Asuka |
-| 17 | b1a_b2b_b3b_act27_arc | Extreme close-up of a jet black blade sweeping a dark arc across luminous violet fog, motion blur, no people or contact visible. | Empty |
+| 17 | b1a_b2b_b3b_act27_arc | Extreme close-up of the broad, straight, double-edged black sword against violet fog. Both edges run straight to a symmetrical point. Only the dark motion trail curves. No people or contact visible. | Empty |
 | 24 | b1a_b2b_b3b_act27_charge | Li Jie alone charging forward in fury, shouting, low tracking shot with white sword trailing in his right hand. | Li Jie |
 | 29 | b1a_b2b_b3b_act27_clash | Low wide action shot. Li Jie left lunging right, white blade crossed with Ling Mo’s all-black sword on right. Few golden sparks at impact. | Li Jie, Ling Mo |
 | 35 | b1a_b2b_b3b_act27_arc | Reuse | Empty |
@@ -1642,8 +1642,8 @@ Use 1b/2a act 9 cabin_found and act 10 inside for the cabin north of the station
 | 60 | b1a_b2b_b3b_act27_shatter | Extreme close insert. White blade smashing through the middle of a black sword which breaks cleanly in two. Black shard flying amid sparks in the night, no figures. | Empty |
 | 65 | b1a_b2b_b3b_act27_stagger | Medium shot of Ling Mo alone in black hoodie, empty-handed staggering backwards in disbelief, clutching his chest, eyes lowered. | Ling Mo |
 | 68 | b1a_b2b_b3b_act26_guard | Reuse | Li Jie |
-| 70 | b1a_b2b_b3b_act27_sleeve | Chest-up solo portrait in deep violet forest clearing. Li Jie grimaces looking at a small rip and dark stain in his left sleeve. Keep both hands below crop. No visible wounds. | Li Jie |
-| 76 | b1a_b2b_b3b_act27_healing | Close shot in the violet forest. Li Jie staring at the torn fabric of the upper sleeve of his left arm as soft warm magic light wraps around the rip. Crop at chest, no hands visible. No wound, no blood. | Li Jie |
+| 70 | b1a_b2b_b3b_act27_sleeve | Chest-up in the forest clearing. Li Jie grimaces at a faint damp mark on his intact left sleeve. No tear or exposed skin. Both hands below frame. | Li Jie |
+| 76 | b1a_b2b_b3b_act27_healing | Close on Li Jie watching soft golden light coil around his left upper arm. The dark suit sleeve stays intact. Hands below frame. | Li Jie |
 | 82 | b1a_b2b_b3b_act26_south | Reuse | Li Jie |
 | 90 | b1a_b2b_b3b_act27_asuka | High over Li Jie’s shoulder kneeling in grief next to fallen Asuka, her high brown ponytail, denim and tear-streaked still face in the grass, neck turned away. Sword out of frame. | Li Jie, Asuka |
 | 99 | b1a_b2b_b3b_act27_emi | Side angle, anguished Li Jie kneels leaning over motionless Emi in grass, we see her long flowing chestnut hair and beige dress, cream bag at hip. No other person. Sword out of frame. | Li Jie, Emi |
@@ -1688,7 +1688,7 @@ Use 1b/2a act 9 cabin_found and act 10 inside for the cabin north of the station
 | 20 | b1a_b2b_b3b_act21_laughter | Reuse | Li Jie, Kenta, Asuka |
 | 23 | b1a_b2b_b3b_act29_companions | Two shot from side of Li Jie turning in surprise to Saito standing arms crossed, looking aside in embarrassment, lilac fog around them, only the two men. | Li Jie, Saito |
 | 28 | b1a_b2b_b3b_act28_earth | Reuse | Li Jie, Saito |
-| 35 | b1a_b2b_b3b_act29_cairn | Medium from side at a single fresh roadside grave marked with a few stacked stones, Li Jie bows his head, Saito looks on. | Li Jie, Saito |
+| 35 | b1a_b2b_b3b_act29_cairn | Side view at the roadside grave marked by stacked stones. Li Jie kneels and bows his head, his black backpack and straps clearly visible. Saito stands behind him. | Li Jie, Saito |
 | 38 | b1a_b2b_b3b_act29_companions | Reuse | Li Jie, Saito |
 | 43 | b1a_b2b_b3b_act29_trail | High wide rear angle. Li Jie on RIGHT with black backpack holding his glowing white sword lowered in his RIGHT hand. Saito on LEFT walks alongside as they disappear down an empty forest road into the fog. Only two men. | Li Jie, Saito |
 | 45 | b1a_b2b_b3b_act22_light | Reuse | Empty |
@@ -1704,12 +1704,12 @@ Use 1b/2a act 9 cabin_found and act 10 inside for the cabin north of the station
 | 87 | b1a_b2b_b3b_act11_station | Reuse | Empty |
 | 90 | b1a_b2b_b3b_act26_warning | Reuse | Li Jie, Tomoko |
 | 94 | b1a_b2b_b3b_act29_promise | Tight emotional portrait of Tomoko outside with tear-bright eyes and hands clasped imploringly, glimmer of hope, cabin behind. | Li Jie, Tomoko |
-| 99 | b1a_b2b_b3b_act29_bow | Closer side shot of Tomoko bowing deeply to both men on the porch, her hair falling forward. | Li Jie, Saito, Tomoko |
+| 99 | b1a_b2b_b3b_act29_bow | Side shot on the grass in front of the closed plank door. Tomoko bows deeply, her hair falling forward. Li Jie wears his backpack and has no eyewear. Only Saito wears glasses. | Li Jie, Saito, Tomoko |
 | 101 | b1a_b2b_b3b_act29_companions | Reuse | Li Jie, Saito |
 | 108 | b1a_b2b_b3b_act29_loss | Reuse | Li Jie, Saito, Tomoko |
 | 113 | b1a_b2b_b3b_act29_promise | Reuse | Li Jie, Tomoko |
 | 117 | b1a_b2b_b3b_act29_trail | Reuse | Li Jie, Saito |
-| 119 | b1a_b2b_b3b_act29_prayer | Wide from behind Tomoko standing alone on the porch hands together, forlornly looking out into a dense violet forest in heavy fog. No figures in the fog. | Tomoko |
+| 119 | b1a_b2b_b3b_act29_prayer | Rear three-quarter profile of Tomoko alone beside the cabin facing the fog. Her head is bowed and both elbows bend forward, hands visibly clasped in prayer in front of her chest. No one in the mist. | Tomoko |
 | 121 | b1a_b2b_b3b_act28_south | Reuse | Li Jie, Saito |
 | 129 | b1a_b2b_b3b_act26_south | Reuse | Li Jie |
 
@@ -1754,7 +1754,7 @@ Use 1b/2a act 9 cabin_found and act 10 inside for the cabin north of the station
 | 44 | act1_s1 | Reuse | Carriage ensemble |
 | 46 | b1a_b2b_b3b_b4a_actFinal_family | Tight seated family group of all four together in correct order, Shota excitedly chatting to Mom, Hina looks at father. | Yudai, Hina, Tomoko, Shota |
 | 55 | b1a_b2b_b3b_b4a_actFinal_recognition | Reuse | Li Jie, Emi |
-| 60 | b1a_b2b_b3b_b4a_actFinal_saito | Medium portrait of Saito alone in end seat against gray partition on his right (screen left), anxiously checking his own phone, phone back to camera, empty seats to screen right. | Saito |
+| 60 | b1a_b2b_b3b_b4a_actFinal_saito | Medium portrait of Saito alone in the end seat. His elbow rests against the gray partition at screen right. Empty seats recede to screen left. He anxiously checks his phone, back of the phone facing the camera. | Saito |
 | 65 | b1a_b2b_b3b_b4a_actFinal_suburbs | Empty atmospheric point of view looking out the carriage window into an ordinary Japanese suburb at midnight. Horizontal streaks of golden lights, dark blue sky, faint reflected white strap handles at top. No people. | Empty |
 | 67 | b1a_b2b_b3b_b4a_actFinal_nakano | View from inside train through open doorway at Nakano. On platform the four happy students walk entirely sideways from screen left toward right along platform, in profile, talking to each other, no one coming towards camera. Show Kenta, Asuka, Misaki, Takumi, no other people. Frame the group from mid-thigh upwards. | Kenta, Asuka, Misaki, Takumi |
 | 76 | b1a_b2b_b3b_b4a_actFinal_platform | Close side shot of Li Jie in navy seat looking in surprised recognition toward the brightly lit platform of Nakano through the train window. Empty station platform immediately outside glass with ceiling beams and white strip lights. Edge of Emi’s hair at far left. | Li Jie, Emi |
@@ -1768,7 +1768,7 @@ Use 1b/2a act 9 cabin_found and act 10 inside for the cabin north of the station
 | 100 | b1a_b2b_b3b_b4a_actFinal_suburbs | Reuse | Empty |
 | 103 | b1a_b2b_b3b_b4a_actFinal_arrival | From inside the train. Li Jie stands up by the yellow edged open door on arrival at Mitaka with black backpack, view onto a bright empty Tokyo platform. No other people. | Li Jie |
 | 105 | b1a_b2b_b3b_b4a_actFinal_mitaka | Low side profile medium of Li Jie standing alone on the bright platform at Mitaka, wistfully watching something leave out of frame, light wind in hair, no train in shot. | Li Jie |
-| 107 | b1a_b2b_b3b_b4a_actFinal_asleep | Intimate close of Shota now sleeping against his mother’s shoulder. Tomoko’s face serene. Soft city lights outside. | Tomoko, Shota |
+| 107 | b1a_b2b_b3b_b4a_actFinal_asleep | Intimate close-up. Shota on screen right sleeps against Tomoko’s shoulder on screen left. She cradles his head. Soft city lights outside. | Tomoko, Shota |
 | 108 | b1a_b2b_b3b_b4a_actFinal_saito | Reuse | Saito |
 | 109 | b1a_b2b_b3b_b4a_actFinal_mitaka | Reuse | Li Jie |
 | 114 | b1a_b2b_b3b_b4a_actFinal_gates | Wide rear shot of Li Jie alone approaching the automatic ticket gates inside the concourse at Mitaka, late at night. White lights, gates with green arrows and the subtle glimmer of city lights through the exit. No train in shot. | Li Jie |

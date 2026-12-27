@@ -1143,6 +1143,30 @@ Line numbers count every `**X**:` line in the act from 1. Li Jie is in view unle
 | b1b_b2a_b3b_b4b_act23_lore (L34) | 神劍 and 邪劍: forged by the old elf kingdom, sealed under the altar (to L38) | medium, eye level, three-quarter on Ailaru, facing the camera, one hand raised a little (no sword in the shot) | Ailaru, Li Jie's shoulder |
 | b1b_b2a_b3b_b4b_act23_ailaru_awed (L39) | He has fully woken the sword's power: what does that mean? (to L43) | close-up, slightly low, front-on | Ailaru, Li Jie's shoulder |
 
+### The Eternal Forest and The Forgotten Echo (1b/2a/3b/4a, 5a, 6a)
+
+The tracks from the lake lead out into daylight. Follow the rails through acts 17–20, board the train in 5a and dismiss the feeling of déjà vu in 6a. The names below are shot suffixes in the YAML for each act. Use the first view of each location as the set reference for later angles.
+
+- **The crossing and the spring.** Keep the emerald water, silver light, empty causeway and rusted sword of act 16. No white sword on this path. Beyond the arch the light turns gold. The forest has tall broadleaf trees and small purple, yellow and white flowers. The hot spring sits among rounded grey rocks and ferns away from the tracks. The water laps against Li Jie's shoulders. Keep ripples where his arms meet the water. Iranil looks down and left toward him. He puts his suit and backpack back on before following Iranil.
+- **Iranil.** Use `iranil` for his clothes and `legend` for his face. Long silver hair half tied back, pointed ears, green eyes catching gold in the first sunlight, dark green high collar embroidered with gold leaves, diagonal leather strap, belt pouch, brown trousers and tall boots. He carries a dagger on arrival and draws a silver rapier at the start of act 18. The rapier stays sheathed after he hears about the rails.
+- **Dawnlight Court.** Pale round treehouses with green roofs, spiral stairs, rope bridges and amber lanterns. At home the arched window looks over the village. Li Jie sits left and Iranil right at a low round table with sage cushions, clay cups and bread. The bag and sword stay out of frame.
+- **The station.** One timber platform, rail, shingled shelter and sign. Look out from the carriage in `station`, `farewell` and `wave`. Hold the same window angle from bow to wave. The train exterior stays off screen. Reveal 寂海 at act 20 line 17 and 2045年 at line 25. Keep the leaf packet tied with the same cross of twine from `herbs` through `lost`.
+- **The loop.** Outside the windows, still trees give way to streaks of green, then black. Rest the long rusted blade beside the bag with its point on the floor. Warm tunnel light changes to cold white at the reset. Li Jie wakes in his original seat by Emi, backpack strap back on his shoulder. No sword or herbs after the reset. Replay the original act 2 passengers in their original seats. When Li Jie checks his phone it reads 沒有服務 and 00:15. Save the blue-black light for the last reveal.
+
+| Act | New shots in story order | Framing and action |
+| --- | --- | --- |
+| 17 | bridge, sun, forest, spring | High crossing, tight first sunlight, low track view, water test from above |
+| 17 | rest, reach, iranil | Waterline portrait, hand at the hilt, low reveal of the stranger |
+| 18 | challenge, palms, truce | Rapier across the spring, reverse on raised hands, eye-level conversation |
+| 18 | legend, doubt | Alternate the elf's memory and Li Jie's suspicion with the two-shot |
+| 19 | bow, walk, village, welcome, stairs | Formal greeting, side view on the path, village from below, curious neighbors, stairs from above |
+| 19 | home, tea, explain, window | Room from doorway, shared tea, Li Jie over Iranil's shoulder, children on the bridge |
+| 20 | station, sign, calendar, decision | Arrival through glass, destination, conflicting dates, platform exchange |
+| 20 | aisle, clue, nana, sorry, north, fork | Nakamura in the aisle, slit in his shirt, Nana under the bench, grief, the forest path, the choice |
+| 21 | advice, herbs, carry, graves | Iranil's parting words, the gift, moving the dead, two low mounds |
+| 21 | farewell, wave, alone, tunnel, dark, pain, lost | Bow, parting wave, empty aisle, approaching tunnel, rest, headache, packet on the floor |
+| Final | wake, students, phone, unease, relief, echo | Match act2_s1, students check phones, time insert, black window, passengers see light, blue light in Li Jie's eye |
+
 ## Portraits
 
 Portraits are generated on a plain backdrop and then cut out to a transparent PNG (1024x1536 RGBA) with `rembg` using the `birefnet-general` model. `isnet-anime` left dark clothing and grey cardigans semi-transparent, so don't use it.

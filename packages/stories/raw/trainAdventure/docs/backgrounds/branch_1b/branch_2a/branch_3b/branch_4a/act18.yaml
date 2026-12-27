@@ -1,24 +1,26 @@
 branch_1b/branch_2a/branch_3b/branch_4a/b1b_b2a_b3b_b4a_act18_challenge:
   prompt: >-
-    References in order: rest, iranil. A small natural hot spring surrounded
-    by rounded grey granite boulders and ferns, pale turquoise water, pebbles,
-    wisps of steam. Eternal Forest in golden morning sunlight, towering
-    deciduous trees with broad emerald canopies, green grass with small white,
-    purple and yellow wildflowers, dappled leafy shadows, clear air. No rails
-    in view. Caught mid confrontation, reverse low angle from water over Li
-    Jie's head. The ONLY visible part of Li Jie is the back of his wet black
-    hair, out of focus at the extreme left edge. Iranil, one tall adult male
-    elf with long pointed ears, very fair skin, elegant masculine face, long
-    straight silver hair half tied at the back, clear green eyes with a pale
-    gold glint, forest green high collared tunic with delicate gold leaf
-    embroidery, dark brown leather diagonal strap, brown belt and leather
-    pouch, slim brown trousers and dark brown boots. At right on the rocky
-    bank the elf in image 2 now has a long thin polished silver rapier in his
-    right hand instead of a dagger. He is standing sideways in a defensive
-    stance, the rapier angled diagonally toward Li Jie, stern lowered chin,
-    warning him back. No contact. His head is turned to screen left, looking
-    down along the blade at Li Jie in the lower left foreground. Cinematic
-    anime visual-novel background, widescreen 16:9, no logo or interface.
+    References in order: rest, iranil, _reference/outfit_iranil. A hot spring
+    among rounded grey granite boulders and ferns, pale turquoise water,
+    pebbles, wisps of steam. Eternal Forest in golden morning sunlight,
+    towering deciduous trees with broad emerald canopies, green grass with
+    small white, purple and yellow wildflowers, dappled leafy shadows, clear
+    air. No rails in view. Caught mid confrontation, reverse low angle from
+    water over Li Jie's head. The ONLY visible part of Li Jie is the back of
+    his wet black hair, out of focus at the extreme left edge. Iranil, one
+    tall adult male elf with long pointed ears, very fair skin, elegant
+    masculine face, long straight silver hair half tied at the back, clear
+    green eyes with a pale gold glint, forest green high collared tunic with
+    delicate gold leaf embroidery, dark brown leather diagonal strap, brown
+    belt and leather pouch, slim brown trousers and dark brown boots. At right
+    on the rocky bank the elf in image 2 now has a long thin polished silver
+    rapier in his right hand instead of a dagger. The empty dark scabbard
+    angles back from his left hip beside the pouch. Show the open rim without
+    a second hilt. He is standing sideways in a defensive stance, the rapier
+    angled diagonally toward Li Jie, stern lowered chin, warning him back. No
+    contact. His head is turned to screen left, looking down along the blade
+    at Li Jie in the lower left foreground. Cinematic anime visual-novel
+    background, widescreen 16:9, no logo or interface.
 
 branch_1b/branch_2a/branch_3b/branch_4a/b1b_b2a_b3b_b4a_act18_palms:
   prompt: >-
@@ -62,7 +64,7 @@ branch_1b/branch_2a/branch_3b/branch_4a/b1b_b2a_b3b_b4a_act18_truce:
 
 branch_1b/branch_2a/branch_3b/branch_4a/b1b_b2a_b3b_b4a_act18_legend:
   prompt: >-
-    References in order: iranil. A small natural hot spring surrounded by
+    References in order: iranil, _reference/outfit_iranil. A hot spring among
     rounded grey granite boulders and ferns, pale turquoise water, pebbles,
     wisps of steam. Eternal Forest in golden morning sunlight, towering
     deciduous trees with broad emerald canopies, green grass with small white,
@@ -70,9 +72,10 @@ branch_1b/branch_2a/branch_3b/branch_4a/b1b_b2a_b3b_b4a_act18_legend:
     in view. Intimate close-up of Iranil, male elf in image 1, shoulders and
     face fill the shot, turned three quarters to the left, gaze down left,
     brow softened with distant regret, quietly telling a painful memory. Green
-    eyes with a thin amber ring at pupil. A leaf shadow on his cheek, backlit
-    silver hair and ear against blurred deep forest. He has put away his
-    weapon, no weapon or hands visible. No one else. Cinematic anime
+    eyes with a thin amber ring at pupil. Match the outfit sheet's pale ivory
+    skin on his face, ears and neck even in warm light. A leaf shadow on his
+    cheek, backlit silver hair and ear against blurred deep forest. He has put
+    away his weapon, no weapon or hands visible. No one else. Cinematic anime
     visual-novel background, widescreen 16:9, no logo or interface.
 
 branch_1b/branch_2a/branch_3b/branch_4a/b1b_b2a_b3b_b4a_act18_doubt:

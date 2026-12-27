@@ -55,33 +55,36 @@ branch_1b/branch_2a/branch_3b/branch_4a/branch_5a/b1b_b2a_b3b_b4a_b5a_act21_carr
     silver-haired Iranil in a gold-trimmed forest green tunic and tall riding
     boots supports him under both knees on the right. Show both trouser legs
     hanging below his arms and both black shoes clear of the floor. Both look
-    down solemnly as they lift him. His eyes are closed. No bags, swords,
-    blood or other people. Cinematic anime visual-novel background, widescreen
-    16:9, no logo or interface.
+    down solemnly as they lift him. His eyes are closed. Keep Iranil's rapier
+    sheathed at his left hip, its silver swept guard beside the pouch and its
+    dark scabbard behind his arm. Li Jie's backpack and sword stay offscreen.
+    No blood or other people. Cinematic anime visual-novel background,
+    widescreen 16:9, no logo or interface.
 
 branch_1b/branch_2a/branch_3b/branch_4a/branch_5a/b1b_b2a_b3b_b4a_b5a_act21_graves:
   prompt: >-
-    References in order: walk, _reference/outfit_li_jie, bow. Eternal Forest
-    in golden morning sunlight, towering deciduous trees with broad emerald
-    canopies, green grass with small white, purple and yellow wildflowers,
-    dappled leafy shadows, clear air. High wide view of a clearing behind the
-    station, two parallel freshly filled unmarked graves in the foreground,
-    two low elongated mounds of bare brown earth without stones, no markers.
-    Two men standing together at their heads in mourning. At left Li Jie, 28,
-    slim young Chinese man, tousled short black hair, no glasses, dark
-    charcoal suit jacket and trousers, open collar white shirt and loosened
-    navy tie, black dress shoes, black backpack worn on one shoulder, a
-    straight rusty iron sword with plain crossguard and frayed cloth grip held
-    low point-down in his right hand. head bowed. At right Iranil, one tall
-    adult male elf with long pointed ears, very fair skin, elegant masculine
-    face, long straight silver hair half tied at the back, clear green eyes
-    with a pale gold glint, forest green high collared tunic with delicate
-    gold leaf embroidery, dark brown leather diagonal strap, brown belt and
-    leather pouch, slim brown trousers and dark brown boots. Iranil's eyes
-    closed in prayer, hand over heart, weapon sheathed. Dappled sunlight and
-    quiet grief. Only two people, no bodies visible, no railway in sight.
-    Cinematic anime visual-novel background, widescreen 16:9, no logo or
-    interface.
+    References in order: walk, _reference/outfit_li_jie, bow,
+    _reference/outfit_iranil. Eternal Forest in golden morning sunlight,
+    towering deciduous trees with broad emerald canopies, green grass with
+    small white, purple and yellow wildflowers, dappled leafy shadows, clear
+    air. High wide view of a clearing behind the station, two parallel freshly
+    filled unmarked graves in the foreground, two low elongated mounds of bare
+    brown earth without stones, no markers. Two men standing together at their
+    heads in mourning. At left Li Jie, 28, slim young Chinese man, tousled
+    short black hair, no glasses, dark charcoal suit jacket and trousers, open
+    collar white shirt and loosened navy tie, black dress shoes, black
+    backpack worn on one shoulder, a straight rusty iron sword with plain
+    crossguard and frayed cloth grip held low point-down in his right hand,
+    head bowed. At right Iranil, one tall adult male elf with long pointed
+    ears, very fair skin, elegant masculine face, long straight silver hair
+    half tied at the back, clear green eyes with a pale gold glint, forest
+    green high collared tunic with delicate gold leaf embroidery, dark brown
+    leather diagonal strap, brown belt and leather pouch, slim brown trousers
+    and dark brown boots. Iranil's eyes closed in prayer, hand over heart. The
+    rapier's silver swept guard rises above his left-hip pouch. Its dark
+    scabbard hangs beside his thigh. Dappled sunlight and quiet grief. Only
+    two people, no bodies visible, no railway in sight. Cinematic anime
+    visual-novel background, widescreen 16:9, no logo or interface.
 
 branch_1b/branch_2a/branch_3b/branch_4a/branch_5a/b1b_b2a_b3b_b4a_b5a_act21_farewell:
   prompt: >-

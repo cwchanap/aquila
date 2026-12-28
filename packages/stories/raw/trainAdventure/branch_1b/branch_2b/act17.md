@@ -363,7 +363,7 @@ branch_1b/branch_2b/b1b_b2b_act17_inspect
 **高橋美咲**：（擔心地）會不會⋯⋯最近有火車經過⋯⋯？
 
 ```bg
-branch_1b/branch_2b/b1b_b2b_act17_trapped
+branch_1b/branch_2b/b1b_b2b_act17_two_ways
 ```
 
 **旁白**：兩人同時抬頭，看向隧道的兩個方向。黑暗而寂靜，沒有任何聲音。
@@ -429,10 +429,14 @@ branch_1b/branch_2b/b1b_b2b_act17_decision
 **高橋美咲**：（擔心）那⋯⋯那我們⋯⋯
 
 ```bg
-branch_1b/branch_2b/b1b_b2b_act17_trapped
+branch_1b/branch_2b/b1b_b2b_act17_two_ways
 ```
 
 **李杰**：（看向左邊）左邊⋯⋯也許通往我們來的方向⋯⋯也許不是⋯⋯
+
+```bg
+branch_1b/branch_2b/b1b_b2b_act17_trapped
+```
 
 **李杰**：（看向右邊）右邊⋯⋯也是一樣⋯⋯
 
@@ -458,11 +462,11 @@ branch_1b/branch_2b/b1b_b2b_act17_weigh
 
 **李杰**：（內心）但如果不選⋯⋯我們就只能困在這裡⋯⋯而且⋯⋯如果火車來了⋯⋯
 
+**高橋美咲**：（看著他的側臉，等待著）
+
 ```bg
 branch_1b/branch_2b/b1b_b2b_act17_two_ways
 ```
-
-**高橋美咲**：（看著他的側臉，等待著）
 
 **旁白**：一條軌道在黑暗中向兩邊延伸，看起來完全一樣。
 

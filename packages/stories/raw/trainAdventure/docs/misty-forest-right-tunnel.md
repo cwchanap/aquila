@@ -7,14 +7,14 @@
 - Start on the same carved stone platform as Act 8. Tomoko takes Hina and Shota north. Li Jie goes south alone with his backpack and the rusty sword. At the four-way crossing the stranger comes from the left and leaves to the right. Hold back the black blade until Li Jie can see through the mist.
 - Use the existing `mist_forest_path`, `mist_forest_crossroads`, `mist_cabin_exterior` and `mist_cabin_interior` references. Both cabins have the same plan. From the foot of the room, the bed is left of the window, the stove and cupboard right. Light the first encounter with cold window light and the meals with amber firelight. Morning never brings sunlight.
 - Emi tends Misaki in her beige dress. The purple bob and floral skirt belong to Misaki. Keep the dressing on Misaki’s right upper arm. Her left thigh injury stays beneath the skirt or bedding. Emi’s empty rug and folded blanket mark her disappearance. Never show her leaving.
-- Li Jie grows stubble while he waits. Leave his hands free to carry Misaki. The black backpack and her cream bag return for the walk south. His torch first burns at the cave mouth. Keep the travel wear through the final scene.
+- Li Jie grows stubble while he waits. Leave his hands free to carry Misaki. The black backpack and her cream bag return for the walk south. Keep the stitched repair on Misaki’s right upper sleeve. His torch first burns at the cave mouth. Keep the travel wear through the final scene.
 - At the iron gate, cut to the seep, rubble and vent in that order. Use the cracked pot for water, a bone suspended on cloth for stone, and a much thinner hollow bone for wind. The gate rises vertically only after the whistle holds.
 - The passage opens onto one uninterrupted railway line. The choice is which way to follow it. Beyond the tunnel, keep the forest on the left and the sea on the right looking toward the station. Use two thin violet crescents, the larger on the left.
 - Return to the timber halt from the opening stop, using `jishui_platform` and `jishui_waiting_room`. Show 寂海 when Li Jie reads the sign. The torch goes out on the floor. Stay with Li Jie’s fading vision and leave Misaki’s fate unseen. End on the empty platform.
 
 ## Shot list
 
-The names below are the suffixes of the new background IDs in first-use order. The acts also cut back to earlier shots. Each act’s matching YAML file gives the framing and cast for each image.
+Each table lists the shots in its act’s YAML file. Line numbers count dialogue and narration from 1 within that act and give the first use there. Some shots appear in other acts too. For example, Act 10 borrows `answer` at line 31 before Act 11 uses it at line 3.
 
 ### Act 9 · The family parts ways
 
@@ -25,17 +25,17 @@ The names below are the suffixes of the new background IDs in first-use order. T
 | 19 | `north` | Wide from behind. Tomoko holds Hina and Shota by the hand on the way to the northern tree line. |
 | 20 | `alone` | Close profile of solemn Li Jie alone standing against a carved pillar, looking offscreen after them. |
 | 24 | `south` | Wide from behind. Li Jie heads for the overgrown southern path, the ruins to his left. |
-| 58 | `first_mist` | Tight three-quarter frontal on Li Jie pausing alert as a first gauze of mist curls across his face between leaves. |
+| 30 | `first_mist` | Tight three-quarter frontal on Li Jie pausing alert as a first gauze of mist curls across his face between leaves. |
 | 37 | `fork` | High wide from behind Li Jie alone, small at the exact meeting of paths. Each way ahead vanishes into a solid wall of mist. |
 | 39 | `no_detail` | Low angle medium close. Frowning Li Jie looks down at unfolded yellowed parchment held up in his left hand, blank back toward us, sword below frame. |
 | 44 | `silhouette` | Long lens down the left path. Ling Mo is a distant featureless black silhouette in lilac mist. Hide his clothes and weapon. |
 | 49 | `cover` | Extreme close through dark fern leaves. Crouched Li Jie holds his breath, sweat at temple, eyes wide to screen left, rusty hilt low in frame. |
-| 4 | `crossing` | Medium side profile of Ling Mo alone walking to screen right, pale lower face just visible beneath low black hood, black sword angled low in right hand. |
+| 52 | `crossing` | Medium side profile of Ling Mo alone walking to screen right, pale lower face just visible beneath low black hood, black sword angled low in right hand. |
 | 58 | `gone` | Wide rear view framed by out-of-focus bushes. A very small black hooded swordsman disappears down the right path into swirling fog. |
 | 59 | `relief` | Waist shot. Li Jie rises alone out of the undergrowth, wiping his brow with his left sleeve, relieved but uneasy. |
-| 54 | `forward` | Wide profile. Li Jie alone feeling his way along a flat track through a white wall of fog, trees melting away in layers. |
-| 68 | `clearing` | Extreme wide over Li Jie's dark shoulder at far left. First reveal of the entire silent cabin in the middle distance, windows black. |
-| 1 | `threshold` | Low three-quarter back view close to the step, Li Jie alone studies the closed plank door, tense, facing the iron ring. |
+| 65 | `forward` | Wide profile. Li Jie alone feeling his way along a flat track through a white wall of fog, trees melting away in layers. |
+| 73 | `clearing` | Extreme wide over Li Jie's dark shoulder at far left. First reveal of the entire silent cabin in the middle distance, windows black. |
+| 81 | `threshold` | Low three-quarter back view close to the step, Li Jie alone studies the closed plank door, tense, facing the iron ring. |
 
 ### Act 10 · Emi at the bedside
 
@@ -54,7 +54,7 @@ The names below are the suffixes of the new background IDs in first-use order. T
 
 | Line | Shot | Framing and action |
 | --- | --- | --- |
-| 31 | `answer` | Close on Li Jie as he lowers his head at the doorway. Black backpack, violet light. |
+| 3 | `answer` | Close on Li Jie as he lowers his head at the doorway. Black backpack, violet light. |
 | 6 | `stove` | Low detail of a little black iron pot of thin rice porridge bubbling on the stove, steam lit by firelight. |
 | 13 | `reassurance` | Medium by the stove. Li Jie stands at left speaking gently to Emi as she wipes an eye with her sleeve. |
 | 23 | `supper` | Symmetrical side view at table. Li Jie seated left and Emi right quietly eating simple porridge from two steaming bowls, eyes down. |
@@ -67,10 +67,10 @@ The names below are the suffixes of the new background IDs in first-use order. T
 | 68 | `folded` | Low empty still life of one neatly folded brown blanket on an abandoned rug in a corner, dust motes in violet light. |
 | 70 | `calling` | Low wide view across ferns at Li Jie outside the cabin door calling urgently into thick violet mist, alone. |
 | 76 | `search` | Medium, Li Jie alone in his dark suit pushing through loose ferns, fear and concern in his eyes, looking for Emi in cold fog. |
-| 84 | `watching` | Wide diagonal interior from above the bed. Sleeping Misaki in soft foreground left under covers. Farther away Li Jie sits looking through the window into fog, back to us. |
 | 86 | `burden` | Medium from the side. Li Jie seated alone, head in hands, elbows on little table before the four pane window. |
 | 91 | `rations` | Tight still life of a cupboard full of bags of rice, jars of medicine and rolled bandages. |
 | 98 | `dressings` | Extreme close-up of Li Jie’s hands tucking in the clean wrap on Misaki’s right upper arm. No faces in frame. |
+| 102 | `watching` | Wide diagonal interior from above the bed. Sleeping Misaki in soft foreground left under covers. Farther away Li Jie sits looking through the window into fog, back to us. |
 
 ### Act 12 · Waiting for Misaki
 
@@ -78,7 +78,7 @@ The names below are the suffixes of the new background IDs in first-use order. T
 | --- | --- | --- |
 | 1 | `vigil` | Low view along tabletop. Tense Li Jie sits by window gripping the hilt of a rusted straight sword, looking towards the door. |
 | 8 | `tools` | Medium profile. Li Jie examines a small iron hammer with a wooden handle at an open cupboard with coils of rope. |
-| 10 | `second_map` | High over shoulder, Li Jie studies an old parchment forest map on a wooden surface, tiny drawings of two cabins one above another connected by a winding line, no lettering. |
+| 10 | `second_map` | Over Li Jie’s shoulder. On the parchment, a crossroads lies north of the two cabins. The path continues south past the second cabin and turns east into the trees. |
 | 19 | `murmur` | Close-up on Misaki alone delirious on white pillow, eyes closed, lips barely parted, pale and perspiring. |
 | 38 | `tripwire` | Ground level. Sweaty Li Jie crouching near the cabin, tying a taut thin rope between tree trunks at ankle height, dry twigs on the ground. |
 | 48 | `feeding` | Side view. Seated Li Jie on right tenderly offers a wooden spoon of porridge from a bowl to weak half-awake Misaki propped up on left. |
@@ -139,7 +139,7 @@ The names below are the suffixes of the new background IDs in first-use order. T
 | 9 | `leaving` | Wide. Misaki takes a tentative step to the left of the table while Li Jie watches her from the right. Two bowls remain on the table. |
 | 13 | `hesitation` | Tight close-up. Misaki hesitates as she thinks of her missing friends, glancing down in front of the window. |
 | 22 | `supplies` | Detail of an open black backpack on the cupboard counter as Li Jie packs a water flask and bread. Only his hands and dark sleeves are visible. |
-| 24 | `south_road` | Overhead. Li Jie and Misaki stand bent over faded parchment map spread on table. He points to a thin winding route below two tiny cabin symbols. No letters. |
+| 24 | `south_road` | Overhead. Li Jie and Misaki study the same map. Li Jie points to the eastward stretch beyond the southern cabin. The road has no marked destination. |
 | 39 | `southbound` | Wide. Li Jie leads Misaki away from the cabin along a narrow winding path. |
 | 46 | `briars` | Medium close. Li Jie gingerly holds aside thorny stems, looking over his shoulder at apprehensive Misaki just behind. |
 | 52 | `swallowed` | Extreme high wide looking down through huge twisted boughs at two small figures, Li Jie and Misaki, single file almost swallowed by undergrowth. |
@@ -169,7 +169,8 @@ The names below are the suffixes of the new background IDs in first-use order. T
 | 57 | `doubt` | Medium. Frustrated Li Jie slumps back against dark rock, worried Misaki near him looks down. |
 | 70 | `fissure` | Waist-up. Li Jie holds up a cracked clay jar to examine it. Misaki leans in. |
 | 73 | `refill` | Side view. Crouching Li Jie fills the jar from water seeping from a wall crack. |
-| 79 | `spill` | Close on clay pot standing crooked in a recessed circular basin spilling too much water from crack down side, over edge of slab. |
+| 79 | `spill` | The tilted jar leaks over the front edge of the altar, missing the left basin. Its stone floor is visible. |
+| 83 | `overflow` | The jar now stands upright. The jet splashes into the left basin and water spills over its rim. The other two basins stay dry. |
 | 94 | `mud` | Very tight insert of Li Jie's suited hands pressing a little dark mud against crack in terracotta jar, fingertips muddy. |
 | 97 | `rhythm` | Macro of one perfectly suspended drop falling from small crack patched with mud at base of a squat terracotta jar into the left stone basin, concentric ripples. |
 | 108 | `click` | Close-up frontal two-shot, Li Jie and Misaki glance up in startled delight at a sound. |
@@ -206,11 +207,11 @@ The names below are the suffixes of the new background IDs in first-use order. T
 | 106 | `railway` | Wide down a single line receding into pitch darkness. Li Jie holds his torch on the narrow verge as Misaki leans forward to see the rails. |
 | 110 | `clean` | Extreme detail on clean steel reflecting an orange line over timber sleepers, no horizon visible. |
 | 112 | `inspect` | Across the near rail. Both crouch to inspect it, Misaki drawing a fingertip along the clean metal in the firelight. |
-| 117 | `trapped` | Medium. Li Jie and Misaki peer into the dark together, shoulders nearly touching. |
+| 117 | `two_ways` | High angle on the single track across the frame. The two stand back to back on the sleepers, each looking along the line in a different direction. |
 | 123 | `left` | Empty vanishing point down the single narrow track through endless black vaults. Small old unlit wall lamps. |
+| 125 | `trapped` | Medium. Li Jie and Misaki peer into the dark together, shoulders nearly touching. |
 | 130 | `decision` | Tight face-to-face profiles in flickering amber light. Misaki on left searches Li Jie's anxious face, he looks past her. |
 | 145 | `weigh` | Extreme close three-quarter of Li Jie alone glancing right, sweat and firelight on his face, arched tunnel blurred. |
-| 151 | `two_ways` | High angle on the single track across the frame. The two stand back to back on the sleepers, each looking along the line in a different direction. |
 
 ### 3B · The End
 
@@ -220,7 +221,7 @@ The names below are the suffixes of the new background IDs in first-use order. T
 | 8 | `exit` | Wide rear view from rail height, travelers walking away, faint purple exit light a small dot at the end. The sky is hidden. |
 | 15 | `return` | Panoramic from the tunnel mouth behind the two standing figures, one flame. Railway follows forest and black sea. Exactly two violet crescent moons with dark discs, large and small. |
 | 17 | `wrong` | Tight over Misaki’s shoulder. Li Jie looks stunned, framed by the dark tunnel arch and lit by the torch. |
-| 25 | `friends` | Over Li Jie's shoulder. Misaki on verge of tears insists on finding her friends, violet sea out of focus. |
+| 25 | `friends` | Over Li Jie’s shoulder. Misaki tearfully insists on finding her friends. Her right sleeve has a stitched patch beside the torch. The violet sea is out of focus. |
 | 34 | `coast` | Wide from behind. The pair walk a long straight stretch of track. Misaki on the left, Li Jie holding a torch on the right. No station yet. |
 | 40 | `miles` | Closer from the front. They trudge on with the torch. Misaki turns wearily toward Li Jie. Black sea on the viewer’s left, trees on the right. |
 | 49 | `halt` | Wide from behind them. The low wooden station stands on the left of the straight track, sea on the right, two thin violet crescents overhead. |

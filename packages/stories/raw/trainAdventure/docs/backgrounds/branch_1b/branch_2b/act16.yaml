@@ -181,9 +181,19 @@ branch_1b/branch_2b/b1b_b2b_act16_spill:
     In the wet charcoal cave beside the gate, an ancient waist-high rectangular
     stone altar carved with three shallow round basins side by side, traces of
     unreadable incisions. Violet shaft of light and warm torchlight. Close on
-    clay pot standing crooked in a recessed circular basin spilling too much
-    water from crack down side, over edge of slab. No people. No text. Cinematic
-    anime visual novel, painted scenery, no logo, 16:9.
+    tilted clay pot in the left basin. A thin jet from the crack arcs over the
+    front of the slab, missing the basin. The stone floor of the basin is
+    clearly visible. No people. No text. Cinematic anime visual novel, painted
+    scenery, no logo, 16:9.
+
+branch_1b/branch_2b/b1b_b2b_act16_overflow:
+  prompt: >-
+    Same stone altar, three round basins and violet cave light as in spill.
+    The terracotta pot now stands upright in the left basin, rotated so the
+    stream from its crack splashes into the basin. Water brims over the front
+    rim in a broad sheet. The other two basins remain dry. No mud on the crack
+    yet. No people. No text. Cinematic anime visual novel, painted scenery,
+    no logo, 16:9.
 
 branch_1b/branch_2b/b1b_b2b_act16_mud:
   prompt: >-

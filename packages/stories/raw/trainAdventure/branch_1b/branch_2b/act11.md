@@ -281,7 +281,7 @@ branch_1b/branch_2b/b1b_b2b_act11_search
 **李杰**：（內心）對不起⋯⋯但我沒辦法⋯⋯
 
 ```bg
-branch_1b/branch_2b/b1b_b2b_act11_watching
+branch_1b/branch_2b/b1b_b2b_act10_patient
 ```
 
 **旁白**：他回到木屋，關上門。房間裡依然只剩下那個受傷的女孩，安靜地躺在床上。
@@ -299,7 +299,7 @@ branch_1b/branch_2b/b1b_b2b_act11_burden
 **李杰**：（內心）山本大叔消失了，清水也不見了⋯⋯現在只剩下我和這個重傷的女孩⋯⋯
 
 ```bg
-branch_1b/branch_2b/b1b_b2b_act11_watching
+branch_1b/branch_2b/b1b_b2b_act12_murmur
 ```
 
 **旁白**：他抬起頭，看向床上的女孩。她的臉色依然蒼白，呼吸微弱。傷口需要定期照護，她需要食物和水。
@@ -315,10 +315,6 @@ branch_1b/branch_2b/b1b_b2b_act11_rations
 **李杰**：（內心）至少物資不是問題⋯⋯但是⋯⋯我要照顧她多久？她什麼時候會醒來？
 
 **李杰**：（內心）而且⋯⋯我一個男人照顧一個年輕女孩⋯⋯萬一她醒來了⋯⋯
-
-```bg
-branch_1b/branch_2b/b1b_b2b_act11_watching
-```
 
 **旁白**：他搖了搖頭，試圖把這些想法趕出腦海。
 

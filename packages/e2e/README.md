@@ -127,12 +127,13 @@ On CI only, and only when the base URL is a loopback HTTP(S) origin, `tests/glob
 Tests run via the GitHub Actions workflow `.github/workflows/e2e-tests.yml` (workflow name `E2E Tests`, job `e2e`) on:
 
 - Push to `main`
-- Pull requests to `main` (`opened`, `synchronize`, `reopened`, `ready_for_review`) - draft PRs skip the job (the required check reports skipped)
-- Manual `workflow_dispatch`
+- Manual `workflow_dispatch`, which can be pointed at a branch
 
-Concurrency: first-attempt PR runs are grouped by PR number, so a newer push cancels the older in-progress run. Re-runs (attempt 2+) use their own run-ID group instead of the PR group, so they cannot replace a pending latest-revision run; they run independently rather than queueing with PR pushes. `main` pushes and manual dispatches each get their own concurrency group and never cancel each other.
+It does not run on pull requests, because it is slow.
 
-The job uses a PostgreSQL 16 service container (started before the steps). It installs dependencies with `bun install --frozen-lockfile`, runs the release-gate automation unit tests, the database migrations and the reading-progress real-Postgres tests, then launches Playwright. The HTML report is uploaded as artifact `e2e-playwright-report-<run_id>-<attempt>` after non-cancelled runs, and retained for 30 days.
+`main` pushes and manual runs never cancel each other.
+
+The job uses a PostgreSQL 16 service container (started before the steps). It installs dependencies with `bun install --frozen-lockfile`, runs the database migrations and the reading-progress real-Postgres tests, then launches Playwright. The HTML report is uploaded as artifact `e2e-playwright-report-<run_id>-<attempt>` after non-cancelled runs, and retained for 30 days.
 
 ## Best Practices
 

@@ -41,6 +41,12 @@ jobs:
             working-directory: packages/stories
             command: bun run test:coverage
             coverage-file: packages/stories/coverage/lcov.info
+          # Checks that the Vercel bypass credential does not leak to cross-origin R2 requests; needs no browser.
+          - job-id: release-gate
+            job-name: Release Gate Unit Tests
+            working-directory: packages/e2e
+            command: bun run test:release-gate-config
+            coverage-file: ''
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7

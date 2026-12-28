@@ -51,7 +51,7 @@ Each table lists the shots in its act’s YAML file. Line numbers count dialogue
 | 10 | `patient` | At pillow height from the near side. Misaki lies unconscious with her head on the left, muddy clothes, a stained dressing on her right upper arm and a blanket over her legs. |
 | 11 | `compress` | Same bed with Misaki’s head on the left. Emi leans over her, dabbing the right arm with a damp cloth and looking up in surprise. |
 | 15 | `recognition` | Reverse waist-up two-shot, Emi on the left faces Li Jie on the right. Startled recognition. |
-| 20 | `request` | Over Li Jie’s shoulder. Emi looks up pleadingly, tears in her eyes. |
+| 20 | `request` | Over Li Jie’s shoulder, the padded strap and top of his black backpack visible in the foreground. Emi looks up pleadingly, tears in her eyes. |
 | 24 | `ambush` | Frontal close-up of Emi telling her story, trembling mouth, tears welling. Behind her, Misaki sleeps under the blanket, dark plum bob against the left pillow. |
 | 32 | `assessment` | Medium high angle. Still wearing his black backpack, Li Jie bends over unconscious Misaki in muddy clothes, a stained cloth on her right upper arm, blanket over legs. |
 | 36 | `guide` | Macro still life by the bed of clean cloth strips, stoppered amber vials and an open little antique first aid booklet with simple ink drawings of a bandaged arm, no words. |
@@ -64,7 +64,7 @@ Each table lists the shots in its act’s YAML file. Line numbers count dialogue
 | 6 | `stove` | Low detail of a little black iron pot of thin rice porridge bubbling on the stove, steam lit by firelight. |
 | 13 | `reassurance` | Medium by the stove. A fire burns beneath the pot of porridge. Li Jie stands at left speaking gently to Emi as she wipes an eye with her sleeve. |
 | 23 | `supper` | Symmetrical side view at table. Li Jie seated left and Emi right quietly eating simple porridge from two steaming bowls, eyes down. |
-| 31 | `clearing_up` | After supper, Emi collects the empty wooden bowls while Li Jie stands apart, thinking about where to sleep. Misaki lies unconscious under the blanket, dark plum bob against the left pillow. |
+| 31 | `clearing_up` | After supper, Emi collects the empty wooden bowls while Li Jie stands apart, thinking about where to sleep. Misaki lies unconscious under the blanket, dark plum bob against the left pillow. Logs still burn in the stove behind Emi. |
 | 35 | `bedding` | Low medium. Li Jie alone crouches at open wooden cupboard discovering folded brown wool blankets and a rolled rug. |
 | 40 | `apart` | Wide high diagonal. Emi in left foreground and Li Jie far right lie awake on separate floor rugs in opposite corners covered to their shoulders with separate brown blankets. Behind them Misaki sleeps under white bedding on the raised bed. |
 | 44 | `worry` | Floor-level close on Emi awake under a brown wool blanket clutching its top edge, long hair spread out. |
@@ -120,7 +120,7 @@ Each table lists the shots in its act’s YAML file. Line numbers count dialogue
 | Line | Shot | Framing and action |
 | --- | --- | --- |
 | 3 | `escape` | Waist shot. Li Jie steadies Misaki by her upper arms as she struggles to stand. Both alarmed. |
-| 6 | `climb` | Low diagonal. Li Jie turns away from standing Misaki and crouches with his back to her so she can climb on. |
+| 6 | `climb` | Low diagonal. Li Jie turns away from standing Misaki and crouches with his back to her so she can climb on. A small fire burns in the stove at right. |
 | 9 | `carry` | Tight strained close-up. Li Jie has lifted Misaki piggyback, her arms around his shoulders, her face beside his. Both looking toward window. |
 | 12 | `rear_door` | Rear view looking outside. Li Jie carrying Misaki piggyback slips out through narrow open rear plank door into luminous lavender forest mist. No bags. |
 | 14 | `away` | Full profile wide. Li Jie walking with Misaki on his back piggyback along a forest path in dense violet fog, her floral skirt covering her knees and white sneakers visible. |
@@ -169,7 +169,7 @@ Each table lists the shots in its act’s YAML file. Line numbers count dialogue
 | 31 | `study` | Close two-shot from the altar. Li Jie and Misaki lean in, their faces lit from below, studying the puzzles. |
 | 34 | `guessing` | Tight profile two-shot, Li Jie looking down, troubled, as Misaki looks up at him with a tentative suggestion. |
 | 42 | `relics` | Detail in a dusty nook. A small round terracotta jar with one vertical crack, a narrow-necked brown bottle and a few long hollow animal bones. |
-| 49 | `handful` | Close side angle, Misaki lets water trickle from cupped hands into the left stone basin carved into the slab. |
+| 49 | `handful` | Close side angle. Misaki’s patched right sleeve faces us as water trickles from her cupped hands into the left basin. A dry stone chute slopes into the empty middle basin. |
 | 52 | `frustration` | Medium low angle. Li Jie rubs his forehead, eyes squeezed shut in frustration. |
 | 54 | `tap` | Low close-up of puzzled Misaki tapping a pebble against a carved stone rim. |
 | 57 | `doubt` | Medium. Frustrated Li Jie slumps back against dark rock, worried Misaki near him looks down. |
@@ -183,12 +183,12 @@ Each table lists the shots in its act’s YAML file. Line numbers count dialogue
 | 116 | `channel` | Low close-up. Misaki leans in to inspect the dry sloping channel leading to the empty middle basin. |
 | 121 | `pebbles` | Close on grey pebbles tumbling down the dry stone chute into the middle bowl. The patched jar remains in the left basin, out of focus. |
 | 137 | `bones` | Floor detail of the remaining long animal bones among small stones. A thin hollow bone lies nearest the viewer. |
-| 141 | `strike` | Medium close on Li Jie tapping pebbles with a long pale animal bone in the middle basin at the foot of the stone chute. |
+| 141 | `strike` | Medium close on Li Jie tapping pebbles with a long pale animal bone in the middle basin at the foot of the empty stone chute. |
 | 144 | `pendulum` | Tight profile two shot. Li Jie studying pale bone in his hand, Misaki bright-eyed explaining her idea. |
 | 152 | `strips` | Insert. Li Jie reaches for loose strips of frayed brown cloth on the rock. Only his hand and suit cuff are visible. |
 | 157 | `bind` | Medium. Misaki holds one end of a long pale bone horizontal while Li Jie knots a strip of tattered brown fabric around it. |
-| 161 | `swing` | Tight detail. A single pale bone hanging vertically from a knotted cloth strip taps a stone among the dry pebbles in the middle basin. |
-| 169 | `heavier` | Angled medium. Li Jie gives a hanging long thick animal bone a push, swinging on a fabric strip over pebbles in a round hollow in stone. |
+| 161 | `swing` | Tight detail. A pale bone suspended from a knotted cloth strip taps a flat stone among the pebbles in the middle basin. The stone chute behind it is empty. |
+| 169 | `heavier` | Angled medium. Li Jie pushes a heavier animal bone suspended from a fabric strip. It swings over the flat stone in the middle basin, with the empty stone chute behind it. |
 | 176 | `last_sound` | Low angle two-shot of Li Jie and Misaki looking up at an unseen air hole, concerned, faces edged gold. |
 
 ### Act 17 · Wind and the railway
@@ -204,7 +204,7 @@ Each table lists the shots in its act’s YAML file. Line numbers count dialogue
 | 57 | `balance` | Side close-up. Li Jie holds the whistle to the vent with one hand as his stack of pebbles tumbles. |
 | 59 | `steady` | Close on their hands. Misaki steadies the whistle at the air hole and Li Jie sets the last pebble against the stack. |
 | 62 | `brace` | Close insert. One thin hollow ivory bone pipe braced at a slant by small stacked stones directly before a dark air hole in a rock ledge. |
-| 66 | `harmony` | Close-up of the mud-patched jar dripping into the first basin, with the suspended bone tapping stones in the middle one behind it. |
+| 66 | `harmony` | Close-up of the mud-patched jar dripping into the first basin. Behind it, the suspended bone taps a stone in the middle basin at the foot of the empty chute. |
 | 74 | `lift` | Wide from behind. The solid iron gate with rusted scrollwork rises to head height. Dust falls past Misaki on the left and Li Jie with his torch on the right. |
 | 76 | `credit` | Intimate medium, relieved Li Jie giving credit to a smiling Misaki, both exhausted. Dark cave wall behind them. |
 | 84 | `narrow` | From above the narrow cleft. Li Jie leads with a raised torch. Misaki follows in single file. |

@@ -118,10 +118,11 @@ branch_1b/branch_2b/b1b_b2b_act16_handful:
     young adult with dark plum chin-length bob and bangs, lavender cardigan over
     frilled cream blouse, long pale lilac floral skirt and white sneakers.
     Misaki wears a cream bag strap on her left shoulder and a stitched lavender
-    patch on her right upper sleeve. Close side angle, Misaki lets water trickle
-    from cupped hands into the left stone basin carved into the slab. Only the
-    named characters in frame. No text. Cinematic anime visual novel, painted
-    scenery, no logo, 16:9.
+    patch on her right upper sleeve. Close side angle. Misaki’s patched right
+    sleeve faces us as water trickles from her cupped hands into the left basin.
+    A dry stone chute slopes into the empty middle basin. Only the named
+    characters in frame. No text. Cinematic anime visual novel, painted scenery,
+    no logo, 16:9.
 
 branch_1b/branch_2b/b1b_b2b_act16_frustration:
   prompt: >-
@@ -280,9 +281,9 @@ branch_1b/branch_2b/b1b_b2b_act16_strike:
     tall young man with tousled short black hair, white open collar and loose
     navy tie, dark business suit and trousers, black dress shoes. Li Jie wears a
     black backpack and scuffed suit. Medium close on Li Jie tapping pebbles with
-    a long pale animal bone in the middle basin at the foot of the stone chute.
-    Only the named characters in frame. No text. Cinematic anime visual novel,
-    painted scenery, no logo, 16:9.
+    a long pale animal bone in the middle basin at the foot of the empty stone
+    chute. Only the named characters in frame. No text. Cinematic anime visual
+    novel, painted scenery, no logo, 16:9.
 
 branch_1b/branch_2b/b1b_b2b_act16_pendulum:
   prompt: >-
@@ -329,9 +330,10 @@ branch_1b/branch_2b/b1b_b2b_act16_swing:
     In the wet charcoal cave beside the gate, an ancient waist-high rectangular
     stone altar carved with three shallow round basins side by side, traces of
     unreadable incisions. Violet shaft of light and warm torchlight. Tight
-    detail. A single pale bone hanging vertically from a knotted cloth strip
-    taps a stone among the dry pebbles in the middle basin. No people. No text.
-    Cinematic anime visual novel, painted scenery, no logo, 16:9.
+    detail. A pale bone suspended from a knotted cloth strip taps a flat stone
+    among the pebbles in the middle basin. The stone chute behind it is empty.
+    No people. No text. Cinematic anime visual novel, painted scenery, no logo,
+    16:9.
 
 branch_1b/branch_2b/b1b_b2b_act16_heavier:
   prompt: >-
@@ -340,10 +342,11 @@ branch_1b/branch_2b/b1b_b2b_act16_heavier:
     unreadable incisions. Violet shaft of light and warm torchlight. Li Jie,
     tall young man with tousled short black hair, white open collar and loose
     navy tie, dark business suit and trousers, black dress shoes. Li Jie wears a
-    black backpack and scuffed suit. Angled medium. Li Jie gives a hanging long
-    thick animal bone a push, swinging on a fabric strip over pebbles in a round
-    hollow in stone. Only the named characters in frame. No text. Cinematic
-    anime visual novel, painted scenery, no logo, 16:9.
+    black backpack and scuffed suit. Angled medium. Li Jie pushes a heavier
+    animal bone suspended from a fabric strip. It swings over the flat stone in
+    the middle basin, with the empty stone chute behind it. Only the named
+    characters in frame. No text. Cinematic anime visual novel, painted scenery,
+    no logo, 16:9.
 
 branch_1b/branch_2b/b1b_b2b_act16_last_sound:
   prompt: >-

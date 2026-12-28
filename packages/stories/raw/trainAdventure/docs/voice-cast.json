@@ -1336,6 +1336,164 @@
         "zh": "（震驚）那⋯⋯那就是說，月光林地在我們的南邊？",
         "direction": "[astonished]"
       }
+    },
+    "b1a_b2b_b3a_act15": {
+      "1": {
+        "zh": "（看到美咲，眼中閃過驚喜）妳是...那個受傷的女孩！太好了！看起來完全康復了！",
+        "direction": "[pleasantly surprised]"
+      },
+      "15": {
+        "zh": "（驚呼）什麼！",
+        "direction": "[startled]"
+      },
+      "24": {
+        "zh": "（突然抬起頭，眼中帶著急切）當時...村子裡有多少人？",
+        "direction": "[urgent]"
+      },
+      "56": {
+        "zh": "火勢太快，他們根本來不及逃。他們就倒在那裡...",
+        "direction": "[somber]"
+      }
+    },
+    "b1b_b2b_act15": {
+      "19": {
+        "zh": "（聲音顫抖）而且⋯⋯就算找到了⋯⋯也可能⋯⋯",
+        "direction": "[trembling]"
+      },
+      "46": {
+        "zh": "（喘著氣）李杰先生⋯⋯這條路⋯⋯感覺越來越難走了⋯⋯",
+        "direction": "[breathless]"
+      },
+      "60": {
+        "zh": "（小聲）這裡⋯⋯感覺好陰森⋯⋯",
+        "direction": "[whispering] [uneasy]"
+      },
+      "77": {
+        "zh": "（聲音顫抖）進⋯⋯進去？",
+        "direction": "[frightened]"
+      },
+      "88": {
+        "zh": "（點頭,聲音發抖）嗯⋯⋯",
+        "direction": "[trembling]"
+      }
+    },
+    "b1b_b2c_act15": {
+      "7": {
+        "zh": "（堅定地）那我跟你一起去！",
+        "direction": "[determined]"
+      },
+      "26": {
+        "zh": "（笑著）對不起對不起！我只是⋯⋯突然想這麼做！",
+        "direction": "[laughing]"
+      },
+      "30": {
+        "zh": "（笑著）李先生也會開玩笑啊！我還以為你一直都很嚴肅呢！",
+        "direction": "[teasing]"
+      }
+    },
+    "b1a_b2b_b3a_act16": {
+      "30": {
+        "zh": "（聲音帶著怨氣）可是當初被攻擊的時候，他也沒有保護我啊！",
+        "direction": "[resentful]"
+      },
+      "31": {
+        "zh": "大家都只顧著自己逃跑！如果他真的在乎我，為什麼不在第一時間就保護我？！",
+        "direction": "[angry]"
+      },
+      "51": {
+        "zh": "（大聲喊道）拓海！我把他們帶回來了！",
+        "direction": "[calling out] [loudly]"
+      },
+      "54": {
+        "zh": "（倒吸一口涼氣）這...這怎麼可能...",
+        "direction": "[gasps] [stunned]"
+      }
+    },
+    "b1a_b2b_b3b_act16": {
+      "41": {
+        "zh": "(站起身，驚訝地)李先生？",
+        "direction": "[surprised]"
+      }
+    },
+    "b1b_b2b_act16": {
+      "4": {
+        "zh": "（緊張地小聲）好安靜⋯⋯",
+        "direction": "[nervous] [whispering]"
+      },
+      "48": {
+        "zh": "（興奮地）對啊！比如⋯⋯水代表水流，石頭代表山岳，然後⋯⋯",
+        "direction": "[excited]"
+      },
+      "108": {
+        "zh": "（驚訝地跳起來）有聲音！有聲音！",
+        "direction": "[startled]"
+      },
+      "110": {
+        "zh": "（興奮）對了！我們做對了！",
+        "direction": "[excited]"
+      },
+      "173": {
+        "zh": "（興奮地跳起來）成功了！真的成功了！",
+        "direction": "[elated]"
+      },
+      "180": {
+        "zh": "（搖頭，疲憊地）我不知道⋯⋯",
+        "direction": "[exhausted]"
+      }
+    },
+    "b1a_b2b_b3a_act17": {
+      "4": {
+        "zh": "（尖叫）啊啊啊啊！",
+        "direction": "[screaming]"
+      },
+      "8": {
+        "zh": "（震驚地，喃喃自語）怎麼會...怎麼會這樣...",
+        "direction": "[stunned] [muttering]"
+      },
+      "11": {
+        "zh": "（焦急地）拓海！佐藤拓海！你在哪裡！",
+        "direction": "[shouting] [frantic]"
+      },
+      "46": {
+        "zh": "（哭泣著，聲音顫抖）拓海...拓海去哪裡了...",
+        "direction": "[crying] [trembling]"
+      },
+      "51": {
+        "zh": "（猛地轉身，舉起木棍，大喝一聲）誰在那裡！出來！",
+        "direction": "[shouting] [stern]"
+      },
+      "57": {
+        "zh": "（聲音沙啞）山本大叔...你回來了...",
+        "direction": "[hoarse]"
+      }
+    },
+    "b1a_b2b_b3b_act17": {
+      "33": {
+        "zh": "(驚恐地摀住嘴)天啊⋯⋯",
+        "direction": "[horrified]"
+      }
+    },
+    "b1b_b2b_act17": {
+      "10": {
+        "zh": "（興奮）有聲音！",
+        "direction": "[excited]"
+      },
+      "44": {
+        "zh": "（驚喜）李杰先生！有聲音！",
+        "direction": "[calling out] [excited]"
+      },
+      "53": {
+        "zh": "（屏住呼吸）就是這樣⋯⋯別動⋯⋯",
+        "direction": "[hushed] [tense]"
+      },
+      "73": {
+        "zh": "（後退一步）門⋯⋯門在動！",
+        "direction": "[astonished]"
+      },
+      "144": {
+        "zh": "（小聲）李杰先生⋯⋯我們⋯⋯該怎麼辦？",
+        "direction": "[quietly] [worried]"
+      }
     }
   }
 }

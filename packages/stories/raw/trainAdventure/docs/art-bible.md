@@ -1726,7 +1726,7 @@ Use 1b/2a act 9 cabin_found and act 10 inside for the cabin north of the station
 | 28 | b1a_b2b_b3b_act30_opening | Overhead from behind the pair in guard room, they peer down into a dark rectangular opening with stone steps descending through broken masonry. | Li Jie, Saito |
 | 35 | b1a_b2b_b3b_act30_descent | Looking up a long narrow black stairwell made of rough stone blocks, Li Jie leads, his white sword lighting the way, Saito nervously descending behind. | Li Jie, Saito |
 | 43 | b1a_b2b_b3b_act30_cellar | Reverse medium close two shot of both men lit by silvery edge light, Saito asks a nervous question, Li Jie deep in thought. Staircase back wall, doors out of frame. | Li Jie, Saito |
-| 47 | b1a_b2b_b3b_act30_doors | Symmetric wide of the three closed doors. Show white and black wisps on the two side doors ONLY. Two men seen from behind low foreground, facing the doors. | Li Jie, Saito |
+| 47 | b1a_b2b_b3b_act30_doors | Straight-on wide shot of three equally wide closed doors with their tops, thresholds and knobs aligned. Show white and black wisps on the two side doors ONLY. Two men seen from behind low foreground, facing the doors. | Li Jie, Saito |
 | 54 | b1a_b2b_b3b_act30_cellar | Reuse | Li Jie, Saito |
 | 59 | b1a_b2b_b3b_act30_doors | Reuse | Li Jie, Saito |
 | 67 | b1a_b2b_b3b_act30_search | Side close, Li Jie raps his knuckles against the rough stone wall, Saito watches in background. No doors in view. | Li Jie, Saito |
@@ -1749,7 +1749,7 @@ Use 1b/2a act 9 cabin_found and act 10 inside for the cabin north of the station
 | 19 | b1a_b2b_b3b_b4a_actFinal_release | The shining white sword alone, falling point down diagonally into boundless radiant purple light, a few delicate sparks dissolving. No figures or ground. | Empty |
 | 23 | act2_s0 | Reuse | Emi, Li Jie, Yamamoto |
 | 25 | b1a_b2b_b3b_b4a_actFinal_wake | Close portrait of Li Jie just waking with sleepy half-open eyes. Only a sliver of Emi’s chestnut hair and cream sleeve at left edge. | Li Jie, Emi |
-| 33 | b1a_b2b_b3b_b4a_actFinal_midnight | Insert from Li Jie’s point of view, one black smartphone in his hand over dark trousers showing exactly the white numerals 00:05 and beneath 2025.09.23 on a dark screen. No other words, no symbols. | Li Jie |
+| 33 | b1a_b2b_b3b_b4a_actFinal_midnight | Li Jie’s view of his black smartphone held above the black backpack on his lap. The dark screen shows 00:05 in white above 2025.09.23. Below the date, a small white envelope with a red dot indicates one unread message. No other text or icons. | Li Jie |
 | 38 | b1a_b2b_b3b_b4a_actFinal_recognition | Close-up of Li Jie gazing off in puzzled recognition, city bokeh in glass, a hint of Emi’s long chestnut hair on left edge. | Li Jie, Emi |
 | 44 | act1_s1 | Reuse | Carriage ensemble |
 | 46 | b1a_b2b_b3b_b4a_actFinal_family | Tight seated family group of all four together in correct order, Shota excitedly chatting to Mom, Hina looks at father. | Yudai, Hina, Tomoko, Shota |

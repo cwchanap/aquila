@@ -1432,3 +1432,28 @@ Use 1b/2a act 9 cabin_found and act 10 inside for the cabin north of the station
 | 47 | b1a_b2b_b3b_act18_runes | Dramatic low angle from behind Li Jie's shoulder, he looks up the immense gnarled luminous bark. Soft gold abstract carved markings everywhere in the warm bark. No human writing. His hands stay below frame. | Li Jie |
 | 51 | b1a_b2b_b3b_act18_touch | Macro side shot. Li Jie presses his left palm flat against the rune-carved bark, fingers pointing up. Dark suit sleeve and a sliver of white cuff. Warm light still falls across the violet forest. | Li Jie |
 | 52 | b1a_b2b_b3b_act18_gray | Wide frontal view of a seamless grey void with soft contact shadows. Only the giant tree and Li Jie retain their colours. He has just turned towards us in alarm, hands empty, the luminous canopy behind him. No horizon or other figures. | Li Jie |
+
+### Misty Forest and the right-hand tunnel (1B/2B/3B, Acts 9–17 and The End)
+
+Tomoko, Hina and Shota leave together. Li Jie heads south alone. The first figure in the fog is a silhouette until Li Jie can see the black sword from hiding. Use the hooded Ling Mo outfit for that figure. His smooth black blade catches a line of violet light. Li Jie's rusty blade has a plain crossguard and a frayed grip.
+
+Use `mist_forest_path`, `mist_cabin_exterior` and `mist_cabin_interior` for both cabins. Looking in from the front door, the bed is on the left and the stove is on the right. The small square table sits below the window. The first visit starts in cold violet light. Warm the room around the stove as Emi serves supper. From the foot of the rugs Li Jie is on the left, Emi on the right. Her folded blanket is the first clear sign she has gone.
+
+Misaki's upper right arm and left leg are hurt. Keep the leg covered. Misaki remains in the bed while Li Jie keeps watch. Once she can join him at the table, keep him on the left and her on the right. She keeps the plum bob, lavender cardigan, floral skirt and white sneakers. Li Jie grows faint stubble while looking after her. Leave bags out of the piggyback flight. The black backpack and cream shoulder bag return for the trek south in Act 15. The two-cabin map shows a crossroads above the first cabin and a road that bends east below the second.
+
+The gate in `act16_gate` anchors the cavern. Its chains and three circles stay in place as the grille lifts. Keep violet overhead light separate from the amber torchlight. The three sounds come from the cracked jar, the suspended bone tapping stone and the hollow bone catching the draft. Once a prop is in use, leave it out of the pile on the cave floor. Show the heavier pendulum in the final sequence. At the junction there is one straight track running left and right across the side passage. The choice is which way to follow it.
+
+On the walk to Jakkai, the forest is on the left and the sea on the right when looking ahead. Reverse them when looking back at the pair. Use `jishui_platform` and `jishui_waiting_room` for the weathered wood, windows and benches. The sign reads 寂海. The attacker now wears a cloak over the hooded sweatshirt. The torch goes out on the floor. Stay with Misaki's reaction and leave her fate unseen. After the attacker leaves, keep Li Jie on the floor until the cut to the window. In the current window shot, the smaller crescent opens left. On the next art pass, match its direction to the larger crescent as seen from the tunnel.
+
+| Act | New shots | Camera and story beats |
+| --- | ---: | --- |
+| 9 | 11 | Cut from the map to the departing family, then from the high crossroads to Li Jie's eye behind the leaves. End at the cabin door. |
+| 10 | 6 | Start at shoe level. Reveal Emi and Misaki together, move between the patient's face and Emi's account, then follow Li Jie outside. |
+| 11 | 10 | Move from the supper table to floor level, the folded blanket, the search and the bedside. End on Li Jie guarding the door. |
+| 12 | 11 | Insert the tools and map, move outside to the warning line, then follow Misaki from the pillow to her first steps. |
+| 13 | 11 | Alternate the meal with close reactions. The snap takes us to the window before the black sword appears. |
+| 14 | 10 | Follow the escape from the side and behind, then look down on the exhausted pair and close in on Misaki at his shoulder. |
+| 15 | 10 | Trace the bend on the map, climb above the thorns, look up at the cave and follow the torch inside. |
+| 16 | 24 | Establish the gate and three bowls. Cut between attempts, reactions and inserts of the water, clay, stones, knot and pendulum. |
+| 17 | 15 | Follow the wind from the vent down to the cairn. Look under the rising gate and along the passage, then across the rails. |
+| Final | 22 | Take the right-hand track. Frame both crescents in the tunnel arch, approach Jakkai and reveal the sign. Cut from the attack to the fallen torch, then to the windows and empty rails. |

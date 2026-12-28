@@ -7,7 +7,7 @@
       "voiceId": "kDjNtb1AbMP0kqZ1BUxW",
       "voiceName": "Riu | Calm Japanese Male",
       "innerDirection": "[softly]",
-      "notes": "Hapadona's pick from Riu, HIRO and Taro. Every Li Jie line is inner monologue, spoken softly. Narration stays silent."
+      "notes": "Hapadona's pick from Riu, HIRO and Taro. Li Jie speaks his inner monologue softly. Use the scene's direction for spoken dialogue. Narration stays silent."
     },
     "tanaka_kenta": {
       "voiceId": "FNpElEHmcXikbgLHkDkJ",
@@ -79,7 +79,7 @@
       "voiceId": "JTlYtJrcTzPC71hMLOxo",
       "voiceName": "Yuki - Calm Anime Narrator",
       "direction": "[shy]",
-      "notes": "20, the quiet university student with the sketchbook (branch 1a only). Hapadona's pick on 2026-11-13 after rejecting Sumire, Sameno and RENREN; same voice as Xu Nian in The Elevator Game."
+      "notes": "20, the quiet university student with the sketchbook. Hapadona's pick on 2026-11-13 after rejecting Sumire, Sameno and RENREN. Same voice as Xu Nian in The Elevator Game."
     },
     "announcement": {
       "voiceId": "1czwMoQxv9Ni4H7M5hXx",
@@ -1187,6 +1187,154 @@
       "107": {
         "zh": "(看著道路,深吸一口氣)既然回來了...就得想辦法找到人,弄清楚這裡是哪裡。",
         "direction": "[determined] [composed]"
+      }
+    },
+    "b1a_b2b_b3b_act9": {
+      "30": {
+        "zh": "清水！妳在哪裡？！",
+        "direction": "[shouting]"
+      },
+      "42": {
+        "zh": "清水！清水恵美！妳在哪裡？",
+        "direction": "[breathless] [calling out]"
+      }
+    },
+    "b1b_b2c_act9": {
+      "51": {
+        "zh": "（愣住，舉起手中的劍）誰？！",
+        "direction": "[startled] [sharp]"
+      }
+    },
+    "b1b_b2b_act11": {
+      "69": {
+        "zh": "（立刻站起來，快步走向門口）清水！",
+        "direction": "[alarmed]"
+      },
+      "72": {
+        "zh": "（大聲）清水！妳在哪裡？",
+        "direction": "[shouting] [urgent]"
+      }
+    },
+    "b1a_b2b_b3b_act13": {
+      "72": {
+        "zh": "媽媽！",
+        "direction": "[tearful] [calling out]"
+      },
+      "74": {
+        "zh": "(哭著)對不起⋯⋯媽媽讓你們擔心了⋯⋯",
+        "direction": "[crying softly]"
+      }
+    },
+    "b1b_b2b_act13": {
+      "65": {
+        "zh": "（哽咽）拓海已經開始計劃路線了⋯⋯他說要帶我們去吃最好吃的炸豬排咖喱⋯⋯還有天婦羅⋯⋯壽司⋯⋯",
+        "direction": "[choked up]"
+      }
+    },
+    "b1b_b2c_act13": {
+      "19": {
+        "zh": "（瞪大眼睛）一萬年？！精靈可以活一萬年？",
+        "direction": "[incredulous]"
+      },
+      "27": {
+        "zh": "（震驚）雙紫之月⋯⋯永恆的黑暗⋯⋯那不就是⋯⋯",
+        "direction": "[stunned]"
+      },
+      "49": {
+        "zh": "（點頭，聲音顫抖）嗯⋯⋯我不會忘記的⋯⋯",
+        "direction": "[trembling]"
+      },
+      "73": {
+        "zh": "（重新燃起希望）對！精靈族這麼古老，他們一定知道很多事情！",
+        "direction": "[hopeful]"
+      }
+    },
+    "b1a_b2b_b3a_act14": {
+      "45": {
+        "zh": "（驚訝地）山本大叔？！",
+        "direction": "[surprised]"
+      },
+      "49": {
+        "zh": "（喘著氣，聲音激動）太好了！你們還活著！",
+        "direction": "[breathless] [relieved]"
+      },
+      "50": {
+        "zh": "我還以為...我還以為再也見不到你們了！",
+        "direction": "[choked up]"
+      }
+    },
+    "b1a_b2b_b3b_act14": {
+      "53": {
+        "zh": "(驚訝)你是⋯⋯",
+        "direction": "[surprised]"
+      }
+    },
+    "b1b_b2b_act14": {
+      "1": {
+        "zh": "（立刻轉身，壓低聲音但語氣急促）走！現在！",
+        "direction": "[hushed] [urgent]"
+      },
+      "2": {
+        "zh": "（驚慌）什麼？",
+        "direction": "[alarmed]"
+      },
+      "3": {
+        "zh": "（快步走向她，不由分說地拉起她）別問了，我們必須離開這裡！",
+        "direction": "[urgent]"
+      },
+      "6": {
+        "zh": "（咬牙，轉過身蹲下）上來，我背妳。",
+        "direction": "[strained]"
+      },
+      "8": {
+        "zh": "（急切）快點！沒時間了！",
+        "direction": "[urgent]"
+      },
+      "16": {
+        "zh": "（喘著氣，壓低聲音）別說話⋯⋯有危險⋯⋯",
+        "direction": "[breathless] [whispering]"
+      },
+      "24": {
+        "zh": "（咬牙，搖頭）不⋯⋯還不夠遠⋯⋯",
+        "direction": "[strained]"
+      },
+      "32": {
+        "zh": "（大口喘氣）到了⋯⋯我們⋯⋯到了⋯⋯",
+        "direction": "[panting]"
+      },
+      "34": {
+        "zh": "（喘著氣，擺擺手）給我⋯⋯一點時間⋯⋯",
+        "direction": "[breathless]"
+      },
+      "52": {
+        "zh": "（連忙扶住他）李杰先生！",
+        "direction": "[alarmed]"
+      },
+      "71": {
+        "zh": "（顫抖地）拓海他們⋯⋯如果遇到那個人⋯⋯",
+        "direction": "[trembling]"
+      },
+      "75": {
+        "zh": "（聲音哽咽）可是⋯⋯可是如果那個人⋯⋯",
+        "direction": "[choked up]"
+      },
+      "78": {
+        "zh": "（哭泣）不⋯⋯不要⋯⋯他們⋯⋯他們是我最好的朋友⋯⋯",
+        "direction": "[crying]"
+      },
+      "83": {
+        "zh": "（哽咽）李杰先生⋯⋯",
+        "direction": "[tearful]"
+      }
+    },
+    "b1b_b2c_act14": {
+      "3": {
+        "zh": "（驚喜）地圖？快拿出來看看！",
+        "direction": "[excited]"
+      },
+      "17": {
+        "zh": "（震驚）那⋯⋯那就是說，月光林地在我們的南邊？",
+        "direction": "[astonished]"
       }
     }
   }

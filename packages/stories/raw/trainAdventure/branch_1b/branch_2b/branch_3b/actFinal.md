@@ -1,8 +1,16 @@
 # 終幕：終結
 
+```bg
+branch_1b/branch_2b/b1b_b2b_act17_trapped
+```
+
 **李杰**：（深吸一口氣，看向右邊）往右邊走。
 
 **高橋美咲**：（點頭）好⋯⋯我跟著你⋯⋯
+
+```bg
+branch_1b/branch_2b/branch_3b/b1b_b2b_b3b_actFinal_right
+```
 
 **旁白**：李杰舉起火把，開始沿著軌道往右邊走。
 
@@ -15,6 +23,10 @@
 ---
 
 **旁白**：不知道過了多久——也許是半小時，也許是一小時。
+
+```bg
+branch_1b/branch_2b/branch_3b/b1b_b2b_b3b_actFinal_exit
+```
 
 **旁白**：前方的黑暗中，出現了微弱的光芒。
 
@@ -30,9 +42,17 @@
 
 **旁白**：眼前的景象，讓李杰的心瞬間沉了下去。
 
+```bg
+branch_1b/branch_2b/branch_3b/b1b_b2b_b3b_actFinal_return
+```
+
 **旁白**：那兩輪紫色的殘月，再次出現在天空中。
 
 **旁白**：那片幽深的森林，那片死寂的黑色海洋。
+
+```bg
+branch_1b/branch_2b/branch_3b/b1b_b2b_b3b_actFinal_wrong
+```
 
 **李杰**：（喃喃自語）我們⋯⋯回來了⋯⋯
 
@@ -46,9 +66,17 @@
 
 **李杰**：（苦笑）也許⋯⋯也許左邊才是回去的路⋯⋯
 
+```bg
+branch_1b/branch_2b/branch_3b/b1b_b2b_b3b_actFinal_return
+```
+
 **旁白**：兩人站在隧道口，看著那片陌生而詭異的世界。
 
 **旁白**：然後，美咲突然開口。
+
+```bg
+branch_1b/branch_2b/branch_3b/b1b_b2b_b3b_actFinal_friends
+```
 
 **高橋美咲**：（轉身看著李杰）李杰先生⋯⋯我⋯⋯我還是想找我的朋友們⋯⋯
 
@@ -60,6 +88,10 @@
 
 **李杰**：（沉默片刻，點頭）我明白⋯⋯
 
+```bg
+branch_1b/branch_2b/branch_3b/b1b_b2b_b3b_actFinal_return
+```
+
 **旁白**：他看向遠處。軌道筆直地延伸，消失在森林與海洋之間的黑暗裡。
 
 **李杰**：順著這條軌道⋯⋯也許能找到其他車站⋯⋯
@@ -69,6 +101,10 @@
 **李杰**：走吧。
 
 ---
+
+```bg
+branch_1b/branch_2b/branch_3b/b1b_b2b_b3b_actFinal_coast
+```
 
 **旁白**：他們開始沿著軌道往前走。腳下的枕木發出輕微的「咔嗒」聲。
 
@@ -82,11 +118,19 @@
 
 **旁白**：時間在這個世界裡很難估計——紫月永遠掛在天上，不升也不落。
 
+```bg
+branch_1b/branch_2b/branch_3b/b1b_b2b_b3b_actFinal_miles
+```
+
 **高橋美咲**：（疲憊地）李杰先生⋯⋯我們⋯⋯已經走了多久了⋯⋯
 
 **李杰**：（看著前方）不知道⋯⋯也許一小時⋯⋯也許更久⋯⋯
 
 **高橋美咲**：（擔心）會不會⋯⋯根本就沒有車站⋯⋯
+
+```bg
+branch_1b/branch_2b/branch_3b/b1b_b2b_b3b_actFinal_coast
+```
 
 **李杰**：（沉默片刻）再走一段。如果還看不到⋯⋯我們就⋯⋯
 
@@ -99,6 +143,10 @@
 **旁白**：就在美咲幾乎要放棄的時候——
 
 **李杰**：（停下腳步，指向前方）妳看。
+
+```bg
+branch_1b/branch_2b/branch_3b/b1b_b2b_b3b_actFinal_halt
+```
 
 **旁白**：在遠處，軌道的盡頭，黑暗中出現了一個建築的輪廓。
 
@@ -114,9 +162,17 @@
 
 **旁白**：李杰舉起火把，照向那塊站牌。
 
+```bg
+branch_1b/branch_2b/branch_3b/b1b_b2b_b3b_actFinal_sign
+```
+
 **旁白**：上面用古老字體寫著兩個字——「寂海」。
 
 **李杰**：（內心）寂海車站⋯⋯
+
+```bg
+branch_1b/branch_2b/branch_3b/b1b_b2b_b3b_actFinal_remembered
+```
 
 **旁白**：美咲看著那塊站牌，眼中閃過複雜的情緒。
 
@@ -138,6 +194,10 @@
 
 **高橋美咲**：（抬起頭，點頭）好⋯⋯
 
+```bg
+branch_1b/branch_2b/branch_3b/b1b_b2b_b3b_actFinal_boards
+```
+
 **旁白**：他們走上月台。木製的地板在腳下發出陳舊的「吱呀」聲。
 
 **旁白**：候車亭破破爛爛，幾張長椅散落各處。牆上貼著褪色的海報，文字已經無法辨認。
@@ -148,7 +208,15 @@
 
 **高橋美咲**：（緊跟在後）嗯⋯⋯
 
+```bg
+branch_1b/branch_2b/branch_3b/b1b_b2b_b3b_actFinal_enter
+```
+
 **旁白**：李杰推開木門。門軸發出刺耳的「吱——」聲。
+
+```bg
+branch_1b/branch_2b/branch_3b/b1b_b2b_b3b_actFinal_hall
+```
 
 **旁白**：門後是一個小小的大廳。
 
@@ -166,11 +234,19 @@
 
 **旁白**：一陣冰冷的風從大廳深處吹來。
 
+```bg
+branch_1b/branch_2b/branch_3b/b1b_b2b_b3b_actFinal_gust
+```
+
 **旁白**：火把的火焰劇烈搖晃，幾乎熄滅。
 
 **高橋美咲**：（驚叫）啊！
 
 **旁白**：李杰本能地護住火把，轉身看向風來的方向。
+
+```bg
+branch_1b/branch_2b/branch_3b/b1b_b2b_b3b_actFinal_movement
+```
 
 **旁白**：在大廳的盡頭，黑暗中，有什麼東西在移動。
 
@@ -183,6 +259,10 @@
 **旁白**：它的速度很快。
 
 **旁白**：快到李杰來不及反應。
+
+```bg
+branch_1b/branch_2b/branch_3b/b1b_b2b_b3b_actFinal_rush
+```
 
 **旁白**：一道黑色的人影從黑暗中暴衝而出。
 
@@ -200,11 +280,19 @@
 
 **旁白**：李杰甚至來不及抬起手。
 
+```bg
+branch_1b/branch_2b/branch_3b/b1b_b2b_b3b_actFinal_impact
+```
+
 **旁白**：黑劍穿透了他的胸膛。
 
 **旁白**：沒有任何阻力。就像刺穿一張紙。
 
 **李杰**：（瞪大眼睛）
+
+```bg
+branch_1b/branch_2b/branch_3b/b1b_b2b_b3b_actFinal_embers
+```
 
 **旁白**：火把從他手中掉落，在地上翻滾了幾圈，然後熄滅。
 
@@ -213,6 +301,10 @@
 **旁白**：他感覺到血液湧出，溫熱的液體浸濕了衣服。
 
 **旁白**：他的視線開始模糊。
+
+```bg
+branch_1b/branch_2b/branch_3b/b1b_b2b_b3b_actFinal_cry
+```
 
 **高橋美咲**：（尖叫）李杰先生！
 
@@ -226,6 +318,10 @@
 
 **旁白**：最後一刻，他看到美咲驚恐的臉。
 
+```bg
+branch_1b/branch_2b/branch_3b/b1b_b2b_b3b_actFinal_turn
+```
+
 **旁白**：然後，是黑衣男轉向她。
 
 **李杰**：（內心，微弱）跑⋯⋯
@@ -235,6 +331,10 @@
 **旁白**：他的意識逐漸消散。
 
 **旁白**：視線變得越來越暗。
+
+```bg
+branch_1b/branch_2b/branch_3b/b1b_b2b_b3b_actFinal_void
+```
 
 **旁白**：最後，只剩下一片虛無。
 
@@ -254,11 +354,23 @@
 
 **旁白**：再也見不到熟悉的東京，見不到他的生活，見不到任何他曾經珍視的一切。
 
+```bg
+branch_1b/branch_2b/branch_3b/b1b_b2b_b3b_actFinal_still
+```
+
 **旁白**：而在黑暗中，黑衣男收起黑劍。
 
 **旁白**：他看著地上的屍體，沒有任何表情。
 
+```bg
+branch_1b/branch_2b/branch_3b/b1b_b2b_b3b_actFinal_fading
+```
+
 **旁白**：然後，他轉身消失在黑暗裡。
+
+```bg
+branch_1b/branch_2b/branch_3b/b1b_b2b_b3b_actFinal_silence
+```
 
 **旁白**：寂海車站再次陷入寂靜。
 

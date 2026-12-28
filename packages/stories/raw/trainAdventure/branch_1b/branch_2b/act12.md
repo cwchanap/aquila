@@ -106,6 +106,10 @@ branch_1b/branch_2b/b1b_b2b_act11_watching
 
 **李杰**：（內心）我是自私，但還沒殘忍到那種程度⋯⋯
 
+```bg
+branch_1b/branch_2b/b1b_b2b_act12_murmur
+```
+
 **李杰**：（看向女孩）再等等吧⋯⋯至少等她醒過來⋯⋯
 
 ```bg
@@ -173,10 +177,6 @@ branch_1b/branch_2b/b1b_b2b_act12_bedside_meal
 ```
 
 **旁白**：他吃飯的時候，會和虛弱的女孩說話。不是為了她，而是為了自己——為了確保自己還能保持理智。
-
-```bg
-branch_1b/branch_2b/b1b_b2b_act12_feeding
-```
 
 **李杰**：（坐在床邊，邊吃粥邊說）今天又抓到一隻兔子。把我嚇了一跳⋯⋯
 

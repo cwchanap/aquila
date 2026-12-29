@@ -85,6 +85,11 @@
       "voiceId": "1czwMoQxv9Ni4H7M5hXx",
       "voiceName": "みーこ - クリアな公共案内",
       "notes": "Library pick for in-scene platform announcements, kept by Hapadona on the audition page."
+    },
+    "lila": {
+      "voiceId": "MhnQB6oLKSlS0AIJzxtO",
+      "voiceName": "Konomi - Soft & Friendly",
+      "notes": "Soft young Japanese voice for Lila. She is grieving in the village and speaks more steadily when guiding the travelers."
     }
   },
   "lineDirections": {
@@ -1267,6 +1272,10 @@
       "53": {
         "zh": "(驚訝)你是⋯⋯",
         "direction": "[surprised]"
+      },
+      "56": {
+        "zh": "你⋯⋯你是火車上的⋯⋯",
+        "direction": "[surprised]"
       }
     },
     "b1b_b2b_act14": {
@@ -1355,6 +1364,16 @@
         "direction": "[somber]"
       }
     },
+    "b1a_b2b_b3b_act15": {
+      "3": {
+        "zh": "(愣了一下，然後點頭)是的⋯⋯我叫小林雄大。你⋯⋯你怎麼會在這裡？",
+        "direction": "[hesitant]"
+      },
+      "31": {
+        "zh": "(搖頭)不行！這怎麼可以⋯⋯你為了幫我們已經做了這麼多⋯⋯",
+        "direction": "[protesting]"
+      }
+    },
     "b1b_b2b_act15": {
       "19": {
         "zh": "（聲音顫抖）而且⋯⋯就算找到了⋯⋯也可能⋯⋯",
@@ -1441,6 +1460,68 @@
         "direction": "[exhausted]"
       }
     },
+    "b1b_b2c_act16": {
+      "33": {
+        "zh": "兩位⋯⋯是從外面來的旅人嗎?",
+        "direction": "[softly]"
+      },
+      "36": {
+        "zh": "是的,這裡就是月光林地。我叫莉拉。歡迎你們⋯⋯雖然現在不是很好的時機⋯⋯",
+        "direction": "[somber]"
+      },
+      "45": {
+        "zh": "（低聲對明日香說）這裡剛經歷過襲擊,村莊正在哀悼死者⋯⋯",
+        "direction": "[hushed] [somber]"
+      },
+      "50": {
+        "zh": "我們的村莊⋯⋯就在幾個小時前遭到了襲擊。",
+        "direction": "[somber]"
+      },
+      "51": {
+        "zh": "許多族人在戰鬥中受傷⋯⋯還有一些⋯⋯永遠離開了我們⋯⋯",
+        "direction": "[tearful]"
+      },
+      "54": {
+        "zh": "是一個持黑劍的年輕人⋯⋯他的力量強大得可怕。",
+        "direction": "[shaken]"
+      },
+      "58": {
+        "zh": "我們的領袖艾拉如大人⋯⋯為了保護村莊,為了保護我們⋯⋯他犧牲了自己⋯⋯",
+        "direction": "[holding back tears]"
+      },
+      "62": {
+        "zh": "我們正在為犧牲的族人和⋯⋯還有一位人類舉行葬禮。",
+        "direction": "[somber]"
+      },
+      "63": {
+        "zh": "艾拉如大人和其他勇士們,都將在今天安息⋯⋯",
+        "direction": "[softly]"
+      },
+      "75": {
+        "zh": "我⋯⋯我們也不知道。那位人類沒來得及詳細說明。",
+        "direction": "[hesitant]"
+      },
+      "78": {
+        "zh": "他⋯⋯他就像瘋了一樣,攻擊我們的劍士。",
+        "direction": "[shaken]"
+      },
+      "79": {
+        "zh": "艾拉如大人和那位人類拼命保護我們⋯⋯但最終⋯⋯",
+        "direction": "[somber]"
+      },
+      "92": {
+        "zh": "那位人類⋯⋯就在那邊。",
+        "direction": "[softly]"
+      },
+      "106": {
+        "zh": "他很勇敢。在襲擊發生時,他沒有逃跑。",
+        "direction": "[somber]"
+      },
+      "107": {
+        "zh": "他和艾拉如大人一起戰鬥,想要保護我們⋯⋯",
+        "direction": "[tearful]"
+      }
+    },
     "b1a_b2b_b3a_act17": {
       "4": {
         "zh": "（尖叫）啊啊啊啊！",
@@ -1493,6 +1574,148 @@
       "144": {
         "zh": "（小聲）李杰先生⋯⋯我們⋯⋯該怎麼辦？",
         "direction": "[quietly] [worried]"
+      }
+    },
+    "b1b_b2c_act17": {
+      "6": {
+        "zh": "好⋯⋯請跟我來。",
+        "direction": "[nervous]"
+      },
+      "15": {
+        "zh": "是的⋯⋯是我。",
+        "direction": "[quietly]"
+      },
+      "23": {
+        "zh": "我知道⋯⋯我很抱歉。但我⋯⋯我是按照艾拉如大人的命令行事的。",
+        "direction": "[apologetic]"
+      },
+      "31": {
+        "zh": "我⋯⋯我不知道。",
+        "direction": "[nervous]"
+      },
+      "40": {
+        "zh": "那美咲呢？她中箭了！她現在怎麼樣了？",
+        "direction": "[alarmed]"
+      },
+      "43": {
+        "zh": "我⋯⋯我很抱歉。我的箭確實射中了她。",
+        "direction": "[remorseful]"
+      },
+      "47": {
+        "zh": "她怎麼能相信這種話？美咲可能已經死了！",
+        "direction": "[distraught]"
+      },
+      "49": {
+        "zh": "不會的⋯⋯艾拉如大人不會讓無辜的人死去的。",
+        "direction": "[insistent]"
+      },
+      "50": {
+        "zh": "我知道我做錯了，我知道我傷害了你的朋友⋯⋯",
+        "direction": "[tearful]"
+      },
+      "51": {
+        "zh": "但請相信我，艾拉如大人一定有他的理由。他從來不會無緣無故做這些事。",
+        "direction": "[pleading]"
+      },
+      "61": {
+        "zh": "對不起⋯⋯我真的不知道。我只是按照他的命令行事。",
+        "direction": "[apologetic]"
+      },
+      "64": {
+        "zh": "我⋯⋯我不知道艾拉如大人把她帶去哪裡了。",
+        "direction": "[hesitant]"
+      },
+      "69": {
+        "zh": "這是我能做的⋯⋯至少讓你們有機會去尋找你的朋友。",
+        "direction": "[softly]"
+      },
+      "88": {
+        "zh": "這是我能做的最少補償⋯⋯",
+        "direction": "[quietly]"
+      },
+      "90": {
+        "zh": "如果你們真的要去那裡，請小心。迷霧之森很危險。",
+        "direction": "[concerned]"
+      },
+      "97": {
+        "zh": "我相信他。艾拉如大人是我們的領袖，他帶領我們在這個世界生存了那麼久。",
+        "direction": "[firmly]"
+      },
+      "101": {
+        "zh": "我知道⋯⋯艾拉如大人已經不在了。",
+        "direction": "[sadly]"
+      },
+      "102": {
+        "zh": "但我相信，他一定已經安排好了一切。",
+        "direction": "[resolute]"
+      },
+      "110": {
+        "zh": "就好像⋯⋯看到了不該出現的人一樣。",
+        "direction": "[uneasy]"
+      },
+      "121": {
+        "zh": "對不起⋯⋯艾拉如大人真的沒有告訴我更多。",
+        "direction": "[apologetic]"
+      },
+      "124": {
+        "zh": "我只是按照命令行事。",
+        "direction": "[quietly]"
+      }
+    },
+    "b1a_b2b_b3a_act18": {
+      "1": {
+        "zh": "（聽到拓海的聲音，眼睛瞬間亮起）拓海？拓海！",
+        "direction": "[overjoyed]"
+      },
+      "3": {
+        "zh": "（一邊哭一邊拍打拓海的肩膀）你...你這個混蛋！你去哪裡了！",
+        "direction": "[crying] [angry]"
+      },
+      "4": {
+        "zh": "你知道我這幾週過得有多慘嗎！當初被攻擊的時候，你就這樣丟下我一個人逃跑了！",
+        "direction": "[accusing]"
+      },
+      "7": {
+        "zh": "你只會說對不起！你知道我有多害怕嗎！我以為我會死在那裡！",
+        "direction": "[tearful] [angry]"
+      },
+      "8": {
+        "zh": "（抬起頭，眼中泛著淚光）我知道...我真的知道...",
+        "direction": "[remorseful]"
+      },
+      "9": {
+        "zh": "我當時太害怕了，腦子一片空白...但是我後悔了！我真的後悔了！",
+        "direction": "[pleading]"
+      },
+      "12": {
+        "zh": "我怎麼能丟下妳...所以我回去了！我真的回去找妳了！",
+        "direction": "[insisting]"
+      },
+      "13": {
+        "zh": "（擦著眼淚）那你為什麼沒找到我！",
+        "direction": "[shouting] [tearful]"
+      },
+      "16": {
+        "zh": "（聲音哽咽）我的手臂也一直在流血，越來越痛...最後我真的撐不住了，只能放棄...",
+        "direction": "[choked up]"
+      },
+      "19": {
+        "zh": "（點頭，眼淚滑落）對...我以為我再也見不到妳了...對不起...美咲...真的對不起...",
+        "direction": "[tearful]"
+      },
+      "21": {
+        "zh": "（擦乾眼淚）算了...至少你還活著...笨蛋...",
+        "direction": "[relieved] [softly]"
+      }
+    },
+    "b1a_b2b_b3b_act18": {
+      "22": {
+        "zh": "(驚訝)等等,李桑是說...我們要分開走?",
+        "direction": "[alarmed]"
+      },
+      "53": {
+        "zh": "(驚愕)什麼!?",
+        "direction": "[startled]"
       }
     }
   }

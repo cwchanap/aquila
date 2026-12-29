@@ -1,8 +1,16 @@
 # 第三十七幕：死亡的真相
 
+```bg
+branch_1a/branch_2a/branch_3a/branch_4b/b1a_b2a_b3a_b4b_act36_gold
+```
+
 **旁白**：李杰站在門口,整個人像被雷擊中一般,無法移動。
 
 **旁白**：門邊,倒著一具屍體。
+
+```bg
+branch_1a/branch_2a/branch_3a/branch_4b/b1a_b2a_b3a_b4b_act37_sword
+```
 
 **旁白**：那是凱蘭。精靈劍士凱蘭的屍體。
 
@@ -13,6 +21,10 @@
 **旁白**：他的劍掉落在一旁,刀刃上沾滿了血跡。
 
 **李杰**：(顫抖地)凱蘭...
+
+```bg
+branch_1a/branch_2a/branch_3a/branch_4b/b1a_b2a_b3a_b4b_act37_sanctuary
+```
 
 **旁白**：李杰的視線越過凱蘭的屍體,看向聖地的深處。
 
@@ -30,6 +42,10 @@
 
 **旁白**：當他走近祭壇時,他看清了那具屍體。
 
+```bg
+branch_1a/branch_2a/branch_3a/branch_4b/b1a_b2a_b3a_b4b_act37_emi
+```
+
 **旁白**：那是恵美。清水恵美。
 
 **旁白**：她仰面躺在祭壇前的地面上,雙眼緊閉。
@@ -39,6 +55,10 @@
 **旁白**：但她身上並沒有劍。造成這個致命傷口的武器,已經不見了。
 
 **旁白**：她的臉色蒼白,嘴角還殘留著一絲血跡。
+
+```bg
+branch_1a/branch_2a/branch_3a/branch_4b/b1a_b2a_b3a_b4b_act37_grief
+```
 
 **李杰**：(跪倒在地)清水...清水!
 
@@ -52,15 +72,27 @@
 
 **旁白**：李杰跪在恵美身旁,整個人都在顫抖。
 
+```bg
+branch_1a/branch_2a/branch_3a/branch_4b/b1a_b2a_b3a_b4b_act37_lost
+```
+
 **旁白**：良久,他終於緩緩站起身來,看向祭壇。
 
 ---
+
+```bg
+branch_1a/branch_2a/branch_3a/branch_4b/b1a_b2a_b3a_b4b_act37_stranger
+```
 
 **旁白**：祭壇上,躺著一個人。
 
 **旁白**：那是一個年輕的男子,看起來二十歲左右。他穿著白色的長袍,雙手交疊放在胸前。
 
 **旁白**：他的臉色安詳,像是在沉睡。
+
+```bg
+branch_1a/branch_2a/branch_3a/branch_4b/b1a_b2a_b3a_b4b_act37_altar
+```
 
 **旁白**：但他的胸口,插著一把匕首。匕首深深刺入心臟的位置,周圍的長袍被鮮血染紅。
 
@@ -70,11 +102,19 @@
 
 **旁白**：李杰完全不認識這個人。他從未見過這張臉。
 
+```bg
+branch_1a/branch_2a/branch_3a/branch_4b/b1a_b2a_b3a_b4b_act37_stranger
+```
+
 **旁白**：但從恵美之前說的話來推斷...這個人應該就是恵美上次帶來的同伴。
 
 **旁白**：那個被永遠困在終焉祭壇的人。
 
 **李杰**：(喃喃自語)恵美說...要救他回去...所以...
+
+```bg
+branch_1a/branch_2a/branch_3a/branch_4b/b1a_b2a_b3a_b4b_act37_lost
+```
 
 **旁白**：李杰的目光掃過整個聖地。凱蘭、恵美、還有這個陌生男子...
 
@@ -83,6 +123,10 @@
 **李杰**：(內心獨白)到底...發生了什麼...
 
 ---
+
+```bg
+branch_1a/branch_2a/branch_3a/branch_4b/b1a_b2a_b3a_b4b_act37_threshold
+```
 
 **旁白**：李杰注意到,祭壇的後方還有一扇門。
 
@@ -100,6 +144,10 @@
 
 **旁白**：李杰低頭一看,整個人又僵住了。
 
+```bg
+branch_1a/branch_2a/branch_3a/branch_4b/b1a_b2a_b3a_b4b_act37_blazer
+```
+
 **旁白**：門框前,趴著一具屍體。
 
 **旁白**：那個人臉朝下,倒在地上。從背後看,只能看到他的衣服和身形。
@@ -112,11 +160,19 @@
 
 **旁白**：他就這樣趴在門框前,一動不動。
 
+```bg
+branch_1a/branch_2a/branch_3a/branch_4b/b1a_b2a_b3a_b4b_act37_saito
+```
+
 **旁白**：李杰顫抖著蹲下來,想要翻過斎藤的身體查看情況。
 
 **旁白**：但他的手剛碰到斎藤的肩膀,就停住了。
 
 **旁白**：因為斎藤的身體已經冰涼僵硬。
+
+```bg
+branch_1a/branch_2a/branch_3a/branch_4b/b1a_b2a_b3a_b4b_act37_lost
+```
 
 **李杰**：(痛苦地閉上眼睛)連斎藤也...
 
@@ -130,6 +186,10 @@
 
 **旁白**：如果這真的是通往原本世界的門,那麼只要穿過去...
 
+```bg
+branch_1a/branch_2a/branch_3a/branch_4b/b1a_b2a_b3a_b4b_act37_crossing
+```
+
 **旁白**：李杰踏入門框。
 
 **旁白**：但...什麼都沒有發生。
@@ -141,6 +201,10 @@
 **李杰**：(轉身,困惑地看著門框)什麼都...沒有?
 
 **旁白**：李杰又走回門框,再次穿過。
+
+```bg
+branch_1a/branch_2a/branch_3a/branch_4b/b1a_b2a_b3a_b4b_act37_lost
+```
 
 **旁白**：依然什麼都沒發生。
 
@@ -164,11 +228,19 @@
 
 **旁白**：李杰快步走回聖地的入口。他小心翼翼地跨過凱蘭的屍體,走出石門。
 
+```bg
+branch_1a/branch_2a/branch_3a/branch_4b/b1a_b2a_b3a_b4b_act36_hall
+```
+
 **旁白**：回到候車大廳後,他看向右側。
 
 **旁白**：那裡確實有另一條走廊,同樣幽暗深邃。
 
 **李杰**：(握緊拳頭)也許...答案在那裡...
+
+```bg
+branch_1a/branch_2a/branch_3a/branch_4b/b1a_b2a_b3a_b4b_act36_passage
+```
 
 **旁白**：李杰深吸一口氣,朝著右側的走廊走去。
 

@@ -108,11 +108,13 @@ branch_1b/branch_2b/branch_3b/b1b_b2b_b3b_actFinal_miles:
 
 branch_1b/branch_2b/branch_3b/b1b_b2b_b3b_actFinal_distance:
   prompt: >-
-    Coastal railway at night in cold violet moonlight. Look down the single
-    track toward a distant long low station barely visible against the trees,
-    with a tiled roof and dim lanterns. Forest left, black sea right. No
-    train. No people. Cinematic anime visual novel, 16:9, no lettering or
-    logo.
+    First glimpse of a distant timber station with a tiled roof and unlit
+    lanterns. The station and platform run parallel to the railway, entirely
+    to the left of both rails. One straight track continues past them into
+    darkness. Dense forest on the left, black sea on the right. Two thin
+    violet crescents open toward the upper right, the larger moon on the left.
+    No people or train. Cinematic anime visual novel, painted scenery, 16:9,
+    no lettering or logo.
 
 branch_1b/branch_2b/branch_3b/b1b_b2b_b3b_actFinal_halt:
   prompt: >-

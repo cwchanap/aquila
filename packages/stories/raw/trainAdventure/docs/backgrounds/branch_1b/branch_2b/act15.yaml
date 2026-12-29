@@ -116,16 +116,13 @@ branch_1b/branch_2b/b1b_b2b_act15_swallowed:
 
 branch_1b/branch_2b/b1b_b2b_act15_climb:
   prompt: >-
-    Cold violet moonlight and mossy twisted trees in the Misty Forest, white
-    fog between trunks, sky hidden. Distant extreme overhead. Li Jie with
-    pack clearing a path in brambles, Misaki behind with small cream bag,
-    almost swallowed by twisted woods, no cave. Li Jie, 28, tousled black
-    hair, faint stubble, dark suit, white shirt and loose navy tie, dark
-    trousers and black dress shoes, black backpack. Misaki, 20, chin-length
-    dark plum bob, lavender cardigan over a cream blouse, long lilac floral
-    skirt and white sneakers, small cream shoulder bag. Cinematic anime
-    visual novel, only the named figures in view, 16:9, no lettering, no
-    logo.
+    High rear view in the Misty Forest. Twisted trees and brambles fill the
+    slope under cold violet moonlight. Fog between the trunks, no cave in
+    view. Li Jie leads uphill with his black backpack, tousled black hair and
+    dark suit. Misaki follows with a cream shoulder bag, chin-length plum bob,
+    lavender cardigan with a stitched patch on her right upper sleeve, lilac
+    floral skirt and clearly visible white sneakers. Only these two figures.
+    Cinematic anime visual novel, painted scenery, 16:9, no lettering or logo.
 
 branch_1b/branch_2b/b1b_b2b_act15_cave:
   prompt: >-

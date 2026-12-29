@@ -145,7 +145,7 @@ branch_1b/branch_2b/branch_3b/b1b_b2b_b3b_actFinal_coast
 **李杰**：（停下腳步，指向前方）妳看。
 
 ```bg
-branch_1b/branch_2b/branch_3b/b1b_b2b_b3b_actFinal_halt
+branch_1b/branch_2b/branch_3b/b1b_b2b_b3b_actFinal_distance
 ```
 
 **旁白**：在遠處，軌道的盡頭，黑暗中出現了一個建築的輪廓。
@@ -153,6 +153,10 @@ branch_1b/branch_2b/branch_3b/b1b_b2b_b3b_actFinal_halt
 **高橋美咲**：（眼睛一亮）那是⋯⋯
 
 **李杰**：車站。
+
+```bg
+branch_1b/branch_2b/branch_3b/b1b_b2b_b3b_actFinal_halt
+```
 
 **旁白**：他們加快腳步。
 

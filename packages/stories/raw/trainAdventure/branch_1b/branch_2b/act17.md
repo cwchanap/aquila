@@ -356,6 +356,10 @@ branch_1b/branch_2b/b1b_b2b_act17_inspect
 
 **李杰**：（看著她）怎麼了？
 
+```bg
+branch_1b/branch_2b/b1b_b2b_act17_steel
+```
+
 **高橋美咲**：（用手指輕輕擦過鐵軌表面）很乾淨⋯⋯幾乎沒有灰塵⋯⋯
 
 **李杰**：（皺眉，也仔細觀察）妳說得對⋯⋯

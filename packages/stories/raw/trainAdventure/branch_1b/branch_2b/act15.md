@@ -171,7 +171,7 @@ branch_1b/branch_2b/b1b_b2b_act15_briars
 **旁白**：美咲沒有再說話。她深吸一口氣，繼續跟著李杰前進。
 
 ```bg
-branch_1b/branch_2b/b1b_b2b_act15_swallowed
+branch_1b/branch_2b/b1b_b2b_act15_climb
 ```
 
 **旁白**：森林變得更加幽深。樹木高聳入雲，樹幹粗壯，樹皮上覆蓋著厚厚的苔蘚。

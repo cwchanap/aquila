@@ -48,6 +48,7 @@ Each table lists the shots in its act’s YAML file. Line numbers count dialogue
 | Line | Shot | Framing and action |
 | --- | --- | --- |
 | 4 | `hinges` | Over Li Jie’s shoulder. The ring-handled door opens a crack onto darkness. |
+| 7 | `threshold` | Floor level inside the door. Violet light silhouettes Li Jie’s black shoes and the tip of his rusty sword as he steps in. |
 | 10 | `patient` | At pillow height from the near side. Misaki lies unconscious with her head on the left, muddy clothes, a stained dressing on her right upper arm and a blanket over her legs. |
 | 11 | `compress` | Same bed with Misaki’s head on the left. Emi leans over her, dabbing the right arm with a damp cloth and looking up in surprise. |
 | 15 | `recognition` | Reverse waist-up two-shot, Emi on the left faces Li Jie on the right. Startled recognition. |
@@ -72,6 +73,7 @@ Each table lists the shots in its act’s YAML file. Line numbers count dialogue
 | 61 | `outside` | Wide of the silent cabin alone in violet fog with the faintest amber glow in a window, no figures or moon visible. |
 | 68 | `folded` | Low empty still life of one neatly folded brown blanket on an abandoned rug in a corner, dust motes in violet light. |
 | 70 | `calling` | Low wide view across ferns. Alone outside, Li Jie turns his back to the cabin and calls into the violet mist between the trees. |
+| 72 | `call` | Low angle on Li Jie cupping a hand to his mouth and calling for Emi. Fog fills the woods behind him. |
 | 76 | `search` | Medium, Li Jie alone in his dark suit pushing through loose ferns, fear and concern in his eyes, looking for Emi in cold fog. |
 | 86 | `burden` | Side view. Li Jie sits with his head in his hands, elbows on the little table before the four-pane window. In the foreground the blanket rises over Misaki’s legs, her head out of frame. |
 | 91 | `rations` | Tight still life of a cupboard full of bags of rice, jars of medicine and rolled bandages. |
@@ -109,6 +111,7 @@ Each table lists the shots in its act’s YAML file. Line numbers count dialogue
 | 59 | `fabric` | Tight detail of Misaki’s fingers holding a button of her torn cardigan. Tears trace her cheeks above the frayed cloth. |
 | 75 | `thanks` | Intimate medium two-shot. Misaki left smiles at Li Jie on right across table, grateful and tearful. He listens gently. |
 | 81 | `dishes` | Wide from behind. Misaki washes bowls in a basin on counter to right, standing Li Jie watches her from window to left. |
+| 83 | `window` | Li Jie in profile at the window, quietly wondering about Misaki’s friends. Lamplight falls across the horizontal planks behind him. |
 | 89 | `tired` | Medium. Misaki leans on the table with her eyes closed. Li Jie stands beside her, watching with concern. |
 | 98 | `snap` | Wide. Misaki looks up from her stool on the left, Li Jie rises in alarm on the right and turns toward the window. |
 | 101 | `lookout` | Tight side angle. Li Jie alone pressed against the wall peering out through a narrow corner of window, gripping rusty sword hilt low. |
@@ -129,6 +132,7 @@ Each table lists the shots in its act’s YAML file. Line numbers count dialogue
 | 31 | `collapse` | Floor level side. Li Jie lies flat on his back on the bare planks, drenched in sweat and gasping for breath. Misaki sits nearby, watching with concern. The little stone stove is cold. |
 | 39 | `alarms` | Medium close from below. Li Jie gets to his feet unsteadily as seated Misaki looks up from floor. No fire. |
 | 45 | `defences` | Low side view near the southern cabin. Weary Li Jie drives a slender pointed branch into earth with small hammer among tripwires. |
+| 47 | `line` | Li Jie crouches in the ferns and ties the tripwire between thin sharpened branches outside the second cabin. |
 | 51 | `spent` | Medium. Li Jie slumped back on chair, eyes closed, sweat on his face. Standing Misaki leans in concerned. |
 | 55 | `rest` | Wide at the second cabin. Li Jie rests with his head back while Misaki looks over her shoulder at him from the stove. |
 | 59 | `second_supper` | Side view across the table. Misaki watches anxiously on the left as Li Jie eats his porridge mechanically on the right. |
@@ -149,6 +153,7 @@ Each table lists the shots in its act’s YAML file. Line numbers count dialogue
 | 39 | `southbound` | Wide. Li Jie leads Misaki away from the cabin along a narrow winding path. |
 | 46 | `briars` | Medium close. Li Jie gingerly holds aside thorny stems, looking over his shoulder at apprehensive Misaki just behind. |
 | 52 | `swallowed` | Extreme high wide looking down through huge twisted boughs at two small figures, Li Jie and Misaki, single file almost swallowed by undergrowth. |
+| 57 | `climb` | High rear view. Li Jie clears the brambles on the slope. Misaki follows in white sneakers, the stitched patch visible on her right upper sleeve. |
 | 68 | `cave` | Wide reveal over the two travelers' backs, Li Jie taller on left. A vast face of rock, cave mouth jet black. |
 | 73 | `no_return` | Reverse chest-up on Misaki left and Li Jie right beside the cliff wall, both looking back at tangled forest, reluctant. No flame. |
 | 83 | `tinder` | Tight insert of Li Jie's open black pack with a small open tin of wooden matches and candles resting on top beside dry sticks on stone. No flame. |
@@ -178,7 +183,7 @@ Each table lists the shots in its act’s YAML file. Line numbers count dialogue
 | 79 | `spill` | A thin jet from the tilted jar misses the left basin and arcs over the front edge. The basin floor stays dry. A stone chute slopes into the middle basin. |
 | 83 | `overflow` | The upright jar leaks into the left basin, which overflows. The chute and both other basins stay dry. |
 | 94 | `mud` | Very tight insert of Li Jie's suited hands pressing a little dark mud against crack in terracotta jar, fingertips muddy. |
-| 97 | `rhythm` | Macro of one perfectly suspended drop falling from small crack patched with mud at base of a squat terracotta jar into the left stone basin, concentric ripples. |
+| 103 | `rhythm` | Macro of one perfectly suspended drop falling from small crack patched with mud at base of a squat terracotta jar into the left stone basin, concentric ripples. |
 | 108 | `click` | Close-up frontal two-shot, Li Jie and Misaki glance up in startled delight at a sound. |
 | 116 | `channel` | Low close-up. Misaki leans in to inspect the dry sloping channel leading to the empty middle basin. |
 | 121 | `pebbles` | Close on grey pebbles tumbling down the dry stone chute into the middle bowl. The patched jar remains in the left basin, out of focus. |
@@ -213,6 +218,7 @@ Each table lists the shots in its act’s YAML file. Line numbers count dialogue
 | 106 | `railway` | Wide down a single line receding into pitch darkness. Li Jie holds his torch on the narrow verge as Misaki leans forward to see the rails. |
 | 110 | `clean` | Extreme detail on clean steel reflecting an orange line over timber sleepers, no horizon visible. |
 | 112 | `inspect` | Across the near rail. Both crouch to inspect it, Misaki drawing a fingertip along the clean metal in the firelight. |
+| 114 | `steel` | Misaki’s fingertip brushes the polished rail. Torchlight reflects off the steel beside the stone kerb. Li Jie is beside her, outside the frame. |
 | 117 | `two_ways` | High angle on the single track across the frame. The two stand back to back on the sleepers, each looking along the line in a different direction. |
 | 123 | `left` | Empty vanishing point down the single narrow track through endless black vaults. Small old unlit wall lamps. |
 | 125 | `trapped` | Medium. Li Jie and Misaki peer into the dark together, shoulders nearly touching. |
@@ -230,7 +236,8 @@ Each table lists the shots in its act’s YAML file. Line numbers count dialogue
 | 25 | `friends` | Over Li Jie’s shoulder. Misaki tearfully insists on finding her friends. Her right sleeve has a stitched patch beside the torch. The violet sea is out of focus. |
 | 34 | `coast` | Wide from behind. The pair walk a long straight stretch of track. Misaki on the left, Li Jie holding a torch on the right. No station yet. |
 | 40 | `miles` | Closer from the front. They trudge on with the torch. Misaki turns wearily toward Li Jie. Black sea on the viewer’s left, trees on the right. |
-| 49 | `halt` | Wide from behind them. The low wooden station stands on the left of the straight track, sea on the right, two thin violet crescents overhead. |
+| 49 | `distance` | A distant, unlit station and platform lie entirely left of the straight track. Two violet crescents hang above the coast, the larger on the left. |
+| 52 | `halt` | Wide from behind them. The low wooden station stands on the left of the straight track, sea on the right, two thin violet crescents overhead. |
 | 56 | `sign` | Close-up. Station sign, a single weathered grey rectangular wooden sign with ONLY the two exact black characters 寂海 horizontal left to right, torchlight from below. Fill frame. |
 | 58 | `remembered` | Close two-shot. Li Jie on the left and Misaki on the right look up at the offscreen sign, two violet crescents over the sea behind them. |
 | 68 | `boards` | Wide from behind them walking on the wooden platform approaching the open station doorway, torch held high. |

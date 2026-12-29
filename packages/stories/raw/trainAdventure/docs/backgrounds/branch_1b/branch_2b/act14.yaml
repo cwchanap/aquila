@@ -141,6 +141,16 @@ branch_1b/branch_2b/b1b_b2b_act14_defences:
     characters in frame. No text. Cinematic anime visual novel, painted scenery,
     no logo, 16:9.
 
+branch_1b/branch_2b/b1b_b2b_act14_line:
+  prompt: >-
+    Ground view of the mossy timber cabin with a pitched roof, plank door and
+    two four-pane windows. Cold violet fog between twisted trees. Li Jie
+    crouches alone in the ferns and ties a taut cord at ankle height between
+    two thin sharpened branches with rough bark and whittled tips. Tousled
+    black hair, faint stubble, scuffed dark suit, white shirt, loose navy tie
+    and black dress shoes. Cinematic anime visual novel, painted scenery,
+    16:9, no lettering or logo.
+
 branch_1b/branch_2b/b1b_b2b_act14_spent:
   prompt: >-
     Single timber room, rough plank walls and beams, low bed on left with pale

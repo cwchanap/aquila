@@ -1,7 +1,7 @@
 # 第十二幕：漫長的等待
 
 ```bg
-branch_1b/branch_2b/b1b_b2b_act11_watch
+branch_1b/branch_2b/b1b_b2b_act12_vigil
 ```
 
 **旁白**：李杰坐在木桌旁，手中握著那把鏽劍，眼睛緊盯著門口。
@@ -11,16 +11,16 @@ branch_1b/branch_2b/b1b_b2b_act11_watch
 **李杰**：（內心）那個黑衣男⋯⋯會不會就是他⋯⋯
 
 ```bg
-branch_1b/branch_2b/b1b_b2b_act9_blade
+branch_1b/branch_2b/b1b_b2b_act9_crossing
 ```
 
 **旁白**：他想起那個拿著黑劍的男人，想起他在霧中的身影。那種壓迫感，那種危險的氣息。
 
-**李杰**：（內心）清水⋯⋯她可能已經⋯⋯
-
 ```bg
-branch_1b/branch_2b/b1b_b2b_act11_watch
+branch_1b/branch_2b/b1b_b2b_act12_vigil
 ```
+
+**李杰**：（內心）清水⋯⋯她可能已經⋯⋯
 
 **旁白**：他不敢繼續想下去。但恐懼已經在心中生根，讓他無法安心。
 
@@ -35,7 +35,7 @@ branch_1b/branch_2b/b1b_b2b_act12_tools
 **李杰**：（拿起錘子）這些⋯⋯也許能派上用場。
 
 ```bg
-branch_1b/branch_2b/b1b_b2b_act12_plan
+branch_1b/branch_2b/b1b_b2b_act12_second_map
 ```
 
 **旁白**：他繼續搜索，在一個抽屜裡發現了一張折疊的羊皮紙。展開一看，是一張手繪的地圖。
@@ -57,7 +57,7 @@ branch_1b/branch_2b/b1b_b2b_act12_plan
 **旁白**：他盯著地圖上南方的房子標記。那裡，也許是逃離危險的最佳路線。
 
 ```bg
-branch_1b/branch_2b/b1b_b2b_act12_fever
+branch_1b/branch_2b/b1b_b2b_act12_murmur
 ```
 
 **旁白**：但他的目光又落回到床上的女孩身上。
@@ -69,7 +69,7 @@ branch_1b/branch_2b/b1b_b2b_act12_fever
 **多話女大生**：（微弱地呢喃，似乎神志不清）拓海⋯⋯拓海⋯⋯
 
 ```bg
-branch_1b/branch_2b/b1b_b2b_act11_dressing
+branch_1b/branch_2b/b1b_b2b_act11_dressings
 ```
 
 **李杰**：（走近床邊，皺眉）拓海？
@@ -78,23 +78,27 @@ branch_1b/branch_2b/b1b_b2b_act11_dressing
 
 **李杰**：（內心）她在叫他的名字⋯⋯他們是什麼關係？朋友？還是⋯⋯
 
-**旁白**：女孩的手指微微顫動，像是想抓住什麼。
-
 ```bg
-branch_1b/branch_2b/b1b_b2b_act12_fever
+branch_1b/branch_2b/b1b_b2b_act12_murmur
 ```
 
+**旁白**：女孩的手指微微顫動，像是想抓住什麼。
+
 **多話女大生**：（繼續呢喃）不要⋯⋯不要丟下我⋯⋯
+
+```bg
+branch_1b/branch_2b/b1b_b2b_act12_second_map
+```
 
 **李杰**：（嘆氣，坐回桌旁）
 
 **旁白**：他看著手中的地圖，又看向床上的女孩。
 
-```bg
-branch_1b/branch_2b/b1b_b2b_act11_burden
-```
-
 **李杰**：（內心）我可以現在就離開。往南走，去那座房子，遠離這個危險的地方⋯⋯
+
+```bg
+branch_1b/branch_2b/b1b_b2b_act11_watching
+```
 
 **李杰**：（內心）但是⋯⋯把她丟在這裡⋯⋯她會死的。
 
@@ -102,13 +106,17 @@ branch_1b/branch_2b/b1b_b2b_act11_burden
 
 **李杰**：（內心）我是自私，但還沒殘忍到那種程度⋯⋯
 
-**李杰**：（看向女孩）再等等吧⋯⋯至少等她醒過來⋯⋯
+```bg
+branch_1b/branch_2b/b1b_b2b_act12_murmur
+```
 
-**旁白**：他將地圖收好，站起身。如果要留在這裡，就必須做好防備。
+**李杰**：（看向女孩）再等等吧⋯⋯至少等她醒過來⋯⋯
 
 ```bg
 branch_1b/branch_2b/b1b_b2b_act12_tools
 ```
+
+**旁白**：他將地圖收好，站起身。如果要留在這裡，就必須做好防備。
 
 **李杰**：（拿起錘子）先弄點防禦設施⋯⋯
 
@@ -117,7 +125,7 @@ branch_1b/branch_2b/b1b_b2b_act12_tools
 **旁白**：接下來的幾天，李杰沒有離開房子太遠。
 
 ```bg
-branch_1b/branch_2b/b1b_b2b_act12_perimeter
+branch_1b/branch_2b/b1b_b2b_act12_tripwire
 ```
 
 **旁白**：他在房子周圍設置了簡單的警報系統。用錘子砍倒一些細小的樹木，將樹枝削尖，插在房子周圍的地面上。
@@ -134,10 +142,14 @@ branch_1b/branch_2b/b1b_b2b_act12_perimeter
 
 **旁白**：偶爾，會有小動物觸發警報。一隻兔子踩斷了樹枝，一隻鳥撞上了繩索。每次聽到聲響，李杰都會立刻衝出去查看，握緊手中的鏽劍。
 
+```bg
+branch_1b/branch_2b/b1b_b2b_act11_outside
+```
+
 **旁白**：但幸運的是，沒有任何危險的東西出現。沒有黑衣男，沒有精靈，也沒有其他可疑的人影。
 
 ```bg
-branch_1b/branch_2b/b1b_b2b_act11_dressing
+branch_1b/branch_2b/b1b_b2b_act11_dressings
 ```
 
 **旁白**：除了照顧防禦設施，李杰大部分時間都在照顧那個女孩。
@@ -161,7 +173,7 @@ branch_1b/branch_2b/b1b_b2b_act12_feeding
 **旁白**：在這個沒有太陽的世界裡，時間變得模糊。李杰只能靠著自己的生理時鐘，粗略估計過了多少天。
 
 ```bg
-branch_1b/branch_2b/b1b_b2b_act12_meal
+branch_1b/branch_2b/b1b_b2b_act12_bedside_meal
 ```
 
 **旁白**：他吃飯的時候，會和虛弱的女孩說話。不是為了她，而是為了自己——為了確保自己還能保持理智。
@@ -170,14 +182,22 @@ branch_1b/branch_2b/b1b_b2b_act12_meal
 
 **李杰**：（苦笑）我還以為是那個黑衣男回來了。結果只是隻兔子。
 
+```bg
+branch_1b/branch_2b/b1b_b2b_act12_murmur
+```
+
 **旁白**：女孩沒有回應，依然安靜地躺著。
+
+```bg
+branch_1b/branch_2b/b1b_b2b_act12_bedside_meal
+```
 
 **李杰**：（繼續說）那個女孩⋯⋯也不知道她去哪裡了⋯⋯
 
 **旁白**：房間裡很安靜。只有爐火的聲音，還有窗外偶爾的風聲。
 
 ```bg
-branch_1b/branch_2b/b1b_b2b_act11_dressing
+branch_1b/branch_2b/b1b_b2b_act12_routine
 ```
 
 **旁白**：李杰的臉上開始長出鬍鬚。他的衣服變得髒污，頭髮也凌亂了。但他沒有心思打理這些。
@@ -192,7 +212,15 @@ branch_1b/branch_2b/b1b_b2b_act12_voice
 
 **多話女大生**：（微弱地）⋯⋯這⋯⋯這裡是⋯⋯
 
+```bg
+branch_1b/branch_2b/b1b_b2b_act12_routine
+```
+
 **旁白**：李杰正在爐灶前煮粥，聽到聲音，立刻轉過身。
+
+```bg
+branch_1b/branch_2b/b1b_b2b_act12_voice
+```
 
 **旁白**：床上的女孩，終於能夠清楚地說話了。
 
@@ -202,13 +230,13 @@ branch_1b/branch_2b/b1b_b2b_act12_voice
 
 **旁白**：她試圖坐起身，但傷口的疼痛讓她發出一聲悶哼。
 
+```bg
+branch_1b/branch_2b/b1b_b2b_act12_stranger
+```
+
 **李杰**：（連忙走過去）別動！妳受了很重的傷，需要休息。
 
 **多話女大生**：（轉頭看向李杰，眼神中充滿警戒）你⋯⋯你是誰⋯⋯
-
-```bg
-branch_1b/branch_2b/b1b_b2b_act12_guard
-```
 
 **李杰**：（舉起雙手，表示沒有敵意）我叫李杰。妳在森林裡受傷了，有個女孩把妳帶到這裡來的。
 
@@ -218,19 +246,35 @@ branch_1b/branch_2b/b1b_b2b_act12_guard
 
 **多話女大生**：（皺眉，努力回想）好像⋯⋯有印象⋯⋯但是⋯⋯
 
+```bg
+branch_1b/branch_2b/b1b_b2b_act12_voice
+```
+
 **旁白**：她的眼神依然迷茫，記憶似乎很模糊。
 
 **多話女大生**：（聲音顫抖）我⋯⋯我記得⋯⋯霧很濃⋯⋯然後⋯⋯然後有人攻擊我們⋯⋯
 
 ```bg
-branch_1b/branch_2b/b1b_b2b_act12_voice
+branch_1b/branch_2b/b1b_b2b_act12_takumi
 ```
 
 **多話女大生**：（突然激動起來）那些精靈！拓海他們⋯⋯拓海他們在哪裡？
 
+```bg
+branch_1b/branch_2b/b1b_b2b_act12_stranger
+```
+
 **李杰**：（搖頭）我不知道。妳被帶來的時候，只有妳一個人受傷躺在這裡。
 
+```bg
+branch_1b/branch_2b/b1b_b2b_act12_takumi
+```
+
 **多話女大生**：（眼淚滑落）不⋯⋯不可能⋯⋯拓海⋯⋯健太⋯⋯明日香⋯⋯
+
+```bg
+branch_1b/branch_2b/b1b_b2b_act12_stranger
+```
 
 **李杰**：（沉默片刻）妳叫什麼名字？
 
@@ -246,7 +290,15 @@ branch_1b/branch_2b/b1b_b2b_act12_voice
 
 **李杰**：妳能活下來已經很幸運了。
 
+```bg
+branch_1b/branch_2b/b1b_b2b_act12_voice
+```
+
 **旁白**：美咲沒有再說話。她躺回床上，眼神空洞地盯著天花板。
+
+```bg
+branch_1b/branch_2b/b1b_b2b_act12_routine
+```
 
 **旁白**：李杰回到爐灶前，繼續煮粥。房間裡又恢復了安靜。
 
@@ -265,7 +317,7 @@ branch_1b/branch_2b/b1b_b2b_act12_feeding
 **旁白**：她開始能夠自己坐起來，自己吃飯。傷口也慢慢癒合，雖然還很疼，但至少不再那麼嚴重。
 
 ```bg
-branch_1b/branch_2b/b1b_b2b_act12_upright
+branch_1b/branch_2b/b1b_b2b_act12_steps
 ```
 
 **旁白**：又過了一段時間，美咲終於能夠下床了。
@@ -278,13 +330,13 @@ branch_1b/branch_2b/b1b_b2b_act12_upright
 
 **旁白**：美咲走了幾步，額頭上滲出冷汗。但她沒有放棄，繼續一步一步向前。
 
+```bg
+branch_1b/branch_2b/b1b_b2b_act12_gratitude
+```
+
 **高橋美咲**：（終於走到桌子旁，扶著桌子）我⋯⋯我做到了⋯⋯
 
 **李杰**：（點頭）做得不錯。
-
-```bg
-branch_1b/branch_2b/b1b_b2b_act12_chair
-```
 
 **旁白**：美咲坐在椅子上，大口喘著氣。她的臉因為疼痛而扭曲，但眼中卻閃著一絲成就感。
 
@@ -305,7 +357,7 @@ branch_1b/branch_2b/b1b_b2b_act12_chair
 **旁白**：兩人沉默了一會兒。窗外的森林依然籠罩在濃霧中，兩輪紫月靜靜懸掛在天空。
 
 ```bg
-branch_1b/branch_2b/b1b_b2b_act12_company
+branch_1b/branch_2b/b1b_b2b_act12_shared_quiet
 ```
 
 **高橋美咲**：（抬起頭）李杰先生⋯⋯那個女孩⋯⋯她還在嗎？

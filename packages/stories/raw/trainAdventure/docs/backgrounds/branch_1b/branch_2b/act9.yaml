@@ -1,113 +1,177 @@
-branch_1b/branch_2b/b1b_b2b_act9_map:
+branch_1b/branch_2b/b1b_b2b_act9_directions:
   prompt: >-
-    On the deserted carved stone platform of 幽冥之都, forest beyond and two thin
-    violet crescents over the black sea. Tomoko wears a cream knit cardigan,
-    torn mauve skirt and brown flats, dark hair tied low. Medium side shot,
-    Li Jie on left shows the mother an unfolded yellowed paper map, faint
-    brown route lines visible. She listens hopefully. Tight on these two
-    adults. Li Jie, 28, short black hair, dark suit, white shirt and loose
-    navy tie, dark trousers and black dress shoes, black backpack. Cinematic
-    anime visual novel, only the named figures in view, 16:9, no lettering,
-    no logo.
+    Dusty abandoned monumental carved stone station, dark forest behind it, cold
+    violet moonlight. Li Jie, tall young man with tousled short black hair,
+    white open collar and loose navy tie, dark business suit and trousers, black
+    dress shoes. Tomoko, low dark side ponytail, cream cable cardigan over
+    lavender top, mauve skirt torn over scraped right knee, brown flats. Black
+    backpack. Medium side two-shot on platform. Li Jie facing Tomoko, showing
+    her a folded yellowed paper map from chest height. Frame tight, children
+    below crop. Only the named characters in frame. No text. Cinematic anime
+    visual novel, painted scenery, no logo, 16:9.
 
-branch_1b/branch_2b/b1b_b2b_act9_goodbye:
+branch_1b/branch_2b/b1b_b2b_act9_farewell:
   prompt: >-
-    On the deserted carved stone platform of 幽冥之都, forest beyond and two thin
-    violet crescents over the black sea. Tomoko wears a cream knit cardigan,
-    torn mauve skirt and brown flats, dark hair tied low. Hina has low
-    pigtails, cream cardigan and blue dress. Shota has a black mop, navy
-    T-shirt and dark shorts. From behind the family, long shot of mother and
-    two children holding hands walking away into the dark woods beyond the
-    stone platform. Only their backs visible. Cinematic anime visual novel,
-    only the named figures in view, 16:9, no lettering, no logo.
+    Dusty abandoned monumental carved stone station, dark forest behind it, cold
+    violet moonlight. Tomoko, low dark side ponytail, cream cable cardigan over
+    lavender top, mauve skirt torn over scraped right knee, brown flats. Hina,
+    two low pigtails, blue dress, light cardigan and white sneakers. Shota,
+    small boy with mop of black hair, navy tee, dark shorts and sneakers. Front
+    waist-up. Only the family of three, little Hina left at Tomoko's side, Shota
+    right waves goodbye towards us. Tomoko looks down tenderly at Hina. Only the
+    named characters in frame. No text. Cinematic anime visual novel, painted
+    scenery, no logo, 16:9.
+
+branch_1b/branch_2b/b1b_b2b_act9_north:
+  prompt: >-
+    Dusty abandoned monumental carved stone station, dark forest behind it, cold
+    violet moonlight. Tomoko, low dark side ponytail, cream cable cardigan over
+    lavender top, mauve skirt torn over scraped right knee, brown flats. Hina,
+    two low pigtails, blue dress, light cardigan and white sneakers. Shota,
+    small boy with mop of black hair, navy tee, dark shorts and sneakers. Wide
+    from behind. Tomoko holds Hina and Shota by the hand on the way to the
+    northern tree line. Only the named characters in frame. No text. Cinematic
+    anime visual novel, painted scenery, no logo, 16:9.
+
+branch_1b/branch_2b/b1b_b2b_act9_alone:
+  prompt: >-
+    Dusty abandoned monumental carved stone station, dark forest behind it, cold
+    violet moonlight. Li Jie, tall young man with tousled short black hair,
+    white open collar and loose navy tie, dark business suit and trousers, black
+    dress shoes. Black backpack. Close profile of solemn Li Jie alone standing
+    against a carved pillar, looking offscreen after them. Only the named
+    characters in frame. No text. Cinematic anime visual novel, painted scenery,
+    no logo, 16:9.
 
 branch_1b/branch_2b/b1b_b2b_act9_south:
   prompt: >-
-    Cold violet moonlight and mossy twisted trees in the Misty Forest, white
-    fog between trunks, sky hidden. Low angle looking up at Li Jie alone
-    walking toward us through a corridor of dark trees, straight rusty sword
-    with rag-wrapped grip down in his right hand, tense. Sparse violet light
-    on his face. Li Jie, 28, short black hair, dark suit, white shirt and
-    loose navy tie, dark trousers and black dress shoes, black backpack.
-    Cinematic anime visual novel, only the named figures in view, 16:9, no
-    lettering, no logo.
+    Ancient gnarled forest with fern-lined dirt trail in cold violet moonlight,
+    patches of mist beneath the dense canopy. Li Jie, tall young man with
+    tousled short black hair, white open collar and loose navy tie, dark
+    business suit and trousers, black dress shoes. Black backpack, straight
+    rusty sword with plain iron guard held low in his right hand. Wide from
+    behind. Li Jie heads for the overgrown southern path, the ruins to his left.
+    Only the named characters in frame. No text. Cinematic anime visual novel,
+    painted scenery, no logo, 16:9.
 
-branch_1b/branch_2b/b1b_b2b_act9_press_on:
+branch_1b/branch_2b/b1b_b2b_act9_first_mist:
   prompt: >-
-    Cold violet moonlight and mossy twisted trees in the Misty Forest, white
-    fog between trunks, sky hidden. Wide from behind lone Li Jie, walking
-    straight ahead into a wall of thick fog along a narrow trail among dark
-    trees, black pack and rusted sword held low. Li Jie, 28, short black
-    hair, dark suit, white shirt and loose navy tie, dark trousers and black
-    dress shoes, black backpack. Cinematic anime visual novel, only the named
-    figures in view, 16:9, no lettering, no logo.
+    Ancient gnarled forest with fern-lined dirt trail in cold violet moonlight,
+    patches of mist beneath the dense canopy. Li Jie, tall young man with
+    tousled short black hair, white open collar and loose navy tie, dark
+    business suit and trousers, black dress shoes. Black backpack, straight
+    rusty sword with plain iron guard held low in his right hand. Tight
+    three-quarter frontal on Li Jie pausing alert as a first gauze of mist curls
+    across his face between leaves. Only the named characters in frame. No text.
+    Cinematic anime visual novel, painted scenery, no logo, 16:9.
 
-branch_1b/branch_2b/b1b_b2b_act9_crossroads:
+branch_1b/branch_2b/b1b_b2b_act9_fork:
   prompt: >-
-    Cold violet moonlight and mossy twisted trees in the Misty Forest, white
-    fog between trunks, sky hidden. Very high rear view. Li Jie alone tiny in
-    the middle of a clear plus-shaped crossing of two dirt paths, four ways
-    into dense white fog, black twisted trunks and ferns. Li Jie, 28, short
-    black hair, dark suit, white shirt and loose navy tie, dark trousers and
-    black dress shoes, black backpack. Cinematic anime visual novel, only the
-    named figures in view, 16:9, no lettering, no logo.
+    Three paths ahead around twisted ancient trees at the forest crossroads,
+    deep violet leaves and dense luminous lavender fog. Li Jie, tall young man
+    with tousled short black hair, white open collar and loose navy tie, dark
+    business suit and trousers, black dress shoes. Black backpack, straight
+    rusty sword with plain iron guard held low in his right hand. High wide from
+    behind Li Jie alone, small at the exact meeting of paths. Each way ahead
+    vanishes into a solid wall of mist. Only the named characters in frame. No
+    text. Cinematic anime visual novel, painted scenery, no logo, 16:9.
 
-branch_1b/branch_2b/b1b_b2b_act9_uncertain:
+branch_1b/branch_2b/b1b_b2b_act9_no_detail:
   prompt: >-
-    Cold violet moonlight and mossy twisted trees in the Misty Forest, white
-    fog between trunks, sky hidden. Close frontal of Li Jie alone, clean
-    shaven, peering down at creased yellowed parchment, blank reverse toward
-    viewer, anxious in thick white fog. Li Jie, 28, tousled black hair, faint
-    stubble, dark suit, white shirt and loose navy tie, dark trousers and
-    black dress shoes, black backpack. Cinematic anime visual novel, only the
-    named figures in view, 16:9, no lettering, no logo.
+    Three paths ahead around twisted ancient trees at the forest crossroads,
+    deep violet leaves and dense luminous lavender fog. Li Jie, tall young man
+    with tousled short black hair, white open collar and loose navy tie, dark
+    business suit and trousers, black dress shoes. Black backpack, straight
+    rusty sword with plain iron guard held low in his right hand. Low angle
+    medium close. Frowning Li Jie looks down at unfolded yellowed parchment held
+    up in his left hand, blank back toward us, sword below frame. Only the named
+    characters in frame. No text. Cinematic anime visual novel, painted scenery,
+    no logo, 16:9.
 
-branch_1b/branch_2b/b1b_b2b_act9_shape:
+branch_1b/branch_2b/b1b_b2b_act9_silhouette:
   prompt: >-
-    Cold violet moonlight and mossy twisted trees in the Misty Forest, white
-    fog between trunks, sky hidden. Long view down an empty misty forest
-    footpath. A single featureless blurry dark distant silhouette just barely
-    materializing in white fog. Cinematic anime visual novel, only the named
-    figures in view, 16:9, no lettering, no logo.
+    Three paths ahead around twisted ancient trees at the forest crossroads,
+    deep violet leaves and dense luminous lavender fog. Ling Mo, lean young man
+    in plain black hoodie, hood up shading his eyes, black trousers and shoes.
+    Long lens down the left path. Ling Mo is a distant featureless black
+    silhouette in lilac mist. Hide his clothes and weapon. Only the named
+    characters in frame. No text. Cinematic anime visual novel, painted scenery,
+    no logo, 16:9.
 
-branch_1b/branch_2b/b1b_b2b_act9_hide:
+branch_1b/branch_2b/b1b_b2b_act9_cover:
   prompt: >-
-    Cold violet moonlight and mossy twisted trees in the Misty Forest, white
-    fog between trunks, sky hidden. Extreme close-up of Li Jie crouched under
-    a dark shrub, one wide eye seen through wet leaves, white collar, loose
-    tie. Nobody else. Li Jie, 28, short black hair, dark suit, white shirt
-    and loose navy tie, dark trousers and black dress shoes, black backpack.
-    Cinematic anime visual novel, only the named figures in view, 16:9, no
-    lettering, no logo.
+    Three paths ahead around twisted ancient trees at the forest crossroads,
+    deep violet leaves and dense luminous lavender fog. Li Jie, tall young man
+    with tousled short black hair, white open collar and loose navy tie, dark
+    business suit and trousers, black dress shoes. Black backpack, straight
+    rusty sword with plain iron guard held low in his right hand. Extreme close
+    through dark fern leaves. Crouched Li Jie holds his breath, sweat at temple,
+    eyes wide to screen left, rusty hilt low in frame. Only the named characters
+    in frame. No text. Cinematic anime visual novel, painted scenery, no logo,
+    16:9.
 
-branch_1b/branch_2b/b1b_b2b_act9_blade:
+branch_1b/branch_2b/b1b_b2b_act9_crossing:
   prompt: >-
-    Cold violet moonlight and mossy twisted trees in the Misty Forest, white
-    fog between trunks, sky hidden. Low angle from behind leaves. Hooded man
-    alone walking toward screen right through fog, in profile, holding one
-    long glossy jet black sword, straight with faint purple edge, point low
-    in right hand. The young man wears a black hoodie with the hood low over
-    his eyes, black trousers and black shoes. Cinematic anime visual novel,
-    only the named figures in view, 16:9, no lettering, no logo.
+    Three paths ahead around twisted ancient trees at the forest crossroads,
+    deep violet leaves and dense luminous lavender fog. Ling Mo, lean young man
+    in plain black hoodie, hood up shading his eyes, black trousers and shoes.
+    Side profile of Ling Mo walking right, pale lower face barely visible under
+    his hood. He holds a broad, straight black sword low in his right hand.
+    Plain black crossguard and grip. Only the named characters in frame. No
+    text. Cinematic anime visual novel, painted scenery, no logo, 16:9.
+
+branch_1b/branch_2b/b1b_b2b_act9_gone:
+  prompt: >-
+    Three paths ahead around twisted ancient trees at the forest crossroads,
+    deep violet leaves and dense luminous lavender fog. Ling Mo, lean young man
+    in plain black hoodie, hood up shading his eyes, black trousers and shoes.
+    Long black sword held low in his right hand. Wide rear view framed by
+    out-of-focus bushes. A very small black hooded swordsman disappears down the
+    right path into swirling fog. Only the named characters in frame. No text.
+    Cinematic anime visual novel, painted scenery, no logo, 16:9.
+
+branch_1b/branch_2b/b1b_b2b_act9_relief:
+  prompt: >-
+    Ancient gnarled forest with fern-lined dirt trail in cold violet moonlight,
+    patches of mist beneath the dense canopy. Li Jie, tall young man with
+    tousled short black hair, white open collar and loose navy tie, dark
+    business suit and trousers, black dress shoes. Black backpack, straight
+    rusty sword with plain iron guard held low in his right hand. Waist shot. Li
+    Jie rises alone out of the undergrowth, wiping his brow with his left
+    sleeve, relieved but uneasy. Only the named characters in frame. No text.
+    Cinematic anime visual novel, painted scenery, no logo, 16:9.
+
+branch_1b/branch_2b/b1b_b2b_act9_forward:
+  prompt: >-
+    Ancient gnarled forest with fern-lined dirt trail in cold violet moonlight,
+    patches of mist beneath the dense canopy. Li Jie, tall young man with
+    tousled short black hair, white open collar and loose navy tie, dark
+    business suit and trousers, black dress shoes. Black backpack, straight
+    rusty sword with plain iron guard held low in his right hand. Wide profile.
+    Li Jie alone feeling his way along a flat track through a white wall of fog,
+    trees melting away in layers. Only the named characters in frame. No text.
+    Cinematic anime visual novel, painted scenery, no logo, 16:9.
 
 branch_1b/branch_2b/b1b_b2b_act9_clearing:
   prompt: >-
-    Cold violet moonlight and mossy twisted trees in the Misty Forest, white
-    fog between trunks, sky hidden. Mossy dark timber cabin with pitched
-    roof, plank door and two four-pane windows. Wide, Li Jie tiny at left
-    from behind surveying the dark shuttered cabin across foggy clearing. Li
-    Jie, 28, short black hair, dark suit, white shirt and loose navy tie,
-    dark trousers and black dress shoes, black backpack. Cinematic anime
-    visual novel, only the named figures in view, 16:9, no lettering, no
-    logo.
+    Isolated dark plank cabin in violet forest mist, one mossy tiled gable,
+    stone chimney, closed four-pane windows, a single step to the ring-handled
+    door. Li Jie, tall young man with tousled short black hair, white open
+    collar and loose navy tie, dark business suit and trousers, black dress
+    shoes. Black backpack, straight rusty sword with plain iron guard held low
+    in his right hand. Extreme wide over Li Jie's dark shoulder at far left.
+    First reveal of the entire silent cabin in the middle distance, windows
+    black. Only the named characters in frame. No text. Cinematic anime visual
+    novel, painted scenery, no logo, 16:9.
 
-branch_1b/branch_2b/b1b_b2b_act9_door:
+branch_1b/branch_2b/b1b_b2b_act9_threshold:
   prompt: >-
-    Cold violet moonlight and mossy twisted trees in the Misty Forest, white
-    fog between trunks, sky hidden. Mossy dark timber cabin with pitched
-    roof, plank door and two four-pane windows. Medium profile, Li Jie facing
-    right inches from the closed wooden door with iron ring, wary, face in
-    focus. He carries a straight rusty sword in his right hand. Li Jie, 28,
-    short black hair, dark suit, white shirt and loose navy tie, dark
-    trousers and black dress shoes, black backpack. Cinematic anime visual
-    novel, only the named figures in view, 16:9, no lettering, no logo.
+    Isolated dark plank cabin in violet forest mist, one mossy tiled gable,
+    stone chimney, closed four-pane windows, a single step to the ring-handled
+    door. Li Jie, tall young man with tousled short black hair, white open
+    collar and loose navy tie, dark business suit and trousers, black dress
+    shoes. Black backpack, straight rusty sword with plain iron guard held low
+    in his right hand. Low three-quarter back view close to the step, Li Jie
+    alone studies the closed plank door, tense, facing the iron ring. Only the
+    named characters in frame. No text. Cinematic anime visual novel, painted
+    scenery, no logo, 16:9.

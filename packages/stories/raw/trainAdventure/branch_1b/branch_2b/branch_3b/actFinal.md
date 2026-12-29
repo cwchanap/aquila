@@ -1,7 +1,7 @@
 # 終幕：終結
 
 ```bg
-branch_1b/branch_2b/b1b_b2b_act17_choice
+branch_1b/branch_2b/b1b_b2b_act17_trapped
 ```
 
 **李杰**：（深吸一口氣，看向右邊）往右邊走。
@@ -50,6 +50,10 @@ branch_1b/branch_2b/branch_3b/b1b_b2b_b3b_actFinal_return
 
 **旁白**：那片幽深的森林，那片死寂的黑色海洋。
 
+```bg
+branch_1b/branch_2b/branch_3b/b1b_b2b_b3b_actFinal_wrong
+```
+
 **李杰**：（喃喃自語）我們⋯⋯回來了⋯⋯
 
 **高橋美咲**：（環顧四周，聲音顫抖）這裡⋯⋯這裡是⋯⋯
@@ -61,6 +65,10 @@ branch_1b/branch_2b/branch_3b/b1b_b2b_b3b_actFinal_return
 **高橋美咲**：（小聲）李杰先生⋯⋯我們⋯⋯選錯了嗎⋯⋯
 
 **李杰**：（苦笑）也許⋯⋯也許左邊才是回去的路⋯⋯
+
+```bg
+branch_1b/branch_2b/branch_3b/b1b_b2b_b3b_actFinal_return
+```
 
 **旁白**：兩人站在隧道口，看著那片陌生而詭異的世界。
 
@@ -79,6 +87,10 @@ branch_1b/branch_2b/branch_3b/b1b_b2b_b3b_actFinal_friends
 **高橋美咲**：健太、拓海、明日香⋯⋯如果他們還活著⋯⋯如果他們還在等我⋯⋯
 
 **李杰**：（沉默片刻，點頭）我明白⋯⋯
+
+```bg
+branch_1b/branch_2b/branch_3b/b1b_b2b_b3b_actFinal_return
+```
 
 **旁白**：他看向遠處。軌道筆直地延伸，消失在森林與海洋之間的黑暗裡。
 
@@ -107,7 +119,7 @@ branch_1b/branch_2b/branch_3b/b1b_b2b_b3b_actFinal_coast
 **旁白**：時間在這個世界裡很難估計——紫月永遠掛在天上，不升也不落。
 
 ```bg
-branch_1b/branch_2b/branch_3b/b1b_b2b_b3b_actFinal_weary
+branch_1b/branch_2b/branch_3b/b1b_b2b_b3b_actFinal_miles
 ```
 
 **高橋美咲**：（疲憊地）李杰先生⋯⋯我們⋯⋯已經走了多久了⋯⋯
@@ -116,13 +128,13 @@ branch_1b/branch_2b/branch_3b/b1b_b2b_b3b_actFinal_weary
 
 **高橋美咲**：（擔心）會不會⋯⋯根本就沒有車站⋯⋯
 
-**李杰**：（沉默片刻）再走一段。如果還看不到⋯⋯我們就⋯⋯
-
-**旁白**：他沒有說完。因為他也不知道「然後」該怎麼辦。
-
 ```bg
 branch_1b/branch_2b/branch_3b/b1b_b2b_b3b_actFinal_coast
 ```
+
+**李杰**：（沉默片刻）再走一段。如果還看不到⋯⋯我們就⋯⋯
+
+**旁白**：他沒有說完。因為他也不知道「然後」該怎麼辦。
 
 **旁白**：但他們繼續走著。
 
@@ -163,7 +175,7 @@ branch_1b/branch_2b/branch_3b/b1b_b2b_b3b_actFinal_sign
 **李杰**：（內心）寂海車站⋯⋯
 
 ```bg
-branch_1b/branch_2b/branch_3b/b1b_b2b_b3b_actFinal_platform
+branch_1b/branch_2b/branch_3b/b1b_b2b_b3b_actFinal_remembered
 ```
 
 **旁白**：美咲看著那塊站牌，眼中閃過複雜的情緒。
@@ -187,7 +199,7 @@ branch_1b/branch_2b/branch_3b/b1b_b2b_b3b_actFinal_platform
 **高橋美咲**：（抬起頭，點頭）好⋯⋯
 
 ```bg
-branch_1b/branch_2b/branch_3b/b1b_b2b_b3b_actFinal_door
+branch_1b/branch_2b/branch_3b/b1b_b2b_b3b_actFinal_boards
 ```
 
 **旁白**：他們走上月台。木製的地板在腳下發出陳舊的「吱呀」聲。
@@ -199,6 +211,10 @@ branch_1b/branch_2b/branch_3b/b1b_b2b_b3b_actFinal_door
 **李杰**：（走向那扇門）跟緊我。
 
 **高橋美咲**：（緊跟在後）嗯⋯⋯
+
+```bg
+branch_1b/branch_2b/branch_3b/b1b_b2b_b3b_actFinal_enter
+```
 
 **旁白**：李杰推開木門。門軸發出刺耳的「吱——」聲。
 
@@ -233,7 +249,7 @@ branch_1b/branch_2b/branch_3b/b1b_b2b_b3b_actFinal_gust
 **旁白**：李杰本能地護住火把，轉身看向風來的方向。
 
 ```bg
-branch_1b/branch_2b/branch_3b/b1b_b2b_b3b_actFinal_shadow
+branch_1b/branch_2b/branch_3b/b1b_b2b_b3b_actFinal_movement
 ```
 
 **旁白**：在大廳的盡頭，黑暗中，有什麼東西在移動。
@@ -248,11 +264,11 @@ branch_1b/branch_2b/branch_3b/b1b_b2b_b3b_actFinal_shadow
 
 **旁白**：快到李杰來不及反應。
 
-**旁白**：一道黑色的人影從黑暗中暴衝而出。
-
 ```bg
-branch_1b/branch_2b/branch_3b/b1b_b2b_b3b_actFinal_black
+branch_1b/branch_2b/branch_3b/b1b_b2b_b3b_actFinal_rush
 ```
+
+**旁白**：一道黑色的人影從黑暗中暴衝而出。
 
 **旁白**：那是一個穿著黑色斗篷的人——身形修長，臉部隱藏在兜帽的陰影中。
 
@@ -269,7 +285,7 @@ branch_1b/branch_2b/branch_3b/b1b_b2b_b3b_actFinal_black
 **旁白**：李杰甚至來不及抬起手。
 
 ```bg
-branch_1b/branch_2b/branch_3b/b1b_b2b_b3b_actFinal_shock
+branch_1b/branch_2b/branch_3b/b1b_b2b_b3b_actFinal_impact
 ```
 
 **旁白**：黑劍穿透了他的胸膛。
@@ -279,7 +295,7 @@ branch_1b/branch_2b/branch_3b/b1b_b2b_b3b_actFinal_shock
 **李杰**：（瞪大眼睛）
 
 ```bg
-branch_1b/branch_2b/branch_3b/b1b_b2b_b3b_actFinal_ash
+branch_1b/branch_2b/branch_3b/b1b_b2b_b3b_actFinal_embers
 ```
 
 **旁白**：火把從他手中掉落，在地上翻滾了幾圈，然後熄滅。
@@ -291,7 +307,7 @@ branch_1b/branch_2b/branch_3b/b1b_b2b_b3b_actFinal_ash
 **旁白**：他的視線開始模糊。
 
 ```bg
-branch_1b/branch_2b/branch_3b/b1b_b2b_b3b_actFinal_run
+branch_1b/branch_2b/branch_3b/b1b_b2b_b3b_actFinal_cry
 ```
 
 **高橋美咲**：（尖叫）李杰先生！
@@ -306,6 +322,10 @@ branch_1b/branch_2b/branch_3b/b1b_b2b_b3b_actFinal_run
 
 **旁白**：最後一刻，他看到美咲驚恐的臉。
 
+```bg
+branch_1b/branch_2b/branch_3b/b1b_b2b_b3b_actFinal_turn
+```
+
 **旁白**：然後，是黑衣男轉向她。
 
 **李杰**：（內心，微弱）跑⋯⋯
@@ -314,19 +334,15 @@ branch_1b/branch_2b/branch_3b/b1b_b2b_b3b_actFinal_run
 
 **旁白**：他的意識逐漸消散。
 
-```bg
-branch_1b/branch_2b/branch_3b/b1b_b2b_b3b_actFinal_ash
-```
-
 **旁白**：視線變得越來越暗。
+
+```bg
+branch_1b/branch_2b/branch_3b/b1b_b2b_b3b_actFinal_void
+```
 
 **旁白**：最後，只剩下一片虛無。
 
 ---
-
-```bg
-branch_1b/branch_2b/branch_3b/b1b_b2b_b3b_actFinal_still
-```
 
 **旁白**：李杰死了。
 
@@ -342,29 +358,29 @@ branch_1b/branch_2b/branch_3b/b1b_b2b_b3b_actFinal_still
 
 **旁白**：再也見不到熟悉的東京，見不到他的生活，見不到任何他曾經珍視的一切。
 
+```bg
+branch_1b/branch_2b/branch_3b/b1b_b2b_b3b_actFinal_still
+```
+
 **旁白**：而在黑暗中，黑衣男收起黑劍。
 
 **旁白**：他看著地上的屍體，沒有任何表情。
 
 ```bg
-branch_1b/branch_2b/branch_3b/b1b_b2b_b3b_actFinal_silence
+branch_1b/branch_2b/branch_3b/b1b_b2b_b3b_actFinal_fading
 ```
 
 **旁白**：然後，他轉身消失在黑暗裡。
 
-**旁白**：寂海車站再次陷入寂靜。
-
 ```bg
-branch_1b/branch_2b/branch_3b/b1b_b2b_b3b_actFinal_moons
+branch_1b/branch_2b/branch_3b/b1b_b2b_b3b_actFinal_silence
 ```
+
+**旁白**：寂海車站再次陷入寂靜。
 
 **旁白**：只有兩輪紫月，冷冷地照著這一切。
 
 ---
-
-```bg
-branch_1b/branch_2b/branch_3b/b1b_b2b_b3b_actFinal_last
-```
 
 **旁白**：李杰的旅程，在此結束。
 

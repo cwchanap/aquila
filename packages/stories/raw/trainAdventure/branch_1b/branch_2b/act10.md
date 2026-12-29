@@ -1,7 +1,7 @@
 # 第十幕：木屋中的相遇
 
 ```bg
-branch_1b/branch_2b/b1b_b2b_act9_door
+branch_1b/branch_2b/b1b_b2b_act9_threshold
 ```
 
 **旁白**：李杰站在木屋前，注視著那扇緊閉的門。他不知道門後是什麼——是庇護所，還是另一個陷阱。
@@ -10,15 +10,19 @@ branch_1b/branch_2b/b1b_b2b_act9_door
 
 **李杰**：（內心）先看看裡面有什麼⋯⋯
 
-**旁白**：他深吸一口氣，伸手握住門把。門沒有上鎖。他輕輕推開了門。
-
 ```bg
-branch_1b/branch_2b/b1b_b2b_act10_threshold
+branch_1b/branch_2b/b1b_b2b_act10_hinges
 ```
+
+**旁白**：他深吸一口氣，伸手握住門把。門沒有上鎖。他輕輕推開了門。
 
 **旁白**：「吱呀——」
 
 **旁白**：門軸發出一聲刺耳的摩擦聲，在寂靜中格外突兀。房間內昏暗，只有從窗戶透進來的微弱紫色月光，照亮了地板上的一小片區域。
+
+```bg
+branch_1b/branch_2b/b1b_b2b_act10_threshold
+```
 
 **旁白**：李杰剛踏進門檻——
 
@@ -27,16 +31,16 @@ branch_1b/branch_2b/b1b_b2b_act10_threshold
 **旁白**：李杰立刻警戒起來，握緊了手中的鏽劍。他的眼睛逐漸適應了黑暗，終於看清了房間裡的情況。
 
 ```bg
-branch_1b/branch_2b/b1b_b2b_act10_bedside
+branch_1b/branch_2b/b1b_b2b_act10_patient
 ```
 
 **旁白**：在房間的角落，靠牆放著一張簡單的木床。床上躺著一個女孩，看起來傷勢嚴重。她的衣服沾滿了泥土和血跡，臉色蒼白，呼吸急促。
 
-**旁白**：而在床邊，蹲著另一個女孩。她穿著淺米色的連衣裙，長髮柔順地披在肩上。正用一塊沾濕的布料，小心翼翼地擦拭著床上女孩手臂的傷口。
-
 ```bg
-branch_1b/branch_2b/b1b_b2b_act10_patient
+branch_1b/branch_2b/b1b_b2b_act10_compress
 ```
+
+**旁白**：而在床邊，蹲著另一個女孩。她穿著淺米色的連衣裙，長髮柔順地披在肩上。正用一塊沾濕的布料，小心翼翼地擦拭著床上女孩手臂的傷口。
 
 **李杰**：（認出了她）妳是⋯⋯
 
@@ -44,11 +48,11 @@ branch_1b/branch_2b/b1b_b2b_act10_patient
 
 **文靜少女**：（抬起頭，認出了李杰，眼神中閃過一絲驚訝）你⋯⋯你是列車上的⋯⋯
 
-**李杰**：（放下劍，語氣稍微緩和）我也沒想到會在這裡遇到妳。
-
 ```bg
 branch_1b/branch_2b/b1b_b2b_act10_recognition
 ```
+
+**李杰**：（放下劍，語氣稍微緩和）我也沒想到會在這裡遇到妳。
 
 **旁白**：女孩看到李杰放下武器後，緊繃的身體稍微放鬆了些。她站起身，有些侷促不安地站在原地。
 
@@ -58,17 +62,21 @@ branch_1b/branch_2b/b1b_b2b_act10_recognition
 
 **旁白**：女孩猶豫了一下，然後小聲地開始解釋。
 
+```bg
+branch_1b/branch_2b/b1b_b2b_act10_request
+```
+
 **文靜少女**：（聲音顫抖）我們⋯⋯我們在寂海站下車後⋯⋯大家分成兩邊⋯⋯
 
 **文靜少女**：（繼續）那四個大學生想走一條隱藏的小路⋯⋯說看起來比較刺激⋯⋯眼鏡男堅持要走主幹道⋯⋯最後他們分開了⋯⋯
 
-```bg
-branch_1b/branch_2b/b1b_b2b_act10_account
-```
-
 **文靜少女**：（聲音更小）我和山本大叔⋯⋯決定跟著大學生進隱藏路線⋯⋯因為擔心他們太衝動會出事⋯⋯
 
 **李杰**：（皺眉）然後呢？
+
+```bg
+branch_1b/branch_2b/b1b_b2b_act10_ambush
+```
 
 **文靜少女**：（眼眶泛紅）我們⋯⋯我們在霧裡走了很久⋯⋯突然⋯⋯突然就出現了那些⋯⋯
 
@@ -84,14 +92,22 @@ branch_1b/branch_2b/b1b_b2b_act10_recognition
 
 **文靜少女**：（擦著眼淚）大學生們⋯⋯在攻擊發生時就跑散了⋯⋯我和山本大叔在霧裡找到了她⋯⋯
 
+```bg
+branch_1b/branch_2b/b1b_b2b_act10_request
+```
+
 **文靜少女**：（哽咽）她已經受傷了⋯⋯然後⋯⋯然後有個黑色的影子出現⋯⋯山本大叔就追過去了⋯⋯
 
 **文靜少女**：（聲音發抖）他讓我帶她找地方躲⋯⋯說前面有房子⋯⋯他會回來的⋯⋯可是⋯⋯可是已經過了很久⋯⋯
 
+```bg
+branch_1b/branch_2b/b1b_b2b_act11_answer
+```
+
 **李杰**：（沉默片刻）我明白了。
 
 ```bg
-branch_1b/branch_2b/b1b_b2b_act10_patient
+branch_1b/branch_2b/b1b_b2b_act10_assessment
 ```
 
 **旁白**：他走近床邊，看了一眼躺在床上的女孩。女孩看起來二十歲左右，大學生打扮，應該就是之前那群年輕人之一。
@@ -100,9 +116,21 @@ branch_1b/branch_2b/b1b_b2b_act10_patient
 
 **李杰**：（皺眉）傷得很重。
 
+```bg
+branch_1b/branch_2b/b1b_b2b_act10_request
+```
+
 **文靜少女**：（焦急地點頭）我⋯⋯我已經盡力處理了⋯⋯但是⋯⋯但是我不知道這樣對不對⋯⋯
 
+```bg
+branch_1b/branch_2b/b1b_b2b_act10_guide
+```
+
 **旁白**：李杰注意到床邊放著一些醫療用品——乾淨的布條、藥瓶、還有一本翻開的小冊子。
+
+```bg
+branch_1b/branch_2b/b1b_b2b_act10_request
+```
 
 **李杰**：（看向她）這些是⋯⋯
 
@@ -114,6 +142,10 @@ branch_1b/branch_2b/b1b_b2b_act10_guide
 
 **旁白**：李杰拿起那本小冊子，封面用古老的字體寫著「森林傷患處理指南」。他翻開一看，裡面詳細記載著如何處理各種傷口。
 
+```bg
+branch_1b/branch_2b/b1b_b2b_act10_recognition
+```
+
 **李杰**：（有些驚訝）妳能看懂這上面的字？
 
 **文靜少女**：（搖頭）我⋯⋯我看不懂⋯⋯但是有圖⋯⋯我就照著圖上的步驟做⋯⋯
@@ -121,7 +153,7 @@ branch_1b/branch_2b/b1b_b2b_act10_guide
 **旁白**：女孩顯然很緊張，手上還沾著血跡。她努力想幫助同伴，但明顯缺乏經驗，只能靠圖示勉強處理。
 
 ```bg
-branch_1b/branch_2b/b1b_b2b_act10_recognition
+branch_1b/branch_2b/b1b_b2b_act10_request
 ```
 
 **李杰**：（看向她）我叫李杰。妳呢？
@@ -134,11 +166,11 @@ branch_1b/branch_2b/b1b_b2b_act10_recognition
 
 **旁白**：她猶豫了一下，像是在組織語言。
 
-```bg
-branch_1b/branch_2b/b1b_b2b_act10_account
-```
-
 **清水恵美**：（鼓起勇氣）能不能請您⋯⋯幫我去找大叔？我⋯⋯我沒辦法離開她⋯⋯但我真的很擔心大叔⋯⋯拜託了⋯⋯
+
+```bg
+branch_1b/branch_2b/b1b_b2b_act11_answer
+```
 
 **旁白**：李杰看著恵美懇求的眼神。這個請求⋯⋯還算可以接受。
 
@@ -155,7 +187,7 @@ branch_1b/branch_2b/b1b_b2b_act10_recognition
 **李杰**：（轉身）我盡快回來。
 
 ```bg
-branch_1b/branch_2b/b1b_b2b_act9_press_on
+branch_1b/branch_2b/b1b_b2b_act9_forward
 ```
 
 **旁白**：他走出木屋，再次踏入濃霧籠罩的森林。剛才那個黑衣男的身影依然在他腦海中揮之不去，讓他格外警戒。
@@ -166,15 +198,15 @@ branch_1b/branch_2b/b1b_b2b_act9_press_on
 
 **旁白**：他繞著房子走了一圈，檢查了附近的樹林。沒有人影，也沒有任何聲音。
 
+```bg
+branch_1b/branch_2b/b1b_b2b_act9_first_mist
+```
+
 **李杰**：（低聲）大叔？有人在嗎？
 
 **旁白**：沒有回應。只有濃霧在樹林間緩緩流動，發出細微的窸窣聲。
 
 **旁白**：李杰繼續擴大搜索範圍，小心翼翼地往外走。但他始終保持著警覺，手中的鏽劍隨時準備拔出。
-
-```bg
-branch_1b/branch_2b/b1b_b2b_act11_search
-```
 
 **旁白**：幾分鐘後，他來到了一片較為開闊的區域。前方隱約可以看到一條小徑的輪廓——那是他來時經過的路口方向。
 
@@ -185,7 +217,7 @@ branch_1b/branch_2b/b1b_b2b_act11_search
 **李杰**：（內心）而且⋯⋯我和那個大叔也不熟。為了一個陌生人冒這種風險⋯⋯不值得。
 
 ```bg
-branch_1b/branch_2b/b1b_b2b_act9_south
+branch_1b/branch_2b/b1b_b2b_act9_forward
 ```
 
 **旁白**：他轉過身，開始往回走。周圍依然是一片寂靜，沒有任何人影。

@@ -1,77 +1,110 @@
 branch_1b/branch_2b/branch_3b/b1b_b2b_b3b_actFinal_right:
   prompt: >-
-    Arched grey brick railway tunnel, one straight track, blue shadows and a
-    burning wood torch. Wide in tunnel, Li Jie and Misaki walking away along
-    the one track toward pitch black darkness, torch in Li Jie’s hand. Li
-    Jie, 28, tousled black hair, faint stubble, dark suit, white shirt and
-    loose navy tie, dark trousers and black dress shoes, black backpack.
-    Misaki, 20, chin-length dark plum bob, lavender cardigan over a cream
-    blouse, long lilac floral skirt and white sneakers, small cream shoulder
-    bag. Cinematic anime visual novel, only the named figures in view, 16:9,
-    no lettering, no logo.
+    Man-made railway tunnel, smooth grey stone brick vault, old unlit wall
+    lamps, stone paving, one straight track with clean paired rails and timber
+    sleepers. No train, no junction. Faint grey ambience and warm torchlight.
+    Both directions vanish into darkness. Li Jie, tall young man with tousled
+    short black hair, white open collar and loose navy tie, dark business suit
+    and trousers, black dress shoes. Misaki, young adult with dark plum
+    chin-length bob and bangs, lavender cardigan over frilled cream blouse, long
+    pale lilac floral skirt and white sneakers. Li Jie wears a black backpack
+    and scuffed suit. Misaki wears a cream bag strap on her left shoulder and a
+    stitched lavender patch on her right upper sleeve. Full-length profile. Li
+    Jie leads to the right with the torch in his right hand. Misaki follows
+    close behind. Only the named characters in frame. No text. Cinematic anime
+    visual novel, painted scenery, no logo, 16:9.
 
 branch_1b/branch_2b/branch_3b/b1b_b2b_b3b_actFinal_exit:
   prompt: >-
-    Arched grey brick railway tunnel, one straight track, blue shadows and a
-    burning wood torch. Over the shoulders of Li Jie and Misaki in dark brick
-    tunnel. Ahead is a small pale violet glow at the far end. Li Jie, 28,
-    tousled black hair, faint stubble, dark suit, white shirt and loose navy
-    tie, dark trousers and black dress shoes, black backpack. Misaki, 20,
-    chin-length dark plum bob, lavender cardigan over a cream blouse, long
-    lilac floral skirt and white sneakers, small cream shoulder bag.
-    Cinematic anime visual novel, only the named figures in view, 16:9, no
-    lettering, no logo.
+    Man-made railway tunnel, smooth grey stone brick vault, old unlit wall
+    lamps, stone paving, one straight track with clean paired rails and timber
+    sleepers. No train, no junction. Faint grey ambience and warm torchlight.
+    Both directions vanish into darkness. Li Jie, tall young man with tousled
+    short black hair, white open collar and loose navy tie, dark business suit
+    and trousers, black dress shoes. Misaki, young adult with dark plum
+    chin-length bob and bangs, lavender cardigan over frilled cream blouse, long
+    pale lilac floral skirt and white sneakers. Li Jie wears a black backpack
+    and scuffed suit. Misaki wears a cream bag strap on her left shoulder and a
+    stitched lavender patch on her right upper sleeve. Wide rear view from rail
+    height, travelers walking away, faint purple exit light a small dot at the
+    end. The sky is hidden. Only the named characters in frame. No text.
+    Cinematic anime visual novel, painted scenery, no logo, 16:9.
 
 branch_1b/branch_2b/branch_3b/b1b_b2b_b3b_actFinal_return:
   prompt: >-
-    Outside the tunnel on the coastal railway at night, violet moonlight on
-    black water. Epic reverse from just inside tunnel arch. On the threshold
-    Li Jie and Misaki tiny, seen from back. Beyond them, railway runs between
-    tall night forest left and black ocean right, silver reflection, two thin
-    violet crescent moons (large left, small right) in sky. Li Jie holds a
-    burning wooden torch. Li Jie, 28, tousled black hair, faint stubble, dark
-    suit, white shirt and loose navy tie, dark trousers and black dress
-    shoes, black backpack. Misaki, 20, chin-length dark plum bob, lavender
-    cardigan over a cream blouse, long lilac floral skirt and white sneakers,
-    small cream shoulder bag. Cinematic anime visual novel, only the named
-    figures in view, 16:9, no lettering, no logo.
+    Single straight rail line along the cliff, dense forest left and black sea
+    right when looking forward. Cold violet night, two thin violet crescents,
+    large left and small right. Li Jie, tall young man with tousled short black
+    hair, white open collar and loose navy tie, dark business suit and trousers,
+    black dress shoes. Misaki, young adult with dark plum chin-length bob and
+    bangs, lavender cardigan over frilled cream blouse, long pale lilac floral
+    skirt and white sneakers. Li Jie wears a black backpack and scuffed suit.
+    Misaki wears a cream bag strap on her left shoulder and a stitched lavender
+    patch on her right upper sleeve. Panoramic from the tunnel mouth behind the
+    two standing figures, one flame. Railway follows forest and black sea.
+    Exactly two violet crescent moons with dark discs, large and small. Only the
+    named characters in frame. No text. Cinematic anime visual novel, painted
+    scenery, no logo, 16:9.
+
+branch_1b/branch_2b/branch_3b/b1b_b2b_b3b_actFinal_wrong:
+  prompt: >-
+    Single straight rail line along the cliff, dense forest left and black sea
+    right when looking forward. Cold violet night, two thin violet crescents,
+    large left and small right. Li Jie, tall young man with tousled short black
+    hair, white open collar and loose navy tie, dark business suit and trousers,
+    black dress shoes. Misaki, young adult with dark plum chin-length bob and
+    bangs, lavender cardigan over frilled cream blouse, long pale lilac floral
+    skirt and white sneakers. Li Jie wears a black backpack and scuffed suit.
+    Misaki wears a cream bag strap on her left shoulder and a stitched lavender
+    patch on her right upper sleeve. Tight over Misaki’s shoulder. Li Jie looks
+    stunned, framed by the dark tunnel arch and lit by the torch. Only the named
+    characters in frame. No text. Cinematic anime visual novel, painted scenery,
+    no logo, 16:9.
 
 branch_1b/branch_2b/branch_3b/b1b_b2b_b3b_actFinal_friends:
   prompt: >-
-    Outside the tunnel on the coastal railway at night, violet moonlight on
-    black water. Close on the pair, facing each other at tunnel entrance.
-    Misaki looking up at him, speaking quietly with determination, solemn,
-    her own hands clasped at her own heart. Li Jie listens. Sky outside crop.
-    Li Jie holds a burning wooden torch. Li Jie, 28, tousled black hair,
-    faint stubble, dark suit, white shirt and loose navy tie, dark trousers
-    and black dress shoes, black backpack. Misaki, 20, chin-length dark plum
-    bob, lavender cardigan over a cream blouse, long lilac floral skirt and
-    white sneakers, small cream shoulder bag. Cinematic anime visual novel,
-    only the named figures in view, 16:9, no lettering, no logo.
+    Single straight rail line along the cliff, dense forest left and black sea
+    right when looking forward. Cold violet night, two thin violet crescents,
+    large left and small right. Li Jie, tall young man with tousled short black
+    hair, white open collar and loose navy tie, dark business suit and trousers,
+    black dress shoes. Misaki, young adult with dark plum chin-length bob and
+    bangs, lavender cardigan over frilled cream blouse, long pale lilac floral
+    skirt and white sneakers. Li Jie wears a black backpack and scuffed suit.
+    Misaki wears a cream bag strap on her left shoulder. The only stitched
+    patch is on her right upper sleeve, screen left beside the torch. Over
+    Li Jie's shoulder. Misaki tearfully insists on finding her friends,
+    violet sea out of focus. Only the named characters in frame. No text.
+    Cinematic anime visual novel, painted scenery, no logo, 16:9.
 
 branch_1b/branch_2b/branch_3b/b1b_b2b_b3b_actFinal_coast:
   prompt: >-
-    Outside the tunnel on the coastal railway at night, violet moonlight on
-    black water. Wide from behind. Li Jie on the right carrying a torch and
-    Misaki on the left walk away on the track, forest left and sea right. Two
-    thin violet crescents opening to the right, large left and small right.
-    No tunnel or building. Li Jie, 28, tousled black hair, faint stubble,
-    dark suit, white shirt and loose navy tie, dark trousers and black dress
-    shoes, black backpack. Misaki, 20, chin-length dark plum bob, lavender
-    cardigan over a cream blouse, long lilac floral skirt and white sneakers,
-    small cream shoulder bag. Cinematic anime visual novel, only the named
-    figures in view, 16:9, no lettering, no logo.
+    Single straight rail line along the cliff, dense forest left and black sea
+    right when looking forward. Cold violet night, two thin violet crescents,
+    large left and small right. Li Jie, tall young man with tousled short black
+    hair, white open collar and loose navy tie, dark business suit and trousers,
+    black dress shoes. Misaki, young adult with dark plum chin-length bob and
+    bangs, lavender cardigan over frilled cream blouse, long pale lilac floral
+    skirt and white sneakers. Li Jie wears a black backpack and scuffed suit.
+    Misaki wears a cream bag strap on her left shoulder and a stitched lavender
+    patch on her right upper sleeve. Wide from behind. The pair walk a long
+    straight stretch of track. Misaki on the left, Li Jie holding a torch on the
+    right. No station yet. Only the named characters in frame. No text.
+    Cinematic anime visual novel, painted scenery, no logo, 16:9.
 
-branch_1b/branch_2b/branch_3b/b1b_b2b_b3b_actFinal_weary:
+branch_1b/branch_2b/branch_3b/b1b_b2b_b3b_actFinal_miles:
   prompt: >-
-    Coastal railway in violet moonlight. Reverse medium of Li Jie and Misaki
-    walking toward camera, exhausted, sea left, trees right. Torch in his
-    right hand. No moons in frame. Li Jie, 28, tousled black hair, faint
-    stubble, dark suit, white shirt and loose navy tie, dark trousers and
-    black dress shoes, black backpack. Misaki, 20, chin-length dark plum bob,
-    lavender cardigan over a cream blouse, long lilac floral skirt and white
-    sneakers, small cream shoulder bag. Cinematic anime visual novel, only
-    the named figures in view, 16:9, no lettering, no logo.
+    Single straight rail line along the cliff, dense forest left and black sea
+    right when looking forward. Cold violet night, two thin violet crescents,
+    large left and small right. Li Jie, tall young man with tousled short black
+    hair, white open collar and loose navy tie, dark business suit and trousers,
+    black dress shoes. Misaki, young adult with dark plum chin-length bob and
+    bangs, lavender cardigan over frilled cream blouse, long pale lilac floral
+    skirt and white sneakers. Li Jie wears a black backpack and scuffed suit.
+    Misaki wears a cream bag strap on her left shoulder and a stitched lavender
+    patch on her right upper sleeve. Closer from the front. They trudge on with
+    the torch. Misaki turns wearily toward Li Jie. Black sea on the viewer’s
+    left, trees on the right. Only the named characters in frame. No text.
+    Cinematic anime visual novel, painted scenery, no logo, 16:9.
 
 branch_1b/branch_2b/branch_3b/b1b_b2b_b3b_actFinal_distance:
   prompt: >-
@@ -83,153 +116,220 @@ branch_1b/branch_2b/branch_3b/b1b_b2b_b3b_actFinal_distance:
 
 branch_1b/branch_2b/branch_3b/b1b_b2b_b3b_actFinal_halt:
   prompt: >-
-    Jakkai at night, weathered timber, broken windows, black sea and deep
-    violet moonlight. Long shot of Li Jie and Misaki from behind, approaching
-    the small dark wooden station at Jakkai on left by the railway. No sign
-    legible. Li Jie holds a burning wooden torch. Li Jie, 28, tousled black
-    hair, faint stubble, dark suit, white shirt and loose navy tie, dark
-    trousers and black dress shoes, black backpack. Misaki, 20, chin-length
-    dark plum bob, lavender cardigan over a cream blouse, long lilac floral
-    skirt and white sneakers, small cream shoulder bag. Cinematic anime
-    visual novel, only the named figures in view, 16:9, no lettering, no
-    logo.
+    Single straight rail line along the cliff, dense forest left and black sea
+    right when looking forward. Cold violet night, two thin violet crescents,
+    large left and small right. Li Jie, tall young man with tousled short black
+    hair, white open collar and loose navy tie, dark business suit and trousers,
+    black dress shoes. Misaki, young adult with dark plum chin-length bob and
+    bangs, lavender cardigan over frilled cream blouse, long pale lilac floral
+    skirt and white sneakers. Li Jie wears a black backpack and scuffed suit.
+    Misaki wears a cream bag strap on her left shoulder and a stitched lavender
+    patch on her right upper sleeve. Wide from behind them. The low wooden
+    station stands on the left of the straight track, sea on the right, two thin
+    violet crescents overhead. Only the named characters in frame. No text.
+    Cinematic anime visual novel, painted scenery, no logo, 16:9.
 
 branch_1b/branch_2b/branch_3b/b1b_b2b_b3b_actFinal_sign:
   prompt: >-
-    Jakkai at night, weathered timber, broken windows, black sea and deep
-    violet moonlight. Close on the worn wooden station sign in torchlight.
-    Only the exact black horizontal lettering 寂海. No people. Cinematic anime
-    visual novel, only the named figures in view, 16:9, no other text, no
-    logo.
+    Tiny abandoned coastal railway halt, weathered timber platform and low dark
+    wooden station with broken panes and tiled roof. Violet moonlight and sea
+    haze. Close-up. Station sign, a single weathered grey rectangular wooden
+    sign with ONLY the two exact black characters 寂海 horizontal left to right,
+    torchlight from below. Fill frame. No people. Only the characters 寂海 on the
+    sign. Cinematic anime visual novel, painted scenery, no logo, 16:9.
 
-branch_1b/branch_2b/branch_3b/b1b_b2b_b3b_actFinal_platform:
+branch_1b/branch_2b/branch_3b/b1b_b2b_b3b_actFinal_remembered:
   prompt: >-
-    Jakkai at night, weathered timber, broken windows, black sea and deep
-    violet moonlight. Medium looking across platform at anxious Misaki and Li
-    Jie talking by broken dark wooden windows. Li Jie holds a burning torch,
-    no lettering. Li Jie, 28, tousled black hair, faint stubble, dark suit,
-    white shirt and loose navy tie, dark trousers and black dress shoes,
-    black backpack. Misaki, 20, chin-length dark plum bob, lavender cardigan
-    over a cream blouse, long lilac floral skirt and white sneakers, small
-    cream shoulder bag. Cinematic anime visual novel, only the named figures
-    in view, 16:9, no lettering, no logo.
+    Tiny abandoned coastal railway halt, weathered timber platform and low dark
+    wooden station with broken panes and tiled roof. Violet moonlight and sea
+    haze. Li Jie, tall young man with tousled short black hair, white open
+    collar and loose navy tie, dark business suit and trousers, black dress
+    shoes. Misaki, young adult with dark plum chin-length bob and bangs,
+    lavender cardigan over frilled cream blouse, long pale lilac floral skirt
+    and white sneakers. Li Jie wears a black backpack and scuffed suit. Misaki
+    wears a cream bag strap on her left shoulder and a stitched lavender patch
+    on her right upper sleeve. Close two-shot. Li Jie on the left and Misaki on
+    the right look up at the offscreen sign, two violet crescents over the sea
+    behind them. Only the named characters in frame. No text. Cinematic anime
+    visual novel, painted scenery, no logo, 16:9.
 
-branch_1b/branch_2b/branch_3b/b1b_b2b_b3b_actFinal_door:
+branch_1b/branch_2b/branch_3b/b1b_b2b_b3b_actFinal_boards:
   prompt: >-
-    Jakkai at night, weathered timber, broken windows, black sea and deep
-    violet moonlight. Medium rear, Li Jie holding flaming stick torch up
-    cautiously by the open wooden door, Misaki close behind on platform. Li
-    Jie, 28, tousled black hair, faint stubble, dark suit, white shirt and
-    loose navy tie, dark trousers and black dress shoes, black backpack.
-    Misaki, 20, chin-length dark plum bob, lavender cardigan over a cream
-    blouse, long lilac floral skirt and white sneakers, small cream shoulder
-    bag. Cinematic anime visual novel, only the named figures in view, 16:9,
-    no lettering, no logo.
+    Tiny abandoned coastal railway halt, weathered timber platform and low dark
+    wooden station with broken panes and tiled roof. Violet moonlight and sea
+    haze. Li Jie, tall young man with tousled short black hair, white open
+    collar and loose navy tie, dark business suit and trousers, black dress
+    shoes. Misaki, young adult with dark plum chin-length bob and bangs,
+    lavender cardigan over frilled cream blouse, long pale lilac floral skirt
+    and white sneakers. Li Jie wears a black backpack and scuffed suit. Misaki
+    wears a cream bag strap on her left shoulder and a stitched lavender patch
+    on her right upper sleeve. Wide from behind them walking on the wooden
+    platform approaching the open station doorway, torch held high. Only the
+    named characters in frame. No text. Cinematic anime visual novel, painted
+    scenery, no logo, 16:9.
+
+branch_1b/branch_2b/branch_3b/b1b_b2b_b3b_actFinal_enter:
+  prompt: >-
+    Tiny abandoned coastal railway halt, weathered timber platform and low dark
+    wooden station with broken panes and tiled roof. Violet moonlight and sea
+    haze. Li Jie, tall young man with tousled short black hair, white open
+    collar and loose navy tie, dark business suit and trousers, black dress
+    shoes. Misaki, young adult with dark plum chin-length bob and bangs,
+    lavender cardigan over frilled cream blouse, long pale lilac floral skirt
+    and white sneakers. Li Jie wears a black backpack and scuffed suit. Misaki
+    wears a cream bag strap on her left shoulder and a stitched lavender patch
+    on her right upper sleeve. Close from inside. Li Jie shoulders open a
+    half-open wooden door, torch in one hand and Misaki close behind. Only the
+    named characters in frame. No text. Cinematic anime visual novel, painted
+    scenery, no logo, 16:9.
 
 branch_1b/branch_2b/branch_3b/b1b_b2b_b3b_actFinal_hall:
   prompt: >-
-    Jakkai at night, weathered timber, broken windows, black sea and deep
-    violet moonlight. Wide shot from behind Li Jie leading with a flaming
-    wooden torch and Misaki following into empty waiting hall. Broken crates
-    in shadows. Nobody else. Li Jie, 28, tousled black hair, faint stubble,
-    dark suit, white shirt and loose navy tie, dark trousers and black dress
-    shoes, black backpack. Misaki, 20, chin-length dark plum bob, lavender
-    cardigan over a cream blouse, long lilac floral skirt and white sneakers,
-    small cream shoulder bag. Cinematic anime visual novel, only the named
-    figures in view, 16:9, no lettering, no logo.
+    Dusty abandoned timber waiting hall, exposed trusses, rows of broken wooden
+    benches, crates, pale violet light from shattered windows on the left, deep
+    shadows at the far end. A torn map hangs right of centre on the far wall. Li
+    Jie, tall young man with tousled short black hair, white open collar and
+    loose navy tie, dark business suit and trousers, black dress shoes. Misaki,
+    young adult with dark plum chin-length bob and bangs, lavender cardigan over
+    frilled cream blouse, long pale lilac floral skirt and white sneakers. Li
+    Jie wears a black backpack and scuffed suit. Misaki wears a cream bag strap
+    on her left shoulder and a stitched lavender patch on her right upper
+    sleeve. Wide high from behind, Li Jie lifts a single burning wooden torch
+    while Misaki follows. No other person or silhouette. Only the named
+    characters in frame. No text. Cinematic anime visual novel, painted scenery,
+    no logo, 16:9.
 
 branch_1b/branch_2b/branch_3b/b1b_b2b_b3b_actFinal_gust:
   prompt: >-
-    Jakkai at night, weathered timber, broken windows, black sea and deep
-    violet moonlight. Tight sudden close up of Li Jie alarmed turning as
-    torch flame blows almost horizontal, Misaki anxious behind. Only these
-    two. Li Jie, 28, tousled black hair, faint stubble, dark suit, white
-    shirt and loose navy tie, dark trousers and black dress shoes, black
-    backpack. Misaki, 20, chin-length dark plum bob, lavender cardigan over a
-    cream blouse, long lilac floral skirt and white sneakers, small cream
-    shoulder bag. Cinematic anime visual novel, only the named figures in
-    view, 16:9, no lettering, no logo.
+    Dusty abandoned timber waiting hall, exposed trusses, rows of broken wooden
+    benches, crates, pale violet light from shattered windows on the left, deep
+    shadows at the far end. Li Jie, tall young man with tousled short black
+    hair, white open collar and loose navy tie, dark business suit and trousers,
+    black dress shoes. Misaki, young adult with dark plum chin-length bob and
+    bangs, lavender cardigan over frilled cream blouse, long pale lilac floral
+    skirt and white sneakers. Li Jie wears a black backpack and scuffed suit.
+    Misaki wears a cream bag strap on her left shoulder and a stitched lavender
+    patch on her right upper sleeve. Close on Li Jie turning sharply to shield
+    the torch. The flame bends in the wind, Misaki recoils behind him. Only the
+    named characters in frame. No text. Cinematic anime visual novel, painted
+    scenery, no logo, 16:9.
 
-branch_1b/branch_2b/branch_3b/b1b_b2b_b3b_actFinal_shadow:
+branch_1b/branch_2b/branch_3b/b1b_b2b_b3b_actFinal_movement:
   prompt: >-
-    Jakkai at night, weathered timber, broken windows, black sea and deep
-    violet moonlight. Low long lens on a single dark distant silhouette at
-    the black end of the waiting room aisle, indistinct ominous shadow,
-    nothing identifiable. Cinematic anime visual novel, only the named
-    figures in view, 16:9, no lettering, no logo.
+    Dusty abandoned timber waiting hall, exposed trusses, rows of broken wooden
+    benches, crates, pale violet light from shattered windows on the left, deep
+    shadows at the far end. A torn map hangs right of centre on the far wall.
+    Ling Mo, lean young man in plain black hoodie, hood up shading his eyes,
+    black trousers and shoes. Ling Mo wears a long black hooded cloak with a
+    lightly frayed hem over his clothes, eyes in shadow. Long lens between old
+    benches. A single indistinct dark human silhouette, barely visible in shadow
+    at the far end of the hall. Only the named characters in frame. No text.
+    Cinematic anime visual novel, painted scenery, no logo, 16:9.
 
-branch_1b/branch_2b/branch_3b/b1b_b2b_b3b_actFinal_black:
+branch_1b/branch_2b/branch_3b/b1b_b2b_b3b_actFinal_rush:
   prompt: >-
-    Jakkai at night, weathered timber, broken windows, black sea and deep
-    violet moonlight. Low-angle medium dramatic, only hooded man in black
-    with long black cloak over black hoodie, eyes hidden, rushing towards
-    camera, one single jet-black straight sword in his right hand reflecting
-    faint violet along edge. Cinematic anime visual novel, only the named
-    figures in view, 16:9, no lettering, no logo.
+    Dusty abandoned timber waiting hall, exposed trusses, rows of broken wooden
+    benches, crates, pale violet light from shattered windows on the left, deep
+    shadows at the far end. Ling Mo, lean young man in plain black hoodie, hood
+    up shading his eyes, black trousers and shoes. Ling Mo wears a long black
+    hooded cloak with a lightly frayed hem over his clothes, eyes in shadow. Low
+    angle. Ling Mo bursts forward alone, black cloak streaming, face shaded. He
+    grips a broad, straight black sword with a plain black crossguard in his
+    right hand. Only the named characters in frame. No text. Cinematic anime
+    visual novel, painted scenery, no logo, 16:9.
 
-branch_1b/branch_2b/branch_3b/b1b_b2b_b3b_actFinal_shock:
+branch_1b/branch_2b/branch_3b/b1b_b2b_b3b_actFinal_impact:
   prompt: >-
-    Jakkai at night, weathered timber, broken windows, black sea and deep
-    violet moonlight. Extreme close-up of Li Jie alone eyes suddenly wide
-    with pain, parted lips, amber light failing on his face, no blood. Li
-    Jie, 28, tousled black hair, faint stubble, dark suit, white shirt and
-    loose navy tie, dark trousers and black dress shoes, black backpack.
-    Cinematic anime visual novel, only the named figures in view, 16:9, no
-    lettering, no logo.
+    Dusty abandoned timber waiting hall, exposed trusses, rows of broken wooden
+    benches, crates, pale violet light from shattered windows on the left, deep
+    shadows at the far end. Li Jie, tall young man with tousled short black
+    hair, white open collar and loose navy tie, dark business suit and trousers,
+    black dress shoes. Ling Mo, lean young man in plain black hoodie, hood up
+    shading his eyes, black trousers and shoes. Li Jie wears a black backpack
+    and scuffed suit. Ling Mo wears a long black hooded cloak with a lightly
+    frayed hem over his clothes, eyes in shadow. Extreme close-up over black
+    hooded shoulder of attacker, Li Jie's stunned eyes wide and breath caught,
+    torch glow. Below neck out of frame. Only the named characters in frame. No
+    text. Cinematic anime visual novel, painted scenery, no logo, 16:9.
 
-branch_1b/branch_2b/branch_3b/b1b_b2b_b3b_actFinal_ash:
+branch_1b/branch_2b/branch_3b/b1b_b2b_b3b_actFinal_embers:
   prompt: >-
-    Jakkai at night, weathered timber, broken windows, black sea and deep
-    violet moonlight. Macro at ground level, extinguished crude torch of
-    bound twigs lying on floor amid glass and fallen leaves, one thin curl of
-    smoke, no people. Cinematic anime visual novel, only the named figures in
-    view, 16:9, no lettering, no logo.
+    Dusty abandoned timber waiting hall, exposed trusses, rows of broken wooden
+    benches, crates, pale violet light from shattered windows on the left, deep
+    shadows at the far end. A torn map hangs right of centre on the far wall.
+    Floor insert. Dropped wooden torch now extinguished lying on boards with
+    faint smoke and last sparks against violet light. No people. No text.
+    Cinematic anime visual novel, painted scenery, no logo, 16:9.
 
-branch_1b/branch_2b/branch_3b/b1b_b2b_b3b_actFinal_run:
+branch_1b/branch_2b/branch_3b/b1b_b2b_b3b_actFinal_cry:
   prompt: >-
-    Jakkai at night, weathered timber, broken windows, black sea and deep
-    violet moonlight. POV from floor looking up at terrified Misaki in sharp
-    focus, eyes wide, mouth open screaming, dark blurred edge of black hood
-    at far left turning toward her. Deep violet shadows. Misaki, 20,
-    chin-length dark plum bob, lavender cardigan over a cream blouse, long
-    lilac floral skirt and white sneakers, small cream shoulder bag.
-    Cinematic anime visual novel, only the named figures in view, 16:9, no
-    lettering, no logo.
+    Dusty abandoned timber waiting hall, exposed trusses, rows of broken wooden
+    benches, crates, pale violet light from shattered windows on the left, deep
+    shadows at the far end. Misaki, young adult with dark plum chin-length bob
+    and bangs, lavender cardigan over frilled cream blouse, long pale lilac
+    floral skirt and white sneakers. Misaki wears a cream bag strap on her left
+    shoulder and a stitched lavender patch on her right upper sleeve. Very tight
+    on Misaki screaming in horror in cold violet rim light, tears flying. Only
+    the named characters in frame. No text. Cinematic anime visual novel,
+    painted scenery, no logo, 16:9.
+
+branch_1b/branch_2b/branch_3b/b1b_b2b_b3b_actFinal_turn:
+  prompt: >-
+    Dusty abandoned timber waiting hall, exposed trusses, rows of broken wooden
+    benches, crates, pale violet light from shattered windows on the left, deep
+    shadows at the far end. A torn map hangs right of centre on the far wall.
+    Ling Mo, lean young man in plain black hoodie, hood up shading his eyes,
+    black trousers and shoes. Misaki, young adult with dark plum chin-length bob
+    and bangs, lavender cardigan over frilled cream blouse, long pale lilac
+    floral skirt and white sneakers. Misaki wears a cream bag strap on her left
+    shoulder and a stitched lavender patch on her right upper sleeve. Ling Mo
+    wears a long black hooded cloak with a lightly frayed hem over his clothes,
+    eyes in shadow. Dying low point of view. Hooded man turning his back to us
+    toward terrified Misaki in distance, edges falling into black. No contact.
+    Only the named characters in frame. No text. Cinematic anime visual novel,
+    painted scenery, no logo, 16:9.
+
+branch_1b/branch_2b/branch_3b/b1b_b2b_b3b_actFinal_void:
+  prompt: >-
+    Dusty abandoned timber waiting hall, exposed trusses, rows of broken wooden
+    benches, crates, pale violet light from shattered windows on the left, deep
+    shadows at the far end. Almost completely black, a dying point of view with
+    only the faintest lavender glimmer of a blurred window high at the edge. No
+    figures. No people. No text. Cinematic anime visual novel, painted scenery,
+    no logo, 16:9.
 
 branch_1b/branch_2b/branch_3b/b1b_b2b_b3b_actFinal_still:
   prompt: >-
-    Jakkai at night, weathered timber, broken windows, black sea and deep
-    violet moonlight. Wide in cold window light. Li Jie motionless on his
-    side on floor facing away from us in foreground, black backpack. In
-    middle distance one shadowy hooded man in black cloak over hoodie looking
-    down, black sword low, backlit. No one else, no flames, no blood. Li Jie,
-    28, tousled black hair, faint stubble, dark suit, white shirt and loose
-    navy tie, dark trousers and black dress shoes, black backpack. Cinematic
-    anime visual novel, only the named figures in view, 16:9, no lettering,
-    no logo.
+    Dusty abandoned timber waiting hall, exposed trusses, rows of broken wooden
+    benches, crates, pale violet light from shattered windows on the left, deep
+    shadows at the far end. A torn map hangs right of centre on the far wall.
+    Ling Mo, lean young man in plain black hoodie, hood up shading his eyes,
+    black trousers and shoes. Li Jie, tall young man with tousled short black
+    hair, white open collar and loose navy tie, dark business suit and trousers,
+    black dress shoes. Li Jie wears a black backpack and scuffed suit. Ling Mo
+    wears a long black hooded cloak with a lightly frayed hem over his clothes,
+    eyes in shadow. Low wide. The hooded man looks down at motionless Li Jie,
+    backpack still on. A plain black grip and straight black crossguard rise
+    from the broad black scabbard. The extinguished torch smokes on the floor.
+    Only the named characters in frame. No text. Cinematic anime visual novel,
+    painted scenery, no logo, 16:9.
+
+branch_1b/branch_2b/branch_3b/b1b_b2b_b3b_actFinal_fading:
+  prompt: >-
+    Dusty abandoned timber waiting hall, exposed trusses, rows of broken wooden
+    benches, crates, pale violet light from shattered windows on the left, deep
+    shadows at the far end. A torn map hangs right of centre on the far wall.
+    Ling Mo, lean young man in plain black hoodie, hood up shading his eyes,
+    black trousers and shoes. Ling Mo wears a long black hooded cloak with a
+    lightly frayed hem over his clothes, eyes in shadow. Long shot. The hooded
+    man turns his back, retreating into the shadows beyond the benches, cloak
+    trailing. Only the named characters in frame. No text. Cinematic anime
+    visual novel, painted scenery, no logo, 16:9.
 
 branch_1b/branch_2b/branch_3b/b1b_b2b_b3b_actFinal_silence:
   prompt: >-
-    Jakkai at night, weathered timber and violet moonlight. Low wide shot of
-    Li Jie lying motionless face down in the foreground, backpack still on.
-    Cold moonlight falls across the benches. The attacker is gone. No other
-    figures. Li Jie, 28, tousled black hair, faint stubble, dark suit, white
-    shirt, loose navy tie and black dress shoes, black backpack. Cinematic
-    anime visual novel, 16:9, no lettering or logo.
-
-branch_1b/branch_2b/branch_3b/b1b_b2b_b3b_actFinal_moons:
-  prompt: >-
-    Jakkai at night, weathered timber and violet moonlight. Through broken
-    station windows, two violet crescents over the black sea. A large
-    crescent on the left and a smaller one to the right, the smaller crescent
-    opening toward the upper left. No people. Cinematic anime visual novel,
-    16:9, no lettering or logo.
-
-branch_1b/branch_2b/branch_3b/b1b_b2b_b3b_actFinal_last:
-  prompt: >-
-    Outside the tunnel on the coastal railway at night, violet moonlight on
-    black water. Bleak, lyrical low view along a pair of empty cold silver
-    railway rails disappearing in darkness, dark woods on left, black ocean
-    right. The track recedes to black in centre. No buildings, no visible
-    sky, nobody, no train. Cinematic anime visual novel, only the named
-    figures in view, 16:9, no lettering, no logo.
+    Tiny abandoned coastal railway halt, weathered timber platform and low dark
+    wooden station with broken panes and tiled roof. Violet moonlight and sea
+    haze. Silent wide along the deserted wooden platform, dark station left and
+    sea right. Two thin violet crescent moons, larger on the left. No people. No
+    text. Cinematic anime visual novel, painted scenery, no logo, 16:9.

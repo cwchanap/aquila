@@ -1,3 +1,14 @@
+branch_1b/branch_2b/b1b_b2b_act10_hinges:
+  prompt: >-
+    Single timber room, rough plank walls and beams, low bed on left with pale
+    linen, little table under four-pane window, iron pot on stone stove and
+    cupboard at right, ring-handled plank door. Dim violet moonlight, lamps
+    unlit. Li Jie, tall young man with tousled short black hair, white open
+    collar and loose navy tie, dark business suit and trousers, black dress
+    shoes. Black backpack. Over Li Jie’s shoulder. The ring-handled door opens a
+    crack onto darkness. Only the named characters in frame. No text. Cinematic
+    anime visual novel, painted scenery, no logo, 16:9.
+
 branch_1b/branch_2b/b1b_b2b_act10_threshold:
   prompt: >-
     Inside the unlit Misty Forest cabin, dark timber, cold violet window
@@ -8,58 +19,90 @@ branch_1b/branch_2b/b1b_b2b_act10_threshold:
     dress shoes, black backpack. Cinematic anime visual novel, only the named
     figures in view, 16:9, no lettering, no logo.
 
-branch_1b/branch_2b/b1b_b2b_act10_bedside:
-  prompt: >-
-    Inside the unlit Misty Forest cabin, dark timber, cold violet window
-    light. Intimate high angle. Emi kneels beside the wooden bed, damp cloth
-    in hand, turns startled toward viewer. Misaki asleep on white pillow,
-    muddy clothes, stained right sleeve, covered to waist with taupe blanket.
-    Only these two women. Misaki, 20, chin-length dark plum bob, lavender
-    cardigan over a cream blouse, long lilac floral skirt and white sneakers.
-    Emi, long brown hair, beige long dress and white sneakers, no earphones.
-    Cinematic anime visual novel, only the named figures in view, 16:9, no
-    lettering, no logo.
-
 branch_1b/branch_2b/b1b_b2b_act10_patient:
   prompt: >-
-    Inside the unlit Misty Forest cabin, dark timber, cold violet window
-    light. Dim violet only. Close on unconscious Misaki’s pale face on white
-    pillow, dirty cardigan, framed between blurred backs of Li Jie left and
-    Emi right. Crop tightly, no arms or hands visible. Li Jie, 28, short
-    black hair, dark suit, white shirt and loose navy tie, dark trousers and
-    black dress shoes, black backpack. Misaki, 20, chin-length dark plum bob,
-    lavender cardigan over a cream blouse, long lilac floral skirt and white
-    sneakers. Emi, long brown hair, beige long dress and white sneakers, no
-    earphones. Cinematic anime visual novel, only the named figures in view,
-    16:9, no lettering, no logo.
+    Single timber room, rough plank walls and beams, low bed on left with pale
+    linen, little table under four-pane window, iron pot on stone stove and
+    cupboard at right, ring-handled plank door. Dim violet moonlight, lamps
+    unlit. Misaki, young adult with dark plum chin-length bob and bangs,
+    lavender cardigan over frilled cream blouse, long pale lilac floral skirt
+    and white sneakers. At pillow height from the near side. Misaki lies
+    unconscious with her head on the left, muddy clothes, a stained dressing on
+    her right upper arm and a blanket over her legs. Only the named characters
+    in frame. No text. Cinematic anime visual novel, painted scenery, no logo,
+    16:9.
+
+branch_1b/branch_2b/b1b_b2b_act10_compress:
+  prompt: >-
+    Single timber room, rough plank walls and beams, low bed on left with pale
+    linen, little table under four-pane window, iron pot on stone stove and
+    cupboard at right, ring-handled plank door. Dim violet moonlight, lamps
+    unlit. Misaki, young adult with dark plum chin-length bob and bangs,
+    lavender cardigan over frilled cream blouse, long pale lilac floral skirt
+    and white sneakers. Emi, long wavy chestnut hair, long-sleeved mid-calf
+    beige dress, white canvas sneakers. Same bed with Misaki’s head on the left.
+    Emi leans over her, dabbing the right arm with a damp cloth and looking up
+    in surprise. Only the named characters in frame. No text. Cinematic anime
+    visual novel, painted scenery, no logo, 16:9.
 
 branch_1b/branch_2b/b1b_b2b_act10_recognition:
   prompt: >-
-    Inside the unlit Misty Forest cabin, dark timber, cold violet window
-    light. Medium standing two-shot of Li Jie at left and Emi at right facing
-    one another in serious quiet conversation, blurred planks behind. Li Jie,
-    28, short black hair, dark suit, white shirt and loose navy tie, dark
-    trousers and black dress shoes, black backpack. Emi, long brown hair,
-    beige long dress and white sneakers, no earphones. Cinematic anime visual
-    novel, only the named figures in view, 16:9, no lettering, no logo.
+    Single timber room, rough plank walls and beams, low bed on left with pale
+    linen, little table under four-pane window, iron pot on stone stove and
+    cupboard at right, ring-handled plank door. Dim violet moonlight, lamps
+    unlit. Emi, long wavy chestnut hair, long-sleeved mid-calf beige dress,
+    white canvas sneakers. Li Jie, tall young man with tousled short black hair,
+    white open collar and loose navy tie, dark business suit and trousers, black
+    dress shoes. Black backpack. Reverse waist-up two-shot, Emi on the left
+    faces Li Jie on the right. Startled recognition. Only the named characters
+    in frame. No text. Cinematic anime visual novel, painted scenery, no logo,
+    16:9.
 
-branch_1b/branch_2b/b1b_b2b_act10_account:
+branch_1b/branch_2b/b1b_b2b_act10_request:
   prompt: >-
-    Inside the unlit Misty Forest cabin, dark timber, cold violet window
-    light. Tight on anxious Emi, moist eyes looking up, seen over dark suited
-    shoulder of Li Jie. Li Jie, 28, short black hair, dark suit, white shirt
-    and loose navy tie, dark trousers and black dress shoes, black backpack.
-    Emi, long brown hair, beige long dress and white sneakers, no earphones.
-    Cinematic anime visual novel, only the named figures in view, 16:9, no
-    lettering, no logo.
+    Single timber room, rough plank walls and beams, low bed on left with pale
+    linen, little table under four-pane window, iron pot on stone stove and
+    cupboard at right, ring-handled plank door. Dim violet moonlight, lamps
+    unlit. Emi, long wavy chestnut hair, long-sleeved mid-calf beige dress,
+    white canvas sneakers. Li Jie, tall young man with tousled short black hair,
+    white open collar and loose navy tie, dark business suit and trousers, black
+    dress shoes. Over Li Jie’s shoulder, the padded strap and top of his black
+    backpack visible in the foreground. Emi looks up pleadingly, tears in her
+    eyes. Only the named characters in frame. No text. Cinematic anime visual
+    novel, painted scenery, no logo, 16:9.
+
+branch_1b/branch_2b/b1b_b2b_act10_ambush:
+  prompt: >-
+    Single timber room, rough plank walls and beams, low bed on left with pale
+    linen, little table under four-pane window, iron pot on stone stove and
+    cupboard at right, ring-handled plank door. Dim violet moonlight, lamps
+    unlit. Emi, long wavy chestnut hair, long-sleeved mid-calf beige dress,
+    white canvas sneakers. No bags worn. Frontal close-up of Emi telling her
+    story, trembling mouth, tears welling. Behind her, Misaki sleeps under the
+    blanket, dark plum bob against the left pillow. Only the named characters in
+    frame. No text. Cinematic anime visual novel, painted scenery, no logo,
+    16:9.
+
+branch_1b/branch_2b/b1b_b2b_act10_assessment:
+  prompt: >-
+    Single timber room, rough plank walls and beams, low bed on left with pale
+    linen, little table under four-pane window, iron pot on stone stove and
+    cupboard at right, ring-handled plank door. Dim violet moonlight, lamps
+    unlit. Li Jie, tall young man with tousled short black hair, white open
+    collar and loose navy tie, dark business suit and trousers, black dress
+    shoes. Misaki, young adult with dark plum chin-length bob and bangs,
+    lavender cardigan over frilled cream blouse, long pale lilac floral skirt
+    and white sneakers. Medium high angle. Still wearing his black backpack, Li
+    Jie bends over unconscious Misaki in muddy clothes, a stained cloth on her
+    right upper arm, blanket over legs. Only the named characters in frame. No
+    text. Cinematic anime visual novel, painted scenery, no logo, 16:9.
 
 branch_1b/branch_2b/b1b_b2b_act10_guide:
   prompt: >-
-    Inside the unlit Misty Forest cabin, dark timber, cold violet window
-    light. Medium close. Li Jie left examining a small open brown medical
-    booklet, brown blank back cover to camera. Worried Emi beside him on
-    right. Li Jie, 28, short black hair, dark suit, white shirt and loose
-    navy tie, dark trousers and black dress shoes, black backpack. Emi, long
-    brown hair, beige long dress and white sneakers, no earphones. Cinematic
-    anime visual novel, only the named figures in view, 16:9, no lettering,
-    no logo.
+    Single timber room, rough plank walls and beams, low bed on left with pale
+    linen, little table under four-pane window, iron pot on stone stove and
+    cupboard at right, ring-handled plank door. Dim violet moonlight, lamps
+    unlit. Macro still life by the bed of clean cloth strips, stoppered amber
+    vials and an open little antique first aid booklet with simple ink drawings
+    of a bandaged arm, no words. No people. No text. Cinematic anime visual
+    novel, painted scenery, no logo, 16:9.

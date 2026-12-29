@@ -1,7 +1,7 @@
 # 第十六幕：洞穴的三重聲音
 
 ```bg
-branch_1b/branch_2b/b1b_b2b_act15_enter
+branch_1b/branch_2b/b1b_b2b_act16_depths
 ```
 
 **旁白**：火把的光芒在洞穴的岩壁上跳動，投下搖曳的影子。
@@ -15,10 +15,6 @@ branch_1b/branch_2b/b1b_b2b_act15_enter
 **李杰**：（沒有回頭）別說話，專心走路。
 
 **旁白**：他們繼續前進。洞穴似乎是一條筆直的通道，沒有分岔，也沒有其他出口。
-
-```bg
-branch_1b/branch_2b/b1b_b2b_act17_passage
-```
 
 **旁白**：走了一段時間後，前方出現了微弱的光芒。
 
@@ -37,10 +33,14 @@ branch_1b/branch_2b/b1b_b2b_act16_gate
 **旁白**：鐵門厚重而古老，表面佈滿鏽跡和苔蘚。門上刻著複雜的圖案，看起來已經存在了很長時間。
 
 ```bg
-branch_1b/branch_2b/b1b_b2b_act16_bowls
+branch_1b/branch_2b/b1b_b2b_act16_basins
 ```
 
 **旁白**：在鐵門旁邊，有一座石台。石台上雕刻著三個淺碗，從左到右排列。
+
+```bg
+branch_1b/branch_2b/b1b_b2b_act16_reading
+```
 
 **李杰**：（走近石台，舉起火把）
 
@@ -55,7 +55,7 @@ branch_1b/branch_2b/b1b_b2b_act16_bowls
 **旁白**：李杰環顧四周，開始仔細觀察洞穴內的環境。
 
 ```bg
-branch_1b/branch_2b/b1b_b2b_act16_river
+branch_1b/branch_2b/b1b_b2b_act16_spring
 ```
 
 **旁白**：在石台的左側，岩壁上有一道裂縫，細小的水流從中滲出，滴落到地面形成一灘小水窪。水滴的聲音在安靜的洞穴中格外清晰。
@@ -65,7 +65,7 @@ branch_1b/branch_2b/b1b_b2b_act16_river
 **李杰**：（走近查看）困於石中的河流⋯⋯是指水嗎？
 
 ```bg
-branch_1b/branch_2b/b1b_b2b_act16_stones
+branch_1b/branch_2b/b1b_b2b_act16_rubble
 ```
 
 **旁白**：在石台的右側，有一堆散落的石頭和碎石。其中有幾塊較大的岩石，還有一些小石子。
@@ -84,12 +84,16 @@ branch_1b/branch_2b/b1b_b2b_act16_vent
 
 **李杰**：（抬頭看著孔洞）大地的呼吸⋯⋯風？
 
+```bg
+branch_1b/branch_2b/b1b_b2b_act16_basins
+```
+
 **旁白**：李杰回到石台前，看著那三個碗。
 
 **李杰**：（內心）三重聲音⋯⋯水、石頭、風⋯⋯但是⋯⋯這到底是什麼意思？
 
 ```bg
-branch_1b/branch_2b/b1b_b2b_act16_guess
+branch_1b/branch_2b/b1b_b2b_act16_study
 ```
 
 **旁白**：他皺著眉頭，在石台周圍來回走動，看起來很煩躁。
@@ -97,6 +101,10 @@ branch_1b/branch_2b/b1b_b2b_act16_guess
 **高橋美咲**：（走過來）李杰先生，你想到什麼了嗎？
 
 **李杰**：（搖頭，煩躁地）完全沒有⋯⋯這些提示太模糊了⋯⋯
+
+```bg
+branch_1b/branch_2b/b1b_b2b_act16_guessing
+```
 
 **高橋美咲**：（看著銘文）三重聲音⋯⋯會不會是要我們⋯⋯發出聲音？
 
@@ -115,20 +123,20 @@ branch_1b/branch_2b/b1b_b2b_act16_guess
 **旁白**：他開始在洞穴內搜索，但更像是漫無目的地亂翻。
 
 ```bg
-branch_1b/branch_2b/b1b_b2b_act16_find
+branch_1b/branch_2b/b1b_b2b_act16_relics
 ```
 
 **旁白**：在角落裡，他發現了幾個舊陶罐。其中一個有裂縫，另一個口部較窄。
 
 **旁白**：還有幾根長長的骨頭，看起來是某種動物的遺骸。有些骨頭是中空的，有些則很粗壯。
 
+```bg
+branch_1b/branch_2b/b1b_b2b_act16_guessing
+```
+
 **高橋美咲**：（拿起一個陶罐）這些⋯⋯能用嗎？
 
 **李杰**：（看著陶罐，搖頭）我不知道⋯⋯也許⋯⋯也許不能⋯⋯
-
-```bg
-branch_1b/branch_2b/b1b_b2b_act16_guess
-```
 
 **高橋美咲**：（突然）啊！會不會是⋯⋯把這些東西放進碗裡？
 
@@ -137,7 +145,7 @@ branch_1b/branch_2b/b1b_b2b_act16_guess
 **高橋美咲**：（興奮地）對啊！比如⋯⋯水代表水流，石頭代表山岳，然後⋯⋯
 
 ```bg
-branch_1b/branch_2b/b1b_b2b_act16_water
+branch_1b/branch_2b/b1b_b2b_act16_handful
 ```
 
 **旁白**：她跑到水窪旁，用手捧起一些水，小心翼翼地走回石台，將水倒進左側的碗裡。
@@ -147,12 +155,20 @@ branch_1b/branch_2b/b1b_b2b_act16_water
 **高橋美咲**：（失望）不對嗎⋯⋯
 
 ```bg
-branch_1b/branch_2b/b1b_b2b_act16_retry
+branch_1b/branch_2b/b1b_b2b_act16_frustration
 ```
 
 **李杰**：（煩躁地揉著額頭）該死⋯⋯這到底要我們做什麼⋯⋯
 
+```bg
+branch_1b/branch_2b/b1b_b2b_act16_guessing
+```
+
 **高橋美咲**：（突然）會不會要敲碗？發出聲音？
+
+```bg
+branch_1b/branch_2b/b1b_b2b_act16_tap
+```
 
 **旁白**：她拿起一塊石頭，敲擊碗的邊緣。「噹噹噹」的聲音在洞穴中迴響。
 
@@ -161,7 +177,7 @@ branch_1b/branch_2b/b1b_b2b_act16_retry
 **高橋美咲**：（沮喪）怎麼都不對⋯⋯
 
 ```bg
-branch_1b/branch_2b/b1b_b2b_act17_defeat
+branch_1b/branch_2b/b1b_b2b_act16_doubt
 ```
 
 **李杰**：（坐在地上，看起來很疲憊）也許⋯⋯也許我們搞錯了⋯⋯
@@ -173,10 +189,14 @@ branch_1b/branch_2b/b1b_b2b_act17_defeat
 **旁白**：兩人沉默了很久。洞穴裡只有滴水的聲音。
 
 ```bg
-branch_1b/branch_2b/b1b_b2b_act16_river
+branch_1b/branch_2b/b1b_b2b_act16_spring
 ```
 
 **旁白**：「滴答⋯⋯滴答⋯⋯滴答⋯⋯」
+
+```bg
+branch_1b/branch_2b/b1b_b2b_act16_study
+```
 
 **李杰**：（突然抬頭）等等⋯⋯
 
@@ -184,13 +204,17 @@ branch_1b/branch_2b/b1b_b2b_act16_river
 
 **李杰**：（站起來，走向滴水處）這個聲音⋯⋯
 
-**旁白**：他盯著水滴從裂縫中持續滴落。「滴答⋯⋯滴答⋯⋯」
-
 ```bg
-branch_1b/branch_2b/b1b_b2b_act16_guess
+branch_1b/branch_2b/b1b_b2b_act16_spring
 ```
 
+**旁白**：他盯著水滴從裂縫中持續滴落。「滴答⋯⋯滴答⋯⋯」
+
 **李杰**：（自言自語）持續的⋯⋯規律的⋯⋯聲音⋯⋯
+
+```bg
+branch_1b/branch_2b/b1b_b2b_act16_guessing
+```
 
 **高橋美咲**：（困惑）什麼意思？
 
@@ -199,7 +223,7 @@ branch_1b/branch_2b/b1b_b2b_act16_guess
 **高橋美咲**：（更困惑）讓東西自己發出聲音？
 
 ```bg
-branch_1b/branch_2b/b1b_b2b_act16_jar
+branch_1b/branch_2b/b1b_b2b_act16_fissure
 ```
 
 **李杰**：（拿起有裂縫的陶罐，看著它）這個罐子⋯⋯有裂縫⋯⋯如果裝水⋯⋯水會滴出來⋯⋯
@@ -211,7 +235,7 @@ branch_1b/branch_2b/b1b_b2b_act16_jar
 ---
 
 ```bg
-branch_1b/branch_2b/b1b_b2b_act16_fill
+branch_1b/branch_2b/b1b_b2b_act16_refill
 ```
 
 **旁白**：李杰拿著有裂縫的陶罐，走到滴水的岩壁旁。他將陶罐放在水流下，讓水慢慢注入。
@@ -220,17 +244,25 @@ branch_1b/branch_2b/b1b_b2b_act16_fill
 
 **李杰**：（搖頭）我不知道⋯⋯只是⋯⋯試試看⋯⋯
 
+```bg
+branch_1b/branch_2b/b1b_b2b_act16_fissure
+```
+
 **旁白**：他拿起裝滿水的陶罐，小心翼翼地走回石台。
 
 **李杰**：（自言自語）如果這個裂縫能讓水滴出來⋯⋯也許⋯⋯
 
-```bg
-branch_1b/branch_2b/b1b_b2b_act16_miss
-```
-
 **旁白**：他將陶罐隨意放進石台左側的碗裡。
 
+```bg
+branch_1b/branch_2b/b1b_b2b_act16_spill
+```
+
 **旁白**：但裂縫的位置不對，水沒有滴進碗裡，而是流到碗外面。
+
+```bg
+branch_1b/branch_2b/b1b_b2b_act16_study
+```
 
 **李杰**：（煩躁）該死⋯⋯
 
@@ -238,39 +270,55 @@ branch_1b/branch_2b/b1b_b2b_act16_miss
 
 **李杰**：（調整陶罐）也許⋯⋯
 
-**旁白**：他旋轉陶罐，讓裂縫對準碗的中心。
-
 ```bg
-branch_1b/branch_2b/b1b_b2b_act16_leak
+branch_1b/branch_2b/b1b_b2b_act16_overflow
 ```
 
+**旁白**：他旋轉陶罐，讓裂縫對準碗的中心。
+
 **旁白**：這次，陶罐底部的裂縫開始滴水，但水滴得太快了，「嘩嘩嘩」地流進碗裡。幾秒鐘後碗就滿了，水開始溢出。
+
+```bg
+branch_1b/branch_2b/b1b_b2b_act16_study
+```
 
 **高橋美咲**：（擔心）水滿了⋯⋯
 
 ```bg
-branch_1b/branch_2b/b1b_b2b_act16_retry
+branch_1b/branch_2b/b1b_b2b_act16_fissure
 ```
 
 **李杰**：（拿起陶罐，沮喪）裂縫太大了⋯⋯這樣不行⋯⋯
 
 **高橋美咲**：（小聲）怎麼辦⋯⋯
 
+```bg
+branch_1b/branch_2b/b1b_b2b_act16_doubt
+```
+
 **李杰**：（煩躁地坐下）我不知道⋯⋯也許這個想法根本就是錯的⋯⋯
 
 **旁白**：他看著手中的陶罐，裂縫還在不停地滴水到地上。
+
+```bg
+branch_1b/branch_2b/b1b_b2b_act16_fissure
+```
 
 **旁白**：突然，他注意到地上有一攤濕潤的泥土。
 
 **李杰**：（愣住）泥土⋯⋯
 
+```bg
+branch_1b/branch_2b/b1b_b2b_act16_guessing
+```
+
 **高橋美咲**：（疑惑）怎麼了？
+
+**李杰**：（抓起一把泥土）如果⋯⋯用這個⋯⋯堵住一部分⋯⋯
 
 ```bg
 branch_1b/branch_2b/b1b_b2b_act16_mud
 ```
-
-**李杰**：（抓起一把泥土）如果⋯⋯用這個⋯⋯堵住一部分⋯⋯
 
 **旁白**：他將泥土塗抹在裂縫上，動作有些笨拙。
 
@@ -278,13 +326,13 @@ branch_1b/branch_2b/b1b_b2b_act16_mud
 
 **李杰**：（搖頭）我不知道⋯⋯只能試試看⋯⋯
 
-```bg
-branch_1b/branch_2b/b1b_b2b_act16_patch
-```
-
 **旁白**：他重新裝水，再次放進碗裡。
 
 **旁白**：這次，水滴得慢了一些，但還是太快。碗又開始積水。
+
+```bg
+branch_1b/branch_2b/b1b_b2b_act16_study
+```
 
 **李杰**：（咒罵）還是不行⋯⋯
 
@@ -299,7 +347,7 @@ branch_1b/branch_2b/b1b_b2b_act16_mud
 **旁白**：然後重新裝水，第三次放進碗裡。
 
 ```bg
-branch_1b/branch_2b/b1b_b2b_act16_drop
+branch_1b/branch_2b/b1b_b2b_act16_rhythm
 ```
 
 **旁白**：「滴答⋯⋯滴答⋯⋯滴答⋯⋯」
@@ -327,7 +375,7 @@ branch_1b/branch_2b/b1b_b2b_act16_click
 ---
 
 ```bg
-branch_1b/branch_2b/b1b_b2b_act16_guess
+branch_1b/branch_2b/b1b_b2b_act16_study
 ```
 
 **旁白**：接下來是石頭聲。但李杰站在第二個碗前，完全不知道該怎麼做。
@@ -339,22 +387,30 @@ branch_1b/branch_2b/b1b_b2b_act16_guess
 **李杰**：（搖頭）我不知道⋯⋯石頭怎麼會自己發出聲音⋯⋯
 
 ```bg
-branch_1b/branch_2b/b1b_b2b_act16_stones
+branch_1b/branch_2b/b1b_b2b_act16_channel
 ```
 
 **高橋美咲**：（看著旁邊的斜槽）欸，這裡有個⋯⋯像是斜坡的東西⋯⋯
 
+```bg
+branch_1b/branch_2b/b1b_b2b_act16_study
+```
+
 **李杰**：（走過去看）斜槽⋯⋯通往碗的上方⋯⋯
+
+```bg
+branch_1b/branch_2b/b1b_b2b_act16_guessing
+```
 
 **高橋美咲**：（突然）會不會⋯⋯讓石頭滾下來？
 
 **李杰**：（遲疑）也許⋯⋯
 
-```bg
-branch_1b/branch_2b/b1b_b2b_act16_roll
-```
-
 **旁白**：他拿起幾顆小石子，放在斜槽的頂端。
+
+```bg
+branch_1b/branch_2b/b1b_b2b_act16_pebbles
+```
 
 **旁白**：石子順著斜槽滾下來，「咔啦咔啦」地掉進碗裡，發出清脆的撞擊聲。
 
@@ -363,10 +419,14 @@ branch_1b/branch_2b/b1b_b2b_act16_roll
 **旁白**：什麼都沒有發生。
 
 ```bg
-branch_1b/branch_2b/b1b_b2b_act16_guess
+branch_1b/branch_2b/b1b_b2b_act16_study
 ```
 
 **李杰**：（沮喪）只響一次⋯⋯不行⋯⋯
+
+```bg
+branch_1b/branch_2b/b1b_b2b_act16_guessing
+```
 
 **高橋美咲**：（看著石堆）會不會⋯⋯把很多石子一起放上去？
 
@@ -375,13 +435,13 @@ branch_1b/branch_2b/b1b_b2b_act16_guess
 **旁白**：美咲抓了一大把小石子，全部堆在斜槽頂端。
 
 ```bg
-branch_1b/branch_2b/b1b_b2b_act16_roll
+branch_1b/branch_2b/b1b_b2b_act16_pebbles
 ```
 
 **旁白**：石子們一起滾下來，「嘩啦」一聲全部掉進碗裡。聲音很大，但同樣只響了一次。
 
 ```bg
-branch_1b/branch_2b/b1b_b2b_act16_retry
+branch_1b/branch_2b/b1b_b2b_act16_study
 ```
 
 **高橋美咲**：（沮喪）還是不行⋯⋯
@@ -390,31 +450,43 @@ branch_1b/branch_2b/b1b_b2b_act16_retry
 
 **旁白**：兩人站在碗前，陷入沉思。
 
+```bg
+branch_1b/branch_2b/b1b_b2b_act16_guessing
+```
+
 **高橋美咲**：（突然）會不會⋯⋯要一直放石頭？像我們一直站在這裡，不停地放？
 
 **李杰**：（苦笑）那我們得站在這裡多久？幾個小時？幾天？
 
 **高橋美咲**：（洩氣）對喔⋯⋯
 
+```bg
+branch_1b/branch_2b/b1b_b2b_act16_doubt
+```
+
 **李杰**：（坐在地上）一定有其他方法⋯⋯但我想不到⋯⋯
 
 **旁白**：他抬頭看著天花板，腦中一片混亂。
 
 ```bg
-branch_1b/branch_2b/b1b_b2b_act16_remnants
+branch_1b/branch_2b/b1b_b2b_act16_bones
 ```
 
 **旁白**：他的目光無意間掃過那堆骨頭。
+
+```bg
+branch_1b/branch_2b/b1b_b2b_act16_study
+```
 
 **李杰**：（愣住）骨頭⋯⋯
 
 **高橋美咲**：（看著骨頭）骨頭能做什麼？
 
-```bg
-branch_1b/branch_2b/b1b_b2b_act16_tap
-```
-
 **李杰**：（站起來，拿起一根長骨頭）我不知道⋯⋯但是⋯⋯也許⋯⋯
+
+```bg
+branch_1b/branch_2b/b1b_b2b_act16_strike
+```
 
 **旁白**：他拿著骨頭，對著碗裡的石頭敲了幾下。「咔咔咔」。
 
@@ -422,13 +494,13 @@ branch_1b/branch_2b/b1b_b2b_act16_tap
 
 **李杰**：（失望）不對⋯⋯還是要我一直敲嗎⋯⋯
 
+```bg
+branch_1b/branch_2b/b1b_b2b_act16_pendulum
+```
+
 **高橋美咲**：（看著他手中的骨頭）會不會⋯⋯能讓它自己敲？
 
 **李杰**：（困惑）自己敲？怎麼可能⋯⋯
-
-```bg
-branch_1b/branch_2b/b1b_b2b_act16_bone
-```
 
 **高橋美咲**：（猶豫）我也不知道⋯⋯但是⋯⋯就像鐘擺那樣？
 
@@ -442,38 +514,46 @@ branch_1b/branch_2b/b1b_b2b_act16_bone
 
 **李杰**：（搖頭）但是⋯⋯用什麼吊起來⋯⋯
 
+```bg
+branch_1b/branch_2b/b1b_b2b_act16_strips
+```
+
 **旁白**：他環顧四周，找到一些破舊的布條。
 
 **李杰**：（拿起布條）也許⋯⋯可以試試⋯⋯
 
-```bg
-branch_1b/branch_2b/b1b_b2b_act16_knot
-```
-
 **旁白**：他開始將骨頭和布條綁在一起，動作笨拙。布條打了一個結，但很鬆。
+
+```bg
+branch_1b/branch_2b/b1b_b2b_act16_frustration
+```
 
 **旁白**：他試圖將它懸掛在碗的上方，但骨頭一碰就掉了下來。
 
 **李杰**：（咒罵）該死⋯⋯綁不住⋯⋯
 
+```bg
+branch_1b/branch_2b/b1b_b2b_act16_bind
+```
+
 **高橋美咲**：（走過來）讓我幫你⋯⋯
 
 **旁白**：美咲幫忙扶著骨頭，李杰重新綁緊布條。這次他綁了好幾個結，確保不會鬆脫。
 
-```bg
-branch_1b/branch_2b/b1b_b2b_act16_pendulum
-```
-
 **旁白**：他們終於將骨頭懸掛起來，在碗裡放了一塊扁平的石頭。
 
 **李杰**：（輕輕推動骨頭）希望⋯⋯這次有用⋯⋯
+
+```bg
+branch_1b/branch_2b/b1b_b2b_act16_swing
+```
 
 **旁白**：骨頭開始擺動，「咔、咔、咔」地敲擊碗裡的石頭。
 
 **旁白**：但擺動三四次後就停止了。
 
 ```bg
-branch_1b/branch_2b/b1b_b2b_act16_retry
+branch_1b/branch_2b/b1b_b2b_act16_study
 ```
 
 **李杰**：（沮喪）又停了⋯⋯
@@ -483,7 +563,7 @@ branch_1b/branch_2b/b1b_b2b_act16_retry
 **李杰**：（看著骨頭）也許⋯⋯需要更長的⋯⋯更重的⋯⋯
 
 ```bg
-branch_1b/branch_2b/b1b_b2b_act16_knot
+branch_1b/branch_2b/b1b_b2b_act16_bind
 ```
 
 **旁白**：他換了一根更長更粗的骨頭，重新綁好。
@@ -493,7 +573,7 @@ branch_1b/branch_2b/b1b_b2b_act16_knot
 **李杰**：（搖頭）我不知道⋯⋯只能試試⋯⋯
 
 ```bg
-branch_1b/branch_2b/b1b_b2b_act16_heavy
+branch_1b/branch_2b/b1b_b2b_act16_heavier
 ```
 
 **旁白**：他用力推動骨頭，這次擺動的幅度更大。
@@ -514,15 +594,23 @@ branch_1b/branch_2b/b1b_b2b_act16_click
 
 **高橋美咲**：（看向第三個碗）還有最後一個⋯⋯
 
-**李杰**：（抬頭看著石台上方的孔洞）風⋯⋯
+```bg
+branch_1b/branch_2b/b1b_b2b_act16_last_sound
+```
 
-**旁白**：微弱的氣流從孔洞中吹出，幾乎聽不見任何聲音。
+**李杰**：（抬頭看著石台上方的孔洞）風⋯⋯
 
 ```bg
 branch_1b/branch_2b/b1b_b2b_act16_vent
 ```
 
+**旁白**：微弱的氣流從孔洞中吹出，幾乎聽不見任何聲音。
+
 **李杰**：（站起來，看著那個孔洞，沉默）
+
+```bg
+branch_1b/branch_2b/b1b_b2b_act16_last_sound
+```
 
 **高橋美咲**：（擔心地）李杰先生⋯⋯你有想法嗎？
 
@@ -533,5 +621,9 @@ branch_1b/branch_2b/b1b_b2b_act16_vent
 **旁白**：兩個謎題已經解開，但最後一個⋯⋯似乎是最困難的。
 
 **旁白**：洞穴中只有水滴聲和鐘擺的敲擊聲，規律地迴響著。
+
+```bg
+branch_1b/branch_2b/b1b_b2b_act16_gate
+```
 
 **旁白**：而那扇鐵門，依然緊閉。

@@ -1,7 +1,7 @@
 # 第十七幕：隧道的抉擇
 
 ```bg
-branch_1b/branch_2b/b1b_b2b_act16_vent
+branch_1b/branch_2b/b1b_b2b_act16_last_sound
 ```
 
 **旁白**：最後是風聲。但這次，李杰完全沒有頭緒。
@@ -14,35 +14,47 @@ branch_1b/branch_2b/b1b_b2b_act16_vent
 
 **旁白**：兩人站在那裡，盯著上方的孔洞，毫無進展。
 
-**高橋美咲**：（突然）啊！會不會⋯⋯用這個？
-
 ```bg
-branch_1b/branch_2b/b1b_b2b_act17_blow
+branch_1b/branch_2b/b1b_b2b_act16_guessing
 ```
+
+**高橋美咲**：（突然）啊！會不會⋯⋯用這個？
 
 **旁白**：她拿起那個口部較窄的陶罐。
 
 **高橋美咲**：我記得⋯⋯對著瓶口吹氣會有聲音⋯⋯
 
+```bg
+branch_1b/branch_2b/b1b_b2b_act17_bottle
+```
+
 **旁白**：她對著陶罐口吹氣，發出低沉的「嗚嗚」聲。
 
 **高橋美咲**：（興奮）有聲音！
+
+```bg
+branch_1b/branch_2b/b1b_b2b_act16_study
+```
 
 **旁白**：她將陶罐放進中間的碗裡，但聲音立刻停止了。
 
 **高橋美咲**：（困惑）欸⋯⋯
 
-```bg
-branch_1b/branch_2b/b1b_b2b_act16_guess
-```
-
 **李杰**：（疲憊地搖頭）需要持續的聲音⋯⋯妳不能一直在這裡吹氣。
 
 **高橋美咲**：（沮喪）對喔⋯⋯
 
+```bg
+branch_1b/branch_2b/b1b_b2b_act16_frustration
+```
+
 **旁白**：李杰在洞穴裡來回走動，看起來很焦慮。
 
 **李杰**：（煩躁地）水可以自己滴⋯⋯石頭可以自己敲⋯⋯但風⋯⋯風怎麼可能自己發出聲音⋯⋯
+
+```bg
+branch_1b/branch_2b/b1b_b2b_act16_guessing
+```
 
 **高橋美咲**：（小聲）會不會⋯⋯我們搞錯了？也許不是風聲⋯⋯
 
@@ -53,7 +65,7 @@ branch_1b/branch_2b/b1b_b2b_act16_guess
 **李杰**：（看向孔洞）「大地的呼吸」⋯⋯一定是風⋯⋯
 
 ```bg
-branch_1b/branch_2b/b1b_b2b_act17_try
+branch_1b/branch_2b/b1b_b2b_act17_hollow
 ```
 
 **旁白**：他拿起一根中空的骨頭，試著對著它吹氣。
@@ -63,7 +75,7 @@ branch_1b/branch_2b/b1b_b2b_act17_try
 **李杰**：（看著骨頭）如果⋯⋯把這個放在風裡⋯⋯
 
 ```bg
-branch_1b/branch_2b/b1b_b2b_act16_vent
+branch_1b/branch_2b/b1b_b2b_act17_angle
 ```
 
 **旁白**：他將骨頭舉到孔洞附近。
@@ -76,13 +88,17 @@ branch_1b/branch_2b/b1b_b2b_act16_vent
 
 **李杰**：（咒罵）該死⋯⋯為什麼不行⋯⋯
 
-**高橋美咲**：（擔心地看著他）李杰先生⋯⋯
-
 ```bg
-branch_1b/branch_2b/b1b_b2b_act17_defeat
+branch_1b/branch_2b/b1b_b2b_act16_study
 ```
 
+**高橋美咲**：（擔心地看著他）李杰先生⋯⋯
+
 **李杰**：（放下骨頭，癱坐在地上）我不知道該怎麼做了⋯⋯
+
+```bg
+branch_1b/branch_2b/b1b_b2b_act17_defeated
+```
 
 **旁白**：他雙手抱頭，看起來徹底放棄了。
 
@@ -92,15 +108,19 @@ branch_1b/branch_2b/b1b_b2b_act17_defeat
 
 **旁白**：兩人沉默地坐著。洞穴裡只有水滴聲和鐘擺敲擊聲。
 
-**旁白**：過了很久，美咲突然站起來。
-
 ```bg
-branch_1b/branch_2b/b1b_b2b_act16_remnants
+branch_1b/branch_2b/b1b_b2b_act16_bones
 ```
+
+**旁白**：過了很久，美咲突然站起來。
 
 **高橋美咲**：（走向那堆骨頭）會不會⋯⋯骨頭的問題？
 
 **李杰**：（抬起頭）什麼？
+
+```bg
+branch_1b/branch_2b/b1b_b2b_act16_guessing
+```
 
 **高橋美咲**：（拿起不同的骨頭）這些骨頭⋯⋯有的粗有的細⋯⋯會不會要用不同的？
 
@@ -108,11 +128,11 @@ branch_1b/branch_2b/b1b_b2b_act16_remnants
 
 **高橋美咲**：（堅持）但是⋯⋯也許⋯⋯
 
+**旁白**：她拿起一根很細的中空骨頭，走到孔洞下方。
+
 ```bg
 branch_1b/branch_2b/b1b_b2b_act17_whistle
 ```
-
-**旁白**：她拿起一根很細的中空骨頭，走到孔洞下方。
 
 **旁白**：她試著將骨頭對準孔洞，小心地調整角度。
 
@@ -120,19 +140,23 @@ branch_1b/branch_2b/b1b_b2b_act17_whistle
 
 **高橋美咲**：（驚喜）李杰先生！有聲音！
 
+```bg
+branch_1b/branch_2b/b1b_b2b_act16_study
+```
+
 **李杰**：（立刻站起來，跑過去）什麼？
 
 **旁白**：但美咲一激動，骨頭移位了，哨聲停止。
 
 **高橋美咲**：（懊惱）啊⋯⋯
 
-```bg
-branch_1b/branch_2b/b1b_b2b_act17_angle
-```
-
 **李杰**：（接過骨頭）剛才是什麼角度？
 
 **高橋美咲**：（回想）大概⋯⋯這樣？
+
+```bg
+branch_1b/branch_2b/b1b_b2b_act17_together
+```
 
 **旁白**：李杰按照她剛才的角度，小心地調整骨頭的位置。
 
@@ -146,14 +170,22 @@ branch_1b/branch_2b/b1b_b2b_act17_angle
 
 **李杰**：（一隻手舉著骨頭）快⋯⋯幫我拿石頭來⋯⋯固定住它⋯⋯
 
+```bg
+branch_1b/branch_2b/b1b_b2b_act16_rubble
+```
+
 **旁白**：美咲連忙拿來小石塊。
+
+```bg
+branch_1b/branch_2b/b1b_b2b_act17_balance
+```
 
 **旁白**：李杰試圖用另一隻手堆疊石塊，但很困難。石塊倒了一次、兩次。
 
 **李杰**：（焦急）該死⋯⋯
 
 ```bg
-branch_1b/branch_2b/b1b_b2b_act17_stack
+branch_1b/branch_2b/b1b_b2b_act17_steady
 ```
 
 **高橋美咲**：（連忙）我來幫你扶著骨頭！
@@ -162,11 +194,11 @@ branch_1b/branch_2b/b1b_b2b_act17_stack
 
 **旁白**：他非常小心，一塊一塊地堆上去。手在顫抖，額頭上滲出汗水。
 
-**旁白**：終於，石塊穩穩地固定住了骨頭。
-
 ```bg
-branch_1b/branch_2b/b1b_b2b_act17_chord
+branch_1b/branch_2b/b1b_b2b_act17_brace
 ```
+
+**旁白**：終於，石塊穩穩地固定住了骨頭。
 
 **旁白**：美咲慢慢放開手，骨頭保持在原位。
 
@@ -174,27 +206,31 @@ branch_1b/branch_2b/b1b_b2b_act17_chord
 
 **旁白**：然後——
 
-**旁白**：整個洞穴突然響起了三種聲音的合奏。
-
 ```bg
-branch_1b/branch_2b/b1b_b2b_act16_drop
+branch_1b/branch_2b/b1b_b2b_act17_harmony
 ```
+
+**旁白**：整個洞穴突然響起了三種聲音的合奏。
 
 **旁白**：水滴的「滴答」聲。
 
 ```bg
-branch_1b/branch_2b/b1b_b2b_act16_heavy
+branch_1b/branch_2b/b1b_b2b_act16_swing
 ```
 
 **旁白**：石頭的「咔咔」聲。
 
 ```bg
-branch_1b/branch_2b/b1b_b2b_act17_chord
+branch_1b/branch_2b/b1b_b2b_act17_brace
 ```
 
 **旁白**：風的「嗚嗚」哨聲。
 
 **旁白**：三種聲音交織在一起，在洞穴中迴盪。
+
+```bg
+branch_1b/branch_2b/b1b_b2b_act16_gate
+```
 
 **旁白**：「轟隆隆——」
 
@@ -203,7 +239,7 @@ branch_1b/branch_2b/b1b_b2b_act17_chord
 **高橋美咲**：（後退一步）門⋯⋯門在動！
 
 ```bg
-branch_1b/branch_2b/b1b_b2b_act17_rise
+branch_1b/branch_2b/b1b_b2b_act17_lift
 ```
 
 **旁白**：鐵門緩緩上升，露出門後的通道。灰塵從門框上掉落，在空氣中飄散。
@@ -211,7 +247,7 @@ branch_1b/branch_2b/b1b_b2b_act17_rise
 **旁白**：當鐵門完全升起時，一切機械聲停止了。只剩下那三種聲音還在持續著。
 
 ```bg
-branch_1b/branch_2b/b1b_b2b_act16_click
+branch_1b/branch_2b/b1b_b2b_act17_credit
 ```
 
 **李杰**：（鬆了一口氣）成功了⋯⋯
@@ -224,15 +260,19 @@ branch_1b/branch_2b/b1b_b2b_act16_click
 
 **李杰**：（站起來）走吧。
 
-```bg
-branch_1b/branch_2b/b1b_b2b_act17_passage
-```
-
 **旁白**：他舉起火把，走向鐵門後的通道。
+
+```bg
+branch_1b/branch_2b/b1b_b2b_act17_harmony
+```
 
 **旁白**：美咲跟在他身後，回頭看了一眼那個石台。
 
 **旁白**：三種聲音還在持續著，像是洞穴的心跳。
+
+```bg
+branch_1b/branch_2b/b1b_b2b_act17_narrow
+```
 
 **旁白**：然後她轉身，跟著李杰走進黑暗的通道。
 
@@ -248,10 +288,6 @@ branch_1b/branch_2b/b1b_b2b_act17_passage
 
 **李杰**：（沒有回頭）不知道。繼續走。
 
-```bg
-branch_1b/branch_2b/b1b_b2b_act17_carved
-```
-
 **旁白**：通道筆直向前延伸。岩壁上偶爾能看到一些痕跡——像是工具鑿過的印記，但已經被歲月磨平。
 
 **旁白**：走了一段時間後，通道開始變寬。空氣也變得清新了些。
@@ -260,17 +296,21 @@ branch_1b/branch_2b/b1b_b2b_act17_carved
 
 **李杰**：（停下腳步，環顧四周）嗯⋯⋯而且⋯⋯
 
+```bg
+branch_1b/branch_2b/b1b_b2b_act17_masonry
+```
+
 **旁白**：他抬頭看著天花板。岩壁不再是粗糙的石頭，而是經過精心切割的表面。
 
 **李杰**：（內心）這不是自然形成的⋯⋯是人工開鑿的⋯⋯
 
-```bg
-branch_1b/branch_2b/b1b_b2b_act17_light
-```
-
 **旁白**：然後，前方出現了更強的光芒。
 
 **李杰**：（停下腳步）那裡⋯⋯
+
+```bg
+branch_1b/branch_2b/b1b_b2b_act17_glow
+```
 
 **旁白**：光芒來自通道的盡頭。不是月光，而是某種更加均勻的、微弱的光亮。
 
@@ -289,7 +329,7 @@ branch_1b/branch_2b/b1b_b2b_act17_light
 **旁白**：不是自然形成的洞穴，而是人工開鑿的隧道。牆壁光滑而平整，用某種灰色的石磚砌成。天花板呈拱形，高度足以讓火車通過。地面也是平坦的石板。
 
 ```bg
-branch_1b/branch_2b/b1b_b2b_act17_rails
+branch_1b/branch_2b/b1b_b2b_act17_railway
 ```
 
 **旁白**：而在隧道的中央，有一條鐵軌。
@@ -300,9 +340,17 @@ branch_1b/branch_2b/b1b_b2b_act17_rails
 
 **旁白**：一條鐵軌筆直地延伸向兩邊，消失在隧道的黑暗盡頭。軌道表面光滑，金屬在火把的光芒下泛著微弱的光澤。枕木整齊地排列在鐵軌下方。
 
+```bg
+branch_1b/branch_2b/b1b_b2b_act17_clean
+```
+
 **李杰**：（蹲下來，伸手觸摸鐵軌）火車軌道⋯⋯在這裡⋯⋯
 
 **旁白**：鐵軌冰冷而堅硬。表面很乾淨，幾乎沒有鏽跡。
+
+```bg
+branch_1b/branch_2b/b1b_b2b_act17_inspect
+```
 
 **高橋美咲**：（蹲下來，仔細看著軌道）李杰先生⋯⋯這個軌道⋯⋯
 
@@ -319,7 +367,7 @@ branch_1b/branch_2b/b1b_b2b_act17_steel
 **高橋美咲**：（擔心地）會不會⋯⋯最近有火車經過⋯⋯？
 
 ```bg
-branch_1b/branch_2b/b1b_b2b_act17_choice
+branch_1b/branch_2b/b1b_b2b_act17_two_ways
 ```
 
 **旁白**：兩人同時抬頭，看向隧道的兩個方向。黑暗而寂靜，沒有任何聲音。
@@ -335,7 +383,7 @@ branch_1b/branch_2b/b1b_b2b_act17_choice
 **旁白**：他舉起火把，照向隧道的兩個方向。
 
 ```bg
-branch_1b/branch_2b/b1b_b2b_act17_vanish
+branch_1b/branch_2b/b1b_b2b_act17_left
 ```
 
 **旁白**：左邊的軌道筆直地延伸，漸漸消失在黑暗中。右邊也是如此。兩個方向看起來完全一樣，都沒有盡頭。
@@ -343,7 +391,7 @@ branch_1b/branch_2b/b1b_b2b_act17_vanish
 **旁白**：隧道的牆壁上，每隔一段距離就有一盞熄滅的燈。那些燈看起來很舊，像是某種煤油燈或電燈的遺跡。
 
 ```bg
-branch_1b/branch_2b/b1b_b2b_act17_choice
+branch_1b/branch_2b/b1b_b2b_act17_trapped
 ```
 
 **高橋美咲**：（小聲）這⋯⋯這是我們來的那條軌道嗎？
@@ -355,10 +403,14 @@ branch_1b/branch_2b/b1b_b2b_act17_choice
 **李杰**：（看著狹窄的隧道）那我們得趕快決定往哪邊走⋯⋯離開這條軌道⋯⋯
 
 ```bg
-branch_1b/branch_2b/b1b_b2b_act17_rails
+branch_1b/branch_2b/b1b_b2b_act17_left
 ```
 
 **旁白**：兩人沉默地看著那條軌道。軌道在黑暗中向兩邊延伸，像是通往兩個不同的命運。
+
+```bg
+branch_1b/branch_2b/b1b_b2b_act17_decision
+```
 
 **高橋美咲**：（站起來，看著兩邊）李杰先生⋯⋯
 
@@ -370,10 +422,6 @@ branch_1b/branch_2b/b1b_b2b_act17_rails
 
 **旁白**：兩個方向看起來完全相同。沒有任何標記，沒有任何線索。
 
-```bg
-branch_1b/branch_2b/b1b_b2b_act17_choice
-```
-
 **高橋美咲**：（小聲）哪邊是⋯⋯我們來的方向？
 
 **李杰**：（沉默片刻）我不知道⋯⋯
@@ -384,10 +432,14 @@ branch_1b/branch_2b/b1b_b2b_act17_choice
 
 **高橋美咲**：（擔心）那⋯⋯那我們⋯⋯
 
+```bg
+branch_1b/branch_2b/b1b_b2b_act17_two_ways
+```
+
 **李杰**：（看向左邊）左邊⋯⋯也許通往我們來的方向⋯⋯也許不是⋯⋯
 
 ```bg
-branch_1b/branch_2b/b1b_b2b_act17_vanish
+branch_1b/branch_2b/b1b_b2b_act17_trapped
 ```
 
 **李杰**：（看向右邊）右邊⋯⋯也是一樣⋯⋯
@@ -396,11 +448,11 @@ branch_1b/branch_2b/b1b_b2b_act17_vanish
 
 **旁白**：但到底哪邊是哪邊，沒有人知道。
 
-```bg
-branch_1b/branch_2b/b1b_b2b_act17_choice
-```
-
 **高橋美咲**：（小聲）李杰先生⋯⋯我們⋯⋯該怎麼辦？
+
+```bg
+branch_1b/branch_2b/b1b_b2b_act17_weigh
+```
 
 **旁白**：李杰沉默了。火把的光芒在他臉上跳動，投下深深的陰影。
 
@@ -417,7 +469,7 @@ branch_1b/branch_2b/b1b_b2b_act17_choice
 **高橋美咲**：（看著他的側臉，等待著）
 
 ```bg
-branch_1b/branch_2b/b1b_b2b_act17_vanish
+branch_1b/branch_2b/b1b_b2b_act17_two_ways
 ```
 
 **旁白**：一條軌道在黑暗中向兩邊延伸，看起來完全一樣。
@@ -425,10 +477,6 @@ branch_1b/branch_2b/b1b_b2b_act17_vanish
 **旁白**：但無論選擇哪個方向，都充滿了未知。
 
 **旁白**：而且，如果火車真的來了⋯⋯
-
-```bg
-branch_1b/branch_2b/b1b_b2b_act17_rails
-```
 
 **李杰**：（深吸一口氣）
 

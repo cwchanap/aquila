@@ -13,23 +13,25 @@ branch_1a/branch_2a/branch_3a/branch_4b/b1a_b2a_b3a_b4b_act37_sword:
 
 branch_1a/branch_2a/branch_3a/branch_4b/b1a_b2a_b3a_b4b_act37_sanctuary:
   prompt: >-
-    Vast sanctuary with vaulted dome, carved murals, white marble floor and
-    shafts of gold light. Ultra wide behind Li Jie. A distant white marble
-    altar stands on the dais. A shaft of sunlight obscures its top. A small,
-    indistinct white figure lies on the floor before the steps. Li Jie, human
+    Match b1b_b2a_b3b_b4b_act17_sanctum. A colossal white hall many times the
+    size of a cathedral nave. Enormous pillars recede into golden haze across
+    a hundred metres of white marble. Distant murals rise out of sight. No
+    visible dome, candles, statues or flowers. Extreme wide from behind tiny
+    Li Jie. A single rectangular white marble altar stands clearly on a low
+    plinth in the centre. A small indistinct figure lies on the floor before
+    it. Keep the altar top indistinct and the far door unlit. Li Jie, human
     man 28, tousled short black hair, no glasses, plain warm white belted
     ankle-length linen robe and black lace-up shoes. Cinematic anime visual
     novel, only the described figures, no lettering or logos, 16:9.
 
 branch_1a/branch_2a/branch_3a/branch_4b/b1a_b2a_b3a_b4b_act37_emi:
   prompt: >-
-    Vast sanctuary deep underground, luminous gold shafts through drifting
-    dust, pale marble floor, vaulted dome, carved murals, restrained
-    non-graphic tragedy. Overhead close portrait of Emi lying motionless on
-    her back on white marble floor, eyes closed, brown hair spread out, a
-    dark crimson stain on white robe, peaceful pale face. No weapon or
-    graphic injury. Emi, human young woman with long wavy chestnut hair and
-    bangs, plain warm white belted ankle-length linen robe and white
+    White marble floor reflecting the sanctuary’s soft golden light. Overhead
+    view of Emi lying still on her back, eyes closed and hair spread out. A
+    dark red stain high on the chest of her robe sits just below her
+    collarbone, well above the belt. No weapon or visible wound. Emi, human
+    young woman with long wavy chestnut hair and bangs, plain warm white
+    belted ankle-length linen robe with a buttoned band collar and white
     sneakers. Cinematic anime visual novel, only the described figures, no
     lettering or logos, 16:9.
 
@@ -57,65 +59,83 @@ branch_1a/branch_2a/branch_3a/branch_4b/b1a_b2a_b3a_b4b_act37_lost:
 
 branch_1a/branch_2a/branch_3a/branch_4b/b1a_b2a_b3a_b4b_act37_stranger:
   prompt: >-
-    Vast sanctuary with vaulted dome, carved murals, white marble floor and
-    shafts of gold light. Close-up of a stranger’s peaceful face resting on
-    white marble, eyes shut, short light brown hair and white band collar.
-    Frame from the neck up to conceal the dagger. Cinematic anime visual
-    novel, only the described figures, no lettering or logos, 16:9.
+    Match b1b_b2a_b3b_b4b_act17_sleeper_face. A young man of twenty with
+    short chestnut-brown hair lies flat on his back on the white marble
+    altar, face turned straight up, eyes peacefully closed. Plain white robe
+    with a band collar. Overhead portrait of the sleeper on his back, face
+    up, short chestnut hair and white band collar. Crop above the chest so
+    the dagger stays hidden. Cinematic anime visual novel, only the described
+    figures, no lettering or logos, 16:9.
 
 branch_1a/branch_2a/branch_3a/branch_4b/b1a_b2a_b3a_b4b_act37_altar:
   prompt: >-
-    Vast sanctuary deep underground, luminous gold shafts through drifting
-    dust, pale marble floor, vaulted dome, carved murals, restrained
-    non-graphic tragedy. Looking down at an unfamiliar brown-haired young man
-    aged 20 in a plain white robe sleeping still atop a rectangular white
-    marble altar. Hands crossed over chest, a small dagger hilt visible amid
-    a dark crimson stain on robe. No graphic details. Cinematic anime visual
-    novel, only the described figures, no lettering or logos, 16:9.
+    Match b1b_b2a_b3b_b4b_act17_sleeper_face. A young man of twenty with
+    short chestnut-brown hair lies flat on his back on the white marble
+    altar, face turned straight up, eyes peacefully closed. Plain white robe
+    with a band collar. Match b1b_b2a_b3b_b4b_act17_sanctum. A colossal white
+    hall many times the size of a cathedral nave. Enormous pillars recede
+    into golden haze across a hundred metres of white marble. Distant murals
+    rise out of sight. No visible dome, candles, statues or flowers. Pull
+    back from the same face and pose. The sleeper lies on his back with hands
+    folded on his chest. A small dagger hilt rises above the hands amid a
+    dark red stain. No graphic injury. Cinematic anime visual novel, only the
+    described figures, no lettering or logos, 16:9.
 
 branch_1a/branch_2a/branch_3a/branch_4b/b1a_b2a_b3a_b4b_act37_threshold:
   prompt: >-
-    Vast sanctuary deep underground, luminous gold shafts through drifting
-    dust, pale marble floor, vaulted dome, carved murals, restrained
-    non-graphic tragedy. Low angle over Li Jie’s shoulder toward the upper
-    part of a towering freestanding stone doorframe with intricate carvings
-    and nothing inside, just the mural on far wall. Floor out of frame. Li
-    Jie, human man 28, tousled short black hair, no glasses, plain warm white
-    belted ankle-length linen robe and black lace-up shoes. Cinematic anime
-    visual novel, only the described figures, no lettering or logos, 16:9.
+    Match b1b_b2a_b3b_b4b_act17_sanctum. A colossal white hall many times the
+    size of a cathedral nave. Enormous pillars recede into golden haze across
+    a hundred metres of white marble. Distant murals rise out of sight. No
+    visible dome, candles, statues or flowers. A freestanding carved stone
+    doorframe behind the altar is empty and unlit. The distant hall is
+    visible through it. Low over Li Jie’s shoulder toward the upper part of
+    the empty doorframe. Distant pillars and murals beyond. Keep the floor
+    out of view. Li Jie, human man 28, tousled short black hair, no glasses,
+    plain warm white belted ankle-length linen robe and black lace-up shoes.
+    Cinematic anime visual novel, only the described figures, no lettering or
+    logos, 16:9.
 
 branch_1a/branch_2a/branch_3a/branch_4b/b1a_b2a_b3a_b4b_act37_blazer:
   prompt: >-
-    Vast sanctuary with vaulted dome, carved murals, white marble floor and
-    shafts of gold light. Low angle from behind Saito lying face down beside
-    the carved stone doorframe. Only his navy blazer and dark hair identify
-    him. At left, the hem of a white robe and one black shoe. Keep his face
-    hidden. Saito, slim young human man with side-parted black hair, black
-    rectangular glasses, navy blazer over white crew neck shirt, dark
-    trousers and shoes. Cinematic anime visual novel, only the described
-    figures, no lettering or logos, 16:9.
+    Match b1b_b2a_b3b_b4b_act17_sanctum. A colossal white hall many times the
+    size of a cathedral nave. Enormous pillars recede into golden haze across
+    a hundred metres of white marble. Distant murals rise out of sight. No
+    visible dome, candles, statues or flowers. A freestanding carved stone
+    doorframe behind the altar is empty and unlit. The distant hall is
+    visible through it. Floor level behind Saito, face down beside the stone
+    jamb. Show only his navy blazer and black hair, with the hem of Li Jie’s
+    robe and one shoe at left. Keep Saito’s face hidden. Li Jie, human man
+    28, tousled short black hair, no glasses, plain warm white belted
+    ankle-length linen robe and black lace-up shoes. Saito, slim young human
+    man with side-parted black hair, black rectangular glasses, navy blazer
+    over white crew neck shirt, dark trousers and shoes. Cinematic anime
+    visual novel, only the described figures, no lettering or logos, 16:9.
 
 branch_1a/branch_2a/branch_3a/branch_4b/b1a_b2a_b3a_b4b_act37_saito:
   prompt: >-
-    Vast sanctuary deep underground, luminous gold shafts through drifting
-    dust, pale marble floor, vaulted dome, carved murals, restrained
-    non-graphic tragedy. Li Jie crouches over Saito lying face down
-    motionless in navy suit at the foot of the huge carved empty stone
-    doorframe, hand hovering over Saito's shoulder. No wounds visible. Li
-    Jie, human man 28, tousled short black hair, no glasses, plain warm white
-    belted ankle-length linen robe and black lace-up shoes. Saito, slim young
-    human man with side-parted black hair, black rectangular glasses, navy
-    blazer over white crew neck shirt, dark trousers and shoes. Cinematic
-    anime visual novel, only the described figures, no lettering or logos,
-    16:9.
+    Match b1b_b2a_b3b_b4b_act17_sanctum. A colossal white hall many times the
+    size of a cathedral nave. Enormous pillars recede into golden haze across
+    a hundred metres of white marble. Distant murals rise out of sight. No
+    visible dome, candles, statues or flowers. A freestanding carved stone
+    doorframe behind the altar is empty and unlit. The distant hall is
+    visible through it. Li Jie crouches beside Saito, who lies face down by
+    the empty frame. His hand hovers over Saito’s shoulder. No visible
+    wounds. Li Jie, human man 28, tousled short black hair, no glasses, plain
+    warm white belted ankle-length linen robe and black lace-up shoes. Saito,
+    slim young human man with side-parted black hair, black rectangular
+    glasses, navy blazer over white crew neck shirt, dark trousers and shoes.
+    Cinematic anime visual novel, only the described figures, no lettering or
+    logos, 16:9.
 
 branch_1a/branch_2a/branch_3a/branch_4b/b1a_b2a_b3a_b4b_act37_crossing:
   prompt: >-
-    Vast sanctuary deep underground, luminous gold shafts through drifting
-    dust, pale marble floor, vaulted dome, carved murals, restrained
-    non-graphic tragedy. Three quarter medium shot Li Jie walking through a
-    freestanding empty carved stone door frame in disbelief, nothing but the
-    marble wall beyond. Keep feet out of frame. Li Jie, human man 28, tousled
-    short black hair, no glasses, plain warm white belted ankle-length linen
-    robe and black lace-up shoes. Cinematic anime visual novel, only the
-    described figures, no lettering or logos, 16:9.
+    Match b1b_b2a_b3b_b4b_act17_sanctum. A colossal white hall many times the
+    size of a cathedral nave. Enormous pillars recede into golden haze across
+    a hundred metres of white marble. Distant murals rise out of sight. No
+    visible dome, candles, statues or flowers. A freestanding carved stone
+    doorframe behind the altar is empty and unlit. The distant hall is
+    visible through it. Li Jie walks through the empty doorframe in
+    disbelief, distant pillars visible beyond. Crop above his knees. Li Jie,
+    human man 28, tousled short black hair, no glasses, plain warm white
+    belted ankle-length linen robe and black lace-up shoes. Cinematic anime
+    visual novel, only the described figures, no lettering or logos, 16:9.

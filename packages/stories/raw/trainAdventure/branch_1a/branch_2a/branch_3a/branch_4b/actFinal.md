@@ -2,6 +2,10 @@
 
 ---
 
+```bg
+branch_1a/branch_2a/branch_3a/branch_4b/b1a_b2a_b3a_b4b_act36_hall
+```
+
 **旁白**：李杰緩緩從黑暗的長廊走出來,回到了寬敞的候車大廳。
 
 **旁白**：他的腳步沉重,每走一步都彷彿踏在無盡的疲憊之上。
@@ -20,6 +24,10 @@
 
 **旁白**：走了一小段路後,周圍的景象開始發生變化。
 
+```bg
+branch_1a/branch_2a/branch_3a/branch_4b/b1a_b2a_b3a_b4b_actFinal_waiting
+```
+
 **旁白**：那些雕刻著詭異符文的巨大石柱逐漸消失,取而代之的是普通的牆壁。
 
 **旁白**：黑色的地板變成了老舊的磁磚,牆壁上開始出現褪色的海報和陳舊的標示。
@@ -33,6 +41,10 @@
 **旁白**：這裡的一切都透露著普通車站的氣息,與剛才那座宏偉詭異的建築形成強烈對比。
 
 **李杰**：(內心獨白)這裡...是車站...普通的車站...
+
+```bg
+branch_1a/branch_2a/branch_3a/branch_4b/b1a_b2a_b3a_b4b_actFinal_window
+```
 
 **旁白**：李杰的視線掃過候車大廳,最後停留在遠處的一扇玻璃窗上。
 
@@ -50,6 +62,10 @@
 
 **李杰**：(轉身,尋找出口)出口在哪...
 
+```bg
+branch_1a/branch_2a/branch_3a/branch_4b/b1a_b2a_b3a_b4b_actFinal_exit
+```
+
 **旁白**：他的視線掃過候車大廳,最後停留在一扇門上。
 
 **旁白**：那是一扇普通的玻璃門,通往月台的方向。
@@ -62,11 +78,19 @@
 
 **旁白**：李杰踏上月台,一股冰冷的風撲面而來。
 
+```bg
+branch_1a/branch_2a/branch_3a/branch_4b/b1a_b2a_b3a_b4b_actFinal_alarm
+```
+
 **旁白**：而當他的視線掃過月台的那一瞬間——
 
 **旁白**：他的身體僵住了。
 
 **李杰**：(瞳孔收縮)...！
+
+```bg
+branch_1a/branch_2a/branch_3a/branch_4b/b1a_b2a_b3a_b4b_actFinal_discovery
+```
 
 **旁白**：月台上,躺著兩具屍體。
 
@@ -75,6 +99,10 @@
 **李杰**：(顫抖地)怎麼會...
 
 **旁白**：他緩緩走近。每走一步,心中的不安就更加強烈。
+
+```bg
+branch_1a/branch_2a/branch_3a/branch_4b/b1a_b2a_b3a_b4b_actFinal_inspect
+```
 
 **旁白**：第一具屍體,是一個中年男子。
 
@@ -86,11 +114,19 @@
 
 **旁白**：乾涸的血跡從傷口蔓延開來,在地面上形成一灘暗紅色的印記。
 
+```bg
+branch_1a/branch_2a/branch_3a/branch_4b/b1a_b2a_b3a_b4b_actFinal_nakamura
+```
+
 **李杰**：(認出來)這是...中村隼人...
 
 **旁白**：李杰記得這個名字。那是斎藤之前提過的名字——中村隼人。
 
 **旁白**：那個威脅斎藤、指使他燒毀精靈村莊的自私男人。
+
+```bg
+branch_1a/branch_2a/branch_3a/branch_4b/b1a_b2a_b3a_b4b_actFinal_discovery
+```
 
 **旁白**：李杰的視線移向第二具屍體。
 
@@ -104,7 +140,15 @@
 
 **李杰**：(聲音沙啞)那個女人...
 
+```bg
+branch_1a/branch_2a/branch_3a/branch_4b/b1a_b2a_b3a_b4b_actFinal_nana
+```
+
 **旁白**：那是那個焦慮抱怨的中年女性。李杰記得她和那個暴躁的丈夫總是在吵架。
+
+```bg
+branch_1a/branch_2a/branch_3a/branch_4b/b1a_b2a_b3a_b4b_actFinal_inspect
+```
 
 **旁白**：李杰蹲下身,仔細查看兩具屍體。
 
@@ -113,6 +157,10 @@
 **旁白**：但奇怪的是,屍體並沒有腐爛的跡象。沒有惡臭,沒有蛆蟲,皮膚也沒有發黑腫脹。
 
 **旁白**：就像被時間凍結了一樣,永遠停留在死亡的那一刻。
+
+```bg
+branch_1a/branch_2a/branch_3a/branch_4b/b1a_b2a_b3a_b4b_actFinal_discovery
+```
 
 **李杰**：(站起身,困惑地)為什麼...
 
@@ -124,9 +172,17 @@
 
 **旁白**：李杰的視線再次落在中村隼人胸口的傷口上。
 
+```bg
+branch_1a/branch_2a/branch_3a/branch_4b/b1a_b2a_b3a_b4b_actFinal_alarm
+```
+
 **旁白**：那個傷口的形狀、大小、撕裂的痕跡...讓他想起了某個畫面。
 
 **李杰**：(瞳孔放大)這個傷口...
+
+```bg
+branch_1a/branch_2a/branch_3a/branch_4b/b1a_b2a_b3a_b4b_act37_emi
+```
 
 **旁白**：恵美。清水恵美胸口的傷口。
 
@@ -134,9 +190,17 @@
 
 **李杰**：(內心獨白)是同一個凶手...殺死清水的人...也殺死了這個男人...
 
+```bg
+branch_1a/branch_2a/branch_3a/branch_4b/b1a_b2a_b3a_b4b_actFinal_discovery
+```
+
 **李杰**：(內心獨白)那麼這個女人呢?她脖子上的傷...又是誰...
 
 **旁白**：李杰的思緒陷入混亂。
+
+```bg
+branch_1a/branch_2a/branch_3a/branch_4b/b1a_b2a_b3a_b4b_act37_sanctuary
+```
 
 **旁白**：凱蘭、恵美、斎藤、祭壇上那個陌生的男子...還有眼前這兩具屍體...
 
@@ -146,13 +210,25 @@
 
 **旁白**：他的腦中閃過無數個畫面。
 
+```bg
+branch_1a/branch_2a/branch_3a/branch_4b/b1a_b2a_b3a_b4b_actFinal_carriage
+```
+
 **旁白**：列車上的每一張臉。寂海車站的混亂。峽谷中的屍體。森林裡的詭異樹木。
+
+```bg
+branch_1a/branch_2a/branch_3a/branch_4b/b1a_b2a_b3a_b4b_act37_emi
+```
 
 **旁白**：還有恵美那雙曾經明亮如今永遠閉上的眼睛。
 
 **李杰**：(痛苦地閉上眼睛)為什麼...到底為什麼...
 
 **旁白**：就在這時——
+
+```bg
+branch_1a/branch_2a/branch_3a/branch_4b/b1a_b2a_b3a_b4b_actFinal_alarm
+```
 
 **旁白**：一股尖銳的寒意從背後襲來。
 
@@ -162,6 +238,10 @@
 
 **旁白**：下一瞬間,李杰的胸口傳來一陣劇烈的疼痛。
 
+```bg
+branch_1a/branch_2a/branch_3a/branch_4b/b1a_b2a_b3a_b4b_actFinal_shadow
+```
+
 **旁白**：一把漆黑的劍刃從他的背後刺入,從胸口穿透而出。
 
 **李杰**：(瞪大眼睛,嘴巴張開)——！
@@ -169,6 +249,10 @@
 **旁白**：他想要呼喊,但喉嚨裡只發出破碎的氣音。
 
 **旁白**：鮮血沿著劍刃滴落,在水泥地面上綻開一朵朵暗紅色的花。
+
+```bg
+branch_1a/branch_2a/branch_3a/branch_4b/b1a_b2a_b3a_b4b_actFinal_fading
+```
 
 **旁白**：李杰顫抖著低頭看向自己的胸口。
 
@@ -182,9 +266,17 @@
 
 **旁白**：劍刃從他體內抽出。
 
+```bg
+branch_1a/branch_2a/branch_3a/branch_4b/b1a_b2a_b3a_b4b_actFinal_fall
+```
+
 **旁白**：沒有了支撐,李杰的身體無力地向前倒去。
 
 **旁白**：他的膝蓋先著地,然後是整個身體。
+
+```bg
+branch_1a/branch_2a/branch_3a/branch_4b/b1a_b2a_b3a_b4b_actFinal_ground
+```
 
 **旁白**：他趴倒在冰冷的水泥地面上,臉頰貼著粗糙的地面。
 
@@ -192,11 +284,23 @@
 
 **旁白**：他能看到的,是不遠處那兩具屍體。
 
+```bg
+branch_1a/branch_2a/branch_3a/branch_4b/b1a_b2a_b3a_b4b_actFinal_nakamura
+```
+
 **旁白**：中年男子睜大的雙眼,彷彿在注視著他。
+
+```bg
+branch_1a/branch_2a/branch_3a/branch_4b/b1a_b2a_b3a_b4b_actFinal_nana
+```
 
 **旁白**：中年女性扭曲的身體,訴說著死亡來臨時的掙扎。
 
 **李杰**：(內心獨白,聲音微弱)為什麼...
+
+```bg
+branch_1a/branch_2a/branch_3a/branch_4b/b1a_b2a_b3a_b4b_actFinal_ground
+```
 
 **旁白**：他想要伸出手,但手指只是在地面上微微顫動。
 
@@ -206,11 +310,19 @@
 
 **旁白**：撲通...撲通...撲通...
 
+```bg
+branch_1a/branch_2a/branch_3a/branch_4b/b1a_b2a_b3a_b4b_actFinal_fading
+```
+
 **旁白**：李杰的眼皮變得沉重。
 
 **旁白**：他想要睜開眼睛,想要看清這個世界最後一眼。
 
 **旁白**：但黑暗如潮水般湧來,吞沒了一切。
+
+```bg
+branch_1a/branch_2a/branch_3a/branch_4b/b1a_b2a_b3a_b4b_actFinal_fall
+```
 
 **旁白**：意識、思考、記憶、情感...所有的一切都在黑暗中消散。
 
@@ -221,6 +333,10 @@
 **旁白**：月台上,三具屍體靜靜地躺著。
 
 **旁白**：夜風吹過,帶起一片枯葉,在月台上打著旋。
+
+```bg
+branch_1a/branch_2a/branch_3a/branch_4b/b1a_b2a_b3a_b4b_actFinal_tracks
+```
 
 **旁白**：遠處,鐵軌筆直地延伸向黑暗深處。
 
@@ -238,11 +354,19 @@
 
 **旁白**：沒有人知道這個世界的真相。
 
+```bg
+branch_1a/branch_2a/branch_3a/branch_4b/b1a_b2a_b3a_b4b_actFinal_ground
+```
+
 **旁白**：而李杰,帶著所有的疑問和答案,永遠地閉上了眼睛。
 
 **旁白**：在這個被遺忘的月台上。
 
 **旁白**：在這個無人知曉的車站裡。
+
+```bg
+branch_1a/branch_2a/branch_3a/branch_4b/b1a_b2a_b3a_b4b_actFinal_tracks
+```
 
 **旁白**：在這個沒有盡頭的黑夜中。
 
@@ -252,9 +376,17 @@
 
 **旁白**：但旅程,永遠不會結束。
 
+```bg
+branch_1a/branch_2a/branch_3a/branch_4b/b1a_b2a_b3a_b4b_actFinal_carriage
+```
+
 **旁白**：那列列車,仍在某個世界的鐵軌上行駛。
 
 **旁白**：等待著下一個乘客。
+
+```bg
+branch_1a/branch_2a/branch_3a/branch_4b/b1a_b2a_b3a_b4b_actFinal_tracks
+```
 
 **旁白**：等待著下一個故事。
 

@@ -1167,6 +1167,10 @@ The tracks from the lake lead out into daylight. Follow the rails through acts 1
 | 21 | farewell, wave, alone, tunnel, dark, pain, lost | Bow, parting wave, empty aisle, approaching tunnel, rest, headache, packet on the floor |
 | Final | wake, students, phone, unease, relief, echo | Match act2_s1, students check phones, time insert, black window, passengers see light, blue light in Li Jie's eye |
 
+### Eternal End (1a/2a/3a → 4b)
+
+See the [continuity notes and shot list](eternal-end.md) for Acts 24–35 and the 4B ending.
+
 ### The Misty Forest and the right-hand tunnel (1b/2b, 3b)
 
 See the [continuity notes and shot list](misty-forest-right-tunnel.md) for Acts 9–17 and the 3B finale.

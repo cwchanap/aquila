@@ -43,13 +43,14 @@ branch_1a/branch_2a/branch_3a/branch_4b/b1a_b2a_b3a_b4b_act36_road:
 
 branch_1a/branch_2a/branch_3a/branch_4b/b1a_b2a_b3a_b4b_act36_arch:
   prompt: >-
-    Match b1b_b2a_b3b_act15_altar_front. The station of 終焉祭壇 is a colossal
-    tomb-like block of seamless, light-swallowing black stone, smooth as a
-    mirror. Flat roof, sheer walls, one deep pointed arch with a faint band
-    of carvings above its crown. No windows, steps or lights. Two thin violet
-    crescent moons, the large one on the left and the small one on the right,
-    their discs dark. Low wide view of tiny Li Jie approaching the single
-    pointed arch of the smooth black station across bare earth. No bag or
+    Match only the building in b1b_b2a_b3b_act15_altar_front. The station of
+    終焉祭壇 is a colossal tomb-like block of seamless, light-swallowing black
+    stone, smooth as a mirror. Flat roof, sheer walls, one deep pointed arch
+    with a faint band of carvings above its crown. No windows, steps or
+    lights. Two thin violet crescent moons, the large one on the left and the
+    small one on the right, their discs dark. Low wide view of tiny Li Jie
+    approaching the pointed arch. Continue the cracked earth and bare rocks
+    of act36_road all the way to the station. No trees or branches. No bag or
     sword. Li Jie, human man 28, tousled short black hair, no glasses, plain
     warm white belted ankle-length linen robe and black lace-up shoes.
     Cinematic anime visual novel, only the described figures, no lettering or

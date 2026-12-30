@@ -10,6 +10,14 @@ updates:
       time: '09:00'
       timezone: 'America/Vancouver'
     open-pull-requests-limit: 5
+    # Majors are deliberate migrations: Phaser 4 is a renderer rewrite (and Dependabot
+    # only bumps apps/desktop, splitting the workspace across two Phaser majors), and
+    # @types/node must track the Node 22 runtime CI pins (v26 fails the stories build).
+    ignore:
+      - dependency-name: 'phaser'
+        update-types: ['version-update:semver-major']
+      - dependency-name: '@types/node'
+        update-types: ['version-update:semver-major']
     commit-message:
       prefix: 'chore(deps)'
       include: 'scope'

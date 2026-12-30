@@ -5,7 +5,7 @@
 ## Continuity
 
 - Begin exactly where Act 23 leaves the trio on the north shore. Use `elf_lake`, `elf_lake_tent` and `elf_tent_interior`. Keep silver flowers, blue moonlight and two thin crescents, large on the left and small on the right. Let the lantern pick out faces against blue canvas. Show Saito tied up until the guard releases him.
-- Match `outfit_li_jie_robe` and `outfit_shimizu_emi_robe` throughout. Li Jie wears black shoes and Emi white sneakers. Li Jie carries the black backpack. Match Emi’s soft cream canvas bag in act 34, with a plain strap over her left shoulder and the bag on her right hip. Ailaru keeps his white embroidered robe and green pendant. Saito keeps his rectangular glasses, dark blazer, white shirt and dark trousers. The scrape and bandage are at his left wrist. From the tear in Act 28 through Act 30, match `act28_breakdown`. The left sleeve ends at mid upper arm and the burn scars extend to the wrist. His jacket is mended by the festival.
+- Match `outfit_li_jie_robe` and `outfit_shimizu_emi_robe` throughout. Li Jie wears black shoes and Emi white sneakers. Li Jie carries the black backpack. Match Emi’s soft cream canvas bag in act 34, with a plain strap over her left shoulder and the bag on her right hip. Ailaru keeps his white embroidered robe and green pendant. Saito keeps his rectangular glasses, dark blazer, white shirt and dark trousers. Act 27 shows a bandage over the scrape on his left wrist. Keep that wrist bare from the next morning onward, including the lighter and map inserts. From the tear in Act 28 through Act 30, match `act28_breakdown`. The left sleeve ends at mid upper arm and the burn scars extend to the wrist. His jacket is mended by the festival. The scars remain visible whenever his forearm is bare, including the rest in Act 35.
 - Rebuild the same `elf_village` in stages. Show the charred site before the timber arches and finished houses. Keep the fire itself in Saito’s recollection. For the train memory use `carriage_side` with only Nakamura and Saito in view.
 - At the festival, move from the crowded bonfire to the quieter stalls, then up the path to a view over the village and lake. Keep the plain pale wood of the rabbit from the carving stall. Save its return for Emi’s goodbye. A single blue petal above Emi’s left ear precedes the promise, and the fireflies precede the stumble.
 - Use `act34_kelan` for the guide’s short silver hair, green tunic with gold trim, brown leathers and sword at his left hip. Kelan leads the group. Only Emi and Saito touch the tree in `elf_sacred_tree`. Move behind the boulders for Emi’s request. Keep the ambush off camera.
@@ -97,10 +97,10 @@ Numbers count dialogue and narration from one within each act. The table gives t
 | 32 | 93 | `act32_promise` | Extreme detail insert, two human little fingers delicately hooked together for a pinky promise, warm white cuffs, glowing starlight. No faces. |
 | 33 | 1 | `act33_fireflies` | Over shoulders of both, Emi pointing skyward, thousands of tiny blue violet and silver fireflies tracing spectacular glowing spirals in the starry sky. |
 | 33 | 10 | `act33_stumble` | Dynamic diagonal, Emi stumbles forward on a loose stone, eyes wide surprised, Li Jie reaching out, blue fireflies swirling around. |
-| 33 | 12 | `act33_catch` | Li Jie catches a startled Emi against his chest. Their eyes meet. A single blue petal sits above her left ear. |
+| 33 | 12 | `act33_catch` | Li Jie catches Emi against his chest. Their eyes meet. Emi looks startled and blushes, cheeks dry, no tears. Li Jie’s band collar is buttoned to his throat. |
 | 33 | 19 | `act33_pause` | Side wide shot a step apart now. Emi embarrassed looking down, Li Jie awkwardly averting his eyes. Fireflies. |
 | 33 | 30 | `act33_descent` | Side view of Emi and Li Jie walking down the narrow path toward the festival. She watches her footing while he smiles reassuringly. |
-| 33 | 41 | `act33_secret` | Tight on Emi smiling back through tears, face turned toward the left edge. One blue petal remains above her left ear on the viewer’s right. |
+| 33 | 41 | `act33_secret` | Close on Emi looking back to the left with a bright smile. Her eyes curve into crescents with just a hint of sadness. No tears. One blue petal remains above her left ear. |
 | 33 | 44 | `act33_reminder` | Nearly deserted square after celebration, small dying bonfire. Ailaru speaking kindly to Emi and Li Jie as they return. Wide shot. |
 | 33 | 56 | `act33_fork` | Li Jie and Emi alone pausing to talk under hanging blue flower lanterns at fork of quiet footpaths, looking tenderly at one another. Full figures, no crowd. |
 | 33 | 65 | `act33_goodnight` | Over Li Jie’s shoulder, Emi tries to smile through tears. Keep the wooden rabbit out of view. |
@@ -119,7 +119,7 @@ Numbers count dialogue and narration from one within each act. The table gives t
 | 35 | 10 | `act35_rite` | Emi and Saito each press a palm against the trunk, eyes closed. The plain canvas strap crosses Emi’s shoulder. |
 | 35 | 15 | `act35_relief` | Over Li Jie’s shoulder as Emi and Saito turn from the trunk in relief. Show the plain strap of Emi’s canvas bag. |
 | 35 | 26 | `act35_wastes` | Kelan guides three tired travellers across the wasteland. His sword hangs at his left hip. Li Jie carries a black backpack, Emi her soft cream bag. Saito trudges behind the guide. |
-| 35 | 36 | `act35_rest` | Kelan sits on guard by a boulder. Saito, a young man with side-parted black hair, black rectangular glasses, white T-shirt and dark trousers, sleeps beside him with his folded navy blazer as a pillow. |
+| 35 | 36 | `act35_rest` | Kelan sits on guard by a boulder. Saito, a young man with side-parted black hair, black rectangular glasses, white T-shirt and dark trousers, sleeps beside him on his folded navy blazer. Match act28_breakdown. Irregular rose-brown burn scars run down his exposed left forearm to the wrist. |
 | 35 | 39 | `act35_whisper` | Emi crouches beside seated drowsy Li Jie, hand tentatively at his sleeve, nervous whisper. Intimate medium. No bags. |
 | 35 | 45 | `act35_secluded` | Li Jie and Emi alone behind a great standing rock, standing facing each other several steps apart, Emi bracing herself. No bags. |
 | 35 | 50 | `act35_price` | Emi alone behind boulder, very close profile, staring at ground with fear in her eyes, confessing a secret, wind in bangs. |
@@ -132,7 +132,7 @@ Numbers count dialogue and narration from one within each act. The table gives t
 | 36 | 20 | `act36_blow` | Extreme close-up on Li Jie's shocked eyes as his vision blurs into deep darkness. Dramatic Dutch angle, no assailant visible. |
 | 36 | 24 | `act36_brush` | Outdoors far from temple, Li Jie alone pushing himself up from a tangle of leafy bushes, hand on back of head, dazed in the moonlight. Close overhead. |
 | 36 | 31 | `act36_road` | Long rear view of Li Jie stumbling alone down the empty road, one hand to his head. No backpack. |
-| 36 | 49 | `act36_arch` | Low wide view of tiny Li Jie approaching the single pointed arch of the smooth black station across bare earth. No bag or sword. |
+| 36 | 49 | `act36_arch` | Low wide view of tiny Li Jie approaching the pointed arch. Continue the cracked earth and bare rocks of act36_road all the way to the station. No trees or branches. No bag or sword. |
 | 36 | 53 | `act36_hall` | Wide and symmetrical. A small Li Jie seen from behind stands reflected between immense black columns. Two dark corridor mouths lie ahead, one to each side. |
 | 36 | 61 | `act36_trace` | Li Jie crouches over a thin dark red smear leading left across the mirror floor. Only reflections and the bases of the same runed columns behind him. No stairs or exterior. |
 | 36 | 66 | `act36_passage` | Behind Li Jie, alone with one hand against the carved wall as the unlit passage disappears into blackness. |
@@ -141,7 +141,7 @@ Numbers count dialogue and narration from one within each act. The table gives t
 | 36 | 81 | `act36_gold` | Close profile as Li Jie pushes one leaf open. Golden light strikes his astonished face. Keep the sanctuary out of view. No free-standing posts. |
 | 37 | 3 | `act37_sword` | Floor level, Kelan the elf swordsman lying motionless in shadow beside the open stone door. Face and shoulder only, startled vacant eyes, dropped sword stained dark red on floor nearby, no visible injuries. |
 | 37 | 8 | `act37_sanctuary` | Extreme wide from behind tiny Li Jie. A single rectangular white marble altar stands clearly on a low plinth in the centre. A small indistinct figure lies on the floor before it. Keep the altar top indistinct and the far door unlit. |
-| 37 | 16 | `act37_emi` | Overhead view of Emi lying still on her back, eyes closed and hair spread out. A dark red stain high on the chest of her robe sits just below her collarbone, well above the belt. No weapon or visible wound. |
+| 37 | 16 | `act37_emi` | Overhead view of Emi lying still on her back, eyes closed and hair spread out. A broad dark red stain spreads across the upper chest of her robe around the second button, well above her waist. No weapon or visible wound. |
 | 37 | 21 | `act37_grief` | Tight close-up of Li Jie reaching a trembling hand toward Emi’s chestnut hair in the foreground. His face crumples. Keep the altar and her torso out of view. |
 | 37 | 27 | `act37_lost` | Close-up Li Jie alone, distraught, eyes squeezed shut, trembling, warm light on face, pale stone background. |
 | 37 | 28 | `act37_stranger` | Overhead portrait of the sleeper on his back, face up, short chestnut hair and white band collar. Crop above the chest so the dagger stays hidden. |

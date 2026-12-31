@@ -1960,7 +1960,7 @@ describe('VisualNovelReader dialogue box toggle', () => {
             return screen.getByTestId('visual-dialogue-body');
         }
 
-        it('keeps the last typed line visible until the framed passage changes', async () => {
+        it('keeps the last typed line visible until the visual passage changes', async () => {
             setReducedMotion(false);
             pinRect(isDialogueBody, { top: 0, bottom: 120, height: 120 });
             pinCursorDocumentBottom(200);
@@ -2071,7 +2071,7 @@ describe('VisualNovelReader dialogue box toggle', () => {
             }
         });
 
-        it('applies the first wheel delta from the latest framed cursor position', async () => {
+        it('applies the first wheel delta from the latest visual cursor position', async () => {
             setReducedMotion(false);
             pinRect(isDialogueBody, { top: 0, bottom: 40, height: 40 });
             pinCursorDocumentBottom(200);
@@ -2320,7 +2320,7 @@ describe('VisualNovelReader dialogue box toggle', () => {
             pinStyle(isDocumentRoot, { fontSize: '16px' });
         }
 
-        it('keeps the framed backdrop when controls compact', () => {
+        it('keeps the full-screen background image when controls compact', () => {
             resizeObserver = installCapturingResizeObserver();
             pinCompactGeometry(150);
             pinVisibleBoxes();
@@ -2329,9 +2329,12 @@ describe('VisualNovelReader dialogue box toggle', () => {
                 'controls-compact'
             );
             const reader = screen.getByTestId('visual-novel-reader');
-            expect(reader.style.getPropertyValue('--scene')).toContain(
-                'blob:active'
-            );
+            expect(reader).not.toHaveClass('framed');
+            expect(
+                screen
+                    .getByTestId('visual-novel-reader')
+                    .querySelector('[data-bg-layer="active"]')
+            ).toHaveAttribute('src', 'blob:active');
         });
 
         it('compacts the control row when it would reach the footer and un-compacts once cleared', async () => {

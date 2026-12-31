@@ -735,7 +735,7 @@ test.describe('Visual novel reader', () => {
         );
     });
 
-    test('fits Train Adventure art above dialogue and expands it when hidden', async ({
+    test('shows Train Adventure art full-screen behind the dialogue', async ({
         page,
         browserName,
     }) => {
@@ -802,26 +802,14 @@ test.describe('Visual novel reader', () => {
             await expect(artwork).toHaveJSProperty('complete', true);
             await expect(artwork).not.toHaveJSProperty('naturalWidth', 0);
             await expect(async () => {
-                const panel = await dialogue.boundingBox();
-                if (!panel) throw new Error('Missing dialogue panel');
+                const readerFrame = await visual.root.boundingBox();
+                if (!readerFrame) throw new Error('Missing reader frame');
                 for (const layer of [
                     visual.activeBackground,
                     visual.stagingBackground,
                 ]) {
-                    await expect(layer).toHaveCSS('object-fit', 'contain');
-                    const frame = await layer.boundingBox();
-                    if (!frame) throw new Error('Missing illustration frame');
-                    expect(frame.x).toBeGreaterThanOrEqual(48);
-                    expect(frame.y).toBeGreaterThanOrEqual(0);
-                    expect(frame.height).toBeGreaterThan(0);
-                    expect(frame.y + frame.height).toBeLessThanOrEqual(panel.y);
-                    if (size.width === 1024) {
-                        const settings =
-                            await visual.settingsButton.boundingBox();
-                        if (!settings)
-                            throw new Error('Missing settings button');
-                        expect(boxesOverlap(frame, settings)).toBe(false);
-                    }
+                    await expect(layer).toHaveCSS('object-fit', 'cover');
+                    expect(await layer.boundingBox()).toEqual(readerFrame);
                 }
             }).toPass({ timeout: 5000 });
 
@@ -829,9 +817,7 @@ test.describe('Visual novel reader', () => {
                 .getByRole('button', { name: 'Hide dialogue box' })
                 .click();
             await expect(dialogue).toBeHidden();
-            expect(await visual.activeBackground.boundingBox()).toEqual(
-                await visual.root.boundingBox()
-            );
+            await expect(visual.activeBackground).toBeVisible();
             await page
                 .getByRole('button', { name: 'Show dialogue box' })
                 .click();
@@ -839,8 +825,8 @@ test.describe('Visual novel reader', () => {
             await expectCanonicalVisualLine(page, 1);
         }
 
-        // The first three passages share one picture. The third passage is
-        // shorter, which used to enlarge that picture in landscape.
+        // The first three passages share one picture. The full-screen frame
+        // must not move when passage lengths change.
         const initialFrame = await artwork.boundingBox();
         expect(initialFrame).not.toBeNull();
         for (const line of [2, 3]) {

@@ -6,6 +6,7 @@
     Locale,
     StoryFlowConfig,
   } from '@aquila/stories';
+  import { hasCastInclusiveBackgrounds } from '@aquila/stories/async';
   import { getTranslations } from '@aquila/stories/translations';
   import ActPanel from '@/components/ActPanel.svelte';
   import VisualBacklog from '@/components/VisualBacklog.svelte';
@@ -115,6 +116,7 @@
   }: Props = $props();
 
   let snapshot = $state<VisualSnapshot>(emptySnapshot);
+  let castInclusive = $derived(hasCastInclusiveBackgrounds(storyId));
   let stagingImage = $state<globalThis.HTMLImageElement>();
   let reducedMotion = $state(false);
   let isTyping = $state(false);
@@ -701,6 +703,8 @@
   data-visual-release-state={snapshot.release}
   class="visual-novel-reader"
   class:has-second-line={secondDialogue !== null}
+  class:cast-inclusive={castInclusive}
+  class:art-only={dialogueHidden}
   style="height: 100dvh; min-height: 0;"
   style:--vn-anchor-reserve="{anchorReserve}px"
   style:--vn-anchor-top="{anchorTop}px"
@@ -908,6 +912,21 @@
 <style>
   .visual-novel-reader {
     --dialogue-box-height: 14.4rem;
+    /* The fixed toast/status stack above must never intersect the box:
+       --vn-anchor-reserve is the shell-measured stack height and
+       --vn-anchor-top its measured position, so the box yields its
+       max-height (and, past a readable one-line floor, its min-height
+       too); the body scrolls to keep the current line readable. */
+    --dialogue-max-height: calc(
+      100dvh -
+      max(
+        calc(1.25rem + 44px + env(safe-area-inset-top)),
+        var(--vn-anchor-top, 0px)
+      ) -
+      max(1rem, env(safe-area-inset-bottom)) -
+      var(--vn-anchor-reserve, 0px)
+    );
+    --dialogue-panel-cap: var(--dialogue-max-height);
     position: relative;
     width: 100%;
     overflow: hidden;
@@ -1010,26 +1029,12 @@
     z-index: 10;
     max-width: 72rem;
     height: auto;
-    /* The fixed toast/status stack above must never intersect the box:
-       --vn-anchor-reserve is the shell-measured stack height and
-       --vn-anchor-top its measured position, so the box yields its
-       max-height (and, past a readable one-line floor, its min-height
-       too); the body scrolls to keep the current line readable. */
-    --dialogue-max-height: calc(
-      100dvh -
-      max(
-        calc(1.25rem + 44px + env(safe-area-inset-top)),
-        var(--vn-anchor-top, 0px)
-      ) -
-      max(1rem, env(safe-area-inset-bottom)) -
-      var(--vn-anchor-reserve, 0px)
-    );
     min-height: min(
       var(--dialogue-box-height),
-      var(--dialogue-max-height),
+      var(--dialogue-panel-cap),
       max(6rem, calc(var(--dialogue-box-height) - var(--vn-anchor-reserve, 0px)))
     );
-    max-height: var(--dialogue-max-height);
+    max-height: var(--dialogue-panel-cap);
     overflow: hidden;
     display: grid;
     grid-template-columns: minmax(0, 1fr);
@@ -1144,6 +1149,9 @@
     width: 0.45rem;
     height: 1.15em;
     margin-left: 0.2rem;
+    /* Zero layout width: a final glyph near the right edge cannot push the
+       cursor onto its own line and make the follower snap back at completion. */
+    margin-right: -0.65rem;
     vertical-align: text-bottom;
     background: #7dd3fc;
     animation: cursor-pulse 800ms ease-in-out infinite;
@@ -1174,6 +1182,39 @@
 
     .visual-novel-reader.has-second-line {
       --dialogue-box-height: 40dvh;
+    }
+
+    /* Cast-inclusive art loses too much of a wide ensemble to cover on an
+       upright phone. Give it a stable contain region above the capped
+       dialogue instead; other stories and orientations keep full-screen cover. */
+    .visual-novel-reader.cast-inclusive {
+      --dialogue-panel-cap: min(56dvh, var(--dialogue-max-height));
+      --cast-art-reserve-floor: 0px;
+      --cast-art-top: calc(
+        max(
+          calc(1.25rem + 44px + env(safe-area-inset-top)),
+          var(--vn-anchor-top, 0px)
+        ) +
+        max(var(--cast-art-reserve-floor), var(--vn-anchor-reserve, 0px)) +
+        0.5rem
+      );
+      --cast-art-left: max(3.5rem, env(safe-area-inset-left));
+      --cast-art-right: max(0.5rem, env(safe-area-inset-right));
+      --cast-art-bottom: calc(
+        max(1rem, env(safe-area-inset-bottom)) +
+        var(--dialogue-panel-cap) + 0.75rem
+      );
+    }
+
+    .visual-novel-reader.cast-inclusive:not(.art-only) .background-layer {
+      inset: var(--cast-art-top) auto auto var(--cast-art-left);
+      width: calc(100% - var(--cast-art-left) - var(--cast-art-right));
+      height: calc(100dvh - var(--cast-art-top) - var(--cast-art-bottom));
+      object-fit: contain;
+    }
+
+    .visual-novel-reader.cast-inclusive.art-only .background-layer {
+      object-fit: contain;
     }
 
     .dialogue-box {
@@ -1222,10 +1263,23 @@
     }
   }
 
+  /* Taller upright phones have room to reserve one compact toast even before
+     it appears, keeping the contained illustration stationary when notices
+     open, expire, or close. Short phones use only the measured notice height. */
+  @media (max-width: 47.99rem) and (orientation: portrait) and (min-height: 640px) {
+    .visual-novel-reader.cast-inclusive {
+      --cast-art-reserve-floor: 100px;
+    }
+  }
+
   @media (max-height: 31rem) and (orientation: landscape) {
     .visual-novel-reader,
     .visual-novel-reader.has-second-line {
       --dialogue-box-height: 7.6rem;
+    }
+
+    .visual-novel-reader.cast-inclusive {
+      --dialogue-panel-cap: min(56dvh, var(--dialogue-max-height));
     }
 
     .visual-portrait {

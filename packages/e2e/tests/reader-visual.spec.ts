@@ -804,12 +804,30 @@ test.describe('Visual novel reader', () => {
             await expect(async () => {
                 const readerFrame = await visual.root.boundingBox();
                 if (!readerFrame) throw new Error('Missing reader frame');
+                const uprightCastArt =
+                    size.width === 390 && size.height === 844;
+                const panel = await dialogue.boundingBox();
+                if (!panel) throw new Error('Missing dialogue panel');
                 for (const layer of [
                     visual.activeBackground,
                     visual.stagingBackground,
                 ]) {
-                    await expect(layer).toHaveCSS('object-fit', 'cover');
-                    expect(await layer.boundingBox()).toEqual(readerFrame);
+                    const frame = await layer.boundingBox();
+                    if (!frame) throw new Error('Missing artwork frame');
+                    if (uprightCastArt) {
+                        await expect(layer).toHaveCSS('object-fit', 'contain');
+                        expect(frame.width).toBeLessThan(readerFrame.width);
+                        expect(frame.height).toBeLessThan(readerFrame.height);
+                        expect(frame.x).toBeGreaterThanOrEqual(readerFrame.x);
+                        expect(frame.y).toBeGreaterThanOrEqual(readerFrame.y);
+                        expect(frame.x + frame.width).toBeLessThanOrEqual(
+                            readerFrame.x + readerFrame.width
+                        );
+                        expect(boxesOverlap(frame, panel)).toBe(false);
+                    } else {
+                        await expect(layer).toHaveCSS('object-fit', 'cover');
+                        expect(frame).toEqual(readerFrame);
+                    }
                 }
             }).toPass({ timeout: 5000 });
 
@@ -874,6 +892,75 @@ test.describe('Visual novel reader', () => {
         }
     });
 
+    test('caps long Train Adventure dialogue at 56dvh in short landscape', async ({
+        page,
+    }) => {
+        await page.setViewportSize({ width: 844, height: 390 });
+        await page.addInitScript(() => {
+            localStorage.setItem('aquila:reader-second-language:v1', 'zh');
+        });
+        const visual = await openLongTrainDialogue(page);
+        await expect(visual.dialogueBody).toContainText('forehead.');
+        const panel = await visual.dialogueBox.boundingBox();
+        expect(panel).not.toBeNull();
+        expect(panel!.height).toBeLessThanOrEqual(390 * 0.56 + 1);
+        await expect
+            .poll(() =>
+                visual.dialogueBody.evaluate(
+                    body => body.scrollHeight - body.clientHeight
+                )
+            )
+            .toBeGreaterThan(0);
+    });
+
+    test('keeps Demon Lord typing scroll stable when the cursor reaches the right edge', async ({
+        page,
+    }) => {
+        await page.setViewportSize({ width: 390, height: 844 });
+        await page.addInitScript(() => {
+            localStorage.setItem('aquila:reader-mode:v1', 'visual');
+            localStorage.setItem('aquila:reader-typing-speed:v1', 'normal');
+        });
+        await page.goto(
+            '/en/reader?story=demon_lord_is_hiring&scene=act1&dialogue=1'
+        );
+        const visual = new VisualReaderPage(page);
+        await expect(visual.root).toBeVisible();
+        await page.addStyleTag({
+            content: 'astro-dev-toolbar { display: none !important; }',
+        });
+        const cursor = page.getByTestId('visual-typewriter-cursor');
+        await expect(cursor).toBeVisible();
+        await expect(cursor).toHaveCount(0, { timeout: 15_000 });
+        await page.evaluate(() => {
+            const sampleWindow = window as typeof window & {
+                typingScrollSamples?: number[];
+                typingScrollTimer?: number;
+            };
+            sampleWindow.typingScrollSamples = [];
+            sampleWindow.typingScrollTimer = window.setInterval(() => {
+                const body = document.querySelector<HTMLElement>(
+                    '[data-testid="visual-dialogue-body"]'
+                );
+                sampleWindow.typingScrollSamples?.push(body?.scrollTop ?? -1);
+            }, 16);
+        });
+        await visual.dialogueFooter
+            .getByRole('button', { name: 'Continue' })
+            .click();
+        await expect(cursor).toBeVisible();
+        await expect(cursor).toHaveCount(0, { timeout: 15_000 });
+        const maxScroll = await page.evaluate(() => {
+            const sampleWindow = window as typeof window & {
+                typingScrollSamples?: number[];
+                typingScrollTimer?: number;
+            };
+            window.clearInterval(sampleWindow.typingScrollTimer);
+            return Math.max(0, ...(sampleWindow.typingScrollSamples ?? []));
+        });
+        expect(maxScroll).toBe(0);
+    });
+
     test('keeps Train Adventure text and controls usable at 200% with a status message', async ({
         page,
     }) => {
@@ -918,7 +1005,11 @@ test.describe('Visual novel reader', () => {
             const panel = (await visual.dialogueBox.boundingBox())!;
             expect(frame.height).toBeGreaterThan(0);
             expect(frame.width).toBeGreaterThan(0);
-            expect(frame).toEqual(readerFrame);
+            if (width === 320 && height === 568) {
+                expect(boxesOverlap(frame, panel)).toBe(false);
+            } else {
+                expect(frame).toEqual(readerFrame);
+            }
             expect(boxesOverlap(panel, pill)).toBe(false);
         }
     });

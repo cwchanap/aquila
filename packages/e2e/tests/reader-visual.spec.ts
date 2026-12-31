@@ -817,7 +817,9 @@ test.describe('Visual novel reader', () => {
                 .getByRole('button', { name: 'Hide dialogue box' })
                 .click();
             await expect(dialogue).toBeHidden();
-            await expect(visual.activeBackground).toBeVisible();
+            expect(await visual.activeBackground.boundingBox()).toEqual(
+                await visual.root.boundingBox()
+            );
             await page
                 .getByRole('button', { name: 'Show dialogue box' })
                 .click();
@@ -911,13 +913,13 @@ test.describe('Visual novel reader', () => {
                     .click({ trial: true });
             }
             const frame = (await visual.activeBackground.boundingBox())!;
+            const readerFrame = (await visual.root.boundingBox())!;
             const pill = (await status.boundingBox())!;
             const panel = (await visual.dialogueBox.boundingBox())!;
             expect(frame.height).toBeGreaterThan(0);
             expect(frame.width).toBeGreaterThan(0);
-            expect(boxesOverlap(frame, pill)).toBe(false);
+            expect(frame).toEqual(readerFrame);
             expect(boxesOverlap(panel, pill)).toBe(false);
-            expect(frame.y + frame.height).toBeLessThanOrEqual(panel.y);
         }
     });
 
@@ -1057,7 +1059,9 @@ test.describe('Visual novel reader', () => {
         // viewport geometry and component-level accessibility contract.
         test.skip(testInfo.project.name !== 'chromium');
         // Line 32 overflows even with narrower fallback fonts on a short phone.
-        await page.setViewportSize({ width: 360, height: 640 });
+        // The full-screen reader lets the panel use more vertical space than
+        // the old reserved art frame did, so use a shorter phone envelope here.
+        await page.setViewportSize({ width: 360, height: 480 });
         await page.addInitScript(() => {
             localStorage.setItem('aquila:reader-second-language:v1', 'zh');
         });

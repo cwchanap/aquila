@@ -1801,8 +1801,11 @@ test.describe('note notifications', () => {
             const pillBox = (await pill.boundingBox())!;
             const artwork = page.locator('[data-bg-layer="active"]');
             const frame = (await artwork.boundingBox())!;
+            const readerFrame = (await page
+                .getByTestId('visual-novel-reader')
+                .boundingBox())!;
             expect(frame.height).toBeGreaterThan(0);
-            expect(frame.x + frame.width).toBeLessThanOrEqual(toastBox.x);
+            expect(frame).toEqual(readerFrame);
             const dialogueBox = (await page
                 .locator('.dialogue-box')
                 .boundingBox())!;
@@ -1814,10 +1817,8 @@ test.describe('note notifications', () => {
                 boxesIntersect(pillBox, dialogueBox),
                 `status pill ${JSON.stringify(pillBox)} must not intersect the VN dialogue box ${JSON.stringify(dialogueBox)}`
             ).toBe(false);
-            expect(frame.y + frame.height).toBeLessThanOrEqual(dialogueBox.y);
-
             // The overflowing dialogue can grow when the toast expires, but
-            // the same illustration must stay fixed above it.
+            // the full-screen illustration must stay fixed behind it.
             await page.clock.runFor(4000);
             await expect(toast).toHaveCount(0);
             await expect(async () => {
@@ -1826,7 +1827,6 @@ test.describe('note notifications', () => {
                     .boundingBox())!;
                 expect(panel.height).toBeGreaterThan(dialogueBox.height);
                 expect(await artwork.boundingBox()).toEqual(frame);
-                expect(frame.y + frame.height).toBeLessThanOrEqual(panel.y);
             }).toPass({ timeout: 5000 });
         });
 
@@ -4870,7 +4870,7 @@ test.describe('note notifications', () => {
         test('phone VN: manual wheel scroll during typing holds until the next line', async ({
             page,
         }) => {
-            // The roomy-overflow envelope: a phone VN box with a long
+            // The roomy-overflow envelope: a short phone VN box with a long
             // bilingual line overflows the dialogue body while speaker + one
             // line still fit, so the per-glyph readability effect used to
             // reset scrollTop to 0 on every glyph tick — undoing the user's
@@ -4879,7 +4879,7 @@ test.describe('note notifications', () => {
             // (10ms/glyph) exercises the identical suspension mechanics at
             // a tighter tick rate while keeping the original 30s budget
             // room for the typing-completion assertions below.
-            await page.setViewportSize({ width: 360, height: 640 });
+            await page.setViewportSize({ width: 360, height: 480 });
             await seedReaderPrefs(page, 'visual', 'fast');
             await page.addInitScript(() => {
                 localStorage.setItem('aquila:reader-second-language:v1', 'zh');

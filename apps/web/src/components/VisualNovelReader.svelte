@@ -380,7 +380,9 @@
         }
         suspend();
     };
-    body.addEventListener('wheel', onWheel, { passive: false });
+    body.addEventListener('wheel', onWheel, {
+        passive: !isTyping || typingFollowSuspended,
+    });
     body.addEventListener('touchmove', suspend, { passive: true });
     body.addEventListener('keydown', suspendIfScrollKey);
     body.addEventListener('pointerdown', suspendIfScrollbarPointerDown);
@@ -816,9 +818,10 @@
           <div class="dialogue-passage">
           {#if isTyping}
             <div class="passage-reserve" aria-hidden="true">
-              <!-- Size the adaptive panel from the finished text. A trailing
-                   cursor can wrap onto its own line and shift the art on reveal. -->
-              <p class="dialogue-text" lang={textLang}><RubyText text={currentLine.dialogue} ruby={currentLine.ruby} show={furigana} /><span class="typewriter-cursor typewriter-cursor-reserve" aria-hidden="true"></span></p>
+              <!-- Size the adaptive panel from the finished text. The visible
+                   typing cursor stays out of this hidden copy so it cannot wrap
+                   onto an extra line. -->
+              <p class="dialogue-text" lang={textLang}><RubyText text={currentLine.dialogue} ruby={currentLine.ruby} show={furigana} /></p>
               {#if secondLine}
                 <p class="second-text" lang={secondLang}><RubyText text={secondLine.dialogue} ruby={secondLine.ruby} show={furigana} /></p>
               {/if}
@@ -923,6 +926,10 @@
     object-fit: cover;
   }
 
+  .background-layer:not([src]) {
+    opacity: 0;
+  }
+
   .background-staging {
     z-index: -2;
   }
@@ -1008,11 +1015,7 @@
        --vn-anchor-top its measured position, so the box yields its
        max-height (and, past a readable one-line floor, its min-height
        too); the body scrolls to keep the current line readable. */
-    min-height: min(
-      var(--dialogue-box-height),
-      max(6rem, calc(var(--dialogue-box-height) - var(--vn-anchor-reserve, 0px)))
-    );
-    max-height: calc(
+    --dialogue-max-height: calc(
       100dvh -
       max(
         calc(1.25rem + 44px + env(safe-area-inset-top)),
@@ -1021,8 +1024,15 @@
       max(1rem, env(safe-area-inset-bottom)) -
       var(--vn-anchor-reserve, 0px)
     );
+    min-height: min(
+      var(--dialogue-box-height),
+      var(--dialogue-max-height),
+      max(6rem, calc(var(--dialogue-box-height) - var(--vn-anchor-reserve, 0px)))
+    );
+    max-height: var(--dialogue-max-height);
     overflow: hidden;
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     grid-template-rows: minmax(0, 1fr) minmax(2.75rem, auto);
     padding: clamp(1rem, 2.5vw, 2rem);
     margin-inline: auto;
@@ -1143,10 +1153,6 @@
     animation: none;
   }
 
-  .typewriter-cursor-reserve {
-    animation: none;
-  }
-
   .progress {
     flex-shrink: 0;
     margin: 0;
@@ -1168,6 +1174,41 @@
 
     .visual-novel-reader.has-second-line {
       --dialogue-box-height: 40dvh;
+    }
+
+    .dialogue-box {
+      left: max(3.5rem, env(safe-area-inset-left));
+      right: max(0.5rem, env(safe-area-inset-right));
+      padding: min(0.75rem, 12px);
+      grid-template-rows: auto minmax(0, 1fr) auto;
+      gap: min(0.5rem, 8px);
+    }
+
+    .vn-control-row {
+      position: static;
+      justify-content: flex-end;
+    }
+
+    .dialogue-body {
+      padding-right: 0;
+    }
+
+    .dialogue-footer {
+      gap: min(0.5rem, 8px);
+    }
+
+    .action-slot {
+      min-width: max-content;
+    }
+
+    .action-slot :global(.next-control) {
+      padding-inline: min(0.5rem, 8px);
+    }
+
+    .progress {
+      flex-shrink: 1;
+      text-wrap: balance;
+      line-height: 1.2;
     }
 
     .visual-portrait {
@@ -1199,6 +1240,54 @@
       min-height: 0;
       font-size: 1rem;
       line-height: 1.45;
+    }
+  }
+
+  /* Preserve space for one full line even at a 32px root font. */
+  @media (max-width: 640px), (max-height: 520px) {
+    .vn-control-row :global(button),
+    .action-slot :global(button) {
+      padding-block: 0;
+      min-height: 44px;
+      min-width: 44px;
+      height: 44px;
+      font-size: min(1rem, 18px);
+    }
+
+    .vn-control-row :global(.hide-control) {
+      width: 44px;
+    }
+
+    .vn-control-row :global(.history-control) {
+      padding-inline: 8px;
+    }
+
+    .dialogue-footer {
+      min-height: 44px;
+    }
+
+    /* A one-rem scroll fade can obscure the only visible line at high zoom. */
+    .dialogue-body {
+      animation: none;
+    }
+
+    .speaker {
+      margin-bottom: min(0.5rem, 8px);
+    }
+
+    .progress {
+      font-size: min(0.8rem, 14px);
+    }
+  }
+
+  @media (max-height: 520px) and (orientation: landscape) {
+    .dialogue-box {
+      padding: 8px;
+      grid-template-rows: minmax(0, 1fr) auto;
+    }
+
+    .dialogue-body {
+      padding-right: 156px;
     }
   }
 

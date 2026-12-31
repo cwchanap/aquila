@@ -1,7 +1,7 @@
 import { execFile } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { access, lstat, readdir, readFile, stat } from 'node:fs/promises';
-import { relative, resolve } from 'node:path';
+import { dirname, relative, resolve } from 'node:path';
 import { promisify } from 'node:util';
 import {
     assertReleaseIdMatchesContentSha256,
@@ -87,19 +87,18 @@ const execFileAsync = promisify(execFile);
 
 // Returns the subset of `paths` git currently tracks, or null when git
 // cannot answer (not installed, not a work tree).
-async function trackedFixtureFiles(paths: string[]): Promise<Set<string> | null> {
+async function trackedFixtureFiles(
+    paths: string[]
+): Promise<Set<string> | null> {
     try {
-        const { stdout } = await execFileAsync(
-            'git',
-            [
-                '-C',
-                repositoryRoot,
-                'ls-files',
-                '-z',
-                '--',
-                ...paths.map(path => relative(repositoryRoot, path)),
-            ]
-        );
+        const { stdout } = await execFileAsync('git', [
+            '-C',
+            repositoryRoot,
+            'ls-files',
+            '-z',
+            '--',
+            ...paths.map(path => relative(repositoryRoot, path)),
+        ]);
         return new Set(
             stdout
                 .split('\0')
@@ -165,9 +164,19 @@ export async function verifyVisualFixtures(
         problems.push(`release coverage: ${String(error)}`);
     }
 
-    const sourceFiles = await walkFiles(resolve(mediaRoot, STORY_ID));
+    const storyDir = resolve(mediaRoot, STORY_ID);
+    const sourceFiles = await walkFiles(storyDir);
+    const endingsDir = resolve(storyDir, 'endings');
     const presentSources = new Set<string>();
     for (const path of sourceFiles) {
+        // Media Sync validates ending avatars separately from the preview fixtures.
+        if (
+            path === resolve(storyDir, '.gitignore') ||
+            path === resolve(storyDir, 'endings.dvc') ||
+            (dirname(path) === endingsDir && path.endsWith('.png'))
+        ) {
+            continue;
+        }
         const rel = relative(mediaRoot, path).split('\\').join('/');
         presentSources.add(rel);
         const expected = APPROVED_FIXTURE_SOURCES.get(rel);
@@ -318,7 +327,10 @@ export async function verifyVisualFixtures(
         // content-addressed) fixture silently disappears from `git status`.
         // Assert every file the release references is git-tracked.
         const expectedFiles = [
-            resolve(publicRoot, getCurrentPointerPath(STORY_ID, PREVIEW_TARGET)),
+            resolve(
+                publicRoot,
+                getCurrentPointerPath(STORY_ID, PREVIEW_TARGET)
+            ),
             resolve(publicRoot, pointer.manifestPath),
             ...manifest.assets.flatMap(asset => [
                 resolve(publicRoot, asset.variants.webp.path),
@@ -332,7 +344,9 @@ export async function verifyVisualFixtures(
         ];
         const tracked = await trackedFixtureFiles(expectedFiles);
         if (tracked === null) {
-            problems.push('git ls-files failed — cannot check fixture tracking');
+            problems.push(
+                'git ls-files failed — cannot check fixture tracking'
+            );
         } else {
             for (const path of expectedFiles) {
                 if (!tracked.has(path)) {

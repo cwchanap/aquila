@@ -233,6 +233,7 @@ function wireHappyPath(overrides?: {
     sourceIsOpaque?: (path: string) => boolean;
     objectIsOpaque?: (path: string) => boolean;
     extraSourcePath?: string;
+    hydratedEnding?: boolean;
     sourceSizeBytes?: number;
     includeStaleManifest?: boolean;
     omitApprovedSource?: string;
@@ -245,10 +246,7 @@ function wireHappyPath(overrides?: {
     const release = buildConsistentRelease();
     // The verifier asks git which release files are tracked. Echo every
     // requested pathspec back as tracked; an untrackedPath override drops it.
-    mockExecFile[promisify.custom] = async (
-        _cmd: string,
-        args: string[]
-    ) => {
+    mockExecFile[promisify.custom] = async (_cmd: string, args: string[]) => {
         if (overrides?.gitFailure) {
             throw new Error('git not available');
         }
@@ -279,7 +277,17 @@ function wireHappyPath(overrides?: {
     mockReaddir.mockImplementation(async (path: string) => {
         const p = String(path).replaceAll('\\', '/');
         if (p.endsWith(`${mediaRootSuffix}/the_seventh_mirror`)) {
-            return [entry('backgrounds', true), entry('characters', true)];
+            const entries = [
+                entry('backgrounds', true),
+                entry('characters', true),
+                entry('.gitignore', false),
+                entry('endings.dvc', false),
+            ];
+            if (overrides?.hydratedEnding) entries.push(entry('endings', true));
+            return entries;
+        }
+        if (p.endsWith(`${mediaRootSuffix}/the_seventh_mirror/endings`)) {
+            return [entry('ch28_act8.png', false)];
         }
         if (p.endsWith(`${mediaRootSuffix}/the_seventh_mirror/backgrounds`)) {
             return [entry('chapter_1', true)];
@@ -460,6 +468,12 @@ describe('verify-visual-fixtures', () => {
 
     it('passes silently when all fixtures are consistent', async () => {
         wireHappyPath();
+        const { verifyVisualFixtures } = await importVerify();
+        await expect(verifyVisualFixtures()).resolves.toBeUndefined();
+    });
+
+    it('keeps a hydrated ending avatar outside the preview fixture set', async () => {
+        wireHappyPath({ hydratedEnding: true });
         const { verifyVisualFixtures } = await importVerify();
         await expect(verifyVisualFixtures()).resolves.toBeUndefined();
     });

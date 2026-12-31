@@ -56,6 +56,27 @@ async function openAndCloseVisualBacklog(page: Page): Promise<void> {
     await expect(trigger).toBeFocused();
 }
 
+async function paintedImageBox(locator: Locator) {
+    const box = await locator.evaluate((img: HTMLImageElement) => {
+        const frame = img.getBoundingClientRect();
+        if (!img.naturalWidth || !img.naturalHeight) return null;
+        const scale = Math.min(
+            frame.width / img.naturalWidth,
+            frame.height / img.naturalHeight
+        );
+        const width = img.naturalWidth * scale;
+        const height = img.naturalHeight * scale;
+        return {
+            x: frame.x + (frame.width - width) / 2,
+            y: frame.y + (frame.height - height) / 2,
+            width,
+            height,
+        };
+    });
+    expect(box).not.toBeNull();
+    return box!;
+}
+
 function boxesOverlap(
     left: NonNullable<Awaited<ReturnType<Locator['boundingBox']>>>,
     right: NonNullable<Awaited<ReturnType<Locator['boundingBox']>>>
@@ -791,6 +812,8 @@ test.describe('Visual novel reader', () => {
             { width: 1280, height: 720 },
             { width: 1024, height: 768 },
             { width: 390, height: 844 },
+            { width: 390, height: 664 },
+            { width: 768, height: 1024 },
             { width: 844, height: 390 },
         ]) {
             await page.setViewportSize(size);
@@ -804,8 +827,7 @@ test.describe('Visual novel reader', () => {
             await expect(async () => {
                 const readerFrame = await visual.root.boundingBox();
                 if (!readerFrame) throw new Error('Missing reader frame');
-                const uprightCastArt =
-                    size.width === 390 && size.height === 844;
+                const uprightCastArt = size.height > size.width;
                 const panel = await dialogue.boundingBox();
                 if (!panel) throw new Error('Missing dialogue panel');
                 for (const layer of [
@@ -830,6 +852,17 @@ test.describe('Visual novel reader', () => {
                     }
                 }
             }).toPass({ timeout: 5000 });
+
+            if (size.width === 390 && size.height === 664) {
+                const painted = await paintedImageBox(artwork);
+                expect(painted.width).toBeGreaterThan(290);
+                expect(painted.height).toBeGreaterThan(160);
+            }
+            if (size.width === 768 && size.height === 1024) {
+                const painted = await paintedImageBox(artwork);
+                expect(painted.width).toBeGreaterThan(640);
+                expect(painted.height).toBeGreaterThan(360);
+            }
 
             await page
                 .getByRole('button', { name: 'Hide dialogue box' })

@@ -1175,20 +1175,12 @@
     }
   }
 
-  @media (max-width: 47.99rem) and (orientation: portrait) {
-    .visual-novel-reader {
-      --dialogue-box-height: 32dvh;
-    }
-
-    .visual-novel-reader.has-second-line {
-      --dialogue-box-height: 40dvh;
-    }
-
-    /* Cast-inclusive art loses too much of a wide ensemble to cover on an
-       upright phone. Give it a stable contain region above the capped
-       dialogue instead; other stories and orientations keep full-screen cover. */
+  /* Cast-inclusive art loses too much of a wide ensemble to cover on an
+     upright screen. Give it a stable contain region above the capped dialogue
+     instead; other stories and landscape orientations keep full-screen cover. */
+  @media (orientation: portrait) {
     .visual-novel-reader.cast-inclusive {
-      --dialogue-panel-cap: min(56dvh, var(--dialogue-max-height));
+      --dialogue-panel-cap: min(45dvh, var(--dialogue-max-height));
       --cast-art-reserve-floor: 0px;
       --cast-art-top: calc(
         max(
@@ -1198,8 +1190,8 @@
         max(var(--cast-art-reserve-floor), var(--vn-anchor-reserve, 0px)) +
         0.5rem
       );
-      --cast-art-left: max(3.5rem, env(safe-area-inset-left));
-      --cast-art-right: max(0.5rem, env(safe-area-inset-right));
+      --cast-art-left: max(4rem, env(safe-area-inset-left));
+      --cast-art-right: max(1rem, env(safe-area-inset-right));
       --cast-art-bottom: calc(
         max(1rem, env(safe-area-inset-bottom)) +
         var(--dialogue-panel-cap) + 0.75rem
@@ -1215,6 +1207,21 @@
 
     .visual-novel-reader.cast-inclusive.art-only .background-layer {
       object-fit: contain;
+    }
+  }
+
+  @media (max-width: 47.99rem) and (orientation: portrait) {
+    .visual-novel-reader {
+      --dialogue-box-height: 32dvh;
+    }
+
+    .visual-novel-reader.has-second-line {
+      --dialogue-box-height: 40dvh;
+    }
+
+    .visual-novel-reader.cast-inclusive {
+      --cast-art-left: max(3.5rem, env(safe-area-inset-left));
+      --cast-art-right: max(0.5rem, env(safe-area-inset-right));
     }
 
     .dialogue-box {
@@ -1263,10 +1270,10 @@
     }
   }
 
-  /* Taller upright phones have room to reserve one compact toast even before
+  /* Taller upright screens have room to reserve one compact toast even before
      it appears, keeping the contained illustration stationary when notices
-     open, expire, or close. Short phones use only the measured notice height. */
-  @media (max-width: 47.99rem) and (orientation: portrait) and (min-height: 640px) {
+     open, expire, or close. Shorter screens use only the measured notice height. */
+  @media (orientation: portrait) and (min-height: 640px) {
     .visual-novel-reader.cast-inclusive {
       --cast-art-reserve-floor: 100px;
     }

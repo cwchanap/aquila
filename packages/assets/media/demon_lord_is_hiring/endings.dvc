@@ -1,0 +1,6 @@
+outs:
+- md5: 7d0bc53de26fa78b7a68b4b5acb53333.dir
+  size: 4611384
+  nfiles: 3
+  hash: md5
+  path: endings

@@ -925,7 +925,7 @@ test.describe('Visual novel reader', () => {
         }
     });
 
-    test('caps long Train Adventure dialogue at 56dvh in short landscape', async ({
+    test('caps long Train Adventure dialogue in landscape', async ({
         page,
     }) => {
         await page.setViewportSize({ width: 844, height: 390 });
@@ -934,16 +934,80 @@ test.describe('Visual novel reader', () => {
         });
         const visual = await openLongTrainDialogue(page);
         await expect(visual.dialogueBody).toContainText('forehead.');
-        const panel = await visual.dialogueBox.boundingBox();
-        expect(panel).not.toBeNull();
-        expect(panel!.height).toBeLessThanOrEqual(390 * 0.56 + 1);
-        await expect
-            .poll(() =>
-                visual.dialogueBody.evaluate(
-                    body => body.scrollHeight - body.clientHeight
+        for (const { width, height, cap } of [
+            { width: 844, height: 390, cap: 0.56 },
+            { width: 960, height: 540, cap: 0.65 },
+        ]) {
+            await page.setViewportSize({ width, height });
+            await expect
+                .poll(async () => {
+                    const panel = await visual.dialogueBox.boundingBox();
+                    return panel?.height ?? 0;
+                })
+                .toBeLessThanOrEqual(height * cap + 1);
+            await expect
+                .poll(() =>
+                    visual.dialogueBody.evaluate(
+                        body => body.scrollHeight - body.clientHeight
+                    )
                 )
-            )
-            .toBeGreaterThan(0);
+                .toBeGreaterThan(0);
+        }
+    });
+
+    test('registers the wheel listener passively after manual typing scroll', async ({
+        page,
+        browserName,
+    }) => {
+        test.skip(
+            browserName !== 'chromium',
+            'CDP listener inspection requires Chromium'
+        );
+        await page.setViewportSize({ width: 844, height: 390 });
+        await page.addInitScript(() => {
+            localStorage.setItem('aquila:reader-mode:v1', 'visual');
+            localStorage.setItem('aquila:reader-typing-speed:v1', 'normal');
+            localStorage.setItem('aquila:reader-second-language:v1', 'zh');
+        });
+        await page.goto(
+            '/en/reader?story=train_adventure&scene=act1&dialogue=31'
+        );
+        const visual = new VisualReaderPage(page);
+        await expect(visual.root).toBeVisible();
+        await page.addStyleTag({
+            content: 'astro-dev-toolbar { display: none !important; }',
+        });
+        await visual.dialogueFooter
+            .getByRole('button', { name: 'Continue' })
+            .click();
+        await expect(
+            page.getByTestId('visual-typewriter-cursor')
+        ).toBeVisible();
+
+        const cdp = await page.context().newCDPSession(page);
+        const wheelListenerPassives = async () => {
+            const evaluation = await cdp.send('Runtime.evaluate', {
+                expression:
+                    'document.querySelector(\'[data-testid="visual-dialogue-body"]\')',
+            });
+            if (!evaluation.result.objectId) return [];
+            const listeners = await cdp.send('DOMDebugger.getEventListeners', {
+                objectId: evaluation.result.objectId,
+            });
+            return listeners.listeners
+                .filter(listener => listener.type === 'wheel')
+                .map(listener => listener.passive);
+        };
+        await expect.poll(wheelListenerPassives).toEqual([false]);
+
+        const bodyBox = await visual.dialogueBody.boundingBox();
+        expect(bodyBox).not.toBeNull();
+        await page.mouse.move(
+            bodyBox!.x + bodyBox!.width / 2,
+            bodyBox!.y + bodyBox!.height / 2
+        );
+        await page.mouse.wheel(0, 120);
+        await expect.poll(wheelListenerPassives).toEqual([true]);
     });
 
     test('keeps Demon Lord typing scroll stable when the cursor reaches the right edge', async ({

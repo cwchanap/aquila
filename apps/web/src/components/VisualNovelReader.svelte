@@ -223,7 +223,7 @@
   let selfAdvanceTarget: number | null = null;
   // Set by a manual scroll (wheel/touch/scroll keys) on the dialogue body;
   // the typing follower pauses until the reading position changes.
-  let typingFollowSuspended = false;
+  let typingFollowSuspended = $state(false);
   let readabilityPositionKey: string | null = null;
 
   /** Whole-line readability scroll for the dialogue body (visual mode only;
@@ -1276,6 +1276,12 @@
   @media (orientation: portrait) and (min-height: 640px) {
     .visual-novel-reader.cast-inclusive {
       --cast-art-reserve-floor: 100px;
+    }
+  }
+
+  @media (orientation: landscape) {
+    .visual-novel-reader.cast-inclusive {
+      --dialogue-panel-cap: min(65dvh, var(--dialogue-max-height));
     }
   }
 

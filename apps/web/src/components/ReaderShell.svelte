@@ -6,7 +6,6 @@
   import { getTranslations, localeLangTag } from '@aquila/stories/translations';
   import { getCatalogEntry } from '@aquila/stories/catalog';
   import {
-    hasCastInclusiveBackgrounds,
     hasStoryText,
     hasStoryNotes,
     isRegisteredStoryId,
@@ -1788,7 +1787,6 @@
        the NoteToast via {#key} and resets its timer. -->
   <div
     id="reader-toast-anchor"
-    class:beside-scene={readerMode === 'visual' && hasCastInclusiveBackgrounds(storyId)}
     bind:this={toastAnchorElement}
     class="pointer-events-none fixed z-[85] flex flex-col items-end gap-2"
     style="{toastAnchorStyle} right: calc(0.75rem + env(safe-area-inset-right));{leafOverlayOpen ? ' visibility: hidden;' : ''}"
@@ -2141,17 +2139,6 @@
 {/if}
 
 <style>
-  @media (orientation: landscape) {
-    :global(#reader-container) {
-      --vn-notice-max-width: min(55vw, clamp(min(15rem, 260px), 21vw, 22.5rem));
-    }
-
-    .beside-scene .note-toast-shell,
-    .beside-scene [data-testid='visual-status'] {
-      max-width: var(--vn-notice-max-width);
-    }
-  }
-
   /* Short viewports: keep the fixed toast/status stack small enough that the
      VN dialogue box keeps its readable floor below it (see the shell's
      measured --vn-anchor-reserve reservation). */
@@ -2164,14 +2151,6 @@
       padding-bottom: 0.25rem;
       font-size: 0.875rem;
       line-height: 1rem;
-    }
-  }
-
-  @media (max-width: 800px), (max-height: 520px) {
-    #reader-toast-anchor.beside-scene [data-testid='visual-status'] {
-      font-size: min(0.875rem, 16px);
-      line-height: 1.25;
-      padding: 4px 12px;
     }
   }
 </style>

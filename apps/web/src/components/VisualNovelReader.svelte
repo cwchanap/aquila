@@ -6,7 +6,6 @@
     Locale,
     StoryFlowConfig,
   } from '@aquila/stories';
-  import { hasCastInclusiveBackgrounds } from '@aquila/stories/async';
   import { getTranslations } from '@aquila/stories/translations';
   import ActPanel from '@/components/ActPanel.svelte';
   import VisualBacklog from '@/components/VisualBacklog.svelte';
@@ -116,7 +115,6 @@
   }: Props = $props();
 
   let snapshot = $state<VisualSnapshot>(emptySnapshot);
-  let framed = $derived(hasCastInclusiveBackgrounds(storyId));
   let stagingImage = $state<globalThis.HTMLImageElement>();
   let reducedMotion = $state(false);
   let isTyping = $state(false);
@@ -160,7 +158,7 @@
       // A hidden (dialogueHidden) box measures to zero; keep the last
       // decision until it is shown again and the observer re-fires.
       if (box.getClientRects().length === 0) return;
-      if (framed) panelHeight = box.offsetHeight;
+      panelHeight = box.offsetHeight;
       // Non-compact reach of the row below the box's padding edge:
       // top-3 (0.75rem) + the row's 2.75rem button height = 3.5rem.
       const rowReachLine =
@@ -256,7 +254,7 @@
     // overflowing body, where the per-glyph reset below would otherwise
     // undo the user's wheel/touch/keyboard scroll on every glyph tick.
     if (typingFollowSuspended) return;
-    const followCursor = framed && isTyping && body.scrollHeight > body.clientHeight;
+    const followCursor = isTyping && body.scrollHeight > body.clientHeight;
     if (!followCursor && body.clientHeight >= speakerHeight + lineHeight) {
         body.scrollTop = 0;
         return;
@@ -374,7 +372,7 @@
         // that delta to the latest cursor position before the compositor
         // can scroll from the previous line. Later events stay native.
         if (
-            framed && isTyping && !typingFollowSuspended &&
+            isTyping && !typingFollowSuspended &&
             event.cancelable && event.deltaMode === 0 && event.deltaY
         ) {
             event.preventDefault();
@@ -382,7 +380,7 @@
         }
         suspend();
     };
-    body.addEventListener('wheel', onWheel, { passive: !framed });
+    body.addEventListener('wheel', onWheel, { passive: false });
     body.addEventListener('touchmove', suspend, { passive: true });
     body.addEventListener('keydown', suspendIfScrollKey);
     body.addEventListener('pointerdown', suspendIfScrollbarPointerDown);
@@ -481,7 +479,7 @@
     if (result === 'cancelled') return;
     // Keep the ending in view when the cursor goes away. A new passage
     // resets the follower, and instant text and Reveal still open at the top.
-    if (framed && typingDelay > 0 && !skipTyping && dialogueBody?.scrollTop) {
+    if (typingDelay > 0 && !skipTyping && dialogueBody?.scrollTop) {
         typingFollowSuspended = true;
     }
     typingText = text;
@@ -701,11 +699,6 @@
   data-visual-release-state={snapshot.release}
   class="visual-novel-reader"
   class:has-second-line={secondDialogue !== null}
-  class:framed
-  class:art-only={dialogueHidden}
-  style:--scene={framed && snapshot.activeBackground.objectUrl
-    ? `url("${snapshot.activeBackground.objectUrl}")`
-    : undefined}
   style="height: 100dvh; min-height: 0;"
   style:--vn-anchor-reserve="{anchorReserve}px"
   style:--vn-anchor-top="{anchorTop}px"
@@ -825,7 +818,7 @@
             <div class="passage-reserve" aria-hidden="true">
               <!-- Size the adaptive panel from the finished text. A trailing
                    cursor can wrap onto its own line and shift the art on reveal. -->
-              <p class="dialogue-text" lang={textLang}><RubyText text={currentLine.dialogue} ruby={currentLine.ruby} show={furigana} />{#if !framed}<span class="typewriter-cursor typewriter-cursor-reserve" aria-hidden="true"></span>{/if}</p>
+              <p class="dialogue-text" lang={textLang}><RubyText text={currentLine.dialogue} ruby={currentLine.ruby} show={furigana} /><span class="typewriter-cursor typewriter-cursor-reserve" aria-hidden="true"></span></p>
               {#if secondLine}
                 <p class="second-text" lang={secondLang}><RubyText text={secondLine.dialogue} ruby={secondLine.ruby} show={furigana} /></p>
               {/if}
@@ -936,63 +929,6 @@
 
   .background-staging--transition {
     transition: opacity 420ms ease;
-  }
-
-  /* Cast and clues can reach the edges of a single illustration. Keep
-     both transition layers clear of the chapter rail and dialogue. */
-  .framed::before {
-    content: '';
-    position: absolute;
-    inset: 0;
-    z-index: -4;
-    background: var(--scene, none) center / cover;
-    filter: blur(2rem);
-    opacity: 0.48;
-  }
-
-  /* The picture keeps the same space across passages. The panel may use
-     less than its budget, or scroll under a taller notice stack. */
-  .framed {
-    --panel-cap: 65dvh;
-    --bottom-inset: max(1rem, env(safe-area-inset-bottom));
-    --notice-top: calc(3.5rem + env(safe-area-inset-top));
-    --notice-bottom: calc(var(--notice-top) + var(--vn-anchor-reserve));
-    /* Reserve a compact toast and status pill even when both are hidden. */
-    --frame-top: calc(var(--notice-top) + max(100px, var(--vn-anchor-reserve)));
-    --frame-panel: min(
-      var(--panel-cap),
-      calc(100dvh - var(--frame-top) - var(--bottom-inset) - var(--art-reserve, 25dvh))
-    );
-  }
-
-  .framed .background-layer {
-    object-fit: contain;
-  }
-
-  .framed .background-layer:not([src]) {
-    opacity: 0;
-  }
-
-  .framed:not(.art-only) .background-layer {
-    --frame-left: max(3rem, env(safe-area-inset-left));
-    inset: var(--frame-top) auto auto var(--frame-left);
-    width: calc(
-      100% - var(--frame-left) - env(safe-area-inset-right) - var(--frame-right, 0px)
-    );
-    height: calc(
-      100% - var(--frame-top) - 0.75rem -
-      var(--frame-panel) - var(--bottom-inset)
-    );
-  }
-
-  .framed .dialogue-box {
-    min-height: min(var(--dialogue-box-height), var(--panel-limit));
-    max-height: var(--panel-limit);
-    --panel-limit: min(
-      var(--frame-panel),
-      calc(100dvh - var(--notice-bottom) - var(--bottom-inset))
-    );
-    grid-template-columns: minmax(0, 1fr);
   }
 
   .visual-portrait {
@@ -1198,18 +1134,12 @@
     width: 0.45rem;
     height: 1.15em;
     margin-left: 0.2rem;
-    vertical-align: -0.15em;
+    vertical-align: text-bottom;
     background: #7dd3fc;
     animation: cursor-pulse 800ms ease-in-out infinite;
   }
 
-  /* The scroll follower tracks the cursor bottom. Keep the text's
-     descenders inside that edge and the current line clear of the fade. */
-  .framed .typewriter-cursor {
-    vertical-align: text-bottom;
-  }
-
-  .framed .dialogue-body:has(.typing-overlay) {
+  .dialogue-body:has(.typing-overlay) {
     animation: none;
   }
 
@@ -1240,47 +1170,6 @@
       --dialogue-box-height: 40dvh;
     }
 
-    .visual-novel-reader.framed {
-      --dialogue-box-height: 45dvh;
-      /* Fit a 16:9 picture beside the act rail, retaining room for text. */
-      --art-reserve: clamp(16dvh, calc((100vw - 3rem) * 9 / 16), 28dvh - 2rem);
-    }
-
-    .framed .dialogue-box {
-      left: max(3.5rem, env(safe-area-inset-left));
-      right: max(0.5rem, env(safe-area-inset-right));
-      padding: min(0.75rem, 12px);
-      grid-template-rows: auto minmax(0, 1fr) auto;
-      gap: min(0.5rem, 8px);
-    }
-
-    .framed .vn-control-row {
-      position: static;
-      justify-content: flex-end;
-    }
-
-    .framed .dialogue-body {
-      padding-right: 0;
-    }
-
-    .framed .dialogue-footer {
-      gap: min(0.5rem, 8px);
-    }
-
-    .framed .action-slot {
-      min-width: max-content;
-    }
-
-    .framed .action-slot :global(.next-control) {
-      padding-inline: min(0.5rem, 8px);
-    }
-
-    .framed .progress {
-      flex-shrink: 1;
-      text-wrap: balance;
-      line-height: 1.2;
-    }
-
     .visual-portrait {
       bottom: calc(var(--dialogue-box-height) + max(1rem, env(safe-area-inset-bottom)));
       height: calc(
@@ -1292,31 +1181,10 @@
     }
   }
 
-  @media (orientation: landscape) {
-    .visual-novel-reader.framed {
-      --dialogue-box-height: min(40dvh, 14.4rem);
-      --panel-cap: min(65dvh, 22rem);
-      --frame-panel: var(--panel-cap);
-      --frame-top: max(min(0.75rem, 12px), env(safe-area-inset-top));
-      --frame-right: calc(var(--vn-notice-max-width) + 1.25rem);
-    }
-
-    .visual-novel-reader.framed.has-second-line {
-      --dialogue-box-height: min(40dvh, 18rem);
-      --panel-cap: min(65dvh, 32rem);
-    }
-  }
-
   @media (max-height: 31rem) and (orientation: landscape) {
     .visual-novel-reader,
     .visual-novel-reader.has-second-line {
       --dialogue-box-height: 7.6rem;
-    }
-
-    .visual-novel-reader.framed,
-    .visual-novel-reader.framed.has-second-line {
-      --panel-cap: 56dvh;
-      --dialogue-box-height: min(var(--panel-cap), 9.5rem);
     }
 
     .visual-portrait {
@@ -1331,54 +1199,6 @@
       min-height: 0;
       font-size: 1rem;
       line-height: 1.45;
-    }
-  }
-
-  /* Preserve space for one full line even at a 32px root font. */
-  @media (max-width: 640px), (max-height: 520px) {
-    .framed .vn-control-row :global(button),
-    .framed .action-slot :global(button) {
-      padding-block: 0;
-      min-height: 44px;
-      min-width: 44px;
-      height: 44px;
-      font-size: min(1rem, 18px);
-    }
-
-    .framed .vn-control-row :global(.hide-control) {
-      width: 44px;
-    }
-
-    .framed .vn-control-row :global(.history-control) {
-      padding-inline: 8px;
-    }
-
-    .framed .dialogue-footer {
-      min-height: 44px;
-    }
-
-    /* A one-rem scroll fade can obscure the only visible line at high zoom. */
-    .framed .dialogue-body {
-      animation: none;
-    }
-
-    .framed .speaker {
-      margin-bottom: min(0.5rem, 8px);
-    }
-
-    .framed .progress {
-      font-size: min(0.8rem, 14px);
-    }
-  }
-
-  @media (max-height: 520px) and (orientation: landscape) {
-    .framed .dialogue-box {
-      padding: 8px;
-      grid-template-rows: minmax(0, 1fr) auto;
-    }
-
-    .framed .dialogue-body {
-      padding-right: 156px;
     }
   }
 

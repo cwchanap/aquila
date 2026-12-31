@@ -1787,6 +1787,7 @@
        the NoteToast via {#key} and resets its timer. -->
   <div
     id="reader-toast-anchor"
+    class:visual-mode={readerMode === 'visual'}
     bind:this={toastAnchorElement}
     class="pointer-events-none fixed z-[85] flex flex-col items-end gap-2"
     style="{toastAnchorStyle} right: calc(0.75rem + env(safe-area-inset-right));{leafOverlayOpen ? ' visibility: hidden;' : ''}"
@@ -2151,6 +2152,14 @@
       padding-bottom: 0.25rem;
       font-size: 0.875rem;
       line-height: 1rem;
+    }
+  }
+
+  @media (max-width: 800px), (max-height: 520px) {
+    #reader-toast-anchor.visual-mode [data-testid='visual-status'] {
+      font-size: min(0.875rem, 16px);
+      line-height: 1.25;
+      padding: 4px 12px;
     }
   }
 </style>

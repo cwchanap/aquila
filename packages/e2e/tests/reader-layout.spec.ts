@@ -70,9 +70,10 @@ async function openReader(page: Page, mode: string): Promise<void> {
 }
 
 for (const { mode, viewport } of [
-    // The adaptive visual panel can fit both translations on a taller phone.
-    { mode: 'visual', viewport: { width: 360, height: 640 } },
-    { mode: 'text', viewport: { width: 844, height: 390 } },
+    // Use envelopes short enough that both translations still overflow;
+    // the full-screen visual panel can fit them on a taller phone.
+    { mode: 'visual', viewport: { width: 360, height: 480 } },
+    { mode: 'text', viewport: { width: 844, height: 320 } },
 ]) {
     test(`${mode} starts the next overflowing passage at the top`, async ({
         page,
